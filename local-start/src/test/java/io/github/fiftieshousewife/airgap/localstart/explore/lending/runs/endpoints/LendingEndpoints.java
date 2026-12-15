@@ -39,10 +39,16 @@ final class LendingEndpoints implements AutoCloseable {
         this.folder = folder;
         Files.createDirectories(folder.resolve("stages"));
         this.api = CreatesOnLending.served(lending, record());
-        this.database = LendingDatabase.served(lending, folder);
-        this.posts = CreatesOnLending.posts(api.getAddress().getPort());
-        this.copies = SavedCopies.of(StandInDatabases.beside(record().toFile()), folder.resolve("stages").toFile());
-        copies.save(EndpointRun.STAGE_0);
+        try {
+            this.database = LendingDatabase.served(lending, folder);
+            this.posts = CreatesOnLending.posts(api.getAddress().getPort());
+            this.copies = SavedCopies.of(StandInDatabases.beside(record().toFile()),
+                    folder.resolve("stages").toFile());
+            copies.save(EndpointRun.STAGE_0);
+        } catch (IOException | SQLException | RuntimeException unstarted) {
+            api.stop(0);
+            throw unstarted;
+        }
         final KeptHeaders kept = new KeptHeaders(Map.of(), Map.of());
         this.runs = AloneRuns.builder().posts(posts).record(record().toFile()).today(CreatesOnLending.TODAY)
                 .start(lending.start()).user(Login.SUBJECT).copies(copies).results(folder.toFile())
@@ -68,8 +74,11 @@ final class LendingEndpoints implements AutoCloseable {
 
     @Override
     public void close() throws SQLException {
-        copies.close();
-        database.stop();
-        api.stop(0);
+        try {
+            copies.close();
+        } finally {
+            database.stop();
+            api.stop(0);
+        }
     }
 }

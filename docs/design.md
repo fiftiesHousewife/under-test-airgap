@@ -236,7 +236,7 @@ body it gives as a single value such as a string, has it sent a JSON object of t
 field on purpose, only that field is blamed; and a value the explore settings give is never struck off.
 
 The explorer is moving from guessing values to taking them from the SQL its requests cause: see [the explorer's
-plan](explorer-plan.md) and the decisions it proposes, from
+plan](explorer-plan.md) and the decisions from
 [The explorer maps each endpoint to the SQL its request causes](decisions/0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md)
 to [The explorer's harness counts what it reached](decisions/0104-the-explorers-harness-counts-what-it-reached-from-one-baseline-snapshot-and-approves-the-counts-per-application.md).
 

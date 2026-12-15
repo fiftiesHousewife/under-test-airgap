@@ -56,4 +56,4 @@ behind each create's first stop.
 
 * Builds on: [the explorer's data from SQL](../explorer-plan.md)
 * Later decisions that build on this: none yet
-* Background: [the stops behind the first](../explorer-plan.md#how-a-fields-value-is-chosen)
+* Background: [How a field's value is chosen](../explorer-plan.md#how-a-fields-value-is-chosen)

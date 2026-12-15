@@ -130,7 +130,7 @@ class CreateTriesTest {
 
         assertAll(
                 () -> assertThat(required.getBody()).containsOnlyKeys("name"),
-                () -> assertThat(stopped.getStep()).isEqualTo(Next.Step.STOPPED),
+                () -> assertThat(stopped.getStep()).isEqualTo(Next.Step.FAILED),
                 () -> assertThat(stopped.getText()).isEqualTo(rule));
     }
 
@@ -139,7 +139,7 @@ class CreateTriesTest {
         final Next made = tries(fields()).after(TryOutcome.builder().status(200).madeIn("m_loan").build());
 
         assertAll(
-                () -> assertThat(made.getStep()).isEqualTo(Next.Step.MADE),
+                () -> assertThat(made.getStep()).isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(made.getText()).isEqualTo("m_loan"));
     }
 }

@@ -27,6 +27,7 @@ class SmallLendingInteropRequestsTest {
             throws IOException, SQLException, InterruptedException {
         final OneCreate made = OneCreate.run(folder, "POST /api/interoperation/requests");
 
-        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries).containsExactly(Next.Step.MADE, TRIES);
+        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries)
+                .containsExactly(Next.Step.SUCCEEDED, TRIES);
     }
 }

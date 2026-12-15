@@ -24,6 +24,6 @@ class SameBodyTest {
             sent.add(next.getStep() + " " + next.getBody());
         }
 
-        assertThat(sent).containsExactly("SEND {}", "STOPPED {}", "STOPPED {}", "STOPPED {}", "STOPPED {}");
+        assertThat(sent).containsExactly("SEND {}", "FAILED {}", "FAILED {}", "FAILED {}", "FAILED {}");
     }
 }

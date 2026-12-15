@@ -41,7 +41,7 @@ final class SchemaTables {
     Table table(final String name) throws SQLException {
         final Table table = tables.get(name.toLowerCase(Locale.ROOT));
         if (table == null) {
-            throw new SQLException("No table " + name + " in the stand-in's schema");
+            throw new SQLException(String.format(Locale.ROOT, "No table %s in the stand-in's schema", name));
         }
         return table;
     }

@@ -5,7 +5,6 @@ import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import lombok.Builder;
@@ -41,12 +40,12 @@ public class EndpointOutcome {
     // The outcome of the endpoint's tries, as they ended and as its tries file read them, from stage 0 until set
     static EndpointOutcome of(final String endpoint, final Next next, final TriesFile tries) {
         final EndpointOutcome ended = builder().endpoint(endpoint).stage(0)
-                .ended(next.isMade() ? SUCCEEDED : next.getStep().name().toLowerCase(Locale.ROOT))
+                .ended(next.getStep().word())
                 .table(next.isMade() ? Objects.toString(next.getText(), "") : "").tries(tries.count()).build();
-        return next.isMade() ? ended : ended.toBuilder().status(tries.lastTryStatus())
-                .databaseErrors(tries.lastTryErrors())
+        return next.isMade() ? ended : ended.toBuilder().status(tries.lastTryStatus(endpoint))
+                .databaseErrors(tries.lastTryErrors(endpoint))
                 .cause((tries.onlyNotFound(endpoint) ? StopCause.SWITCHED_OFF
-                        : StopCause.of(next, tries.lastTryStatus(), tries.lastTryErrors())).written())
+                        : StopCause.of(next, tries.lastTryStatus(endpoint), tries.lastTryErrors(endpoint))).written())
                 .reason(Objects.toString(next.getText(), "")).build();
     }
 

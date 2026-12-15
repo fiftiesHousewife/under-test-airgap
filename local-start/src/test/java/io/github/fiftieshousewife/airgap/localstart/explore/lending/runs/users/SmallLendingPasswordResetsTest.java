@@ -28,9 +28,9 @@ class SmallLendingPasswordResetsTest {
         final Map<String, Next> ended = CreatesOnLending.run(lending, folder);
         assertAll(
                 () -> assertThat(ended.get("POST /api/account/reset-password/init")).extracting(Next::getStep)
-                        .isEqualTo(Next.Step.MADE),
+                        .isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(ended.get("POST /api/account/reset-password/finish"))
                         .as("the tries: %s", lending.served()).extracting(Next::getStep)
-                        .isEqualTo(Next.Step.MADE));
+                        .isEqualTo(Next.Step.SUCCEEDED));
     }
 }

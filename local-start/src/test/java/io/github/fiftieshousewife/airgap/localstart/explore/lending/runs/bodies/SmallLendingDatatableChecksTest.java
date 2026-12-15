@@ -27,6 +27,6 @@ class SmallLendingDatatableChecksTest {
         final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/entityDatatableChecks");
 
         assertThat(ended).as("ended with %s; the tries: %s", ended.getText(), lending.served())
-                .extracting(Next::getStep).isEqualTo(Next.Step.MADE);
+                .extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED);
     }
 }

@@ -23,6 +23,6 @@ class SmallLendingStandingOrdersTest {
             throws IOException, SQLException, InterruptedException {
         final OneCreate made = OneCreate.run(folder, "POST /api/standingorders");
 
-        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries).containsExactly(Next.Step.MADE, 1L);
+        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries).containsExactly(Next.Step.SUCCEEDED, 1L);
     }
 }

@@ -9,8 +9,8 @@ earlier plans, which it replaces. The research behind it is in the research docu
 [the agent guide](../AGENTS.md).
 
 The application the explorer is tried on most is a large banking API, called **the trial application** here. A
-**drive** is a local start with `-Pairgap.createsOnly`: the application starts, the explorer sends every create in
-the order of the tables, and the loop keeps the application running. A POST endpoint is a
+**drive** is a local start with `-Pairgap.createsOnly`: the application starts, the explorer sends every POST endpoint
+in the order of the tables, and the loop keeps the application running. A POST endpoint is a
 [create](../GLOSSARY.md#create) once it has succeeded. The words for the state each POST endpoint starts from,
 [stage](../GLOSSARY.md#stage), [starting rows](../GLOSSARY.md#starting-rows),
 [write sequence](../GLOSSARY.md#write-sequence), [prerequisite](../GLOSSARY.md#prerequisite) and
@@ -55,8 +55,8 @@ create needs is reached through the [actions](../GLOSSARY.md#action) on the row'
 ## Why
 
 A drive of the trial application takes about ten minutes: about two to start, and about seven for its 1,084 requests.
-The last four drives made 48, 48, 27 and 30 creates. A fix that made one create work often broke others that had nothing
-to do with it, for example:
+In the last four drives, 48, 48, 27 and 30 POST endpoints succeeded. A fix that let one succeed often broke others
+that had nothing to do with it, for example:
 
 1. A [row made with SQL](../GLOSSARY.md#row-made-with-sql) during the survey, before the login, meant the offices
    create was not learned as the creator of the offices table.
@@ -93,9 +93,9 @@ Three habits in the code cause these failures:
    order, ending with its 2xx. Each key it holds is mapped to the row it now stands for. Each create's guesses stay
    with that create.
 5. **Results that don't depend on the order.** Tests on the small lending API run each stage's creates in several
-   shuffled orders, and with every table's keys starting at 1, and require the same creates made.
+   shuffled orders, and with every table's keys starting at 1, and require the same POST endpoints to succeed.
 6. **Learning tests.** Small tests, run against the trial application kept running, each from a stage's starting
-   rows, each asking one question about how the application behaves. Their answers set the explorer's rules.
+   rows, each asking one question about how the application behaves. Their results set the explorer's rules.
 7. **The brittle places listed,** each with the step that removes it.
 
 [The steps](#the-steps) build these in another order. Saved copies, learning tests and the test for each POST endpoint
@@ -261,7 +261,7 @@ as that endpoint failing.
 ```
 stage 0
   ├─ POST /offices          passed
-  ├─ POST /clients          moved: no office row
+  ├─ POST /clients          failed: no office row, waits for stage 1
   └─ POST /codes            passed
 stage 1
   └─ POST /clients          passed
@@ -305,6 +305,7 @@ endpoint, from its stage's copy, as Gradle's `--tests` filter can't choose one d
 | The same | Passes |
 | An endpoint that had a 2xx has none, or moved to a later stage | Fails |
 | An endpoint newly reaches a 2xx, or moved to an earlier stage | Passes, and is listed in the test's report. `-PapproveEndpoints` approves it |
+| An endpoint fails from a stage below the one it is approved at | Waits, and passes: a later stage runs it again |
 | No approved outcome yet | Passes, and is listed |
 
 An endpoint with no 2xx also holds why, in `outcome.json`: its last try's status, the codes the stand-in database
@@ -314,7 +315,7 @@ rejected that try's SQL with, the stop's text, and a `cause` that says whose wor
 |---|---|---|
 | `schema` | The database rejected the application's SQL as naming a table or column its schema lacks | The application's, where the schema is its own migrations'; else the schema the loop inferred |
 | `server` | A 5xx with no such error | Reading the server error's cause |
-| `blocked` | Another create wrote no row this one needs | That create's |
+| `not_sent` | Another create wrote no row this one needs | That create's |
 | `switched_off` | Every try of the endpoint responded 404, as a route the application didn't register does to any body | A start with the setting that registers it, such as a `@ConditionalOnProperty` on its handler; not built |
 | `values` | A 4xx to the values sent | The explorer's, or a stage's where the row a value refers to is missing |
 
@@ -333,7 +334,7 @@ A fix is measured on the endpoints it is for, not on every endpoint:
 | Property | Runs |
 |---|---|
 | none | Every POST endpoint |
-| `-Pairgap.endpoints=stopped` | Only those whose approved outcome has no 2xx: on the trial application, about a third of the time of a whole run |
+| `-Pairgap.endpoints=failed` | Only those whose approved outcome has no 2xx: on the trial application, about a third of the time of a whole run |
 | `-Pairgap.endpoints=<folder>,<folder>` | Only those named, by their folders' names, as `post-api-loans` |
 
 A whole run comes once a batch of fixes is done, as the full check does, to find an endpoint a fix lost.
@@ -343,14 +344,10 @@ and its login from `running.json`.
 
 ### What it needs from the loop
 
-`running.json` ([schema](../schema/airgap-running.schema.json)) holds `base`, `headers`, `user`, `record` and
-`report` today. The test also needs:
-
-| Field to add | Why |
-|---|---|
-| `api_document` | The POST endpoints and their fields come from the API document the loop read |
-| `class_path` | The code readers (`FaultNullKeys`, `FaultChecks`, `FaultCodeValues`, `BodyConstraints`) read the application's class files |
-| `settings` | The explore settings: fixed path values and the login |
+`running.json` ([schema](../schema/airgap-running.schema.json)) holds what the test needs: `base`, `headers`, `user`,
+`record`, `report`, `api_document`, the POST endpoints and their fields; `start`, the command that started the
+application, whose class path the code readers (`FaultNullKeys`, `FaultChecks`, `FaultCodeValues`, `BodyConstraints`)
+read; and `settings`, the explore settings, with fixed path values and the login.
 
 The exceptions each request met are read from `calls-requests.jsonl` beside the record, by the request id the test
 sends in its header, as in a drive.
@@ -470,7 +467,7 @@ another create's, gets the same 2xx. The first learning tests ask exactly that.
 
 | Part | Estimate |
 |---|---|
-| Putting back before each create, about 146 of them (the document's create operations) | 5 to 8 minutes at 2 to 3 s each |
+| Putting back before each of about 146 POST endpoints | 5 to 8 minutes at 2 to 3 s each |
 | Finding the stages | One more run of each create that moves, per stage it moves |
 | Making each stage's rows | One put-back, the stage's write sequences at about 28 ms a request, and one copy |
 
@@ -480,8 +477,8 @@ A drive's budget is set once the learning tests have measured these on the trial
 
 | Test | What it requires |
 |---|---|
-| **Shuffled orders.** `CreatesOnLending` runs each stage's creates in five seeded shuffles, and in reverse | The same set of creates made in every order, and the same maker for each table |
-| **Keys that start at 1.** The small lending API runs twice: once with every table's identity starting at 1, once with each table's starting at its own hundred | The same creates made both times. The first run puts equal plain values in many fields and rows, as the trial application has |
+| **Shuffled orders.** `CreatesOnLending` runs each stage's creates in five seeded shuffles, and in reverse | The same POST endpoints succeed in every order, and the same maker for each table |
+| **Keys that start at 1.** The small lending API runs twice: once with every table's identity starting at 1, once with each table's starting at its own hundred | The same POST endpoints succeed both times. The first run puts equal plain values in many fields and rows, as the trial application has |
 | **Each create alone.** Each create runs alone from its stage's starting rows | It ends as it does in the full run |
 | **No plain strings in a body.** The body's type is `Map<String, SentValue>` | Compiles only if every value comes from `ValueMaker` |
 | **The ledger chooses.** A recorded ledger and a recorded outcome, as data | The next try is the same each time: the choice is a function of the ledger |
@@ -501,7 +498,7 @@ The runner is general and lives in this repo: it reads `running.json`, logs in, 
 request and reads the SQL lines the request caused. The cases name the trial application, so they live with the
 trials, outside this repo.
 
-| Learning test | What its answer sets |
+| Learning test | What its result sets |
 |---|---|
 | A create's write sequence, sent again from its stage's starting rows, gets the same 2xx | Whether stages can be made from write sequences at all |
 | Two creates of one stage, their write sequences sent one after the other: both succeed, and which keys move | How keys are mapped when a stage's rows are made |
@@ -520,47 +517,48 @@ is in this repo, as a recorded fixture that mentions no application, beside the 
 
 ## 7. The brittle places found
 
-Line numbers are those of commit 266c09bd, under
-[`explore/`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/).
+Each place is a class under
+[`explore/`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/), with the method in
+brackets where the class has several.
 
 ### Matched by an equal value
 
-| Place | What it matches | Removed by step |
+| Place | What it matches | Removed by the step |
 |---|---|---|
-| `creates/tries/SentBody.java:95`, `FieldStates.java:28` (`fieldHolding`, `onlyHolding`) | The field holding a value: markers held, and fields in the example state with an equal value | 6 |
-| `creates/tries/SentBody.java:74` (`fresh`) | The field whose value broke a unique key | 6 |
-| `creates/tries/CreateTries.java:114`, `:119` (`plain`, `cut`) | The field whose value was out of range or too long | 6 |
-| `creates/tries/LookupChanges.java:78` (`fromLookup`) | The field a lookup's value came from | 6 |
-| `creates/tries/ChosenRows.java:25` (`replacing`) | The row field whose value a stricter lookup missed | 6 |
-| `creates/tries/SharedExamples.java:26` (`narrowed`) | Every field in the example or plain state sending a lookup's value | 6 |
-| `creates/tries/FirstBody.java:84` (`freshFor`) | Any field whose value equals a held marker or a clashing value | 6 |
-| `creates/tries/HeldMarkers.java:26`, `:77` (`unheld`, `holding`) | A number held by another field; the fields holding a marker | 6 |
-| `creates/tries/FieldStates.java:50` (`sources`) | "fresh row" for any field whose value differs from the body held | 5 |
-| `creates/tries/TakenValues.java:106` (`byField`), `:80` (`after`) | A CHECK's allowed values to the field that sent the bound value; a quoted value to a field | 6 |
-| `creates/states/ActionStates.java:145` (`sending`) | The field sending a read row's value | 6 |
-| `creates/states/BodyReads.java:20` | A read is the body's if any field sends its value; any other read is marked "other" for the rest of the run | 6 |
-| `creates/states/GuardStates.java:47`, `EmbeddedStates.java:49` | Every row a try read, ambient reads included, may be set with SQL | 6 |
-| `creates/reading/TryReading.java:134` | A lookup is traced if its bound value is among the traced values, which hold examples and plain values as well as markers | 6 |
-| `creates/reading/MadeIn.java:53`, `:77` | The table made is the INSERT that bound the most sent values, plain values counted; an INSERT whose JSON holds any sent value is the request's record | 6 |
-| `creates/reading/Clashes.java:32`, `TooLong.java:49`, `:65` | A traced value equal to the value an INSERT wrote | 6 |
-| `creates/text/MissingIds.java:42`, `ColumnFits.java:45`, `ExpectedValues.java:86`, `NoneFound.java:48`, `PatternDates.java:58` | A value in a message to the field sending an equal value | 6 |
+| `creates/tries/SentBody.java`, `FieldStates.java` (`fieldHolding`, `onlyHolding`) | The field holding a value: markers held, and fields in the example state with an equal value | Provenance in place of equality |
+| `creates/tries/SentBody.java` (`fresh`) | The field whose value broke a unique key | Provenance in place of equality |
+| `creates/tries/CreateTries.java` (`plain`, `cut`) | The field whose value was out of range or too long | Provenance in place of equality |
+| `creates/tries/LookupChanges.java` (`fromLookup`) | The field a lookup's value came from | Provenance in place of equality |
+| `creates/tries/ChosenRows.java` (`replacing`) | The row field whose value a stricter lookup missed | Provenance in place of equality |
+| `creates/tries/SharedExamples.java` (`narrowed`) | Every field in the example or plain state sending a lookup's value | Provenance in place of equality |
+| `creates/tries/FirstBody.java` (`freshFor`) | Any field whose value equals a held marker or a clashing value | Provenance in place of equality |
+| `creates/tries/HeldMarkers.java` (`unheld`, `holding`) | A number held by another field; the fields holding a marker | Provenance in place of equality |
+| `creates/tries/FieldStates.java` (`sources`) | "fresh row" for any field whose value differs from the body held | One maker of values |
+| `creates/tries/TakenValues.java` (`byField`) (`after`) | A CHECK's allowed values to the field that sent the bound value; a quoted value to a field | Provenance in place of equality |
+| `creates/states/ActionStates.java` (`sending`) | The field sending a read row's value | Provenance in place of equality |
+| `creates/states/BodyReads.java` | A read is the body's if any field sends its value; any other read is marked "other" for the rest of the run | Provenance in place of equality |
+| `creates/states/GuardStates.java`, `EmbeddedStates.java` | Every row a try read, ambient reads included, may be set with SQL | Provenance in place of equality |
+| `creates/reading/TryReading.java` | A lookup is traced if its bound value is among the traced values, which hold examples and plain values as well as markers | Provenance in place of equality |
+| `creates/reading/MadeIn.java` | The table made is the INSERT that bound the most sent values, plain values counted; an INSERT whose JSON holds any sent value is the request's record | Provenance in place of equality |
+| `creates/reading/Clashes.java`, `TooLong.java` | A traced value equal to the value an INSERT wrote | Provenance in place of equality |
+| `creates/text/MissingIds.java`, `ColumnFits.java`, `ExpectedValues.java`, `NoneFound.java`, `PatternDates.java` | A value in a message to the field sending an equal value | Provenance in place of equality |
 | `endpointsql/ValueOrigins.java` | The value flow for the endpoint-to-SQL mapping, by value across the run. It already drops a value seen in two places | Kept. Outside the creates' path |
 
 ### State kept for the whole run
 
-| Place | State | Removed by step |
+| Place | State | Removed by the step |
 |---|---|---|
-| `creates/states/MadeRows.java:41`, `:55` (`pointed`, `point`), kept by `CreatesFirst` across every depth | A fresh row's key replaces the old key in every create's field of the same name | 7 |
-| `creates/states/MadeRows.java:27` (`made`) | The first create to make a row in a table, `putIfAbsent` | 7 |
-| `creates/TableOwners.java:19` (`learn`) | The first create whose INSERT reached a table owns it | 7 |
-| `creates/CreatesInOrder.java:83` | The second pass's order comes from the table each create reached, so from the survey | 7 |
-| `creates/CreatesInOrder.java:43`, `:44`, `:45` (`asked`, `madeWithSql`, `remade`) | Rows asked, rows made with SQL that missed, creates run again | 7 |
-| `creates/states/ActionStates.java:42`, `:43` (`walks`, `deadEnds`) | A row's walk, and the actions left out on a create's rows, at most `MOST_FRESH_ROWS` for each table's maker, shared by every create that asks | 7 |
-| `creates/states/GuardStates.java:37`, `EmbeddedStates.java:30` (`done`) | A row's column set once a run | 7 |
-| `sqlrows/MadeKeys.java:23` | Rows made with SQL left out of every later find | 7: kept per stage, not per run |
-| `creates/ParentRows.java:22`, with `NewestRows` | A path field gets the newest row of its parent's table, which depends on which create ran last | 7 |
-| `sqlrows/ConditionRows.java:66` (`find`), `:76` (`first`) | The first row by key that meets a lookup, so the row chosen depends on the rows earlier creates made | 7 |
-| The stand-in database | Rows a failed request committed, and rows made with SQL that didn't help | 7 |
+| `creates/states/MadeRows.java` (`pointed`, `point`), kept by `CreatesFirst` across every depth | A fresh row's key replaces the old key in every create's field of the same name | Stages |
+| `creates/states/MadeRows.java` (`made`) | The first create to make a row in a table, `putIfAbsent` | Stages |
+| `creates/TableOwners.java` (`learn`) | The first create whose INSERT reached a table owns it | Stages |
+| `creates/CreatesInOrder.java` | The second pass's order comes from the table each create reached, so from the survey | Stages |
+| `creates/CreatesInOrder.java` (`asked`, `madeWithSql`, `remade`) | Rows asked, rows made with SQL that missed, creates run again | Stages |
+| `creates/states/ActionStates.java` (`walks`, `deadEnds`) | A row's walk, and the actions left out on a create's rows, at most `MOST_FRESH_ROWS` for each table's maker, shared by every create that asks | Stages |
+| `creates/states/GuardStates.java`, `EmbeddedStates.java` (`done`) | A row's column set once a run | Stages |
+| `sqlrows/MadeKeys.java` | Rows made with SQL left out of every later find | Stages: kept per stage, not per run |
+| `creates/ParentRows.java`, with `NewestRows` | A path field gets the newest row of its parent's table, which depends on which create ran last | Stages |
+| `sqlrows/ConditionRows.java` (`find`) (`first`) | The first row by key that meets a lookup, so the row chosen depends on the rows earlier creates made | Stages |
+| The stand-in database | Rows a failed request committed, and rows made with SQL that didn't help | Stages |
 
 ## How a field's value is chosen
 
@@ -842,7 +840,7 @@ each one.
 | 4. The order tests | The test run in five seeded shuffles and in reverse, and the small lending API with every table's keys starting at 1, on today's code. Each holds the number of endpoints whose outcome differs as a ceiling | The tests pass at the ceilings measured | The test on the POST endpoints whose results changed in the last four drives |
 | 5. `SentValue` and `ValueMaker` | Every place in [the table of values](#where-values-are-made-now) goes through the maker, with no change to what is sent. Each value from a row carries its table and the request or statement that made it. The log's new `try` line. The login's secrets, its token and its mailed code, are no source of a value. An example borrowed by a field's name stays with its create. The counts in [Measuring the mapping](#measuring-the-mapping) come from the `try` lines' sources | Every existing test passes. The small lending API's `explore-sources.jsonl` holds the same sources as before, plus rows | The test for each POST endpoint passes against the outcomes approved before the step |
 | 6. Provenance in place of equality | The rules in [Matched by an equal value](#matched-by-an-equal-value), one class at a time. The reads every request makes, from the explorer's own request with no writes, checked by the learning test. A field name that means different tables in two creates, such as a product's id, is matched per create, not across the run. A walk on a read row starts only once a lookup ties the row to a field, and walks are bounded | The keys-at-1 ceiling is zero. A test for each class with two fields sending `1` | The test on the POST endpoints the three examples in [Why](#why) broke |
-| 7. Stages | Finding each POST endpoint's stage; each run alone from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; the test's containers for stages after stage 0. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | Two drives make the same set of creates, compared create by create |
+| 7. Stages | Finding each POST endpoint's stage; each run alone from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; the test's containers for stages after stage 0. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | In two drives the same POST endpoints succeed, compared endpoint by endpoint |
 | 8. The ledger, where still needed | The `outcome` line first. A class's own state moves onto `CreateLedger` only where it causes a failure a test shows | The ledger-choice test | Two runs of the test write the same `tries.jsonl` for each endpoint |
 
 ## Work carried over from the earlier plans
@@ -924,6 +922,19 @@ lending API.
   two-factor token did for the experiments.
 
 ## Open questions
+
+- A field the code checks but no column stores, such as a confirmation flag, has no SQL to read. Are the API
+  document and the bytecode enough for its values?
+- A closed set from a big table is too large to send whole. Is the first value, then others only where a failure
+  points at the column again, enough?
+- A stored procedure shows only its IN parameters. How are the tables it writes known?
+- Does every validation accept a unique value marker, or do some fields need values from a template row?
+- How do H2's identity columns behave after rows are inserted with their keys, in each dialect's mode?
+- How many POST endpoints end not sent in an old application, and does the project's own tests' requests give a body
+  for each? If many end not sent, recording those requests becomes worth its cost.
+- Does a 500 the application responds with on purpose, with a body it chose, count as a behaviour to keep?
+- The advice on `Throwable`'s constructor is in the bootstrap class loader's code. The self-check and each JDK's route
+  checks must cover it.
 
 - [A create's prerequisites are made through the application's API where it has a request for them, and with SQL kept in
   the reference data only where it has

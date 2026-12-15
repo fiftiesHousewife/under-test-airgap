@@ -17,7 +17,7 @@ import org.junit.jupiter.api.TestReporter;
 
 // The stages of one run of the test for each POST endpoint: the stage each endpoint chosen succeeded from, and the
 // next stage's starting rows, made from the rows of the endpoints that succeeded from the stage below. An endpoint
-// not chosen, as with -Pairgap.endpoints=stopped, counts at the stage its approved outcome succeeded from
+// not chosen, as with -Pairgap.endpoints=failed, counts at the stage its approved outcome succeeded from
 @Builder
 final class Stages {
 
@@ -57,7 +57,7 @@ final class Stages {
             return false;
         }
         try {
-            final List<String> failed = rows.next(stage - 1, below, writersBelow(stage));
+            final List<String> failed = rows.next(stage - 1, below, writersBelow(stage - 1));
             reporter.publishEntry("stage " + stage, String.format(Locale.ROOT,
                     "starting rows from %d endpoints; not succeeded again: %s", below.size(), failed));
             return true;

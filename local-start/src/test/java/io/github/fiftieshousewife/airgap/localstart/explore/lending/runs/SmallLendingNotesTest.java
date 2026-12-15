@@ -30,6 +30,6 @@ class SmallLendingNotesTest {
 
         assertThat(ends.get(NOTES).getStep()).as("the notes' tries: %s", lending.served().stream()
                 .filter(each -> each.contains("client-notes")).collect(Collectors.toList()))
-                .isEqualTo(Next.Step.MADE);
+                .isEqualTo(Next.Step.SUCCEEDED);
     }
 }

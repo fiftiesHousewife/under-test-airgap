@@ -125,17 +125,19 @@ final class SetupType {
     // The fixture: each request a test sends first, with its place in the run, method, address, content_type, body and
     // headers; and each table's state at the explorer's start
     static String fixtureOf(final Setups setups, final List<String> start) {
-        final List<String> lines = new ArrayList<>();
+        final List<Map<String, Object>> requests = new ArrayList<>();
         for (final int at : setups.places()) {
             final Map<?, ?> each = setups.at(at);
             final Map<String, Object> request = new LinkedHashMap<>();
             request.put("at", at);
             request.put("method", RecordedRequest.methodOf(each));
             request.putAll(RecordedRequest.of(each));
-            lines.add(JsonWriting.of(request));
+            requests.add(request);
         }
-        final String login = setups.login().map(each -> ",\n\"login\": " + JsonWriting.of(each)).orElse("");
-        return "{\"requests\": [\n" + String.join(",\n", lines) + "\n],\n\"start\": " + JsonWriting.of(start) + login
-                + "}\n";
+        final Map<String, Object> fixture = new LinkedHashMap<>();
+        fixture.put("requests", requests);
+        fixture.put("start", start);
+        setups.login().ifPresent(login -> fixture.put("login", login));
+        return JsonWriting.of(fixture) + "\n";
     }
 }

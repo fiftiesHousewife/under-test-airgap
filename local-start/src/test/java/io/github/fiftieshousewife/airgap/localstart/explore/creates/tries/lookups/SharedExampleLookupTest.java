@@ -73,7 +73,7 @@ class SharedExampleLookupTest {
         final Next next = tries.after(failed(500, "Internal Server Error", holidays));
 
         assertAll(
-                () -> assertThat(next.getStep()).isEqualTo(Next.Step.STOPPED),
+                () -> assertThat(next.getStep()).isEqualTo(Next.Step.FAILED),
                 () -> assertThat(next.getText()).isEqualTo("Internal Server Error"));
     }
 }

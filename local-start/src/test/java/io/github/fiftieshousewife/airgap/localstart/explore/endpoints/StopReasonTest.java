@@ -44,7 +44,8 @@ class StopReasonTest {
     void aStatementRejectedBeforeTheRunThatRunsAgainIsRejectedAgain(@TempDir final Path folder) throws IOException {
         final Path record = Files.write(folder.resolve("calls-sql.jsonl"),
                 "{\"line\":\"rejected\",\"id\":\"insert\",\"code\":42122}\n".getBytes(StandardCharsets.UTF_8));
-        assertThat(triedOnce(record, "{\"line\":\"ran\",\"id\":\"insert\",\"request\":true}\n").lastTryErrors())
+        assertThat(triedOnce(record, "{\"line\":\"ran\",\"id\":\"insert\",\"request\":true}\n")
+                .lastTryErrors(OFFICE_TRANSACTIONS))
                 .containsExactly(42_122);
     }
 
@@ -55,23 +56,27 @@ class StopReasonTest {
         final Path record = Files.write(folder.resolve("calls-sql.jsonl"),
                 ("{\"line\":\"rejected\",\"id\":\"early\",\"code\":42104}\n"
                         + "{\"line\":\"rows\",\"id\":\"early\",\"rows\":0}\n").getBytes(StandardCharsets.UTF_8));
-        assertThat(triedOnce(record, "{\"line\":\"ran\",\"id\":\"early\",\"request\":true}\n").lastTryErrors())
+        assertThat(triedOnce(record, "{\"line\":\"ran\",\"id\":\"early\",\"request\":true}\n")
+                .lastTryErrors(OFFICE_TRANSACTIONS))
                 .isEmpty();
     }
 
     // A route the application didn't register responds 404 to every body; one whose own code finds no row responds
-    // otherwise to some
+    // otherwise to some. A request sent for another route after the endpoint's last try, as an action is, isn't its
     @Test
     void anEndpointWhoseEveryTryRespondedNotFoundIsSwitchedOff(@TempDir final Path folder) throws IOException {
         final Path record = Files.write(folder.resolve("calls-sql.jsonl"), new byte[0]);
-        final TriesFile tries = TriesFile.of((ignoredRoute, ignoredBody, ignoredRequest) -> TrySent.builder()
-                .status(404).text("").build(), folder.resolve("tries.jsonl").toFile(), record.toFile());
+        final TriesFile tries = TriesFile.of((route, ignoredBody, ignoredRequest) -> TrySent.builder()
+                .status(route.endsWith("other") ? 500 : 404).text("").build(), folder.resolve("tries.jsonl").toFile(),
+                record.toFile());
         final Sent request = Sent.builder().method("POST").url(URI.create("http://127.0.0.1:8080/api/twofactor")
                 .toURL()).body("{}").build();
         tries.send("POST /api/twofactor", Collections.emptyMap(), request);
         tries.send("POST /api/twofactor", Collections.emptyMap(), request);
+        tries.send("POST /api/other", Collections.emptyMap(), request);
         assertAll(() -> assertThat(EndpointOutcome.of("POST /api/twofactor", Next.stopped(""), tries).getCause())
                         .isEqualTo("switched_off"),
+                () -> assertThat(tries.lastTryStatus("POST /api/twofactor")).isEqualTo(404),
                 () -> assertThat(tries.onlyNotFound("POST /api/other")).isFalse());
     }
 
@@ -90,7 +95,7 @@ class StopReasonTest {
                         List.of(ErrorCode.REFERENTIAL_INTEGRITY_VIOLATED_PARENT_MISSING_1)))
                         .isEqualTo(StopCause.VALUES),
                 () -> assertThat(StopCause.of(Next.blocked("POST /api/clients"), 0, List.of()))
-                        .isEqualTo(StopCause.BLOCKED));
+                        .isEqualTo(StopCause.NOT_SENT));
     }
 
     @Test

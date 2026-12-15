@@ -96,7 +96,7 @@ class RowAskedTest {
                 });
 
         assertAll(
-                () -> assertThat(end.getStep()).isEqualTo(Next.Step.MADE),
+                () -> assertThat(end.getStep()).isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(asked).singleElement().extracting(Lookup::getTable).isEqualTo("m_group"),
                 () -> assertThat(sent).as("the tries, then the required fields alone once made").hasSize(3),
                 () -> assertThat(sent.get(1)).containsEntry("groupId", "41"));

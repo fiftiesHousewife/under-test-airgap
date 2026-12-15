@@ -22,6 +22,6 @@ class SmallLendingSavingsImportsTest {
             throws IOException, SQLException, InterruptedException {
         final OneCreate made = OneCreate.run(folder, "POST /api/savingsimports");
 
-        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries).containsExactly(Next.Step.MADE, 2L);
+        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries).containsExactly(Next.Step.SUCCEEDED, 2L);
     }
 }

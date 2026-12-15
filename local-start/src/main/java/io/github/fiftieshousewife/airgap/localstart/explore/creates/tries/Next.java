@@ -22,8 +22,25 @@ public class Next {
 
     private static final List<NotTaken> NONE = Collections.emptyList();
 
-    /** What the create does next. */
-    public enum Step { SEND, NEEDS_ROW, MADE, STOPPED, BLOCKED }
+    /** What the create does next, each with the word the explorer's results and each endpoint's outcome hold. */
+    public enum Step {
+        SEND("send"),
+        NEEDS_ROW("needs row"),
+        SUCCEEDED("succeeded"),
+        FAILED("failed"),
+        NOT_SENT("not sent");
+
+        private final String text;
+
+        Step(final String text) {
+            this.text = text;
+        }
+
+        /** @return how the step reads in the explorer's results */
+        public String word() {
+            return text;
+        }
+    }
 
     Step step;
     Map<String, String> body;
@@ -46,17 +63,17 @@ public class Next {
 
     /** @param table the table the create made a row in @return the create's end, with a row made */
     public static Next made(final String table) {
-        return ended(Step.MADE, table);
+        return ended(Step.SUCCEEDED, table);
     }
 
     /** @param create the create, such as {@code POST /clients} @return the create's end, blocked by that create */
     public static Next blocked(final String create) {
-        return ended(Step.BLOCKED, create);
+        return ended(Step.NOT_SENT, create);
     }
 
     /** @param failure the last failure's text @return the create's end, with no row made */
     public static Next stopped(final String failure) {
-        return ended(Step.STOPPED, failure);
+        return ended(Step.FAILED, failure);
     }
 
     private static Next ended(final Step step, final String text) {
@@ -65,6 +82,6 @@ public class Next {
 
     /** @return whether the create made a row */
     public boolean isMade() {
-        return step == Step.MADE;
+        return step == Step.SUCCEEDED;
     }
 }

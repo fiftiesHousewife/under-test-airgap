@@ -10,7 +10,9 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Named copies of every stand-in database, such as a stage's starting rows, saved through the explorer's own
@@ -22,6 +24,7 @@ import java.util.regex.Pattern;
 public final class SavedCopies implements AutoCloseable {
 
     private static final Pattern PLAIN_NAME = Pattern.compile("[a-z0-9-]+");
+    private static final Pattern NOT_PLAIN = Pattern.compile("[^a-z0-9-]+");
 
     private final Map<String, Connection> databases;
     private final File folder;
@@ -39,11 +42,24 @@ public final class SavedCopies implements AutoCloseable {
      * @throws SQLException if a server refuses the connection
      */
     public static SavedCopies of(final List<StandInDatabase> standIns, final File folder) throws SQLException {
-        final Map<String, Connection> databases = new LinkedHashMap<>();
+        if (standIns.isEmpty()) {
+            throw new IllegalStateException("airgap: no stand-in database is known, so no copy can be saved or"
+                    + " put back");
+        }
+        final SavedCopies copies = new SavedCopies(new LinkedHashMap<>(), folder);
+        try {
+            copies.connect(standIns);
+        } catch (SQLException unconnected) {
+            copies.close();
+            throw unconnected;
+        }
+        return copies;
+    }
+
+    private void connect(final List<StandInDatabase> standIns) throws SQLException {
         for (final StandInDatabase standIn : standIns) {
             databases.put(standIn.getDatabase(), standIn.connect());
         }
-        return new SavedCopies(databases, folder);
     }
 
     /**
@@ -51,20 +67,15 @@ public final class SavedCopies implements AutoCloseable {
      * @throws SQLException what H2 throws
      */
     public void save(final String name) throws SQLException {
-        int at = 0;
-        for (final Connection connection : databases.values()) {
-            new ConnectionDatabase(connection).run(Sql.of("SCRIPT TO {}", Sql.text(script(name, at++))));
+        for (final Map.Entry<String, Connection> database : databases.entrySet()) {
+            new ConnectionDatabase(database.getValue()).run(Sql.of("SCRIPT TO {}",
+                    Sql.text(script(name, database.getKey()))));
         }
     }
 
     /** @param name a copy's name @return whether a copy of every database was saved under it, in this run or before */
     public boolean isSaved(final String name) {
-        for (int at = 0; at < databases.size(); at++) {
-            if (!new File(script(name, at)).isFile()) {
-                return false;
-            }
-        }
-        return true;
+        return databases.keySet().stream().allMatch(database -> new File(script(name, database)).isFile());
     }
 
     /**
@@ -72,31 +83,45 @@ public final class SavedCopies implements AutoCloseable {
      * @throws SQLException what H2 throws
      */
     public void putBack(final String name) throws SQLException {
-        int at = 0;
-        for (final Connection connection : databases.values()) {
-            final File script = new File(script(name, at++));
+        for (final Map.Entry<String, Connection> each : databases.entrySet()) {
+            final File script = new File(script(name, each.getKey()));
             if (!script.isFile()) {
                 throw new IllegalArgumentException(String.format(Locale.ROOT, "airgap: no copy named %s was saved",
                         name));
             }
-            final ConnectionDatabase database = new ConnectionDatabase(connection);
+            final ConnectionDatabase database = new ConnectionDatabase(each.getValue());
             database.run(Sql.of("DROP ALL OBJECTS"));
             database.run(Sql.of("RUNSCRIPT FROM {}", Sql.text(script.getAbsolutePath())));
         }
     }
 
-    private String script(final String name, final int database) {
+    // The copy's script for one database, named for the database, so a run that lists its databases in another order
+    // puts each copy back into the database it was saved from
+    private String script(final String name, final String database) {
         if (!PLAIN_NAME.matcher(name).matches()) {
             throw new IllegalArgumentException(String.format(Locale.ROOT,
                     "airgap: a copy's name holds only small letters, digits and hyphens, not %s", name));
         }
-        return new File(folder, String.format(Locale.ROOT, "%s-%d.sql", name, database)).getAbsolutePath();
+        return new File(folder, String.format(Locale.ROOT, "%s-%s.sql", name,
+                NOT_PLAIN.matcher(database.toLowerCase(Locale.ROOT)).replaceAll("-"))).getAbsolutePath();
     }
 
     @Override
     public void close() throws SQLException {
-        for (final Connection connection : databases.values()) {
+        final Optional<SQLException> first = databases.values().stream().map(SavedCopies::closed)
+                .collect(Collectors.toList()).stream().filter(Optional::isPresent).map(Optional::get).findFirst();
+        if (first.isPresent()) {
+            throw first.get();
+        }
+    }
+
+    // Closes the connection; what closing it threw, if anything, so every other connection is closed too
+    private static Optional<SQLException> closed(final Connection connection) {
+        try {
             connection.close();
+            return Optional.empty();
+        } catch (SQLException unclosed) {
+            return Optional.of(unclosed);
         }
     }
 }

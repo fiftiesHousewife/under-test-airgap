@@ -27,7 +27,7 @@ class ServerErrorTimeTest {
             sent.add(next.getStep() + " " + (next.getBody() == null ? "" : next.getBody().get("accountingRule")));
         }
 
-        assertThat(sent).containsExactly("SEND NONE", "SEND ACCRUAL", "SEND ACCRUAL", "STOPPED null", "STOPPED null");
+        assertThat(sent).containsExactly("SEND NONE", "SEND ACCRUAL", "SEND ACCRUAL", "FAILED null", "FAILED null");
     }
 
     private static String serverError(final String time) {

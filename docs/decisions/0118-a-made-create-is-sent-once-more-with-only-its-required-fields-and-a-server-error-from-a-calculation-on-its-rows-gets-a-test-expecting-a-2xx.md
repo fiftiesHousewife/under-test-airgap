@@ -55,4 +55,4 @@ Chosen by the maintainers in conversation: send a made create once more with onl
 ## More Information
 
 * Builds on: [A server error the explorer meets whose cause is the application gets a generated test expected to fail](0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md)
-* The explorer's server errors: [the server errors plan](../explorer-plan.md#server-errors)
+* The explorer's server errors: [Server errors](../explorer-plan.md#server-errors), in the explorer's plan

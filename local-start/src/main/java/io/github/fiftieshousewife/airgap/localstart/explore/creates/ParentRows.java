@@ -32,7 +32,7 @@ public final class ParentRows {
      */
     public Map<String, Next> keep(final Map<String, Next> ended) {
         ended.forEach((create, next) -> {
-            if (next.getStep() == Next.Step.MADE) {
+            if (next.getStep() == Next.Step.SUCCEEDED) {
                 tables.put(create, next.getText());
             }
         });

@@ -16,7 +16,7 @@ Propose changes by editing this file in a pull request. Check new documents agai
 8. **Refer to things by name, with a link.** Never by a code or number.
 9. **Nothing about any one organisation.** Name a product only as an option or an example.
 10. **Every count names its unit,** one of the units below: endpoints, POST endpoints, creates, requests, behaviours,
-    tests, rows. "69 of 146 POST endpoints succeeded", never "69 of 146" or "69 made".
+    tests. "69 of 146 POST endpoints succeeded", not "69 of 146" or "69 made".
 
 ## Words we use
 

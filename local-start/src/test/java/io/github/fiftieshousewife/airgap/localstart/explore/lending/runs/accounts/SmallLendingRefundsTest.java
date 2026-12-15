@@ -31,6 +31,6 @@ class SmallLendingRefundsTest {
                 () -> assertThat(lending.served()).anyMatch(served -> served.startsWith(
                         "404 /api/accounttransfers/refundByTransfer ")),
                 () -> assertThat(ended).as("the tries: %s", lending.served()).extracting(Next::getStep)
-                        .isEqualTo(Next.Step.MADE));
+                        .isEqualTo(Next.Step.SUCCEEDED));
     }
 }

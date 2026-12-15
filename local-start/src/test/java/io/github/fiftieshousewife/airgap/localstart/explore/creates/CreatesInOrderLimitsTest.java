@@ -46,7 +46,7 @@ class CreatesInOrderLimitsTest {
 
         assertAll(
                 () -> assertThat(ends.get("POST /clients").getText()).contains("m_tenant"),
-                () -> assertThat(ends.get("POST /offices").getStep()).isEqualTo(Next.Step.MADE));
+                () -> assertThat(ends.get("POST /offices").getStep()).isEqualTo(Next.Step.SUCCEEDED));
     }
 
     // Each step asks for a row by another value, as a create whose conditions change each time

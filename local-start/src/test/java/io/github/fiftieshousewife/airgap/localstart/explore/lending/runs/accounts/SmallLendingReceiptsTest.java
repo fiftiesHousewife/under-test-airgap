@@ -28,7 +28,7 @@ class SmallLendingReceiptsTest {
             throws IOException, SQLException, InterruptedException {
         final OneCreate made = OneCreate.run(folder, "POST /api/receipts");
 
-        assertAll(() -> assertThat(made.getStep()).as("the tries: %s", made).isEqualTo(Next.Step.MADE),
+        assertAll(() -> assertThat(made.getStep()).as("the tries: %s", made).isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(made.getServed()).filteredOn(served -> PAYMENT_COMMAND.matcher(served).matches())
                         .isEmpty());
     }

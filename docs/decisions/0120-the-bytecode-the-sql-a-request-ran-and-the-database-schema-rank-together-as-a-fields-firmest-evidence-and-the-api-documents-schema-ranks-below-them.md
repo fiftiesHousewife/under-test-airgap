@@ -59,5 +59,5 @@ both. The run's log keeps each.
 ## More Information
 
 * Builds on: [The explorer learns from the SQL a request caused before a response's wording, and each wording rule is tested on two response formats](0110-the-explorer-learns-from-the-sql-a-request-caused-before-a-responses-wording-and-each-wording-rule-is-tested-on-two-response-formats.md)
-* The plan: [A field's allowed values, from the API, the code and the database](../explorer-plan.md#how-a-fields-value-is-chosen)
+* The plan: [How a field's value is chosen](../explorer-plan.md#how-a-fields-value-is-chosen)
 * The research: [The cases a field's value can meet](../explorer-value-cases-research.md#which-evidence-decides-first)

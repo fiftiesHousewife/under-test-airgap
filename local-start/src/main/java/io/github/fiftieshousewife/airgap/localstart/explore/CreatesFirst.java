@@ -106,7 +106,7 @@ final class CreatesFirst implements Tries.FreshRows {
         final List<Operation> operation = operations().filter(each -> each.key().equals(create)).limit(1)
                 .collect(Collectors.toList());
         return !operation.isEmpty() && Optional.ofNullable(ran(operation).get(create))
-                .filter(next -> next.getStep() == Next.Step.MADE).isPresent();
+                .filter(next -> next.getStep() == Next.Step.SUCCEEDED).isPresent();
     }
 
     private Stream<Operation> operations() {

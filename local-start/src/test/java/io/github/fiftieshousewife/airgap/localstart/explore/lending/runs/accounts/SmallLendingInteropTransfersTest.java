@@ -33,7 +33,7 @@ class SmallLendingInteropTransfersTest {
         final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/interoperation/transfers");
 
         assertAll(() -> assertThat(ended).as("%s after the tries: %s", ended, lending.served())
-                .extracting(Next::getStep).isEqualTo(Next.Step.MADE), () -> assertThat(OneCreate.untilMade(
+                .extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED), () -> assertThat(OneCreate.untilMade(
                         lending.served(), "/api/interoperation/transfers")).hasSize(TRIES));
     }
 }

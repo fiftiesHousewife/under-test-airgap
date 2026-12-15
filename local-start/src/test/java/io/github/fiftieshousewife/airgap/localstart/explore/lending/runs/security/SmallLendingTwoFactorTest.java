@@ -46,16 +46,16 @@ class SmallLendingTwoFactorTest {
                         .noneMatch(line -> line.contains("\"line\":\"row\"") && line.contains("\"m_office\"")),
                 () -> assertThat(ended.get("POST /api/twofactor")).as("ended: %s", ended.get("POST /api/twofactor")
                         .getText()).extracting(Next::getStep)
-                        .isEqualTo(Next.Step.MADE),
+                        .isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(ended.get("POST /api/twofactor/validate")).as("ended: %s",
                         ended.get("POST /api/twofactor/validate").getText())
-                        .extracting(Next::getStep).isEqualTo(Next.Step.MADE),
+                        .extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(ended.get("POST /api/clients")).as("the tries: %s", lending.served())
-                        .extracting(Next::getStep).isEqualTo(Next.Step.MADE),
+                        .extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(ended.get("POST /api/offices")).as("ended: %s", ended.get("POST /api/offices"))
-                        .extracting(Next::getStep).isEqualTo(Next.Step.MADE),
+                        .extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(lending.rows(MADE_WITH_SQL, "m_office")).isEmpty(),
                 () -> assertThat(ended.get("POST /api/centers")).as("ended: %s", ended.get("POST /api/centers"))
-                        .extracting(Next::getStep).isEqualTo(Next.Step.MADE));
+                        .extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED));
     }
 }

@@ -43,7 +43,7 @@ public final class CreatedRoutes {
      */
     public Map<String, Next> withRejections(final Map<String, Next> ended) throws IOException {
         for (final Map.Entry<String, Next> each : ended.entrySet()) {
-            if (each.getValue().getStep() == Next.Step.MADE && !each.getValue().getNotTaken().isEmpty()) {
+            if (each.getValue().getStep() == Next.Step.SUCCEEDED && !each.getValue().getNotTaken().isEmpty()) {
                 final Route route = of(each.getKey());
                 each.getValue().getNotTaken().forEach(field -> rejected(route, field));
             }

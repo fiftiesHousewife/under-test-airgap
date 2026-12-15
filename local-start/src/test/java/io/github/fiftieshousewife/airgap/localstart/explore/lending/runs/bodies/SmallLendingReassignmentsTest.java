@@ -27,6 +27,6 @@ class SmallLendingReassignmentsTest {
         final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/loans/loanreassignment");
 
         assertThat(ended).as("ended with %s; the tries: %s", ended.getText(), lending.served())
-                .extracting(Next::getStep).isEqualTo(Next.Step.MADE);
+                .extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED);
     }
 }

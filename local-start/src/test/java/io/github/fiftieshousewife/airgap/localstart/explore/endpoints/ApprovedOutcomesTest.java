@@ -59,6 +59,6 @@ class ApprovedOutcomesTest {
     }
 
     private static EndpointOutcome stopped() {
-        return EndpointOutcome.builder().endpoint(OFFICES).ended("stopped").table("").tries(4).build();
+        return EndpointOutcome.builder().endpoint(OFFICES).ended("failed").table("").tries(4).build();
     }
 }

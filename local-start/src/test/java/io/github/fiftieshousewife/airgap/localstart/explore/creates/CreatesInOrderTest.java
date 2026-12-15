@@ -41,7 +41,7 @@ class CreatesInOrderTest {
 
         assertAll(
                 () -> assertThat(runs).containsExactly("POST /clients", "POST /loans", "POST /loans"),
-                () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.MADE));
+                () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.SUCCEEDED));
     }
 
     @Test
@@ -67,7 +67,7 @@ class CreatesInOrderTest {
 
         assertAll(
                 () -> assertThat(runs.subList(3, 6)).containsExactly("POST /offices", "POST /clients", "POST /loans"),
-                () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.MADE));
+                () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.SUCCEEDED));
     }
 
     @Test
@@ -79,7 +79,7 @@ class CreatesInOrderTest {
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_office"),
                 () -> assertThat(runs).containsExactly("POST /clients", "POST /loans", "POST /clients"),
-                () -> assertThat(ends.get("POST /clients").getStep()).isEqualTo(Next.Step.MADE));
+                () -> assertThat(ends.get("POST /clients").getStep()).isEqualTo(Next.Step.SUCCEEDED));
     }
 
     @Test
@@ -89,7 +89,7 @@ class CreatesInOrderTest {
                 create("POST /loans", "m_loan", needing("m_client"), Next.made("m_loan")));
 
         assertAll(
-                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.BLOCKED),
+                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.NOT_SENT),
                 () -> assertThat(ends.get("POST /loans").getText()).isEqualTo("POST /clients"),
                 () -> assertThat(madeWithSql).isEmpty());
     }
@@ -102,7 +102,7 @@ class CreatesInOrderTest {
 
         assertAll(
                 () -> assertThat(madeWithSql).isEmpty(),
-                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.MADE));
+                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.SUCCEEDED));
     }
 
     @Test
@@ -125,7 +125,7 @@ class CreatesInOrderTest {
 
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_office", "m_office"),
-                () -> assertThat(ends.get("POST /products").getStep()).isEqualTo(Next.Step.MADE));
+                () -> assertThat(ends.get("POST /products").getStep()).isEqualTo(Next.Step.SUCCEEDED));
     }
 
     // A row of a table whose create is running, as two tables refer to each other, is made with SQL
@@ -137,7 +137,7 @@ class CreatesInOrderTest {
 
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_office"),
-                () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.MADE));
+                () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.SUCCEEDED));
     }
 
     @Test

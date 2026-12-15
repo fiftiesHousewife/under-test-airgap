@@ -77,7 +77,7 @@ final class OperationCreates {
         final Map<String, String> fixed = action.values(key);
         return toBuilder().paths(ignored -> fixed).states(ignored -> false).made(new MadeRows()).build()
                 .of(action.getOperation()).run(lookup -> rows.apply(lookup).map(GivenRow::made)
-                        .orElseGet(() -> GivenRow.ended(Next.stopped(NO_ROW)))).getStep() == Next.Step.MADE;
+                        .orElseGet(() -> GivenRow.ended(Next.stopped(NO_ROW)))).getStep() == Next.Step.SUCCEEDED;
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere

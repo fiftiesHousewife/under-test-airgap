@@ -21,7 +21,7 @@ import org.junit.jupiter.api.TestReporter;
  * from the stage's starting rows, compared with its approved outcome, and approved if the build was given
  * {@code -PapproveEndpoints}. A stage's container is made only once the stage below has run, from the rows its
  * endpoints that succeeded wrote (see {@link StageRows}); the stages end once one adds no endpoint. Shared by the test
- * on the small lending API and the test on an application kept running. {@code -Pairgap.endpoints=stopped} runs only
+ * on the small lending API and the test on an application kept running. {@code -Pairgap.endpoints=failed} runs only
  * the endpoints whose approved outcome holds no 2xx, and {@code -Pairgap.endpoints=<folder name>,<folder name>} only
  * those named, as their folders are; the others' approved outcomes give the stages their rows.
  */
@@ -50,8 +50,20 @@ public final class EndpointTests {
         final Stages stages = Stages.builder().endpoints(endpoints)
                 .chosen(endpoints.stream().filter(this::chosen).collect(Collectors.toList())).outcomes(outcomes)
                 .rows(rows).reporter(reporter).build();
-        return IntStream.iterate(0, stage -> stage + 1).mapToObj(stage -> container(stage, stages, runs))
-                .takeWhile(Optional::isPresent).map(Optional::get);
+        return Stream.concat(IntStream.iterate(0, stage -> stage + 1).mapToObj(stage -> container(stage, stages, runs))
+                .takeWhile(Optional::isPresent).map(Optional::get), Stream.of(stages).map(this::unreached));
+    }
+
+    // Once the stages end, each endpoint that waited for the stage it is approved at, which no run reached, has lost
+    // its 2xx: a stop below that stage passed only while a later stage could still run it
+    private DynamicContainer unreached(final Stages stages) {
+        return DynamicContainer.dynamicContainer("after the last stage", stages.left().stream()
+                .map(endpoint -> DynamicTest.dynamicTest(endpoint.key(), () -> assertThat(hasSucceeded(endpoint))
+                        .as("%s is approved as succeeding at a stage no run reached", endpoint.key()).isFalse())));
+    }
+
+    private boolean hasSucceeded(final Operation endpoint) throws IOException {
+        return outcomes.hasSucceeded(endpoint.key());
     }
 
     private Optional<DynamicContainer> container(final int stage, final Stages stages,
@@ -80,7 +92,7 @@ public final class EndpointTests {
     private boolean chosen(final Operation endpoint) {
         final String chosen = System.getProperty("airgap.endpoints", "");
         try {
-            return chosen.isEmpty() || "stopped".equals(chosen) && !outcomes.hasSucceeded(endpoint.key())
+            return chosen.isEmpty() || "failed".equals(chosen) && !outcomes.hasSucceeded(endpoint.key())
                     || Arrays.asList(chosen.split(",")).contains(EndpointFolders.name(endpoint.key()));
         } catch (IOException unread) {
             throw new UncheckedIOException(unread);

@@ -43,6 +43,28 @@ class SavedCopiesTest {
         }
     }
 
+    // A later run may list the databases in another order: each copy goes back into the database it was saved from
+    @Test
+    void putsEachCopyBackIntoItsOwnDatabaseWhateverTheOrder(@TempDir final Path folder) throws SQLException {
+        final Connection tenants = DriverManager.getConnection("jdbc:h2:mem:order-tenants;MODE=PostgreSQL");
+        final Connection made = DriverManager.getConnection("jdbc:h2:mem:order-default;MODE=PostgreSQL");
+        final Map<String, Connection> saved = new LinkedHashMap<>();
+        saved.put("tenants", tenants);
+        saved.put("default", made);
+        oneOfficeIn(saved);
+        add(new ConnectionDatabase(tenants));
+        new SavedCopies(saved, folder.toFile()).save("stage-1");
+        final Map<String, Connection> reordered = new LinkedHashMap<>();
+        reordered.put("default", made);
+        reordered.put("tenants", tenants);
+        try (SavedCopies copies = new SavedCopies(reordered, folder.toFile())) {
+            copies.putBack("stage-1");
+            assertAll(() -> assertThat(ids(new ConnectionDatabase(tenants))).containsExactly("1", "2"),
+                    () -> assertThat(ids(new ConnectionDatabase(made))).containsExactly("1"),
+                    () -> assertThat(copies.isSaved("stage-1")).isTrue());
+        }
+    }
+
     private static void oneOfficeIn(final Map<String, Connection> databases) throws SQLException {
         for (final Connection connection : databases.values()) {
             final ConnectionDatabase database = new ConnectionDatabase(connection);

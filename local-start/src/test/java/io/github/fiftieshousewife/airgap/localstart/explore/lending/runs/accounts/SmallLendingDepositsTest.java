@@ -25,6 +25,6 @@ class SmallLendingDepositsTest {
         final SmallLending lending = new SmallLending();
 
         assertThat(CreatesOnLending.run(lending, folder).get("POST /api/deposit-accounts"))
-                .as("the tries: %s", lending.served()).extracting(Next::getStep).isEqualTo(Next.Step.MADE);
+                .as("the tries: %s", lending.served()).extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED);
     }
 }

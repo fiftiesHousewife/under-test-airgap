@@ -34,7 +34,7 @@ class CreatesInOrderActionsTest {
 
         assertAll(
                 () -> assertThat(madeWithSql).isEmpty(),
-                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.MADE));
+                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.SUCCEEDED));
     }
 
     @Test

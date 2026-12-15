@@ -31,7 +31,7 @@ class SmallLendingSearchTest {
         final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/search/advance");
 
         assertAll(() -> assertThat(ended).as("ended with %s; the tries: %s", ended.getText(), lending.served())
-                .extracting(Next::getStep).isEqualTo(Next.Step.MADE), () -> assertThat(lending.served())
+                .extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED), () -> assertThat(lending.served())
                 .anyMatch(served -> served.startsWith("500 /api/search/advance {} ")),
                 () -> assertThat(ended.getUnreadMandatory()).containsExactly("entities"));
     }

@@ -25,6 +25,6 @@ class SmallLendingQuotesTest {
         final SmallLending lending = new SmallLending();
 
         assertThat(CreatesOnLending.run(lending, folder).get("POST /api/interoperation/quotes"))
-                .as("the tries: %s", lending.served()).extracting(Next::getStep).isEqualTo(Next.Step.MADE);
+                .as("the tries: %s", lending.served()).extracting(Next::getStep).isEqualTo(Next.Step.SUCCEEDED);
     }
 }

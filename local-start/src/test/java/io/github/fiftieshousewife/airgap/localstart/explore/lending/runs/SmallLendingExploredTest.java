@@ -54,8 +54,7 @@ class SmallLendingExploredTest {
     // so the charge's actions still find theirs
     @Test
     void everyRouteServedGetsA2xx() {
-        final List<String> without = new ArrayList<>(List.of(UNSERVED, CreatesOnLending.WAITING_FOR_COMPARED_VALUES,
-                CreatesOnLending.WAITING_FOR_VALUES_FROM_DATA));
+        final List<String> without = new ArrayList<>(List.of(UNSERVED, CreatesOnLending.WAITING_FOR_COMPARED_VALUES));
         without.addAll(CreatesOnLending.SERVED_WITH_TWO_FACTOR);
         assertThat(TRIES.entrySet().stream().filter(route -> route.getValue().stream().noneMatch(Tries::isSuccess))
                 .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES)

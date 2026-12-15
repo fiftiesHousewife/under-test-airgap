@@ -64,7 +64,7 @@ public final class Rerun {
 
     // Blocked behind a create that made no row, or ended at the survey waiting for one
     private static boolean isUnfinished(final Next end) {
-        return end != null && (end.getStep() == Next.Step.BLOCKED || end.getStep() == Next.Step.NEEDS_ROW);
+        return end != null && (end.getStep() == Next.Step.NOT_SENT || end.getStep() == Next.Step.NEEDS_ROW);
     }
 
     /** Runs creates again. */

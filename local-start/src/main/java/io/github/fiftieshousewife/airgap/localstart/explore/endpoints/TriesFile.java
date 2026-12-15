@@ -47,8 +47,8 @@ final class TriesFile implements CreatesRun.Sender {
     private final Map<String, Integer> rejected = new HashMap<>();
     private final Map<String, Set<Integer>> statuses = new HashMap<>();
     private int sent;
-    private int lastStatus;
-    private List<Integer> lastErrors = Collections.emptyList();
+    private final Map<String, Integer> lastStatuses = new HashMap<>();
+    private final Map<String, List<Integer>> lastErrors = new HashMap<>();
 
     private TriesFile(final CreatesRun.Sender sender, final File file, final GrowingFile record) {
         this.sender = sender;
@@ -78,9 +78,10 @@ final class TriesFile implements CreatesRun.Sender {
     @Override
     public TrySent send(final String route, final Map<String, String> body, final Sent request) throws IOException {
         final TrySent response = sender.send(route, body, request);
-        lastStatus = response.getStatus();
-        statuses.computeIfAbsent(route, ignored -> new HashSet<>()).add(lastStatus);
-        lastErrors = databaseErrors(record.gained());
+        final List<Integer> errors = databaseErrors(record.gained());
+        statuses.computeIfAbsent(route, ignored -> new HashSet<>()).add(response.getStatus());
+        lastStatuses.put(route, response.getStatus());
+        lastErrors.put(route, errors);
         final Map<String, Object> line = new LinkedHashMap<>();
         line.put("$schema", SCHEMA);
         line.put("route", route);
@@ -88,7 +89,7 @@ final class TriesFile implements CreatesRun.Sender {
         line.put("url", String.valueOf(request.getUrl()));
         line.put("body", request.getBody());
         line.put("status", response.getStatus());
-        line.put("database_errors", lastErrors);
+        line.put("database_errors", errors);
         Files.write(file.toPath(), (JsonWriting.of(line) + "\n").getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         sent++;
@@ -104,12 +105,13 @@ final class TriesFile implements CreatesRun.Sender {
         return Collections.singleton(NOT_FOUND).equals(statuses.get(route));
     }
 
-    int lastTryStatus() {
-        return lastStatus;
+    // The status of the route's own last try, not of a request the run sent for another route, such as an action
+    int lastTryStatus(final String route) {
+        return lastStatuses.getOrDefault(route, 0);
     }
 
-    List<Integer> lastTryErrors() {
-        return lastErrors;
+    List<Integer> lastTryErrors(final String route) {
+        return lastErrors.getOrDefault(route, Collections.emptyList());
     }
 
     // The codes of the runs that failed, and of the statements rejected, now or before, that gave no result in the

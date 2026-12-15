@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 class MapKeysTest {
 
     private static final String NOT_PROVIDED = "{\"errors\": [{\"developerMessage\": \"Failed data validation due to:"
-            + " required.config.field.not.provided.\", \"args\": [{\"value\": \"Payload URL\"}, {\"value\": []}]},"
+            + " required.config.field.not.provided.\", \"args\": [{\"value\": \"Payload URL\", \"type\": \"string\"},"
+            + " {\"value\": []}]},"
             + " {\"developerMessage\": \"required.config.field.not.provided.\", \"args\": [{\"value\": \"Content"
             + " Type\"}]}]}";
 

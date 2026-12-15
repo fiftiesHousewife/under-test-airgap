@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.Builder;
 
@@ -51,8 +52,9 @@ public final class AloneRuns {
 
     private Next alone(final Operation endpoint, final CreatesRun.Sender sending, final RunStart begun)
             throws IOException, SQLException {
-        return run(endpoint, sending, begun.getSalt()).madeRows(written(begun, sending)).build().run()
-                .get(endpoint.key());
+        return Optional.ofNullable(run(endpoint, sending, begun.getSalt()).madeRows(written(begun, sending)).build()
+                .run().get(endpoint.key())).orElseThrow(() -> new IllegalStateException(String.format(Locale.ROOT,
+                        "airgap: the explorer's run of %s ended with no outcome for it", endpoint.key())));
     }
 
     // The writer of each table of the starting rows, each able to write another row by its own run alone, with a salt

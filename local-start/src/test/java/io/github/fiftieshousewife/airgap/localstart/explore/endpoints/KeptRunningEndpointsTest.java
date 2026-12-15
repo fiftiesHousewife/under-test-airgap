@@ -31,7 +31,9 @@ class KeptRunningEndpointsTest {
 
     @AfterAll
     static void close() throws SQLException {
-        application.close();
+        if (application != null) {
+            application.close();
+        }
     }
 
     @TestFactory

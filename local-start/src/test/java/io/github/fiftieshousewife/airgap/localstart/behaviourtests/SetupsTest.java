@@ -94,7 +94,7 @@ class SetupsTest {
                         "ShopApplicationForTesting.running().differing(started)",
                         "return START.stream().map(each -> each.substring(0, each.indexOf('@')))"),
                 () -> assertThat(sources.get("resources/org/example/behaviours/setup.json"))
-                        .endsWith("\"start\": [\"shop/orders@1\",\"shop/clients@\"]}\n"),
+                        .endsWith("\"start\":[\"shop/orders@1\",\"shop/clients@\"]}\n"),
                 () -> assertThat(sources.get("resources/airgap/data/shop/orders.csv"))
                         .isEqualTo("\"AIRGAP_ROW\",\"id\"\n\"1\",\"5\"\n"));
     }

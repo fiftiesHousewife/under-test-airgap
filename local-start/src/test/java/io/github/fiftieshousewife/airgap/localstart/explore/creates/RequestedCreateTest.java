@@ -52,7 +52,7 @@ class RequestedCreateTest {
         final Next end = create(Arrays.asList(true), 403, 200).run(NO_ROWS);
 
         assertAll(
-                () -> assertThat(end.getStep()).isEqualTo(Next.Step.MADE),
+                () -> assertThat(end.getStep()).isEqualTo(Next.Step.SUCCEEDED),
                 () -> assertThat(sent).as("the tries, then the required fields alone once made").hasSize(3),
                 () -> assertThat(sent.get(1)).isEqualTo(sent.get(0)));
     }

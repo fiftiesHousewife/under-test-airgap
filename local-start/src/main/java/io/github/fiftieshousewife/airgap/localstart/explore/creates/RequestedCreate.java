@@ -73,7 +73,7 @@ public final class RequestedCreate implements CreateRun {
                 next = given(rows.make(next.getNeeded()));
             }
         }
-        return next.getStep() == Next.Step.MADE ? next.withUnreadMandatory(unreadMandatory)
+        return next.getStep() == Next.Step.SUCCEEDED ? next.withUnreadMandatory(unreadMandatory)
                 .withRequiredOnly(tries.requiredOnly().map(sender).map(TrySent::getStatus).orElse(0)) : next;
     }
 

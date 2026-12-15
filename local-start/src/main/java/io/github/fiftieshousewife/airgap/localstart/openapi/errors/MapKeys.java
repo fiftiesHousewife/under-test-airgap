@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi.errors;
 
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +24,8 @@ public final class MapKeys {
     private static final Pattern REQUIRED = Pattern.compile("required|missing|not provided|must be (?:provided|given)",
             Pattern.CASE_INSENSITIVE);
     private static final String EMPTY_OBJECT = "{}";
+    private static final Set<String> VALUE_KEYS = new HashSet<>(Arrays.asList("value", "arg", "argument", "key",
+            "name"));
 
     private MapKeys() {
     }
@@ -40,20 +44,25 @@ public final class MapKeys {
         return ErrorEntries.of(response).stream()
                 .filter(entry -> entry.getName().isEmpty() && entry.says(REQUIRED))
                 .flatMap(entry -> entry.getFields().values().stream().filter(value -> !(value instanceof String))
-                        .flatMap(MapKeys::texts))
+                        .flatMap(value -> texts(value, null)))
                 .filter(key -> !key.isEmpty() && !sent.containsKey(key))
                 .map(key -> String.format(Locale.ROOT, "%s.%s", empty.get(0), key))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    // Every text within an error's arguments, at any depth
-    private static Stream<String> texts(final Object node) {
+    // The texts within an error's arguments, at any depth: a list's own, and those under a key that holds a value,
+    // not a type or a code beside it
+    private static Stream<String> texts(final Object node, final Object key) {
         if (node instanceof Map) {
-            return ((Map<?, ?>) node).values().stream().flatMap(MapKeys::texts);
+            return ((Map<?, ?>) node).entrySet().stream().flatMap(each -> texts(each.getValue(), each.getKey()));
         }
         if (node instanceof Collection) {
-            return ((Collection<?>) node).stream().flatMap(MapKeys::texts);
+            return ((Collection<?>) node).stream().flatMap(item -> texts(item, null));
         }
-        return node instanceof String ? Stream.of((String) node) : Stream.empty();
+        return isValue(node, key) ? Stream.of((String) node) : Stream.empty();
+    }
+
+    private static boolean isValue(final Object node, final Object key) {
+        return node instanceof String && (key == null || VALUE_KEYS.contains(key));
     }
 }

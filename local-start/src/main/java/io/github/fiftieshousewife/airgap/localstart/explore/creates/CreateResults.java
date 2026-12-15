@@ -67,11 +67,11 @@ public final class CreateResults {
     }
 
     private boolean replaces(final String create, final Next end) {
-        return !ends.containsKey(create) || end.getStep() == Next.Step.MADE && !isMade(create);
+        return !ends.containsKey(create) || end.getStep() == Next.Step.SUCCEEDED && !isMade(create);
     }
 
     private boolean isMade(final String create) {
-        return ends.containsKey(create) && ends.get(create).getStep() == Next.Step.MADE;
+        return ends.containsKey(create) && ends.get(create).getStep() == Next.Step.SUCCEEDED;
     }
 
     /**
@@ -115,7 +115,7 @@ public final class CreateResults {
     // " (7 creates)" after the count that succeeded: those whose 2xx inserted a row
     private static String creates(final String ended, final Collection<Next> ends) {
         final long creates = ends.stream()
-                .filter(end -> end.getStep() == Next.Step.MADE && !ResultLine.text(end).isEmpty()).count();
+                .filter(end -> end.getStep() == Next.Step.SUCCEEDED && !ResultLine.text(end).isEmpty()).count();
         return "succeeded".equals(ended) ? String.format(Locale.ROOT, " (%d %s)", creates,
                 creates == 1 ? "create" : "creates") : "";
     }
@@ -141,7 +141,7 @@ public final class CreateResults {
     // and a failure cut short
     String shown(final String create, final Next end) {
         final int sent = tries.getOrDefault(create, 0);
-        final String text = end.getStep() == Next.Step.MADE && ResultLine.text(end).isEmpty() ? NO_TABLE
+        final String text = end.getStep() == Next.Step.SUCCEEDED && ResultLine.text(end).isEmpty() ? NO_TABLE
                 : SPACES.matcher(ResultLine.text(end)).replaceAll(" ");
         return String.format(Locale.ROOT, "  %-9s %-48s %3d %-8s  %s", ResultLine.ended(end),
                 SharedStart.without(create, shared), sent, sent == 1 ? "request" : "requests",

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -77,9 +78,9 @@ public final class LoginValues {
         if (at < 0) {
             return replaced;
         }
-        final Pattern sent = Pattern.compile(Pattern.quote(template.substring(0, at)) + "[A-Za-z0-9]{"
-                + Values.number(login, "code_length", 1) + "}(?![A-Za-z0-9])"
-                + Pattern.quote(template.substring(at + CODE.length())));
+        final Pattern sent = Pattern.compile(String.format(Locale.ROOT, "%s[A-Za-z0-9]{%d}(?![A-Za-z0-9])%s",
+                Pattern.quote(template.substring(0, at)), Values.number(login, "code_length", 1),
+                Pattern.quote(template.substring(at + CODE.length()))));
         return sent.matcher(replaced).replaceAll(Matcher.quoteReplacement(template.replace(CODE, Tokens.LOGIN_CODE)));
     }
 }

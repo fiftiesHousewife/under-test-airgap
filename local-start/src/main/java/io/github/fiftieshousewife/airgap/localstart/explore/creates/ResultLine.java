@@ -13,19 +13,13 @@ import java.util.stream.Collectors;
 final class ResultLine {
 
     private static final Map<Next.Step, String> TEXTS = new EnumMap<>(Next.Step.class);
-    private static final Map<Next.Step, String> WORDS = new EnumMap<>(Next.Step.class);
 
     static {
-        TEXTS.put(Next.Step.MADE, "table");
-        TEXTS.put(Next.Step.BLOCKED, "blocked_by");
-        TEXTS.put(Next.Step.STOPPED, "failure");
+        TEXTS.put(Next.Step.SUCCEEDED, "table");
+        TEXTS.put(Next.Step.NOT_SENT, "blocked_by");
+        TEXTS.put(Next.Step.FAILED, "failure");
         TEXTS.put(Next.Step.NEEDS_ROW, "table");
         TEXTS.put(Next.Step.SEND, "failure");
-        WORDS.put(Next.Step.MADE, "succeeded");
-        WORDS.put(Next.Step.BLOCKED, "not sent");
-        WORDS.put(Next.Step.STOPPED, "failed");
-        WORDS.put(Next.Step.NEEDS_ROW, "needs row");
-        WORDS.put(Next.Step.SEND, "send");
     }
 
     private ResultLine() {
@@ -54,6 +48,6 @@ final class ResultLine {
     }
 
     static String ended(final Next end) {
-        return WORDS.get(end.getStep());
+        return end.getStep().word();
     }
 }

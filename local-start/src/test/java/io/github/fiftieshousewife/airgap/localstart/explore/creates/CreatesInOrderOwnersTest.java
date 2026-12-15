@@ -29,6 +29,6 @@ class CreatesInOrderOwnersTest {
 
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_code"),
-                () -> assertThat(ends.get("POST /clients").getStep()).isEqualTo(Next.Step.MADE));
+                () -> assertThat(ends.get("POST /clients").getStep()).isEqualTo(Next.Step.SUCCEEDED));
     }
 }

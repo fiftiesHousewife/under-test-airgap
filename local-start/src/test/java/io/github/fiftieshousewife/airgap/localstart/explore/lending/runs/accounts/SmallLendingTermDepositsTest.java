@@ -27,6 +27,6 @@ class SmallLendingTermDepositsTest {
         final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/termdeposits");
 
         assertThat(ended).as("%s after the tries: %s", ended, lending.served()).extracting(Next::getStep)
-                .isEqualTo(Next.Step.MADE);
+                .isEqualTo(Next.Step.SUCCEEDED);
     }
 }

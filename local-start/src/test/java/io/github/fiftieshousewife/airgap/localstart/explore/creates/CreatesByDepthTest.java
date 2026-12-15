@@ -69,7 +69,7 @@ class CreatesByDepthTest {
                     creates.forEach(create -> stopped.put(create.key(), Next.stopped("no")));
                     return stopped;
                 });
-        assertThat(ended.entrySet()).filteredOn(end -> end.getValue().getStep() == Next.Step.BLOCKED).containsExactly(
+        assertThat(ended.entrySet()).filteredOn(end -> end.getValue().getStep() == Next.Step.NOT_SENT).containsExactly(
                 Map.entry("POST /api/loans/{loanId}/charges", Next.blocked("POST /api/loans")));
     }
 }
