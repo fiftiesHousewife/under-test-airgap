@@ -107,7 +107,7 @@ need them to map keys. Stages follow. The ledger comes last, and only where it i
 ### Where values are made now
 
 Values are made or rewritten in about 70 places in about 40 classes, most under
-[`explore/creates/`](../airgap-test-bench/api-explorer/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/). Each
+[`explore/creates/`](../airgap-test-bench/api-explorer/src/main/java/io/github/fiftieshousewife/airgap/testbench/explore/creates/). Each
 returns a plain `String`, and the body is a `Map<String, String>`, so the source of a value is lost as soon as the
 value is put in the body. `FieldStates` keeps a state per field, but not per value, and `MadeRows.pointed` rewrites
 values after the state was taken.
@@ -326,7 +326,7 @@ come from the same runs.
 
 | Application | Where |
 |---|---|
-| The small lending API | In `./gradlew check`, as `SmallLendingEndpointsTest`: the test starts the API itself, writes its folders to `airgap-test-bench/api-explorer/build/endpoints/`, and compares with the approved outcomes in `airgap-test-bench/api-explorer/approved/endpoints/` |
+| The small lending API | In `./gradlew check`, as `SmallLendingEndpointsTest`: the test starts the API itself, writes its folders to `airgap-test-bench/api-explorer/build/endpoints/`, and compares with the approved outcomes in `approved/` beside the test, in its resources |
 | The trial application, kept running | By hand, as `KeptRunningEndpointsTest`, run only when given `-Pairgap.running=<loop folder>/running.json`, with `-Pairgap.results=<folder>`. Its folders and approved outcomes live in the trials' folder, so this repo holds no application's name. Stage 0's copy is saved in the first run into a folder and put back by every later run |
 
 A fix is measured on the endpoints it is for, not on every endpoint:
@@ -518,7 +518,7 @@ is in this repo, as a recorded fixture that mentions no application, beside the 
 ## 7. The brittle places found
 
 Each place is a class under
-[`explore/`](../airgap-test-bench/api-explorer/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/), with the method in
+[`explore/`](../airgap-test-bench/api-explorer/src/main/java/io/github/fiftieshousewife/airgap/testbench/explore/), with the method in
 brackets where the class has several.
 
 ### Matched by an equal value

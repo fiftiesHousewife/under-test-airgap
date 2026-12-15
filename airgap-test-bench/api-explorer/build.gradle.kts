@@ -29,8 +29,8 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    val approvedEndpoints = layout.projectDirectory.dir("approved/endpoints")
-    inputs.dir(approvedEndpoints).withPathSensitivity(PathSensitivity.RELATIVE).optional()
+    val approvedEndpoints = layout.projectDirectory
+        .dir("src/test/resources/io/github/fiftieshousewife/airgap/testbench/explore/lending/runs/endpoints/approved")
     systemProperty("airgap.approvedEndpoints", approvedEndpoints.asFile.absolutePath)
     systemProperty("airgap.endpointResults", layout.buildDirectory.dir("endpoints").get().asFile.absolutePath)
     systemProperty("airgap.approveEndpoints", providers.gradleProperty("approveEndpoints").isPresent)

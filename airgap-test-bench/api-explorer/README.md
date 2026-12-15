@@ -7,7 +7,7 @@ isn't published on its own. It compiles to Java 8.
 
 ## What's in it
 
-Packages under `io.github.fiftieshousewife.airgap.localstart`:
+Packages under `io.github.fiftieshousewife.airgap.testbench`:
 
 | Package | What |
 |---|---|
@@ -24,7 +24,8 @@ Packages under `io.github.fiftieshousewife.airgap.localstart`:
 ```
 
 `SmallLendingEndpointsTest` compares each POST endpoint of the small lending API with the approved outcomes in
-`approved/endpoints/`; `-PapproveEndpoints` approves a change.
+`approved/`, beside the test in its resources. A run writes its outcomes to `build/endpoints/`; after reading them,
+`-PapproveEndpoints` approves them.
 
 ## In this repo
 
