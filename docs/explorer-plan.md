@@ -133,7 +133,7 @@ values after the state was taken.
 | | `HeldMarkers.unheld` | The plain number moved up until no other field holds it |
 | | `ColumnFits.of` | `1` for a number column, or the value cut to the column |
 | Fitted values | `AllowedValues.fitted`, called from `SentBody.moveTo` and `FirstBodies` | Every value, rewritten to fit the field's constants and limits |
-| From a failure | `GivenValues.offered`, `ClosedSets.combined`, `OfferedValues.of`, `TypedMessages.listed`, `ExpectedValues.of`, `Rejections.mostCharacters` | A value a message or the code offers |
+| From a failure | `GivenValues.offered`, `ClosedSets.combined`, `OfferedValues.of`, `TypedMessages.listed`, `ExpectedValues.of`, `Rejections.mostCharacters` | A value a message lists or the code holds |
 | | `TakenValues.offers`, `TakenValues.after`, `CheckedOffers.of` | A value the code compares with, or one after it |
 | | `OtherValues.sentNext` | Each other value of a field's documented set, in turn |
 | | `FailureChanges.flipped`, `GivenValues.switchedOff` | A true-or-false value flipped |
@@ -675,7 +675,7 @@ at start and kept is filtered by the parent's key, found from the foreign key be
 ### The bound on tries
 
 Each field goes through each of its states once at most. `SentBody.State` holds the marker, the marker again, a fresh
-marker, the example, a row's key, left out, flipped, a plain value, a value offered, the run's date and a later date.
+marker, the example, a row's key, left out, flipped, a plain value, a value a message listed, the run's date and a later date.
 Each value of a closed set is sent at most once. The fallbacks after a failure that changed nothing stay as ways of
 searching (`FallBacks`), and so does a list grown to the count a failure holds (`GrownLists`). Rows asked for are
 bounded by `CreatesInOrder.MOST_ROWS_ASKED`.
