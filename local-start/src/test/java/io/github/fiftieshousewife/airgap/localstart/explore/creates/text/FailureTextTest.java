@@ -22,6 +22,15 @@ class FailureTextTest {
                 Collections.singletonList("ratePeriods.fromDate"))).containsExactly("ratePeriods.fromDate");
     }
 
+    // A name written in snake case is read as its words, as a message written for a database column's name is
+    @Test
+    void readsAFieldNamedInSnakeCase() {
+        assertThat(FailureText.named("In case 'mifos-standard-strategy' payment strategy, payment_allocation must not"
+                + " be provided", Arrays.asList("paymentAllocation.transactionType",
+                        "transactionProcessingStrategyCode")))
+                .containsExactly("paymentAllocation.transactionType");
+    }
+
     @Test
     void readsAFieldNamedByItsWords() {
         assertThat(FailureText.named("Office ID is required. Active flag is required.", FIELDS))

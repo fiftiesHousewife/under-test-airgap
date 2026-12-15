@@ -9,7 +9,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// The words of one sentence of a failure, and those it quotes, as `name` or 'name', or names after a word such as
+// The words of one sentence of a failure, a name in snake case such as payment_allocation read in camel case, and those
+// it quotes, as `name` or 'name', or names after a word such as
 // "parameter", as "The parameter id is not supported" names id
 final class SentenceWords {
 
@@ -25,7 +26,7 @@ final class SentenceWords {
     SentenceWords(final String sentence) {
         final Matcher word = WORD.matcher(sentence);
         while (word.find()) {
-            words.add(word.group());
+            words.add(camelCase(word.group()));
         }
         for (int at = 1; at + 1 < words.size(); at++) {
             if (labelsAValue(at)) {
@@ -46,6 +47,23 @@ final class SentenceWords {
                 quoted.add(words.get(at));
             }
         }
+    }
+
+    // payment_allocation as paymentAllocation; any other word as it is
+    private static String camelCase(final String word) {
+        if (!isSnakeCase(word)) {
+            return word;
+        }
+        final String[] parts = word.split("_");
+        final StringBuilder joined = new StringBuilder(parts[0]);
+        Arrays.stream(parts).skip(1).forEach(part -> joined.append(part.substring(0, 1).toUpperCase(Locale.ROOT))
+                .append(part.substring(1)));
+        return joined.toString();
+    }
+
+    private static boolean isSnakeCase(final String word) {
+        return word.indexOf('_') > 0 && !word.endsWith("_") && !word.contains("__")
+                && word.chars().noneMatch(Character::isUpperCase);
     }
 
     List<String> all() {
