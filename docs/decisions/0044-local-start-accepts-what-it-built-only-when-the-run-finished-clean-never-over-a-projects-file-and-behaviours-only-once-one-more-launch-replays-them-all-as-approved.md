@@ -51,7 +51,7 @@ replays them all as approved.
 * Good: a person's own file stays as they wrote it.
 * Bad: accepting behaviours costs one more launch.
 * Bad: a file that fails any check stays in the build folder, and a person decides about it.
-* Files: `local-start/.../accepting/` (`Acceptance`, `Cleanliness`, `BuiltThings`, `BuiltFiles`, `BehavioursTrial`,
+* Files: `airgap-test-bench/loop/.../accepting/` (`Acceptance`, `Cleanliness`, `BuiltThings`, `BuiltFiles`, `BehavioursTrial`,
   `Relaunch`, `AcceptedLog`), `Afterwards`, `schema/airgap-accepted.schema.json`, and the local-start guide's section
   on accepting what local start built.
 

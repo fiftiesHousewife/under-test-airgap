@@ -46,7 +46,7 @@ Playwright tests in Java, sent with Playwright's request API and run by JUnit, o
 * Good: secrets stay out of the generated code.
 * Bad: the tests check HTTP requests and responses, so a page's scripts are left untested.
 * Bad: this repo tests the generated text, but can't compile it, since Playwright isn't one of its dependencies.
-* Files: `local-start/.../playwright/` (`PlaywrightTests`, `TestSource`, `Fields`), `local-start/.../Afterwards.java`,
+* Files: `airgap-test-bench/loop/.../playwright/` (`PlaywrightTests`, `TestSource`, `Fields`), `airgap-test-bench/loop/.../Afterwards.java`,
   and the local-start guide.
 
 ## More Information

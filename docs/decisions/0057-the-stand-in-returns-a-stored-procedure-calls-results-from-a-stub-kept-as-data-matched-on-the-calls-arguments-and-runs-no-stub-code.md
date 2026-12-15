@@ -52,7 +52,7 @@ stub kept as data, matched on the call's arguments, and runs no stub code.
 * Bad: a procedure's side effects, such as rows it would write, don't happen.
 * Bad: a person writes each case, and a call outside every case fails.
 * Files: `airgap-h2/rules/.../calls/` (`Stubs`, `Stub`, `StubCase`, `StubbedCall`, `CallText`, `OutParameters`, `OutValues`,
-  `RowsSql`), `airgap-h2/rules/.../jdbc/StubbedCalls.java`, `local-start/.../databases/` (`StubLines`, `StubFields`),
+  `RowsSql`), `airgap-h2/rules/.../jdbc/StubbedCalls.java`, `airgap-test-bench/loop/.../databases/` (`StubLines`, `StubFields`),
   `airgap-agent/.../jdbc/RedirectLines.java`, `schema/airgap-procedure-stub.schema.json`, and the local-start guide.
 
 ## More Information

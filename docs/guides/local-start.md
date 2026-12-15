@@ -681,7 +681,7 @@ served another way shows the first stack trace it logged during the request inst
 holds its request's id as `request_id`, and the exception a 4xx or 5xx met as `thrown`.
 
 The explorer sorts each exception into a cause by the rules in
-[`server-error-causes.json`](../../explorer/src/main/resources/io/github/fiftieshousewife/airgap/localstart/explore/servererrors/server-error-causes.json)
+[`server-error-causes.json`](../../airgap-test-bench/api-explorer/src/main/resources/io/github/fiftieshousewife/airgap/localstart/explore/servererrors/server-error-causes.json)
 ([schema](../../schema/airgap-server-error-causes.schema.json)), the first that matches deciding. The application
 should have responded with a 400, and the explorer acts as if it had:
 

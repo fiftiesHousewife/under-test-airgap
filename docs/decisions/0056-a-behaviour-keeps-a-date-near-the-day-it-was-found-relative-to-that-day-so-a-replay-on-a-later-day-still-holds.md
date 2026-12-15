@@ -39,8 +39,8 @@ that day.
 * Good: approved behaviours replay as approved on any later day.
 * Good: the clock stays real for the application and its stand-ins.
 * Bad: a date more than 31 days away that the application checks against today still breaks on a far later day.
-* Files: `local-start/.../explore/RelativeDates.java`, `local-start/.../explore/Replay.java`,
-  `local-start/.../explore/Behaviours.java`, `schema/airgap-behaviours.schema.json`,
+* Files: `airgap-test-bench/loop/.../explore/RelativeDates.java`, `airgap-test-bench/loop/.../explore/Replay.java`,
+  `airgap-test-bench/loop/.../explore/Behaviours.java`, `schema/airgap-behaviours.schema.json`,
   `examples/petclinic/testing/airgap-behaviours.json`, and the local-start guide.
 
 ## More Information

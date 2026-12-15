@@ -61,7 +61,7 @@ Chosen in conversation by the maintainers: a test expected to fail.
 * Bad: the generated tests depend on a way to mark a test expected to fail: JUnit Pioneer's `@ExpectedToFail`, if it
   runs on every JUnit version the generated tests support, else a small extension of airgap's own.
 * Bad: the tests read the served API document, so they need the application to serve it in the run.
-* Files: `local-start/.../openapi/` (the document's `required` list), `local-start/.../explore/routes/` (the fields a
+* Files: `airgap-test-bench/loop/.../openapi/` (the document's `required` list), `airgap-test-bench/loop/.../explore/routes/` (the fields a
   400 named), the generated tests' writer, and the local-start guide.
 
 ## More Information

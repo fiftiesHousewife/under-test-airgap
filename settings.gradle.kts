@@ -26,11 +26,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "under-test-airgap"
 
-// Each directory that holds a build.gradle.kts becomes a project, named by its path:
-//   maintainer-tools/<id>  -> :maintainer-tools:<id>  (repo checks)
-//   agent  -> :agent  (the airgap agent: refuses and reports risky calls)
-//   junit  -> :junit  (the JUnit Platform listener and @AllowCalls)
-//   gradle-plugin  -> :gradle-plugin  (the Gradle wiring)
 fun includeAll(root: String) {
     rootDir.resolve(root).listFiles()?.sorted()?.forEach { dir ->
         if (dir.resolve("build.gradle.kts").isFile) {
@@ -41,5 +36,5 @@ fun includeAll(root: String) {
     }
 }
 includeAll("maintainer-tools")
-include(":airgap-agent", ":airgap-h2:rules", ":airgap-h2", ":airgap-h2:contracts", ":airgap-mail-stand-in", ":airgap-junit", ":shared", ":local-start-base", ":api-document", ":schema-inference", ":stand-in-servers",
-        ":constraints", ":explorer", ":generated-tests", ":local-start", ":airgap-gradle-plugin", ":airgap-maven-extension", ":airgap-maven-plugin", ":examples")
+include(":airgap-agent", ":airgap-h2:rules", ":airgap-h2", ":airgap-h2:contracts", ":airgap-mail-stand-in", ":airgap-junit", ":shared", ":airgap-test-bench:base", ":airgap-test-bench:api-document", ":airgap-test-bench:schema-inference", ":airgap-test-bench:stand-in-servers",
+        ":airgap-test-bench:constraints", ":airgap-test-bench:api-explorer", ":airgap-test-bench:generated-tests", ":airgap-test-bench:loop", ":airgap-gradle-plugin", ":airgap-maven-extension", ":airgap-maven-plugin", ":examples")

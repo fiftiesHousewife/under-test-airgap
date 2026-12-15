@@ -49,7 +49,7 @@ judged by what the launch showed, with no list of hosts.
   adds a rule. The explorer's list of server errors shows such a page.
 * Bad: the rule needs a launch that reached its ready line. A call refused in a failed launch gets a stand-in or a
   question instead.
-* Files: `local-start/.../choosing/` (`ChoosingRule`, `ChoosingRules`, `CallToUnknownSystem`), `RefusedCall`,
+* Files: `airgap-test-bench/loop/.../choosing/` (`ChoosingRule`, `ChoosingRules`, `CallToUnknownSystem`), `RefusedCall`,
   `Outcome` and `KeptRefused` in `local-start`, `choosing-rules.json`, `schema/airgap-choosing-rules.schema.json`,
   and the local-start guide.
 

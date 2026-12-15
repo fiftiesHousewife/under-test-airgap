@@ -43,7 +43,7 @@ Chosen by the maintainers in conversation: a test expected to fail, for the API 
   be shown on cases before tests are written from them.
 * Bad: a document an application builds at run time, such as springdoc's, is the application's code; the test then
   needs the application running, as the other generated tests do.
-* Files: the readers under `local-start/.../explore/`, the generated tests' writer in `behaviourtests/`, and the
+* Files: the readers under `airgap-test-bench/loop/.../explore/`, the generated tests' writer in `behaviourtests/`, and the
   local-start guide.
 
 ## More Information

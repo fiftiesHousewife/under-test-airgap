@@ -107,7 +107,7 @@ need them to map keys. Stages follow. The ledger comes last, and only where it i
 ### Where values are made now
 
 Values are made or rewritten in about 70 places in about 40 classes, most under
-[`explore/creates/`](../explorer/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/). Each
+[`explore/creates/`](../airgap-test-bench/api-explorer/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/). Each
 returns a plain `String`, and the body is a `Map<String, String>`, so the source of a value is lost as soon as the
 value is put in the body. `FieldStates` keeps a state per field, but not per value, and `MadeRows.pointed` rewrites
 values after the state was taken.
@@ -326,7 +326,7 @@ come from the same runs.
 
 | Application | Where |
 |---|---|
-| The small lending API | In `./gradlew check`, as `SmallLendingEndpointsTest`: the test starts the API itself, writes its folders to `explorer/build/endpoints/`, and compares with the approved outcomes in `explorer/approved/endpoints/` |
+| The small lending API | In `./gradlew check`, as `SmallLendingEndpointsTest`: the test starts the API itself, writes its folders to `airgap-test-bench/api-explorer/build/endpoints/`, and compares with the approved outcomes in `airgap-test-bench/api-explorer/approved/endpoints/` |
 | The trial application, kept running | By hand, as `KeptRunningEndpointsTest`, run only when given `-Pairgap.running=<loop folder>/running.json`, with `-Pairgap.results=<folder>`. Its folders and approved outcomes live in the trials' folder, so this repo holds no application's name. Stage 0's copy is saved in the first run into a folder and put back by every later run |
 
 A fix is measured on the endpoints it is for, not on every endpoint:
@@ -518,7 +518,7 @@ is in this repo, as a recorded fixture that mentions no application, beside the 
 ## 7. The brittle places found
 
 Each place is a class under
-[`explore/`](../explorer/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/), with the method in
+[`explore/`](../airgap-test-bench/api-explorer/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/), with the method in
 brackets where the class has several.
 
 ### Matched by an equal value
@@ -736,10 +736,10 @@ Every route that fails in a run becomes an offline test first:
 
 | Tool | Where | What it does |
 |---|---|---|
-| The small lending API | `explorer/src/test/java/.../explore/lending/` | `SmallLending` serves the routes, `Lending` and `LoanRules` hold the tables and rules, `LendingRecord` writes the agent's SQL record. `SmallLendingExploredTest` runs the real explorer on it |
+| The small lending API | `airgap-test-bench/api-explorer/src/test/java/.../explore/lending/` | `SmallLending` serves the routes, `Lending` and `LoanRules` hold the tables and rules, `LendingRecord` writes the agent's SQL record. `SmallLendingExploredTest` runs the real explorer on it |
 | Its creates in the order of the tables | `SmallLendingCreatesTest`, `CreatesOnLending` | The tables are an H2 database with foreign keys, made from `lending.sql` and served as the agent serves a stand-in, so `CreatesRun` runs on it as on a real application |
 | The small lending API checked against the application | `LendingAgreementTest`, `Agreement`, `agreement-cases.json` | Each case changes a valid body of a create. Both sides must agree on each error's field and code, and on the SQL the case causes. It runs against the application kept running, given by `AIRGAP_AGREEMENT_URL`, `AIRGAP_AGREEMENT_HEADERS` and `AIRGAP_AGREEMENT_BODIES`, and is skipped without them |
-| Recorded cases on a scripted server | `explorer/src/test/resources/.../explore/routes/api-cases/` | An operation's schema and the recorded requests and responses, replayed by `ScriptedApi` |
+| Recorded cases on a scripted server | `airgap-test-bench/api-explorer/src/test/resources/.../explore/routes/api-cases/` | An operation's schema and the recorded requests and responses, replayed by `ScriptedApi` |
 
 For each fix:
 

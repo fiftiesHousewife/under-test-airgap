@@ -54,7 +54,7 @@ Chosen in conversation by the maintainers: a test expected to fail, for each kin
 * Bad: each confirmation costs a try, and a pair costs two.
 * Bad: a rule that depends on a value, such as a field taken only for one loan type, shows as a field taken only
   apart, or as rejected. The reason quotes the application's message so a person can tell.
-* Files: `local-start/.../explore/DocumentMismatches.java`, `local-start/.../explore/optionalcheck/`, the generated
+* Files: `airgap-test-bench/loop/.../explore/DocumentMismatches.java`, `airgap-test-bench/loop/.../explore/optionalcheck/`, the generated
   tests' `DocumentMismatchTests`, the summary's schema, the glossary's [document mismatch](../../GLOSSARY.md#document-mismatch),
   and the local-start guide.
 

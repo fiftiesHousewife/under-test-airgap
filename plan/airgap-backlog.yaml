@@ -4242,7 +4242,7 @@ items:
     owner_role: "Toolkit Owner"
     done_by: "ai"
     done_when:
-      - "The three tests in local-start/src/integrationTest (DatabaseServersTest, DatabaseSettingsTest, FreshDatabaseTest) are in local-start/src/test, tagged slow, so -Pquick leaves them out as it did the integrationTest task"
+      - "The three tests in airgap-test-bench/loop/src/integrationTest (DatabaseServersTest, DatabaseSettingsTest, FreshDatabaseTest) are in airgap-test-bench/loop/src/test, tagged slow, so -Pquick leaves them out as it did the integrationTest task"
       - "local-start has no integrationTest source set or task, and the build logic that names that task still holds for the modules that keep one"
       - "Their test dependencies, such as the real Postgres binaries, are on the test source set only where they were already, and the full check runs them"
       - "The generatedSamples source set stays: it compiles the tests local start generates for the examples and holds them to the repo's checks; its one file in src, the sample application's main class, is said so in the build's plugin or its Javadoc"

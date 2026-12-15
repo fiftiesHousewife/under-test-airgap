@@ -25,6 +25,6 @@ Its test fixtures hold `SmtpClient`, which the other modules' tests send mail wi
 
 ## In this repo
 
-- Used by: [stand-in-servers](../stand-in-servers/README.md), [explorer](../explorer/README.md),
-  [generated-tests](../generated-tests/README.md) and [local-start](../local-start/README.md), and built into the
+- Used by: [stand-in-servers](../airgap-test-bench/stand-in-servers/README.md), [explorer](../airgap-test-bench/api-explorer/README.md),
+  [generated-tests](../airgap-test-bench/generated-tests/README.md) and [local-start](../airgap-test-bench/loop/README.md), and built into the
   jars of the [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md).

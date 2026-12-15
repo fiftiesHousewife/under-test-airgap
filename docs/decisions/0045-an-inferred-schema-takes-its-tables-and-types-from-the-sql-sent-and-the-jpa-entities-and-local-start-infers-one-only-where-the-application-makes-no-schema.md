@@ -56,9 +56,9 @@ infers one for a chosen database only when the application makes no schema of it
 * Good: local start runs no application code and needs no Hibernate to read the entities.
 * Bad: airgap keeps its own reader of class files and annotations, which has to follow the JPA annotations' rules.
 * Bad: a schema the application makes in a way local start doesn't recognise still collides.
-* Files: `local-start/.../schemas/sources/` (`JpaEntities`, `ClassFile`, `ConstantPool`, `AnnotationValues`,
-  `EntityColumns`, `MappedTables`, `SchemaSources`), `local-start/.../schemas/Inference.java`,
-  `local-start/.../schemas/reading/Sequences.java`, `LocalStartSettings`, and the local-start guide.
+* Files: `airgap-test-bench/loop/.../schemas/sources/` (`JpaEntities`, `ClassFile`, `ConstantPool`, `AnnotationValues`,
+  `EntityColumns`, `MappedTables`, `SchemaSources`), `airgap-test-bench/loop/.../schemas/Inference.java`,
+  `airgap-test-bench/loop/.../schemas/reading/Sequences.java`, `LocalStartSettings`, and the local-start guide.
 
 ## More Information
 

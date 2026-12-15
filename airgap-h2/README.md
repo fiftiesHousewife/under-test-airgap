@@ -24,5 +24,5 @@ this artifact. The tests the local-start loop writes depend on it. It compiles t
 - Depends on: [airgap-h2/rules](rules/README.md), built into its jar.
 - Used by: the tests the local-start loop writes, by the driver's name, and built into the jars of the
   [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md).
-- Not the same as [stand-in-servers](../stand-in-servers/README.md), the loop's module that chooses a stand-in for each
+- Not the same as [stand-in-servers](../airgap-test-bench/stand-in-servers/README.md), the loop's module that chooses a stand-in for each
   system and starts it.

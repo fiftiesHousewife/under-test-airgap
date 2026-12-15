@@ -45,4 +45,4 @@ plugins bundle all eight.
 ## More Information
 
 * Builds on: [The Gradle plugin makes an application start on its own, by a loop that stands in for each system a start reaches](0031-the-gradle-plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md)
-* [local-start's README](../../local-start/README.md) lists the modules.
+* [local-start's README](../../airgap-test-bench/loop/README.md) lists the modules.

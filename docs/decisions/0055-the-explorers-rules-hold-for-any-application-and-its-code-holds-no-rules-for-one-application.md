@@ -49,8 +49,8 @@ no rules for one application.
 * Good: two explorer runs of the same application send the same requests, so they record the same SQL.
 * Bad: a rule an application needs and others don't has to wait for a general form, or a person drives that part with
   an exercise of their own.
-* Files: `local-start/.../explore/` (`Words`, `FieldNames`, `Tokens`, `Candidates`, `RouteTable`, `Route`,
-  `FormFields`, `PageReader`, `Explorer`), `local-start/.../classpath/WebApps.java`, and the local-start guide's
+* Files: `airgap-test-bench/loop/.../explore/` (`Words`, `FieldNames`, `Tokens`, `Candidates`, `RouteTable`, `Route`,
+  `FormFields`, `PageReader`, `Explorer`), `airgap-test-bench/loop/.../classpath/WebApps.java`, and the local-start guide's
   section on exploring.
 
 ## More Information

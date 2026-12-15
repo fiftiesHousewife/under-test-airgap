@@ -40,7 +40,7 @@ launch and puts them back before each launch.
 * Good: a page that changes a setting can be explored without breaking the next launch.
 * Bad: a change a person makes to a settings file during a run is undone at the next launch.
 * Bad: settings an application keeps outside its launch folder, or in a database, are left as they are.
-* Files: `local-start/.../starting/SettingsFiles.java`, `local-start/.../LoopRun.java`, and the local-start guide.
+* Files: `airgap-test-bench/loop/.../starting/SettingsFiles.java`, `airgap-test-bench/loop/.../LoopRun.java`, and the local-start guide.
 
 ## More Information
 

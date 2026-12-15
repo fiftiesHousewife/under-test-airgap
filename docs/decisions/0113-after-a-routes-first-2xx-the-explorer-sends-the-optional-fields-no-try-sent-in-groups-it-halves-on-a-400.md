@@ -59,7 +59,7 @@ Chosen in conversation by the maintainers: a coverage chop, started once a route
 * Bad: each create with a 2xx makes a few more requests, and rows with more columns filled.
 * Bad: a field dropped for a 400 that named it only because of another field in the group is not mapped. The
   mismatch check sends such a field alone to tell the two apart.
-* Files: `local-start/.../explore/binarychop/` (`CoverageChop`, `BinaryChops`), `local-start/.../explore/routes/Corrections.java`,
+* Files: `airgap-test-bench/loop/.../explore/binarychop/` (`CoverageChop`, `BinaryChops`), `airgap-test-bench/loop/.../explore/routes/Corrections.java`,
   the glossary's [binary chop](../../GLOSSARY.md#binary-chop), and the local-start guide's table of corrections.
 
 ## More Information

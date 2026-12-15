@@ -68,8 +68,8 @@ Chosen by the maintainers in conversation: a test expected to fail, for a server
   each cause before tests are written from them.
 * Bad: cutting the body down costs one request for each field the body sends, for each server error kept.
 * Bad: like the document mismatches, the tests depend on a way to mark a test expected to fail.
-* Files: `local-start/.../explore/creates/` (keeping each server error with the create's results),
-  `local-start/.../explore/servererrors/` (the causes), the generated tests' writer, and the local-start guide.
+* Files: `airgap-test-bench/loop/.../explore/creates/` (keeping each server error with the create's results),
+  `airgap-test-bench/loop/.../explore/servererrors/` (the causes), the generated tests' writer, and the local-start guide.
 
 ## More Information
 

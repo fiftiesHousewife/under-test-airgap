@@ -42,7 +42,7 @@ Proposed: a control before keeping a rejection, and no server error kept.
 * Good: a generated test expected to fail lists a field only when the body without it still succeeds.
 * Bad: each rejection costs one more try.
 * Bad: a chop that meets a clash ends, so the optional fields it hadn't sent yet aren't mapped to their columns.
-* Files: `local-start/.../explore/binarychop/CoverageChop.java` and its tests, the glossary's
+* Files: `airgap-test-bench/loop/.../explore/binarychop/CoverageChop.java` and its tests, the glossary's
   [coverage chop](../../GLOSSARY.md#coverage-chop), and the local-start guide.
 
 ## More Information

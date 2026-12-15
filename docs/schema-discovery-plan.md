@@ -23,9 +23,9 @@ cited are as the plan was written; the code has the final word.
 | `H2StandIns.packOnce` runs the dialect's pack once per H2 URL. A schema file would run in the same place. | airgap-h2/rules/.../H2StandIns.java |
 | The project's rule files live in `testing/airgap-dialects/<dialect>/` (`pack.sql` split on `/` lines, `rewrites.txt`, `skips.txt`). | airgap-h2/rules/.../RuleFiles.java |
 | H2 in Postgres mode uses `DATABASE_TO_LOWER=TRUE` and `SCHEMA_SEARCH_PATH=public,pg_catalog`. | airgap-h2/rules/.../postgresql/dialect.properties |
-| The loop has a "round" pattern: when a start fails with nothing refused, `AnswerRound.build()` is tried, and the start runs again if it built anything. Its results go to the build folder "for a person to review and copy, never into the project by itself". | local-start/.../LocalStart.java `ended()`, servers/AnswerRound.java |
-| The loop runs separate JVMs on the application's class path under the agent. Example: `GeneratorCommand`. | stand-in-servers/.../servers/GeneratorCommand.java |
-| The loop fetches jars through the build's repositories and checks their checksums. Examples: `ServerLibraries`, and `PostgresLibraries.check`. local-start is Java 8 bytecode with "no library of its own". | local-start/build.gradle.kts |
+| The loop has a "round" pattern: when a start fails with nothing refused, `AnswerRound.build()` is tried, and the start runs again if it built anything. Its results go to the build folder "for a person to review and copy, never into the project by itself". | airgap-test-bench/loop/.../LocalStart.java `ended()`, servers/AnswerRound.java |
+| The loop runs separate JVMs on the application's class path under the agent. Example: `GeneratorCommand`. | airgap-test-bench/stand-in-servers/.../servers/GeneratorCommand.java |
+| The loop fetches jars through the build's repositories and checks their checksums. Examples: `ServerLibraries`, and `PostgresLibraries.check`. local-start is Java 8 bytecode with "no library of its own". | airgap-test-bench/loop/build.gradle.kts |
 | A snapshot format already exists: sorted lines such as `table t`, `column t.c <type> [not null]`, `primary key`, `foreign ...`, `index`, `unique`, `sequence`, `row`, `change`. Type names are normalised across Postgres and H2. | airgap-h2/contracts/.../Snapshot.java, Catalog.java, Types.java |
 | Approved snapshots recorded from a real Postgres already exist. Fineract's has 282 tables and 3,045 columns; Quartz's and Spring Batch's are small. | airgap-h2/contracts/approved/*/postgres-schema.txt |
 | Replays already exist: `ScriptCorpus`, `LiquibaseCorpus`, `Replay`. | airgap-h2/contracts/.../ |
@@ -280,7 +280,7 @@ own migrations make; ruling H2 out on a failure, as 0033's strict rule says, and
 
 ### Where it runs
 
-A new module, **`schema-inference/`**: Java 8 bytecode, bundled in both plugins' jars as `local-start` is, and run as **its own JVM** under the agent on the application's class path (which has H2, since `DialectStandIns.withH2`). Its libraries are fetched through `ServerLibraries` and checked against checksums built in, as Zonky's jars are:
+A new module, **`airgap-test-bench/schema-inference/`**: Java 8 bytecode, bundled in both plugins' jars as `local-start` is, and run as **its own JVM** under the agent on the application's class path (which has H2, since `DialectStandIns.withH2`). Its libraries are fetched through `ServerLibraries` and checked against checksums built in, as Zonky's jars are:
 
 - **JSqlParser 4.9.** I believe 4.9 is the last line on Java 8 and that 5.x needs Java 11; check this. Use it under the Apache 2.0 side of its Apache-2.0/LGPL-2.1 dual licence.
 - **ASM** (BSD-3).
@@ -611,7 +611,7 @@ Its steps:
 |---|---|---|
 | `Literals` lexer (dialects) | Stripping recorded SQL | Splitting dump files into statements; personal-data and credential filtering |
 | Dialect rules, `Statements`, `H2StandIns` (+ `schemaOnce`) | Running the inferred DDL | Replaying the dump |
-| Snapshot/Catalog/Keys/Types, **moved from dialect-contracts into `schema-inference/.../snapshot`**, with dialect-contracts depending on it | Scoring the guess | Comparing the restore with the dump's catalog; round trip |
+| Snapshot/Catalog/Keys/Types, **moved from dialect-contracts into `airgap-test-bench/schema-inference/.../snapshot`**, with dialect-contracts depending on it | Scoring the guess | Comparing the restore with the dump's catalog; round trip |
 | `CompileCheck` (0033's check) and `h2-compatibility.json` | Guess against recorded SQL | Dump against recorded SQL |
 | `testing/airgap-schemas/<system>.*` and the per-system schema-file column in `jdbc-redirects.txt` | The inferred schema | A schema-only dump used directly as the stand-in's schema, before migrations exist |
 | Catalog-export SQL (`tools/catalog-export/`) | Truth for scoring | Truth for checking |

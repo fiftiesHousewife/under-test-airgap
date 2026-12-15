@@ -29,7 +29,7 @@ design should be settled now?
 Accepted, as the maintainers chose in conversation: local start shows its progress as plain lines, one per step,
 through a progress listener the Gradle task and the Maven goal share. Other consoles are later listeners.
 
-* `Progress` in `local-start/.../console/` receives each launch's beginning, each line of what happened, a measure
+* `Progress` in `airgap-test-bench/loop/.../console/` receives each launch's beginning, each line of what happened, a measure
   of how far the explorer has got, and how local start ended.
 * `Steps`, the default (`"console": "steps"`), prints a heading for each launch with its lines indented below, then
   the ending as a plain line. `"console": "lines"` prints each launch's line and the ending when local start ends.
@@ -41,7 +41,7 @@ through a progress listener the Gradle task and the Maven goal share. Other cons
 * Good: the output reads the same in a terminal and in a CI log.
 * Good: a richer console is one more listener, with no change to local start.
 * Bad: the terminal shows no bars or colour for now.
-* Files: `local-start/.../console/` (`Progress`, `Steps`, `CarriedOnNumbers`), `airgap-gradle-plugin/.../RunLocalStart.java`,
+* Files: `airgap-test-bench/loop/.../console/` (`Progress`, `Steps`, `CarriedOnNumbers`), `airgap-gradle-plugin/.../RunLocalStart.java`,
   `airgap-maven-plugin/.../LocalStartMojo.java`, the settings schema's `console`, and the local-start guide.
 
 ## More Information

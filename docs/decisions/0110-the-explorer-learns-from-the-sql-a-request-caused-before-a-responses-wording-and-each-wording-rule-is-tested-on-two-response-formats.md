@@ -61,8 +61,8 @@ Proposed: SQL first, wording second, and each wording rule tested on two formats
 * Bad: an application whose database the explorer can't see, such as one that calls another service for its data,
   is explored by wording rules alone.
 * Bad: a wording rule found on a trial waits for a case in a second format before it is kept.
-* Files: `local-start/.../explore/routes/` (`Corrections`, `Made`, `AnsweredValues`, `Candidates`),
-  `local-start/.../explore/endpointsql/` (`RowValues`, `EndpointSqlMapping`), `local-start/.../openapi/`
+* Files: `airgap-test-bench/loop/.../explore/routes/` (`Corrections`, `Made`, `AnsweredValues`, `Candidates`),
+  `airgap-test-bench/loop/.../explore/endpointsql/` (`RowValues`, `EndpointSqlMapping`), `airgap-test-bench/loop/.../openapi/`
   (`Rejections`, `MissingRows`, `OfferedValues`, `Mentions`), and `maintainer-tools/repo-checks/trial-applications.txt`.
 
 ## More Information

@@ -43,7 +43,7 @@ Each dialect's built-in rules are resources in `src/main/resources/io/github/fif
 
 - Depends on: nothing in this repo.
 - Used by: [airgap-agent](../../airgap-agent/README.md) (carried inside its jar), [airgap-h2/contracts](../contracts/README.md),
-  and [local-start](../../local-start/README.md), which runs `StatementCheck` by name.
+  and [local-start](../../airgap-test-bench/loop/README.md), which runs `StatementCheck` by name.
 
 ## Read more
 

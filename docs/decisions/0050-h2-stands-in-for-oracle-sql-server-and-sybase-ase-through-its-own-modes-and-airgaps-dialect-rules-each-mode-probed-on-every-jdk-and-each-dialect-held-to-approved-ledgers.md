@@ -53,8 +53,8 @@ compatibility modes, plus airgap's dialect rules where a mode falls short.
 * Bad: the stand-in agrees with each database only as far as the probes, the cases and the corpora reach.
 * Bad: the Sybase dialect has no H2 mode of its own and no real database to compare with.
 * Files: `airgap-h2/rules/.../oracle/`, `airgap-h2/rules/.../sqlserver/`, `airgap-h2/rules/.../sybase/`, `airgap-h2/rules/src/probes/`,
-  `airgap-h2/rules/build.gradle.kts`, `airgap-h2/contracts/`, `local-start/.../databases/DialectStandIns.java`,
-  `local-start/.../settings/Dialects.java`, and [the database dialects page](../database-dialects.md).
+  `airgap-h2/rules/build.gradle.kts`, `airgap-h2/contracts/`, `airgap-test-bench/loop/.../databases/DialectStandIns.java`,
+  `airgap-test-bench/loop/.../settings/Dialects.java`, and [the database dialects page](../database-dialects.md).
 
 ## More Information
 

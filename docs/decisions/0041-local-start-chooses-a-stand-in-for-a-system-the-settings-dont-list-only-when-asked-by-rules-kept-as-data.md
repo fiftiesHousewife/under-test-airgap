@@ -49,7 +49,7 @@ data.
 * Good: the person's settings stay as they wrote them, and every choice is in one file they can review, edit or delete.
 * Good: a team corrects a wrong choice with a rule of its own, read before local start's.
 * Bad: a rule can choose wrongly; `propose` exists so a team can read the choices before applying them.
-* Files: `local-start/.../choosing/`, `choosing-rules.json`, `schema/airgap-choosing-rules.schema.json`,
+* Files: `airgap-test-bench/loop/.../choosing/`, `choosing-rules.json`, `schema/airgap-choosing-rules.schema.json`,
   `schema/airgap-chosen-systems.schema.json`, the settings schema's `automatic`, and the local-start guide's
   section on letting local start choose.
 

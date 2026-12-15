@@ -45,7 +45,7 @@ Accepted, as the maintainers chose in conversation: a deliberate use of a forbid
 * Good: package dependencies stay one way.
 * Bad: the annotation is copied into each module that needs it.
 * Files: `airgap-agent/.../airgap-agent/SuppressForbidden.java`, `airgap-h2/rules/src/probes/.../probes/SuppressForbidden.java`,
-  `local-start/.../servers/SuppressForbidden.java`, `build.gradle.kts`, and AGENTS.md's code standards.
+  `airgap-test-bench/loop/.../servers/SuppressForbidden.java`, `build.gradle.kts`, and AGENTS.md's code standards.
 
 ## More Information
 

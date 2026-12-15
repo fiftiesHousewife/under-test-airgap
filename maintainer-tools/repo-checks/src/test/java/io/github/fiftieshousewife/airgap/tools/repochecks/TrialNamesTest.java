@@ -36,9 +36,9 @@ class TrialNamesTest {
         write(TrialNames.LIST, "Acme-Ledger except corpora/ legacy/\n");
         write("corpora/src/main/java/Corpus.java", "// the Acme-Ledger corpus\n");
         write("legacy/src/test/java/Old.java", "// Acme-Ledger\n");
-        write("explorer/src/main/java/Rules.java", "// as Acme-Ledger names a field\n");
+        write("airgap-test-bench/api-explorer/src/main/java/Rules.java", "// as Acme-Ledger names a field\n");
 
         assertThat(new TrialNames().check(new RepoFiles(root))).extracting(problem -> root.relativize(problem.file())
-                .toString()).containsExactly("explorer/src/main/java/Rules.java");
+                .toString()).containsExactly("airgap-test-bench/api-explorer/src/main/java/Rules.java");
     }
 }

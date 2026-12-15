@@ -45,7 +45,7 @@ H2, and is deferred to its first run only if H2 rejects it, never dropped.
 * Bad: a deferred statement's error reaches the application at its first run, later than a real database's.
 * Files: `airgap-h2/rules/.../jdbc/DeferredStatement.java`, `airgap-h2/rules/.../jdbc/Skips.java`,
   `airgap-h2/rules/.../jdbc/Statements.java`, `airgap-h2/rules/.../jdbc/StandInConnection.java`,
-  `airgap-h2/rules/.../cases/StatementCheck.java`, `local-start/.../schemas/check/` (`Checked`, `Verdicts`),
+  `airgap-h2/rules/.../cases/StatementCheck.java`, `airgap-test-bench/loop/.../schemas/check/` (`Checked`, `Verdicts`),
   `schema/airgap-h2-compatibility.schema.json`, and the local-start guide.
 
 ## More Information

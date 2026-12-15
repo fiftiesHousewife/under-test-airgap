@@ -40,8 +40,8 @@ before each launch, and judges faults only after the last mark.
 * Good: a schema that fixed an earlier launch's faults is accepted on the strength of the last launch.
 * Good: one file still holds every statement the application sent.
 * Bad: a reader of the record has to find the last mark first.
-* Files: `local-start/.../LoopRun.java`, `local-start/.../FailedStatements.java`,
-  `local-start/.../accepting/Cleanliness.java`, `local-start/.../schemas/SchemaRound.java`,
+* Files: `airgap-test-bench/loop/.../LoopRun.java`, `airgap-test-bench/loop/.../FailedStatements.java`,
+  `airgap-test-bench/loop/.../accepting/Cleanliness.java`, `airgap-test-bench/loop/.../schemas/SchemaRound.java`,
   `schema/airgap-sql.schema.json`, and the local-start guide.
 
 ## More Information
