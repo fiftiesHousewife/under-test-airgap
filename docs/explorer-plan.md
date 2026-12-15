@@ -1,12 +1,15 @@
 # The explorer: the plan
 
-The plan for the [test-bench](../GLOSSARY.md#test-bench) explorer, for the maintainers who change it. Its centre
+The plan for the [test bench's](../GLOSSARY.md#test-bench) explorer, for the maintainers who change it. Its centre
 is making the explorer's [creates](../GLOSSARY.md#create) give the same result from one run to the next, so a fix to
 one create can't quietly break another: how values are made, how the explorer keeps what it tried, how it measures a
 fix, and the state of the [stand-in](../GLOSSARY.md#stand-in) database each create starts from. It also holds how a
 field's value is chosen, server errors, the way of working, and the open work carried over from the explorer's
 earlier plans, which it replaces. The research behind it is in the research documents linked from
 [the agent guide](../AGENTS.md).
+
+How its code is to be restructured, around one model for each create, is in
+[the explorer simplification plan](explorer-simplification-plan.md).
 
 The application the explorer is tried on most is a large banking API, called **the trial application** here. A
 **drive** is a test bench run with `-Pairgap.createsOnly`: the application starts, the explorer sends every POST endpoint

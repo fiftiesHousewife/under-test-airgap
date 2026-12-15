@@ -181,6 +181,9 @@ the test bench's report and console. It gets no test: keeping reference data in 
 
 ## The steps
 
+[The explorer simplification plan](explorer-simplification-plan.md) builds the model of a rule and reads every
+try's comparisons into it first; the steps below then add kinds of rule to it.
+
 Each step is shown first on the small lending API, with a test that fails without it.
 
 1. **One model of a rule.** Make each reader return rules of a kind, and keep the explorer's use of them as it is.
