@@ -29,6 +29,7 @@ final class SharedMemory {
     }
 
     static void requireFree() throws IOException, InterruptedException {
+        LeftSegments.removeAll();
         final String why = whyNoneIsFree(limit(), segmentsIn(output("ipcs", "-m")));
         if (why != null) {
             throw new IOException(why);
@@ -66,7 +67,7 @@ final class SharedMemory {
 
     // What the program printed, or nothing when it can't be run or doesn't end
     @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "Fixed programs with fixed arguments")
-    private static List<String> output(final String... command) throws InterruptedException {
+    static List<String> output(final String... command) throws InterruptedException {
         try {
             final Path printed = Files.createTempFile("airgap-shared-memory", ".txt");
             try {
