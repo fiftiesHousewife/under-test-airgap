@@ -47,6 +47,11 @@ public final class ServedRequests {
         }
     }
 
+    /** @return the id of the request this thread serves, which the explorer sent; null outside one */
+    public static String currentRequest() {
+        return file == null ? null : SERVED.get().getId();
+    }
+
     /** @param thrown what a filter chain or a servlet's {@code service} threw as it ended; null if it returned */
     public static void left(final Throwable thrown) {
         if (thrown != null) {

@@ -212,6 +212,15 @@ The agent also reads the id the explorer sends with each request, in an `X-Airga
 enters the servlet container, and keeps each exception the request meets in `<report>-requests.jsonl`, so the explorer
 can show why a request got a server error (see [the explorer's plan](explorer-plan.md#server-errors)).
 
+In a local start whose settings list the application's packages, the agent also rewrites the application's own
+classes as they load, so each comparison they make (`equals`, `contains`, `Enum.valueOf`, two whole numbers, a branch
+on a boolean a getter returned, an array read at a place) first calls a probe. In a request the explorer sent, the
+probe keeps the comparison in `<report>-comparisons.jsonl`, so the explorer reads the values the code wanted for each
+field from what the code did, not from its messages (see
+[the code-only plan](code-only-validations-plan.md#the-approach-record-the-comparisons-as-the-code-makes-them)). The
+rewriting uses a builder of its own with no retransformation, so a class it can't rewrite loads as it is. Values are
+shown only for the JDK's own types, so no code of the application's runs while a comparison is kept.
+
 In a local start, the agent also starts an H2 TCP server for each database standing in, when the application first
 connects to the database, so the explorer can read the stand-in's rows and make rows from its own JVM (see
 [the explorer's plan](explorer-plan.md)). The server accepts connections only

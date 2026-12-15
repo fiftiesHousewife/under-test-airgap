@@ -1095,6 +1095,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
 | `calls-requests.jsonl` | Each exception an explorer's request met, by the request's id ([schema](../../schema/airgap-requests.schema.json)) |
+| `calls-comparisons.jsonl` | Each comparison the application's own code made in an explorer's request, by the request's id, for the packages its settings list ([schema](../../schema/airgap-comparisons.schema.json)) |
 | `calls-h2-servers.jsonl` | For each database standing in, the URL of the H2 server the explorer reads and makes rows through. The server accepts connections only from this machine, and only with the key made for the run ([schema](../../schema/airgap-h2-servers.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `explore-results.jsonl` | How each create the explorer ran first ended |

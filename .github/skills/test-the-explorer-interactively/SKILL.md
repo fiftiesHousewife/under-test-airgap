@@ -13,7 +13,7 @@ found in minutes instead, against the application kept running, and fixed agains
 | To | Do | Takes |
 |---|---|---|
 | Count how many creates get a 2xx, before and after a change | [Send every create](#sending-every-create) | A minute or two |
-| See why one try failed | [Replay it with curl](#replaying-one-try) | Seconds |
+| See why one try failed, and whether a value clears it | [Replay it by its id](#replaying-one-try) | Seconds |
 | Fix the explorer | [Recreate the failure on the small lending API](#recreating-a-failure-on-the-small-lending-api) | Minutes |
 
 Work in this order:
@@ -102,9 +102,21 @@ Each drive, in this order:
 3. **Read the explorer's tries in order.** `path` holds the address sent, `ended_at` where it ended after redirects,
    and `values` the values by field. A value from your settings shows as `~withheld`. Look for a route tried before
    its rows existed, a value taken from the wrong column, and a delete that removed rows other routes needed.
-4. **Send the try again with curl**, to `base` with `headers`. A replay that gets the same response shows the
-   application behaves as the run showed, so the cause is in what the explorer chose to send. Read the stand-in
-   databases' rows through the H2 servers in `calls-h2-servers.jsonl`.
+4. **Send the try again by its id**, with any value changed, with `ReplayTry`, which the published Gradle plugin's
+   jar carries. It builds the request as the explorer does, from the loop's `api-document.json`, logs in with the
+   explore settings' headers, and sends it only to the application's own address:
+
+   ```
+   java -cp <airgap-gradle-plugin jar> io.github.fiftieshousewife.airgap.localstart.explore.replay.ReplayTry \
+       <project folder> <loop folder> <request id> [<field path>=<value> ...]
+   ```
+
+   Each replay is a line of `replays.jsonl` in the loop's folder: its status, its response, and `compared`, the
+   values the code compared each field with in that request (from `calls-comparisons.jsonl`, kept when the settings
+   list the application's packages). A replay that gets the same response shows the application behaves as the run
+   showed, so the cause is in what the explorer chose to send; one with a value changed shows whether that value
+   clears the rule, without a drive. Don't write a script of your own to replay: a replay the command can't send is
+   a gap in the command. Read the stand-in databases' rows through the H2 servers in `calls-h2-servers.jsonl`.
 
 ## Recreating a failure on the small lending API
 

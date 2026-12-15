@@ -15,21 +15,29 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// The requests one create sends: its operation's, with each value of a field the document doesn't give put in the
-// body by its path. Once a response shows the application reads a JSON object where the document gives a single
-// value (see Operation#opensAfter), the rest of its tries send an object
-final class CreateRequests {
+/**
+ * The requests one create sends: its operation's, with each value of a field the document doesn't give put in the
+ * body by its path. Once a response shows the application reads a JSON object where the document gives a single
+ * value (see Operation#opensAfter), the rest of its tries send an object.
+ */
+public final class CreateRequests {
 
     private static final int BAD_REQUEST = 400;
     private static final Pattern PASSED_WITH = Pattern.compile("requires an? `(\\w+)` parameter");
 
     private Operation operation;
 
-    CreateRequests(final Operation operation) {
+    /** @param operation the create's operation in the API document */
+    public CreateRequests(final Operation operation) {
         this.operation = operation;
     }
 
-    Sent request(final Map<String, String> body) throws IOException {
+    /**
+     * @param body the try's values, by each field's path
+     * @return the request that sends them
+     * @throws IOException if the request's address can't be made
+     */
+    public Sent request(final Map<String, String> body) throws IOException {
         final Map<String, String> undocumented = new LinkedHashMap<>(body);
         undocumented.keySet().removeIf(name -> operation.fields().containsKey(name));
         final Sent request = operation.sent(body);

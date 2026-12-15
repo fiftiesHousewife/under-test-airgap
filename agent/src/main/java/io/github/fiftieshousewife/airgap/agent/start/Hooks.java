@@ -44,6 +44,7 @@ final class Hooks {
         // Spring Security's password check is hooked only when any password is accepted, so its advice always skips it
         (settings.acceptsAnyPassword() ? LoginHooks.addTo(application, adviceFiles) : application)
                 .installOn(instrumentation);
+        ComparisonHooks.install(instrumentation, settings);
         return errorLines(new String(errorText.toByteArray(), StandardCharsets.UTF_8));
     }
 

@@ -39,6 +39,7 @@ public final class ServerFaults {
     private final ThrownExceptions thrown;
     private final List<CauseRule> rules;
     private final Set<String> tablesMadeWithSql = new HashSet<>();
+    private Map<String, String> bodySent = Collections.emptyMap();
     private int sent;
 
     /**
@@ -69,6 +70,25 @@ public final class ServerFaults {
     /** @return the id the next request is sent with */
     public String nextId() {
         return String.valueOf(++sent);
+    }
+
+    /**
+     * @param body the values the next request is sent
+     * @return the id it is sent with
+     */
+    public String nextId(final Map<String, String> body) {
+        bodySent = new LinkedHashMap<>(body);
+        return nextId();
+    }
+
+    /** @return the id the last request was sent with */
+    public String lastId() {
+        return String.valueOf(sent);
+    }
+
+    /** @return the values the last request a create sent was sent */
+    public Map<String, String> lastBody() {
+        return Collections.unmodifiableMap(bodySent);
     }
 
     /**

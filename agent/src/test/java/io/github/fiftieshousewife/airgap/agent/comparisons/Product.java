@@ -1,0 +1,60 @@
+package io.github.fiftieshousewife.airgap.agent.comparisons;
+
+import java.util.ArrayList;
+import java.util.List;
+
+// An entity that checks itself as an application's does, each check kept as a comparison once its class is rewritten:
+// its own field compared with text, a list's size with a number, a branch on a getter, an enum's constants by name
+// and by place
+public final class Product {
+
+    private final String strategyCode;
+    private final List<String> allocations;
+    private final boolean active;
+
+    public Product(final String strategyCode, final List<String> allocations, final boolean active) {
+        this.strategyCode = strategyCode;
+        this.allocations = new ArrayList<>(allocations);
+        this.active = active;
+    }
+
+    public List<String> failures(final String entity, final int place) {
+        final List<String> failures = new ArrayList<>();
+        if (!strategyCode.equals("advanced-strategy")) {
+            failures.add("strategy");
+        }
+        if (allocations.size() != 12) {
+            failures.add("allocations");
+        }
+        if (isActive()) {
+            failures.add("active");
+        }
+        failures.add(kind(entity));
+        failures.add(placed(place));
+        return failures;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    private static String kind(final String entity) {
+        try {
+            return Enum.valueOf(Kind.class, entity).name();
+        } catch (IllegalArgumentException unknown) {
+            return "kind";
+        }
+    }
+
+    private static String placed(final int place) {
+        try {
+            return Kind.values()[place].name();
+        } catch (ArrayIndexOutOfBoundsException outside) {
+            return "place";
+        }
+    }
+
+    public enum Kind {
+        CLIENT, GROUP
+    }
+}

@@ -19,6 +19,75 @@ the bytecode first, the messages last.
 The third row is what this plan is about. Drives on a real application meet these rules often: a type held as an
 enum's ids, a count of allocation rules, a number between 1 and 2, a field needed only with another.
 
+## The approach: record the comparisons as the code makes them
+
+Reading each shape of check from the bytecode needs a reader for each shape, and each misses the same check written
+another way. Instead, in the explorer's own runs, the agent records the comparisons the application's code makes on
+the values a request sent, as it makes them. Each failed try then shows what the code checked, against what, and
+which way it went, wherever the check is: a validator, an entity, a lambda, behind an interface.
+
+### What the agent records
+
+The agent rewrites the application's own classes as they load, and adds a probe before each comparison. A probe
+records only in a request the explorer sent, and only when one of the values compared is one the request sent.
+
+| The code | The probe records |
+|---|---|
+| A call returning `boolean` on two values: `equals`, `equalsIgnoreCase`, `contains`, `containsKey`, `startsWith`, `matches`, `Objects.equals`, a helper of the application's own | Both values and the result; for a collection or a map, its items or keys, up to 50 |
+| `Enum.valueOf`, a class's own `valueOf(String)` | The text and the enum's constants |
+| An `int` compared with another (`if_icmpeq` and the rest) or with 0 | Both values, and which way the branch went |
+| A `switch` | The value and the cases |
+| An array read at an index | The index and the array's length |
+| `compareTo` | Both values and the result |
+
+Each record is one JSON line in `<report>-comparisons.jsonl`, with the request's id and the class, method and line of
+the comparison, at most 500 for a request.
+
+### Which field a value is
+
+| The value | How its field is found |
+|---|---|
+| A marker, which only one field sent | By the marker: the explorer sends each request with a header listing the values it sent, and the record holds the value |
+| A simple value: a boolean, a small number, an enum's name, a date | By where the code read it: when the agent rewrites a comparison, it reads the bytecode just before it, once for each place, for a getter (`isActive()` is `active`), a JSON read by a constant name, or a parameter a framework binds by name, and puts the name in every record from that place. A boolean's branch, `if (active)`, is recorded this way, with no marker |
+| Neither | By flipping it: the explorer sends the same body again with only that field changed, and the records that differ are that field's. One request more for each such field, only after a failure it doesn't explain |
+
+### Very simple fields
+
+A boolean, a small number, an enum's name or a date can't carry a marker: `true` is `true` wherever it is sent. These
+fields need the other two ways, and a rule of their own for what the probes record:
+
+| Field | What the agent records | What the explorer does |
+|---|---|---|
+| A boolean | Each branch on a boolean the request's body was read into, by the place's name: `if (dto.isActive())` records `active` and which way it went. A boolean the code didn't read from the request isn't recorded | When a failure follows a branch on the boolean, sends the other value. A boolean has two values, so trying both costs one request |
+| A small number, such as a type's id | Each comparison of an `int` read from the request, by the place's name, with the constant it was compared with | The constants it was compared with are its closed set, or the ends of a range |
+| An enum's name | `valueOf` and the enum's constants, by the place's name | The constants are its closed set |
+| A date | The parse and its pattern, by the place's name | Sends a date in the pattern |
+
+The agent decides once, as it rewrites a class, which comparisons take a value read from the request: by reading the
+bytecode just before each one. A branch on any other boolean costs nothing at run time, since it gets no probe.
+
+### From records to checks
+
+The explorer turns the records into checks of the kinds below, one model for every kind (see
+[One model of a rule](#one-model-of-a-rule)):
+
+| Records | Check |
+|---|---|
+| A field's value compared with constants, all false | A closed set of those constants |
+| `valueOf`, a collection's `contains`, a `switch`, all missing | A closed set of the constants, items or cases |
+| An array read at the value's index, past its length | A place from 0 to the length less one |
+| An `int` compared with constants on both sides | A range |
+| A list's `size()` compared with a constant | A count of items |
+| Field B compared only when field A held a value, or a branch on a boolean A | A pair, or a rule across fields |
+
+The checks rank with the bytecode as evidence: they are what the code did, not what a message says.
+
+### Proving it without long runs
+
+The small lending API runs in the test's own JVM, so its classes are rewritten by the same transformer through a class
+loader of the tests', and its checks are recorded as a real application's are. Each kind of check gets a case there
+first, with a unit test; a real application's drive comes once for the whole approach, not once for each kind.
+
 ## The kinds
 
 Each kind, with the forms it takes in bytecode, and what the explorer reads today.

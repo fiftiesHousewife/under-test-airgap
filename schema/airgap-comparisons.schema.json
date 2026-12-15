@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-comparisons.schema.json",
+  "title": "A comparison the application's code made in a request (<report>-comparisons.jsonl)",
+  "description": "One JSON line for each comparison the application's own classes, those in the packages its settings list, made while they served a request the explorer sent, written by the agent beside its report in a start by the local-start loop. The agent rewrites those classes as they load so each comparison first calls a probe. A request keeps at most 500, and at most 3 from one place. Values are shown only for the JDK's own types: text, numbers, booleans, characters and an enum's name; anything else is null. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["id", "at", "kind"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id the explorer sent the request with, in its X-Airgap-Request header."
+    },
+    "at": {
+      "type": "string",
+      "description": "Where the comparison is, as class.method:line."
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What compared: the method called (equals, equalsIgnoreCase, startsWith, endsWith, matches, contains, containsKey, or valueOf for Enum.valueOf), or ints for two whole numbers compared, branch for a branch on a boolean a getter or field returned, index for an array read at a place."
+    },
+    "read": {
+      "type": "string",
+      "description": "The getter, method or field the value compared was last read by, such as isActive or strategyCode. Left out when it came from elsewhere, such as a parameter or a constant."
+    },
+    "values": {
+      "type": "array",
+      "items": {"type": ["string", "null"]},
+      "maxItems": 2,
+      "description": "The values compared, in order: the object called on and the argument; two whole numbers; the boolean branched on; the place read and the array's length. It may hold a value the request sent."
+    },
+    "among": {
+      "type": "array",
+      "items": {"type": ["string", "null"]},
+      "maxItems": 50,
+      "description": "The items of a JDK collection, the keys of a JDK map, or an enum's constants, the value was looked for among. Left out when there are none."
+    }
+  }
+}

@@ -62,7 +62,8 @@ public final class Json {
     }
 
     /**
-     * Adds an array of text; an empty list, or {@code null}, leaves the field out.
+     * Adds an array of text; an empty list, or {@code null}, leaves the field out; a
+     * {@code null} text is written as {@code null}.
      *
      * @param name the field's name
      * @param values the texts, each quoted in the array
@@ -121,7 +122,7 @@ public final class Json {
     private static void appendArray(final StringBuilder out, final List<String> values) {
         out.append('[');
         for (int i = 0; i < values.size(); i++) {
-            out.append(i == 0 ? "" : ",").append(quote(values.get(i)));
+            out.append(i == 0 ? "" : ",").append(values.get(i) == null ? "null" : quote(values.get(i)));
         }
         out.append(']');
     }

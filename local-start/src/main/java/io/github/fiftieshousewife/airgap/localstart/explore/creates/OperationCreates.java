@@ -136,7 +136,7 @@ final class OperationCreates {
             sending.putAll(body);
             final Sent request = requests.request(sending);
             final Map<String, String> headers = new LinkedHashMap<>(request.getHeaders());
-            headers.put(ServerFaults.ID_HEADER, faults.nextId());
+            headers.put(ServerFaults.ID_HEADER, faults.nextId(sending));
             final TrySent sent = sender.send(route, sending, request.toBuilder().headers(headers).build());
             final Optional<Fault> thrown = sent.getStatus() / 100 == 2 ? Optional.empty() : faults.lastThrown();
             return sent.toBuilder().thrown(thrown.map(Fault::getText).orElse(null)).fault(thrown.orElse(null))

@@ -25,7 +25,7 @@ class FailureTextTest {
     // A name written in snake case is read as its words, as a message written for a database column's name is
     @Test
     void readsAFieldNamedInSnakeCase() {
-        assertThat(FailureText.named("In case 'mifos-standard-strategy' payment strategy, payment_allocation must not"
+        assertThat(FailureText.named("In case 'standard-strategy' payment strategy, payment_allocation must not"
                 + " be provided", Arrays.asList("paymentAllocation.transactionType",
                         "transactionProcessingStrategyCode")))
                 .containsExactly("paymentAllocation.transactionType");

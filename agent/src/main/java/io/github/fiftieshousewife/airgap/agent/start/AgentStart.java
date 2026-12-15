@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
 import io.github.fiftieshousewife.airgap.agent.RunFile;
 import io.github.fiftieshousewife.airgap.agent.Settings;
 import io.github.fiftieshousewife.airgap.agent.addresses.ProductionHost;
+import io.github.fiftieshousewife.airgap.agent.comparisons.Comparisons;
 import io.github.fiftieshousewife.airgap.agent.files.ReadGate;
 import io.github.fiftieshousewife.airgap.agent.jdbc.JdbcRedirects;
 import io.github.fiftieshousewife.airgap.agent.jdbc.StandInServers;
@@ -59,6 +60,7 @@ public final class AgentStart {
         ParsedAnswers.open(settings.getReport(), settings.getRun());
         RegisteredRoutes.open(settings.getReport(), settings.getRun());
         ServedRequests.open(settings.getReport(), settings.getRun());
+        Comparisons.open(settings.getReport(), settings.getRun());
         JdbcRedirects.open(settings.getReport(), settings.getRun(), settings.getProjectFolders().get(0));
         StandInServers.open(settings.getReport(), settings.getRun());
         SqlRecord.open(settings);

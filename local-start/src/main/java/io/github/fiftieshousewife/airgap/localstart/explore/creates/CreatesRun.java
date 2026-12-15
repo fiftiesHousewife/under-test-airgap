@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.ProgramCommand;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.FaultChecks;
+import io.github.fiftieshousewife.airgap.localstart.explore.comparisons.ComparedFirst;
+import io.github.fiftieshousewife.airgap.localstart.explore.comparisons.ComparisonRecords;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.FaultCodeValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.FaultNullKeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
@@ -112,7 +114,8 @@ public final class CreatesRun {
                 .examples(new DocumentExamples(Stream.concat(creates.stream(), others.stream()).distinct()
                         .map(Operation::fields).collect(Collectors.toList())))
                 .nullKeys(new FaultNullKeys(classPath())).codeChecks(new FaultChecks(classPath()))
-                .codeValues(FaultCodeValues.of(classPath(), record))
+                .codeValues(new ComparedFirst(FaultCodeValues.of(classPath(), record), faults,
+                        new ComparisonRecords(record.getParentFile())))
                 .declared(new BodyConstraints(new ClassPathFiles(classPath()))).build();
     }
 
