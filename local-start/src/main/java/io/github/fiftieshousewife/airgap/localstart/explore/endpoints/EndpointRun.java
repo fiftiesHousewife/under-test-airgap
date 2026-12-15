@@ -16,7 +16,8 @@ import lombok.Builder;
 /**
  * One POST endpoint run alone from stage 0's starting rows, through the explorer's own create code: every stand-in
  * database put back to stage 0's saved copy, the endpoint's tries run with a salt of its own, and its folder written
- * under the results: {@code tries.jsonl}, each request and its status, and {@code outcome.json}, how it ended.
+ * under the results: {@code tries.jsonl}, each request, its status and its database errors, read from the SQL record,
+ * and {@code outcome.json}, how it ended and, if it made no row, why.
  * {@link #STAGE_0} is the name of stage 0's copy, which every POST endpoint runs from until stages are found.
  */
 @Builder
@@ -29,6 +30,7 @@ public final class EndpointRun {
     private final SavedCopies copies;
     private final File results;
     private final CreatesRun.Sender sender;
+    private final File record;
     private final Runner runner;
 
     /** Runs one POST endpoint's tries, as the explorer's {@link CreatesRun} does. */
@@ -55,9 +57,9 @@ public final class EndpointRun {
         Files.createDirectories(folder.toPath());
         Files.deleteIfExists(new File(folder, "tries.jsonl").toPath());
         copies.putBack(STAGE_0);
-        final TriesFile tries = new TriesFile(sender, new File(folder, "tries.jsonl"));
+        final TriesFile tries = TriesFile.of(sender, new File(folder, "tries.jsonl"), record);
         final Next next = runner.run(endpoint, tries, name);
-        final EndpointOutcome outcome = EndpointOutcome.of(endpoint.key(), next, tries.count());
+        final EndpointOutcome outcome = EndpointOutcome.of(endpoint.key(), next, tries);
         Files.write(new File(folder, "outcome.json").toPath(),
                 JsonWriting.of(outcome.written()).getBytes(StandardCharsets.UTF_8));
         return outcome;

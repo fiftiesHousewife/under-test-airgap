@@ -122,7 +122,7 @@ public final class CreatesRun {
 
     private TryReading readingOf(final Catalog catalog, final GrowingFile lines) throws IOException {
         final TryReading reading = new TryReading(catalog.tables()).loggedInAs(user);
-        reading.readBefore(lines.gained());
+        lines.eachGained(reading::readBefore);
         return reading;
     }
 

@@ -64,9 +64,9 @@ public final class TryReading {
         return this;
     }
 
-    /** @param lines the record's lines before the first try, for the text of the statements they record */
-    public void readBefore(final String lines) {
-        reader.read(lines);
+    /** @param line a line of the record before a try, read only for the text of a statement it records */
+    public void readBefore(final String line) {
+        reader.readStatement(line);
     }
 
     /**

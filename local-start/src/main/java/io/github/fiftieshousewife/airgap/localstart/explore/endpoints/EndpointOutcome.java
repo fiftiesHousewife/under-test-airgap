@@ -2,7 +2,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore.endpoints;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -11,10 +13,12 @@ import lombok.Value;
 
 /**
  * How one POST endpoint ended when it ran alone from its stage's starting rows, as {@code outcome.json} in its folder
- * holds it (see {@code schema/airgap-endpoint-outcome.schema.json}).
+ * holds it (see {@code schema/airgap-endpoint-outcome.schema.json}); and, if it made no row, its last try's status and
+ * database errors, the {@link StopCause} they show, and the stop's text. Only the row made is compared with the
+ * approved outcome: the rest is for the person reading it.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class EndpointOutcome {
 
     static final String SCHEMA = "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/"
@@ -25,22 +29,31 @@ public class EndpointOutcome {
     String ended;
     String table;
     int tries;
+    int status;
+    @Builder.Default
+    List<Integer> databaseErrors = Collections.emptyList();
+    @Builder.Default
+    String cause = "";
+    @Builder.Default
+    String reason = "";
 
-    /**
-     * @param endpoint the POST endpoint, as {@code POST /clients}
-     * @param next how its tries ended
-     * @param tries how many requests its run sent
-     * @return the outcome, from stage 0
-     */
-    public static EndpointOutcome of(final String endpoint, final Next next, final int tries) {
-        return builder().endpoint(endpoint).stage(0).ended(next.getStep().name().toLowerCase(Locale.ROOT))
-                .table(next.isMade() ? Objects.toString(next.getText(), "") : "").tries(tries).build();
+    // The outcome from stage 0 of the endpoint's tries, as they ended and as its tries file read them
+    static EndpointOutcome of(final String endpoint, final Next next, final TriesFile tries) {
+        final EndpointOutcome ended = builder().endpoint(endpoint).stage(0)
+                .ended(next.getStep().name().toLowerCase(Locale.ROOT))
+                .table(next.isMade() ? Objects.toString(next.getText(), "") : "").tries(tries.count()).build();
+        return next.isMade() ? ended : ended.toBuilder().status(tries.lastTryStatus())
+                .databaseErrors(tries.lastTryErrors())
+                .cause(StopCause.of(next, tries.lastTryStatus(), tries.lastTryErrors()).written())
+                .reason(Objects.toString(next.getText(), "")).build();
     }
 
     static EndpointOutcome read(final Map<?, ?> written) {
         return builder().endpoint(Values.text(written, "endpoint", "")).stage(Values.number(written, "stage", 0))
                 .ended(Values.text(written, "ended", "")).table(Values.text(written, "table", ""))
-                .tries(Values.number(written, "tries", 0)).build();
+                .tries(Values.number(written, "tries", 0)).status(Values.number(written, "status", 0))
+                .databaseErrors(Values.numbers(written, "database_errors")).cause(Values.text(written, "cause", ""))
+                .reason(Values.text(written, "reason", "")).build();
     }
 
     /** @return whether the endpoint reached a 2xx and made a row */
@@ -56,6 +69,12 @@ public class EndpointOutcome {
         written.put("ended", ended);
         written.put("table", table);
         written.put("tries", tries);
+        if (!isMade()) {
+            written.put("status", status);
+            written.put("database_errors", databaseErrors);
+            written.put("cause", cause);
+            written.put("reason", reason);
+        }
         return written;
     }
 }

@@ -70,7 +70,7 @@ final class AgreedSql {
         if (record == null) {
             return request.said();
         }
-        reading.readBefore(record.gained());
+        record.eachGained(reading::readBefore);
         final Set<String> said = new TreeSet<>(request.said());
         said.addAll(after(sent));
         return said;

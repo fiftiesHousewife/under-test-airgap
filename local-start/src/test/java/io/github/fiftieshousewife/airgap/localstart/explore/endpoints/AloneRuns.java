@@ -32,7 +32,7 @@ public final class AloneRuns {
     /** @param endpoint a POST endpoint @return its run alone */
     public EndpointRun of(final Operation endpoint) {
         return EndpointRun.builder().endpoint(endpoint).copies(copies).results(results).sender(sender)
-                .runner(this::alone).build();
+                .record(record).runner(this::alone).build();
     }
 
     private Next alone(final Operation endpoint, final CreatesRun.Sender sending, final String salt)

@@ -12,6 +12,7 @@
     "method": {"type": "string", "description": "The request's method, which differs from the route's for an action sent on a row."},
     "url": {"type": "string", "description": "Where it was sent."},
     "body": {"type": ["string", "null"], "description": "Its body, as sent."},
-    "status": {"type": "integer", "description": "The status the application responded with."}
+    "status": {"type": "integer", "description": "The status the application responded with."},
+    "database_errors": {"type": "array", "items": {"type": "integer"}, "description": "The codes the stand-in database, H2, rejected the request's SQL with, read from the lines the SQL record gained while it was sent, each once."}
   }
 }

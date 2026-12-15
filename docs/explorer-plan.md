@@ -307,6 +307,16 @@ endpoint, from its stage's copy, as Gradle's `--tests` filter can't choose one d
 | An endpoint newly reaches a 2xx, or moved to an earlier stage | Passes, and is listed in the test's report. `-PapproveEndpoints` approves it |
 | No approved outcome yet | Passes, and is listed |
 
+An endpoint with no row made also holds why, in `outcome.json`: its last try's status, the codes the stand-in database
+rejected that try's SQL with, the stop's text, and a `cause` that says whose work is next. None of these is compared.
+
+| `cause` | Shown by | Whose work is next |
+|---|---|---|
+| `schema` | The database rejected the application's SQL as naming a table or column its schema lacks | The application's, where the schema is its own migrations'; else the schema the loop inferred |
+| `server` | A 5xx with no such error | Reading the server error's cause |
+| `blocked` | Another create made no row this one needs | That create's |
+| `values` | A 4xx to the values sent | The explorer's, or a stage's where the row a value refers to is missing |
+
 Outcomes are approved only once two runs in a row agree, so the order tests of [section 5](#5-results-that-dont-depend-on-the-order)
 come from the same runs.
 

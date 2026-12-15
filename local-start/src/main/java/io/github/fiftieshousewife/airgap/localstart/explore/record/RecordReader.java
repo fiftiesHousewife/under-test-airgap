@@ -31,9 +31,17 @@ public final class RecordReader {
         String getThread();
     }
 
+    private static final String STATEMENT = "\"line\":\"statement\"";
     private final Map<String, String> sql = new HashMap<>();
     private final Map<String, List<Integer>> bindable = new HashMap<>();
     private final Map<String, Integer> lists = new HashMap<>();
+
+    /** @param line a line of the record, read only if it holds a statement's SQL, which later lines refer to by id */
+    public void readStatement(final String line) {
+        if (line.contains(STATEMENT)) {
+            recorded((Map<?, ?>) JsonText.parse(line));
+        }
+    }
 
     /** @param lines lines of the record @return the runs and results among them, in order */
     public List<Recorded> read(final String lines) {
