@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-java-types.schema.json",
+  "title": "The Java types the explorer types a body's fields by",
+  "description": "For each Java type a create's body class may declare for a field, or a message may hold, the format the explorer types the field with and the plain value it sends one that has no example, where a marker can't hold the type's form. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": [
+    "types"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "java"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "format"
+            ]
+          },
+          {
+            "required": [
+              "json",
+              "plain"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "java": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The type's name as Java writes it: a class's full name, a primitive's name, or an array's, such as byte[]."
+          },
+          "format": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The format the field is typed with, in the API document's words where it has one, such as date-time or uuid."
+          },
+          "json": {
+            "enum": [
+              "integer",
+              "number",
+              "boolean"
+            ],
+            "description": "For a type JSON has, the JSON type: the field is typed by the API document, and the row gives only the plain value sent for a message that holds the type."
+          },
+          "plain": {
+            "type": "string",
+            "description": "The value a field of the type with no example is sent. Without it, as for a type its reader takes any text for, such as a locale or a URI, the field is sent a marker."
+          },
+          "dated": {
+            "type": "boolean",
+            "description": "Whether Jackson reads the type in a pattern a @JsonFormat may change, so a field with one isn't typed by this row."
+          }
+        },
+        "dependentRequired": {
+          "dated": [
+            "format"
+          ]
+        }
+      }
+    }
+  }
+}

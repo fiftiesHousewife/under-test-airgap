@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-typed-messages.schema.json",
+  "messages": [
+    {
+      "source": "Jackson",
+      "pattern": "(?:from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\": )?not one of the values accepted for Enum class: \\[(?<values>[^\\]]{1,400})\\](?:[^\\n]*?reference chain:[^\\n]*\\[\\\\?\"(?<field>\\w+)\\\\?\"\\]\\))?"
+    },
+    {
+      "source": "Jackson before 2.10",
+      "pattern": "(?:from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\": )?value not one of declared Enum instance names: \\[(?<values>[^\\]]{1,400})\\](?:[^\\n]*?reference chain:[^\\n]*\\[\\\\?\"(?<field>\\w+)\\\\?\"\\]\\))?"
+    },
+    {
+      "source": "Jackson",
+      "pattern": "Cannot deserialize value of type `(?<type>[\\w.$\\[\\]]+)` from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\"(?:[^\\n]*?reference chain:[^\\n]*\\[\\\\?\"(?<field>\\w+)\\\\?\"\\]\\))?"
+    },
+    {
+      "source": "Jackson before 2.10",
+      "pattern": "Can not (?:deserialize|construct instance of) (?:value of type )?(?<type>[\\w.$\\[\\]]+) from \\w+(?: value)? \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\"(?:[^\\n]*?reference chain:[^\\n]*\\[\\\\?\"(?<field>\\w+)\\\\?\"\\]\\))?"
+    },
+    {
+      "source": "Spring",
+      "pattern": "Failed to convert (?:property )?value of type '[\\w.$]+' to required type '(?<type>[\\w.$\\[\\]]+)'(?:; .{0,200}?(?:for value \\[?'|For input string: \\\\?\")(?<value>[^'\\]\\\\\\\"]{0,80}))?(?: for property '(?<field>\\w+)')?"
+    },
+    {
+      "source": "the JDK",
+      "pattern": "Invalid UUID string: (?<value>[^\\s\\\\\",}]{1,80})(?<type>)",
+      "types": {
+        "": "java.util.UUID"
+      }
+    },
+    {
+      "source": "Gson",
+      "pattern": "Expected (?<type>[A-Z_]+) but was \\w+ at line \\d+ column \\d+ path \\$\\.(?<field>[\\w.]+)",
+      "types": {
+        "BOOLEAN": "java.lang.Boolean",
+        "NUMBER": "java.math.BigDecimal"
+      }
+    }
+  ]
+}

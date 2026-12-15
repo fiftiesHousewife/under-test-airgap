@@ -56,4 +56,17 @@ class ResourceBodiesTest {
         assertThat(declared).containsOnly(entry("loanFromDate", new Declared(false,
                 Collections.singletonMap("format", "date"), Collections.emptyList())));
     }
+
+    @Test
+    void typesEachFieldByTheFormatItsJavaTypeGivesIt() throws URISyntaxException {
+        final Map<String, Declared> declared = new BodyConstraints(files()).of("PaymentOrder", Arrays.asList("payee",
+                "currency", "language", "reference", "signature", "priority", "cutOff"));
+        assertThat(declared).containsOnly(format("currency", "currency"), format("language", "locale"),
+                format("reference", "uuid"), format("signature", "byte"), format("priority", "char"),
+                format("cutOff", "time"));
+    }
+
+    private static Map.Entry<String, Declared> format(final String field, final String format) {
+        return entry(field, new Declared(false, Collections.singletonMap("format", format), Collections.emptyList()));
+    }
 }

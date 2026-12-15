@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.declared;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
+import io.github.fiftieshousewife.airgap.localstart.explore.types.JavaTypes;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
@@ -20,8 +22,6 @@ final class BodyProperties {
     private static final List<String> RENAMES = Arrays.asList(
             "Lcom/fasterxml/jackson/annotation/JsonProperty;", "Lcom/google/gson/annotations/SerializedName;");
     private static final String TEXT = "Ljava/lang/String;";
-    private static final List<String> ISO_DATES = Arrays.asList("Ljava/time/LocalDate;", "Ljava/time/LocalDateTime;",
-            "Ljava/time/OffsetDateTime;", "Ljava/time/ZonedDateTime;", "Ljava/time/Instant;");
     private static final String FORMATTED = "Lcom/fasterxml/jackson/annotation/JsonFormat;";
     private final ClassFiles classes;
 
@@ -49,7 +49,7 @@ final class BodyProperties {
     }
 
     private static Declared declared(final FieldNode field) {
-        Declared declared = isoDate(field);
+        Declared declared = typed(field);
         for (final AnnotationNode each : annotations(field)) {
             final Optional<String> name = ConstraintLimits.nameOf(each);
             if (name.isPresent()) {
@@ -60,14 +60,14 @@ final class BodyProperties {
         return declared;
     }
 
-    // A date Jackson reads only as ISO writes it, having no @JsonFormat to give it another pattern: the document's
-    // "format" for such a date or time
-    private static Declared isoDate(final FieldNode field) {
-        final boolean iso = ISO_DATES.contains(field.desc)
-                && annotations(field).stream().noneMatch(each -> FORMATTED.equals(each.desc));
-        final String format = ISO_DATES.get(0).equals(field.desc) ? "date" : "date-time";
-        return iso ? new Declared(false, Collections.singletonMap("format", format), Collections.emptyList())
-                : Declared.none();
+    // The format its Java type gives the field (see JavaTypes): a date Jackson reads only as ISO writes it, having no
+    // @JsonFormat to give it another pattern, a UUID, a currency, a locale
+    private static Declared typed(final FieldNode field) {
+        final boolean formatted = annotations(field).stream().anyMatch(each -> FORMATTED.equals(each.desc));
+        return JavaTypes.formatOf(Type.getType(field.desc).getClassName(), formatted)
+                .map(format -> new Declared(false, Collections.singletonMap("format", format),
+                        Collections.<String>emptyList()))
+                .orElse(Declared.none());
     }
 
     private static List<AnnotationNode> annotations(final FieldNode field) {

@@ -13,6 +13,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
+import io.github.fiftieshousewife.airgap.localstart.explore.types.JavaTypes;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
@@ -73,12 +74,12 @@ final class OperationCreates {
         return fields;
     }
 
-    // A field whose class reads it as a date of one form (see BodyConstraints) is typed so, its example written in
-    // another pattern left out, so it is sent the run's date in that form
+    // A field whose class reads it in a format of its Java type (see BodyConstraints and JavaTypes) is typed so; a
+    // date's example, written in another pattern, is left out, so it is sent the run's date in that form
     private Field field(final Operation operation, final String name, final Declared own) {
         final String format = own.getLimits().get("format");
         return Field.builder().name(name).type(format == null ? operation.typeOf(name) : format)
-                .example(format == null ? exampleOf(operation, name) : null)
+                .example(JavaTypes.isDated(format) ? null : exampleOf(operation, name))
                 .allowed(own.getAllowed().isEmpty() ? operation.allowedOf(name) : own.getAllowed())
                 .limits(own.over(operation.limitsOf(name))).required(own.isRequired() || !operation.isOptional(name))
                 .build();

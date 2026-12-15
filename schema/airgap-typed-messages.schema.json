@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-typed-messages.schema.json",
+  "title": "The messages that name a field's type or list its values",
+  "description": "Patterns for the messages JSON readers, frameworks and the JDK write for a value of the wrong type, each with named groups: field, the field's name; value, the value sent, which finds the field when no name is given; type, the Java type the field takes, sent that type's plain value (see airgap-java-types.schema.json); values, a list of the values it takes. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": [
+    "messages"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "pattern"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What gives the message, such as Jackson or Spring."
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A Java regular expression with the named groups field or value, and type or values."
+          },
+          "types": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "For a message that writes a type in its own words, as Gson's BOOLEAN, or holds no type at all, the Java type each word means; the empty word stands for the type of a message with no type group."
+          }
+        }
+      }
+    }
+  }
+}

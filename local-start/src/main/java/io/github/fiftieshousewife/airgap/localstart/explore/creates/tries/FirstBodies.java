@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.AllowedValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.localstart.explore.types.JavaTypes;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
@@ -21,7 +22,8 @@ import java.util.stream.Collectors;
  * fields too, as an example is the value most likely to be accepted. A text, number, email or UUID field with no
  * example, or whose example another field shares, is sent its marker, written as its format holds it, so the SQL
  * shows the column its value reaches or is looked up by.
- * A list or an object with no example is left out until a failure names it.
+ * A field whose Java type a marker can't hold, such as a currency or a locale, is sent its type's plain value (see
+ * JavaTypes). A list or an object with no example is left out until a failure names it.
  */
 public final class FirstBodies {
 
@@ -77,13 +79,24 @@ public final class FirstBodies {
         return pattern.isPresent();
     }
 
+    // Its example; with none, true for a true-or-false field, and a plain value of its format for one a marker can't
+    // hold, such as USD for a currency (see JavaTypes); none for a field a marker can hold, such as a UUID
+    private static String exampleOf(final Field field) {
+        if (field.getExample() != null) {
+            return field.getExample();
+        }
+        if ("boolean".equals(field.getType())) {
+            return "true";
+        }
+        return MARKED_TYPES.contains(field.getType()) ? null : JavaTypes.plainOf(field.getType()).orElse(null);
+    }
+
     // A field's example, fitted to the limits the document gives it, as an example borrowed from a field of the same
     // name may be too long for this one; true for a true-or-false field with none, as a flag an application requires
     // is most often required to be set. An example another field shares is sent only if it is one of the values the
     // document lists for the field, as a marker can't be one of them
     private static boolean given(final FirstBody first, final Field field, final Set<String> shared) {
-        final String example = field.getExample() == null && "boolean".equals(field.getType()) ? "true"
-                : field.getExample();
+        final String example = exampleOf(field);
         final boolean given = example != null && isOwn(example, field, shared);
         if (given) {
             final String name = field.getName();

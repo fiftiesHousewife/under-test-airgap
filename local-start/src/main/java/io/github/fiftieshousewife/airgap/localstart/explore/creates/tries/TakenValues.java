@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.CheckedOffers;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.OfferedValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.types.JavaTypes;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -96,6 +97,6 @@ final class TakenValues {
 
     private static boolean isText(final Field field) {
         final String type = field.getType();
-        return type == null || type.isEmpty() || "string".equals(type);
+        return type == null || type.isEmpty() || "string".equals(type) || JavaTypes.isText(type);
     }
 }

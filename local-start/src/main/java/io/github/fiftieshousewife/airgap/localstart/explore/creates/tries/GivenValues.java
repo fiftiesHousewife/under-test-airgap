@@ -8,14 +8,17 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.OtherSy
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.PatternDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.localstart.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.OfferedValues;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// The values a failure gives fields: those it offers a field, the first of them once; a number to one it says isn't a
+// The values a failure gives fields: those it offers a field, the first of them once, and those a message naming the
+// type a field takes gives it (see TypedMessages); a number to one it says isn't a
 // valid number (see NumberInputs); a date in the range it states or on the side of the run's date it asks for (see
 // GivenDates), or written in a date pattern another field sent that it quotes (see PatternDates); and the most
 // characters it says a field takes, as "`shortName` exceeds max length of 4" does, the field's value cut to that many,
@@ -43,8 +46,9 @@ final class GivenValues {
         return true;
     }
 
-    void fromText(final String text) {
+    void fromText(final String text, final String thrown) {
         OfferedValues.of(text, sent.values()).forEach(this::offered);
+        typed(Objects.toString(text, "") + "\n" + Objects.toString(thrown, ""));
         NumberInputs.named(text, fields.keySet()).stream().filter(field -> !sent.changed().contains(field))
                 .forEach(field -> sent.moveTo(field, State.PLAIN, NumberInputs.PLAIN));
         GivenDates.of(text, sent.values(), sent.firstBody().runDate()).forEach((field, day) -> {
@@ -56,12 +60,25 @@ final class GivenValues {
                 .forEach((field, day) -> sent.moveTo(field, State.RUN_DATE, day));
         ColumnFits.of(text, sent.values()).forEach((field, fit) -> sent.moveTo(field, State.OFFERED, fit));
         ExpectedValues.of(text, sent.values()).forEach((field, value) -> sent.moveTo(field, State.OFFERED, value));
-        Rejections.mostCharacters(text, sent.values()).forEach((field, most) -> {
-            final String value = sent.values().get(field);
-            if (fields.containsKey(field) && value != null && value.length() > most) {
-                sent.moveTo(field, State.OFFERED, UniqueValueMarkers.cut(value, most));
+        Rejections.mostCharacters(text, sent.values()).forEach(this::cut);
+    }
+
+    // The values a message naming the type a field takes gives it: those it lists, offered; else the type's plain
+    // value, sent as a number's is, so a lookup that finds no row for it moves the field on
+    private void typed(final String text) {
+        TypedMessages.listed(text, sent.values()).forEach(this::offered);
+        TypedMessages.plain(text, sent.values()).forEach((field, plain) -> {
+            if (fields.containsKey(field) && !sent.changed().contains(field)) {
+                sent.moveTo(field, State.PLAIN, plain);
             }
         });
+    }
+
+    private void cut(final String field, final int most) {
+        final String value = sent.values().get(field);
+        if (fields.containsKey(field) && value != null && value.length() > most) {
+            sent.moveTo(field, State.OFFERED, UniqueValueMarkers.cut(value, most));
+        }
     }
 
     // The field's example if the values offered hold it and it wasn't sent it, as the document's example is evidence

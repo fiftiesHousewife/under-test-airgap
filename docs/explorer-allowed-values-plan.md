@@ -557,10 +557,21 @@ messages it reads today; the maintainers chose this order over the order of the 
     2. **One table from a Java type to its values:** for each type, its JSON shape, a marker that fits it, a plain
        value, and the document formats that mean it. It replaces the seven views held now, so a text field falling
        back gets a value of its type rather than the run's date, and `char`, `UUID`, the java.time types,
-       `Currency`, `Locale`, `byte[]` and `BigInteger` are rows of it.
+       `Currency`, `Locale`, `byte[]` and `BigInteger` are rows of it. Built first: the table from a Java type to a
+       format and a plain value, kept as data (`explore/types/JavaTypes`, `java-types.json`). The body class's
+       reader types each field by it, in place of its own list of dates, and a field of a type a marker can't hold
+       is sent the type's plain value, `USD` for a currency, `UTC` for a time zone (`TypedValuesTest`). A locale or
+       a URI, which its reader takes any text for, keeps its marker, and only a date's format drops the document's
+       example. The other six views move to it next.
     3. **One table of messages that quote a value and name a type:** the JDK's, Jackson's, Spring's, Gson's and
-       org.json's wordings, each a pattern with named groups tested on two wordings. A match sets the field's type,
-       and its closed set where the message lists one; the type table then chooses the value.
+       org.json's wordings, each a pattern with named groups tested on two wordings. A match gives the field the
+       closed set the message lists, or the type it shows; the type table then chooses the value. Built: the table
+       (`explore/types/TypedMessages`, `typed-messages.json`) holds Jackson's, older Jackson's, Spring's, Gson's and
+       the JDK's wordings, each tested (`TypedMessagesTest`). It reads the response and the exception the request
+       met, as an application's 400 for a body it can't read may hold the message only in the exception. The field
+       is the only one sent the value the message quotes, else the one it names. A match offers the values the
+       message lists; for a type it names, the field is sent the type's plain value as a number field is, so a
+       lookup that finds no row for it moves the field on. org.json's wordings are still to add.
     4. **One table of database error codes by kind,** for each database: unique, parent missing, not null, check,
        too long, out of range, conversion, date and time, division by zero. A NOT NULL failure makes its column's
        field required through the markers; a CHECK failure reads the check's expression from the stand-in's catalog.
