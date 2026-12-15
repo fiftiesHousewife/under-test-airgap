@@ -17,7 +17,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 // With two-factor login on, every create but the two-factor routes is denied until it carries the access token: the
 // code is requested, read from the text of the mail the stand-in took, validated for the token, and the token sent
-// in the header the filter reads on every later request, so the creates behind it are made
+// in the header the filter reads on every later request, so the creates behind it are made. The office create, denied
+// before the token, makes the branch a center needs through the API once the login is found: no office is made with
+// SQL, which the user may not act on
 @Tag("no-sandbox")
 @Timeout(180)
 class SmallLendingTwoFactorTest {
@@ -26,7 +28,7 @@ class SmallLendingTwoFactorTest {
             + " AND (hierarchy IS NULL OR hierarchy NOT LIKE '.%_.')";
 
     @Test
-    void logsInWithTheMailedCodeAndMakesTheCreatesBehindIt(@TempDir final Path folder)
+    void logsInWithTheMailedCodeAndMakesTheCreatesBehindItThroughTheApi(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
         final SmallLending lending = new SmallLending().withTwoFactor();
         final Map<String, Next> ended = CreatesOnLending.run(lending, folder);
@@ -38,18 +40,7 @@ class SmallLendingTwoFactorTest {
                         ended.get("POST /api/twofactor/validate").getText())
                         .extracting(Next::getStep).isEqualTo(Next.Step.MADE),
                 () -> assertThat(ended.get("POST /api/clients")).as("the tries: %s", lending.served())
-                        .extracting(Next::getStep).isEqualTo(Next.Step.MADE));
-    }
-
-    // An office create denied before the token, and a center whose office must be one under another: the office is
-    // made through the API once the login is found, and the center under it, with no office made with SQL, which the
-    // user may not act on
-    @Test
-    void makesTheRowsOfACreateDeniedBeforeTheLoginThroughTheApi(@TempDir final Path folder)
-            throws IOException, SQLException, InterruptedException {
-        final SmallLending lending = new SmallLending().withTwoFactor();
-        final Map<String, Next> ended = CreatesOnLending.run(lending, folder);
-        assertAll(
+                        .extracting(Next::getStep).isEqualTo(Next.Step.MADE),
                 () -> assertThat(ended.get("POST /api/offices")).as("ended: %s", ended.get("POST /api/offices"))
                         .extracting(Next::getStep).isEqualTo(Next.Step.MADE),
                 () -> assertThat(lending.rows(MADE_WITH_SQL, "m_office")).isEmpty(),

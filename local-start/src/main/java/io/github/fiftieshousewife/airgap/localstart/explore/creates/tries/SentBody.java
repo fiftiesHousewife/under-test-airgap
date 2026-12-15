@@ -52,11 +52,12 @@ final class SentBody {
     FirstBody firstBody() {
         return first;
     }
-
-    // The field left out, if it is sent and not required
+    // The field left out if sent and not required; a value that replaced its marker is kept to send again (restored)
     void leaveOut(final String field) {
-        if (sends(field) && !fieldStates.isRequired(field)) {
-            moveTo(field, State.LEFT_OUT, null);
+        final Optional<String> corrected = Optional.ofNullable(sending.get(field)).filter(ignored -> first.markers()
+                .containsKey(field) && !markers.unconfirmed().containsKey(field));
+        if (sends(field) && !fieldStates.isRequired(field) && moveTo(field, State.LEFT_OUT, null)) {
+            corrected.ifPresent(value -> dropped.put(field, value));
         }
     }
 
@@ -106,12 +107,11 @@ final class SentBody {
     // The values whose lookups a try's SQL is read for: each field's marker or example
     Collection<String> traced() {
         return fieldStates.in(EnumSet.complementOf(EnumSet.of(State.ROW, State.LEFT_OUT, State.RUN_DATE,
-                State.LATER_DATE))).stream().map(sending::get)
-                .filter(Objects::nonNull).collect(Collectors.toList());
+                State.LATER_DATE))).stream().map(sending::get).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
-    // Whether the field went to the state, sent the value fitted to the values it allows (see AllowedValues), or left
-    // out for none; a state it was in once is skipped, as is a value the field allows nothing in place of
+    // Whether the field went to the state, sent the value fitted to those it allows (see AllowedValues), or left out
+    // for none; a state it was in once is skipped, as is a value the field allows nothing in place of
     boolean moveTo(final String field, final State state, final String value) {
         final Optional<String> fitted = value == null ? Optional.empty() : first.allowedOf(field).fitted(value);
         if (value != null && !fitted.isPresent() || !fieldStates.enter(field, state)) {
