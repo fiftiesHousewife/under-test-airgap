@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import io.github.fiftieshousewife.airgap.localstart.explore.login.HeaderLogin;
 import io.github.fiftieshousewife.airgap.localstart.explore.login.KeptHeaders;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
@@ -68,7 +69,8 @@ public final class CreatesOnLending {
                     .collect(Collectors.toList()), creates -> ran(CreatesRun.builder().creates(creates).others(posts)
                     .record(record.toFile()).today(TODAY).salt("test" + RUNS.incrementAndGet())
                     .sender(login.watching((ignoredRoute, ignoredBody, sent) -> send(sent, kept)))
-                    .start(lending.start()).user(Login.SUBJECT).build()), ignoredCreates -> { });
+                    .start(lending.start()).user(Login.SUBJECT).faults(new ServerFaults(folder.toFile())).build()),
+                    ignoredCreates -> { });
         } finally {
             database.stop();
             api.stop(0);

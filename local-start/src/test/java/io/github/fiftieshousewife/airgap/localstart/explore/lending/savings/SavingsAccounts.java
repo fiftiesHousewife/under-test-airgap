@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending.savings;
 
 import com.sun.net.httpserver.HttpExchange;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.PathParam;
@@ -12,10 +13,13 @@ import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerF
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.AbstractMap;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -23,7 +27,8 @@ import java.util.regex.Pattern;
 // which the document lists no values of: reject a submitted one, which no command moves on from, approve a submitted
 // one, undo the approval of an approved one, and activate an approved one. The command is bound as a JAX-RS resource
 // binds it and compared with each in a private method, which throws for one it doesn't know, recorded as the agent
-// records an exception. A command out of turn is a 403 that names no field
+// records an exception. A command out of turn is a 403 that names no field. Approval and activation each need their
+// date, read with the body's dateFormat and locale, else a 400 naming it
 @SuppressFBWarnings(value = {"EI_EXPOSE_REP2", "IMPROPER_UNICODE"}, justification = "The API's own tables and record,"
         + " shared on purpose; commands matched in any case, as the application matches them")
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
@@ -38,6 +43,8 @@ public final class SavingsAccounts {
     private static final String UPDATE = "UPDATE m_savings_account SET status_enum = ? WHERE id = ?";
     private static final Pattern COMMAND_IN_QUERY = Pattern.compile("^(?:.*&)?command=([^&]*).*$");
     private static final Pattern WHOLE = Pattern.compile("\\d+");
+    private static final Map<String, String> DATED = Map.of("approve", "approvedOnDate", "activate",
+            "activatedOnDate");
     private static final List<List<Integer>> TURNS = List.of(List.of(SUBMITTED, REJECTED),
             List.of(SUBMITTED, APPROVED), List.of(APPROVED, SUBMITTED), List.of(APPROVED, ACTIVE));
     private final LendingTables tables;
@@ -66,8 +73,13 @@ public final class SavingsAccounts {
     public Response command(final String account, final HttpExchange exchange, final ThrownRecord thrown)
             throws IOException {
         final String query = exchange.getRequestURI().getQuery();
+        final String command = query == null ? "" : COMMAND_IN_QUERY.matcher(query).replaceFirst("$1");
+        final String dated = DATED.get(command.toLowerCase(Locale.ROOT));
+        if (dated != null && !isDate(BodyValues.of(exchange), dated)) {
+            return Response.mandatory(dated);
+        }
         try {
-            return transition(account, query == null ? "" : COMMAND_IN_QUERY.matcher(query).replaceFirst("$1"));
+            return transition(account, command);
         } catch (Response.Rejected rejected) {
             thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), rejected);
             return rejected.response();
@@ -91,6 +103,16 @@ public final class SavingsAccounts {
             }
         }
         throw new Response.Rejected(Response.unsupportedValue("command", command), "Unrecognized command", null);
+    }
+
+    private static boolean isDate(final Map<?, ?> body, final String field) {
+        try {
+            DateTimeFormatter.ofPattern(String.valueOf(body.get("dateFormat")),
+                    Locale.forLanguageTag(String.valueOf(body.get("locale")))).parse(String.valueOf(body.get(field)));
+            return true;
+        } catch (DateTimeParseException | IllegalArgumentException unread) {
+            return false;
+        }
     }
 
     private static boolean is(final String command, final String expected) {

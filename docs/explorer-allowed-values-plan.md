@@ -408,7 +408,7 @@ that chose each value. They fall into the causes below; a create can meet more t
 | A row chosen for the loosest of several lookups of one value | fixed deposit accounts | A check that the product exists reads `id = ?`, the assembler after it `id = ? AND deposit_type_enum = ?`, so the row met by the first fails the second | Done, with the row below: a row's id that a stricter lookup of its table misses is replaced by a row meeting that lookup whenever one does, and a row is asked for once for each lookup (`ChosenRows`); a required field's example a row holds by its key alone asks for a row too. The mock's term deposits read a product by its id, then by its id and type. The trial application's stricter lookup holds the type `IN (?)`, which the conditions now read as equality, and `NOT IN` as no condition. Its account create runs before the product create in the survey, so the row it asks for is made later, by that create; the second pass then takes it, where the replacing was once only before. The mock makes its term products by a create of their own, after the term deposits. Beneath both, the record's reader dropped every value of a run that bound more values than the statement's shape holds placeholders, as the agent's shape writes a list as one `IN (?)` and the application binds a value for each item; that run's lookups were lost, so the create never asked for a row. A shape's one list now takes the extra values, held to its first; a shape with several lists still drops them |
 | A row's id sent is no longer traced | fixed deposit accounts | `SentBody.traced` leaves out fields in the row state, so a stricter lookup of the id on a later try was unseen | Done: each reference any value bound that found no row is read, and matched to a row's id by its table |
 | A try's own request record read back as a row it needed | about one wasted command per failed try, some 290 a drive, on the transfer's rows | The transfer's only INSERT is the record of its request, so the record is its table; each try of any create writes its own record, reads it back by id with no generated key recorded, and the walk sends the transfer's commands to it | Done: a row read back that holds every value an INSERT of the try bound into its table, two at least, is the try's own (`OwnRows`). The mock's payments and receipts keep such a record. That still missed the trial application's record, some 120 commands a drive: it gives the record its result and status before reading it back, so the status read no longer matched the one inserted. A column an UPDATE of the try sets is now left out of the match; the mock's record is updated, status included, before it is read. Still open: a lookup that misses in such a table walks its newest row, which may be another create's record |
-| A row walked whatever the failure | interoperation transfers, 30 tries of one body | `CommandStates.test` walked the rows a failed try read on every failure, a 500 from validation included | Done: a 400, or a server error naming a field sent, walks no row. The mock's interoperation requests require a note after reading the account |
+| A row walked whatever the failure | interoperation transfers, 30 tries of one body | `ActionStates.test` walked the rows a failed try read on every failure, a 500 from validation included | Done: a 400, or a server error naming a field sent, walks no row. The mock's interoperation requests require a note after reading the account |
 | A null blamed on every value at the line | the three interoperation creates | `NullKeys` named each value the exception's line used and kept the longest path, the account's currency's code, though the JDK's message named the currency the application looked up; the path then made the account's id an object | Done: a message naming the null local follows only that local, and a local the method set itself, not a parameter, walks no further frame; a name nested under a field the try sent a value for is no field of the body |
 | A lookup that found nothing before a server error taken as a uniqueness check | the three interoperation creates, the search of loans by external id | A marker looked up by a column no foreign key refers to was changed only if the failure said nothing was found; a bare 500 says nothing | Done: the last lookup of a marker before a server error is the cause when it found nothing, so the field is sent a value a row holds, and no row is walked for that error. The mock's interoperation transfers look up two currencies and use them unchecked |
 | Two markers cut to the same value | interoperation transfers | A marker cut to a short column kept its start, which every text marker shares, so two currencies cut to three characters were the same and neither field could be told | Done: a text marker is cut from its end, and a cut that is taken already moves along it (`MarkerCuts`) |
@@ -499,7 +499,7 @@ messages it reads today; the maintainers chose this order over the order of the 
    state found by the row's path, a setting's request, a create run again for a second row or after its parent made
    one; `GuardStates` and SQL as the fallback, kept in the reference data. Done for a row in a state: a try that
    failed after reading a row has the commands the document has on the rows of the create that made it sent, each
-   once in each state the row reaches, in the document's order (`CommandStates`), so a command that fails before
+   once in each state the row reaches, in the document's order (`ActionStates`), so a command that fails before
    another moves the row, as a disbursal before an approval does, is sent again after it. The row is read from the
    stand-in after each command: one that takes it to a state it hasn't been in is kept and the try sent again; one
    that takes it back to an earlier state undid the command before it, which is sent again, and the row read again;
@@ -509,11 +509,11 @@ messages it reads today; the maintainers chose this order over the order of the 
    past the undo and the reject between them. Where the document lists no values for a text in the command's query,
    the command is sent once to the row with a value no code takes, which the application blocks without changing the
    row, and its values are the texts the method its
-   exception was thrown in compares the parameter with, in the code's order (`CommandValues`). The parameter's name
+   exception was thrown in compares the parameter with, in the code's order (`ActionValues`). The parameter's name
    is the one its framework binds, on that method or on a method of the class that passes it on, as a JAX-RS
    resource's public method passes its `@QueryParam` to a private one. On the API trial application this reads every
    command of its savings accounts, loans and clients. A row left where no command moves it on, such as a rejected
-   account, or found there, as an earlier run left it, is replaced (`CommandStates`): the command that led there is
+   account, or found there, as an earlier run left it, is replaced (`ActionStates`): the command that led there is
    left out on that create's rows, the create's body that made a row is sent again with fresh markers, and once more
    with a fresh marker for each value that broke a unique key. The fresh row is the one whose key wasn't in the table
    before, and the try sends its value in the place of the old one's (`MadeRows`), at most three times a create, only
@@ -663,7 +663,7 @@ messages it reads today; the maintainers chose this order over the order of the 
       on that branch.
     - Each row a failed try reads starts a walk of its own, with no bound on the walks a create starts.
     - A dead end is left out of the walks already under way on the same create's other rows, not only of those
-      built after it (`CommandStates.walkOf`).
+      built after it (`ActionStates.walkOf`).
     - A row walk on a row a failed try read sends the try again unchanged before the next change to the body, as the
       working-capital loan's first try was sent twice; the walk should run only once a lookup ties the row to a
       field.

@@ -27,7 +27,7 @@ class CreatesRunTest {
             final Lookup lookup = Lookup.builder().table("m_tenant").column("id").value("1000003").referred(true)
                     .conditions(RowConditions.builder().table("m_tenant").lookedUpBy("id").build()).build();
 
-            assertThatThrownBy(() -> CreatesRun.found(rows, lookup)).isInstanceOf(RowsUnread.class);
+            assertThatThrownBy(() -> SqlRows.found(rows, lookup)).isInstanceOf(RowsUnread.class);
         }
     }
 }

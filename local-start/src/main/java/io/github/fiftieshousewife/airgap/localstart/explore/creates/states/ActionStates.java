@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -20,22 +20,22 @@ import lombok.Builder;
 
 /**
  * Puts a row a failed try read in the state the try needs through the application's own requests, before any SQL
- * does (see GuardStates): the commands the API document has on the rows of the create that made the row (see
- * RowCommands), sent until one takes the row to a state it hasn't been in, and the try sent again (see RowWalk). A row
- * left at a dead end is replaced: the command that led there is left out on that create's rows from then on, the
+ * does (see GuardStates): the actions the API document has on the rows of the create that made the row (see
+ * RowActions), sent until one takes the row to a state it hasn't been in, and the try sent again (see RowWalk). A row
+ * left at a dead end is replaced: the action that led there is left out on that create's rows from then on, the
  * create is sent again for a fresh row, and the try sends the fresh row's value in place of the old one's (see
- * MadeRows), at most {@link #MOST_FRESH_ROWS} times a create. A row no command moves from the state it was found in is
+ * MadeRows), at most {@link #MOST_FRESH_ROWS} times a create. A row no action moves from the state it was found in is
  * replaced the same way. A failure about the body moves no row: a 400, or a server error naming a field sent or met
  * after a lookup of a marker sent found no row.
  */
 @Builder
-public final class CommandStates implements Predicate<TryOutcome> {
+public final class ActionStates implements Predicate<TryOutcome> {
 
     public static final int MOST_FRESH_ROWS = 3;
     private static final int BAD_REQUEST = 400;
-    private final RowCommands commands;
+    private final RowActions actions;
     private final RowKeys rows;
-    private final BiFunction<RowCommand, String, Integer> send;
+    private final BiPredicate<RowAction, String> act;
     private final Runnable passOver;
     @Builder.Default
     private final MadeRows made = new MadeRows();
@@ -61,11 +61,11 @@ public final class CommandStates implements Predicate<TryOutcome> {
                 || !FailureText.named(outcome.getText(), outcome.getBody().keySet()).isEmpty();
     }
 
-    // Whether a command moved the row the lookup read, or a fresh row stands in for it; a row that can't be read is
+    // Whether an action moved the row the lookup read, or a fresh row stands in for it; a row that can't be read is
     // left as it is
     private boolean moved(final Lookup read, final Map<String, String> body) {
         final String create = made.createOf(read.getTable());
-        if (!commands.has(create)) {
+        if (!actions.has(create)) {
             return false;
         }
         try {
@@ -81,18 +81,18 @@ public final class CommandStates implements Predicate<TryOutcome> {
     }
 
     /**
-     * Moves the newest row of the lookup's table through the commands on the rows of the create that made it, until a
+     * Moves the newest row of the lookup's table through the actions on the rows of the create that made it, until a
      * row meets the lookup, before one is made with SQL.
      *
      * @param lookup a lookup that found no row, in a table a create made rows in
      * @param meets the id of a row that meets the lookup, if one does
-     * @return whether a command moved the row so that one meets it
+     * @return whether an action moved the row so that one meets it
      */
     public boolean meeting(final Lookup lookup, final Function<Lookup, Optional<String>> meets) {
         final String create = made.createOf(lookup.getTable());
         try {
             final Optional<String> key = rows.newestKey(lookup.getTable());
-            return commands.has(create) && key.isPresent()
+            return actions.has(create) && key.isPresent()
                     && walkedUntil(walkOf(lookup.getTable(), create, key.get()), lookup, meets);
         } catch (SQLException unread) {
             return false;
@@ -111,15 +111,15 @@ public final class CommandStates implements Predicate<TryOutcome> {
     private RowWalk walkOf(final String table, final String create, final String key) {
         return walks.computeIfAbsent(table + " " + key, ignored -> {
             final Set<String> left = deadEnds.getOrDefault(create, Collections.emptySet());
-            return RowWalk.builder().table(table).key(key).rows(rows).send(send)
-                    .commands(commands.on(create, key).stream().filter(command -> !left.contains(command.name()))
+            return RowWalk.builder().table(table).key(key).rows(rows).act(act)
+                    .actions(actions.on(create, key).stream().filter(action -> !left.contains(action.name()))
                             .collect(Collectors.toList())).build();
         });
     }
 
-    // Whether a fresh row stands in for the one the lookup read, which the command given led to a dead end, or which
-    // was at one before any command moved it, as a row an earlier run left; only where one field sent the row's value
-    private boolean fresh(final Lookup read, final Optional<String> field, final Optional<RowCommand> led)
+    // Whether a fresh row stands in for the one the lookup read, which the action given led to a dead end, or which
+    // was at one before any action moved it, as a row an earlier run left; only where one field sent the row's value
+    private boolean fresh(final Lookup read, final Optional<String> field, final Optional<RowAction> led)
             throws SQLException {
         final String create = made.createOf(read.getTable());
         final Set<String> left = deadEnds.computeIfAbsent(create, ignored -> new HashSet<>());
@@ -136,7 +136,7 @@ public final class CommandStates implements Predicate<TryOutcome> {
         if (added.size() != 1) {
             return false;
         }
-        left.add(led.map(RowCommand::name).orElse(read.getTable() + " " + read.getValue()));
+        left.add(led.map(RowAction::name).orElse(read.getTable() + " " + read.getValue()));
         made.point(field.get(), read.getValue(), added.iterator().next());
         return true;
     }

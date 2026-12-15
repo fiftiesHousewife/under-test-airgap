@@ -7,12 +7,12 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.Fault
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CodeStates;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CommandStates;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.ActionStates;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.ActionValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.MadeRows;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.RowCommands;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.SentCommands;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.RowActions;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.SentActions;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.BodyConstraints;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
@@ -22,7 +22,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Fillers;
-import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowKeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
@@ -37,7 +36,6 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -48,7 +46,7 @@ import lombok.Builder;
  * the application under local start. Rows are found and made with SQL in the stand-in database with the most tables,
  * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, the run's own,
  * makes the markers sent where the database holds a field's usual one. A row a try read or a lookup needs is put in
- * the state it needs through the document's commands on it (see {@link CommandStates}), else with SQL (see
+ * the state it needs through the document's actions on it (see {@link ActionStates}), else with SQL (see
  * {@link CodeStates}). A lookup of the user the requests are logged in as that finds no row has one made.
  */
 @Builder
@@ -86,22 +84,28 @@ public final class CreatesRun {
     public Map<String, Next> run() throws IOException, SQLException {
         try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
             final Catalog catalog = Catalog.read(connection);
-            final ServerFaults sorted = faults == null ? new ServerFaults(record.getParentFile()) : faults;
-            final ConditionRows rows = rowsIn(connection, catalog).notingIn(sorted.madeWithSql(), record);
+            final ConditionRows rows = rowsIn(connection, catalog).notingIn(faults.madeWithSql(), record);
             final GrowingFile lines = new GrowingFile(record);
-            final CommandStates commands = commands(new RowKeys(connection, catalog), sorted, lines);
-            final OperationCreates made = OperationCreates.builder().rows(lookup -> found(rows, lookup))
-                    .firsts(new FirstBodies(new UniqueValueMarkers(), today, salt)).made(madeRows)
-                    .reading(readingOf(catalog, lines)).sender(sender).record(lines).paths(paths).faults(sorted)
-                    .examples(new DocumentExamples(creates.stream().map(Operation::fields)
-                            .collect(Collectors.toList())))
-                    .states(commands.or(CodeStates.of(start, record, rows))).nullKeys(new FaultNullKeys(classPath()))
-                    .codeChecks(new FaultChecks(classPath())).codeValues(FaultCodeValues.of(classPath(), record))
-                    .declared(new BodyConstraints(new ClassPathFiles(classPath()))).build();
-            return new CreatesInOrder(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
-                    .commanding(lookup -> commands.meeting(lookup, asked -> found(rows, asked))).run(creates.stream()
-                    .map(made::of).collect(Collectors.toList()));
+            final OperationCreates tried = tried(catalog, rows, lines);
+            final ActionStates actions = actions(new RowKeys(connection, catalog), lines, tried);
+            final OperationCreates made = tried.toBuilder().states(actions.or(CodeStates.of(start, record, rows)))
+                    .build();
+            return new CreatesInOrder(lookup -> SqlRows.madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
+                    .withActionsFirst(lookup -> actions.meeting(lookup, asked -> SqlRows.found(rows, asked)))
+                    .run(creates.stream().map(made::of).collect(Collectors.toList()));
         }
+    }
+
+    // Each create's tries, before the walk through the actions that puts a row in the state a try needs
+    private OperationCreates tried(final Catalog catalog, final ConditionRows rows, final GrowingFile lines)
+            throws IOException {
+        return OperationCreates.builder().rows(lookup -> SqlRows.found(rows, lookup))
+                .firsts(new FirstBodies(new UniqueValueMarkers(), today, salt)).made(madeRows)
+                .reading(readingOf(catalog, lines)).sender(sender).record(lines).paths(paths).faults(faults)
+                .examples(new DocumentExamples(creates.stream().map(Operation::fields).collect(Collectors.toList())))
+                .nullKeys(new FaultNullKeys(classPath())).codeChecks(new FaultChecks(classPath()))
+                .codeValues(FaultCodeValues.of(classPath(), record))
+                .declared(new BodyConstraints(new ClassPathFiles(classPath()))).build();
     }
 
     private List<File> classPath() {
@@ -114,34 +118,13 @@ public final class CreatesRun {
         return reading;
     }
 
-    // The commands on the rows a failed try read, through the application's API, the stand-in read for their keys
-    private CommandStates commands(final RowKeys keys, final ServerFaults sorted, final GrowingFile lines) {
+    // The actions on the rows a failed try read, each body made by the creates' tries (see OperationCreates#acted)
+    private ActionStates actions(final RowKeys keys, final GrowingFile lines, final OperationCreates tried) {
         final List<Operation> all = Stream.concat(creates.stream(), others.stream()).collect(Collectors.toList());
-        final SentCommands send = new SentCommands(sender::send, sorted, lines);
-        return CommandStates.builder().commands(RowCommands.of(all, CommandValues.builder().send(send)
-                .faults(sorted).values(new FaultCodeValues(classPath())).build())).rows(keys).send(send)
+        final SentActions send = new SentActions(sender::send, faults, lines);
+        return ActionStates.builder().actions(RowActions.of(all, ActionValues.builder().send(send)
+                .faults(faults).values(new FaultCodeValues(classPath())).build())).rows(keys).act(tried::acted)
                 .passOver(send::passOver).made(madeRows).build();
-    }
-
-    // The id of a row that meets the lookup, if one does; a query that fails isn't read as no row
-    static Optional<String> found(final ConditionRows rows, final Lookup lookup) {
-        try {
-            return lookup.getConditions() == null ? Optional.empty()
-                    : rows.find(lookup.getConditions(), lookup.getColumn());
-        } catch (SQLException unread) {
-            throw new RowsUnread(unread);
-        }
-    }
-
-    // A row made for the lookup's conditions, with a key the database generates, for the field that asked alone
-    private static GivenRow madeWithSql(final ConditionRows rows, final Lookup lookup) {
-        try {
-            return GivenRow.made(rows.make(lookup.getConditions() == null
-                    ? RowConditions.builder().table(lookup.getTable()).lookedUpBy(lookup.getColumn()).build()
-                    : lookup.getConditions(), lookup.getColumn()));
-        } catch (SQLException rejected) {
-            return GivenRow.ended(Next.stopped(rejected.getMessage()));
-        }
     }
 
     private ConditionRows rowsIn(final Connection connection, final Catalog catalog) {

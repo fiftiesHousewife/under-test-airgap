@@ -238,7 +238,7 @@ The stand-in is H2 in the real database's mode, so the explorer meets H2's error
 | (K) A sum that must match: allocations summing to 100, lines summing to a total | Bytecode, message | Nothing | missing | Orders, splits, payments | M |
 | Two fields that must differ: a debit and a credit account | Bytecode, message | Markers differ, but two fields given a row may get the same row | missing | Accounting, transfers | S |
 | (K) Two fields that must match: two currencies, a password and its confirmation | Bytecode, message | Nothing | missing | Payments, user sign-up | S |
-| A row in a state: an active account, an approved loan | Bytecode, rows | The row's commands through the API (`explore/creates/states/CommandStates.java:32`), else SQL on the column the guard reads (`explore/creates/states/GuardStates.java:30`), and embedded objects filled (`explore/creates/states/EmbeddedStates.java:24`) | partial | All with workflows | M |
+| A row in a state: an active account, an approved loan | Bytecode, rows | The row's commands through the API (`explore/creates/states/ActionStates.java:32`), else SQL on the column the guard reads (`explore/creates/states/GuardStates.java:30`), and embedded objects filled (`explore/creates/states/EmbeddedStates.java:24`) | partial | All with workflows | M |
 | A row in a join table: a client among a group's members | SQL, rows | Nothing | missing | Membership, roles | M |
 | A value unique for its parent, a key of two columns | SQL, schema | A fresh marker, the column alone or with others (`explore/creates/reading/Clashes.java:25-32`) | covered | All | S |
 | A value that must be new, checked by a lookup first | SQL | The marker is kept (`explore/creates/tries/LookupChanges.java:88-98`) | covered | All | S |

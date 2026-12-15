@@ -4,19 +4,21 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.Clos
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.MadeRows;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.RowAction;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Field;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declarations;
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
-import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
@@ -35,9 +37,10 @@ import lombok.Builder;
 // as its requests send it (see CreateRequests), with an id, and the lines the SQL record gained while it ran and the
 // exception the request met read with the try's response. Each field's limits are the document's with the code's
 // declared constraints over them, as the code is what the application checks, and a field either marks required is
-@Builder
+@Builder(toBuilder = true)
 final class OperationCreates {
 
+    private static final String NO_ROW = "an action's try looked up a row none meets";
     private final FirstBodies firsts;
     private final Function<Lookup, Optional<String>> rows;
     private final TryReading reading;
@@ -45,7 +48,7 @@ final class OperationCreates {
     private final GrowingFile record;
     private final ServerFaults faults;
     private final DocumentExamples examples;
-    private final Predicate<TryOutcome> states;
+    @Builder.Default private final Predicate<TryOutcome> states = ignored -> false;
     private final Function<String, Map<String, String>> paths;
     private final Function<Fault, Map<String, String>> nullKeys;
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues;
@@ -64,12 +67,22 @@ final class OperationCreates {
                 .made(made).unreadMandatory(declared.unreadMandatory(operation)).build();
     }
 
+    // Whether the action moved the row of the key: its body made by the tries as a create's is, the row's key and the
+    // action's value fixed, with no state walk inside it, nor a row made with SQL for a lookup that found none
+    boolean acted(final RowAction action, final String key) {
+        final Map<String, String> fixed = action.values(key);
+        return toBuilder().paths(ignored -> fixed).states(ignored -> false).made(new MadeRows()).build()
+                .of(action.getOperation()).run(lookup -> rows.apply(lookup).map(GivenRow::made)
+                        .orElseGet(() -> GivenRow.ended(Next.stopped(NO_ROW)))).getStep() == Next.Step.MADE;
+    }
+
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere
     private Map<String, Field> fieldsOf(final Operation operation) {
         final Map<String, Field> fields = new LinkedHashMap<>();
         final Map<String, Declared> code = declared.of(operation);
+        final Set<String> fixed = paths.apply(operation.key()).keySet();
         operation.fields().keySet().forEach(name -> {
-            if (!operation.isInPath(name)) {
+            if (!operation.isInPath(name) && !fixed.contains(name)) {
                 fields.put(name, field(operation, name, code.getOrDefault(name, Declared.none())));
             }
         });

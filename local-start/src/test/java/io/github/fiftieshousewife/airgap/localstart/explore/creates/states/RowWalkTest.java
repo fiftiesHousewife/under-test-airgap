@@ -19,18 +19,18 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-// A command that fails before another moves the row, as a disbursal does before an approval, is sent again in the
+// An action that fails before another moves the row, as a disbursal does before an approval, is sent again in the
 // state the other leads to: a member in status 100 is approved to 200, then disbursed to 300
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC", "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"},
         justification = "The SQL is the test's own, made with the dialects' Sql")
 class RowWalkTest {
 
     @Test
-    void sendsACommandThatFailedAgainOnceAnotherMovedTheRow() throws SQLException, MalformedURLException {
+    void sendsAActionThatFailedAgainOnceAnotherMovedTheRow() throws SQLException, MalformedURLException {
         try (Connection connection = database()) {
-            final RowWalk walk = RowWalk.builder().table("m_walked").key("2").commands(commands())
+            final RowWalk walk = RowWalk.builder().table("m_walked").key("2").actions(actions())
                     .rows(new RowKeys(connection, Catalog.read(connection)))
-                    .send((command, ignoredKey) -> sent(connection, command.getValue())).build();
+                    .act((action, ignoredKey) -> sent(connection, action.getValue()) / 100 == 2).build();
             final boolean approved = walk.forward();
             final boolean disbursed = walk.forward();
             final boolean further = walk.forward();
@@ -53,18 +53,18 @@ class RowWalkTest {
         }
     }
 
-    private static List<RowCommand> commands() throws MalformedURLException {
+    private static List<RowAction> actions() throws MalformedURLException {
         final Operation operation = Operation.builder().method("POST")
                 .url(URI.create("http://localhost/members/2").toURL()).build();
-        final RowCommand disburse = RowCommand.builder().operation(operation).keyName("memberId").field("command")
+        final RowAction disburse = RowAction.builder().operation(operation).keyName("memberId").field("command")
                 .value("disburse").build();
         return Arrays.asList(disburse, disburse.toBuilder().value("approve").build());
     }
 
     // 200 for a disbursal of an approved member or an approval of a new one, as the application's own rules would;
     // else 400, leaving the row as it was
-    private static int sent(final Connection connection, final String command) {
-        final int from = "disburse".equals(command) ? 200 : 100;
+    private static int sent(final Connection connection, final String action) {
+        final int from = "disburse".equals(action) ? 200 : 100;
         final String status = "status_enum";
         try (Statement update = connection.createStatement()) {
             return update.executeUpdate(Sql.of("UPDATE {} SET {} = {} WHERE {} = {} AND {} = {}", Sql.name("m_walked"),

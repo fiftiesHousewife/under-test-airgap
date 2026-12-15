@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// A lookup of a table whose create made rows, none meeting it, has the commands on those rows sent first: a row is
-// made with SQL only when no command moves one so that it meets the lookup
-class CreatesInOrderCommandsTest {
+// A lookup of a table whose create made rows, none meeting it, has the actions on those rows sent first: a row is
+// made with SQL only when no action moves one so that it meets the lookup
+class CreatesInOrderActionsTest {
 
     private final List<String> madeWithSql = new ArrayList<>();
 
@@ -21,7 +21,7 @@ class CreatesInOrderCommandsTest {
         return new CreatesInOrder(lookup -> {
             madeWithSql.add(lookup.getTable());
             return GivenRow.made("41");
-        }, ignored -> 0).commanding(ignored -> moved).run(Arrays.asList(
+        }, ignored -> 0).withActionsFirst(ignored -> moved).run(Arrays.asList(
                 new ScriptedCreate("POST /clients", "m_client", Next.made("m_client")),
                 new ScriptedCreate("POST /loans", "m_loan", needing("m_client"), Next.made("m_loan"))));
     }
@@ -36,7 +36,7 @@ class CreatesInOrderCommandsTest {
     }
 
     @Test
-    void makesARowWithSqlWhenNoCommandMovesOne() {
+    void makesARowWithSqlWhenNoActionMovesOne() {
         run(false);
 
         assertThat(madeWithSql).containsExactly("m_client");

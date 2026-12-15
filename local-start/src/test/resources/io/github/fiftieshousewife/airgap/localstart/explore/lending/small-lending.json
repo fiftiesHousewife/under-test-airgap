@@ -702,7 +702,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/PostSavingsAccountsAccountIdRequest"
               }
             }
           }
@@ -915,6 +915,27 @@
       }
     },
     "schemas": {
+      "PostSavingsAccountsAccountIdRequest": {
+        "type": "object",
+        "properties": {
+          "activatedOnDate": {
+            "type": "string",
+            "example": "05 September 2014"
+          },
+          "approvedOnDate": {
+            "type": "string",
+            "example": "05 September 2014"
+          },
+          "dateFormat": {
+            "type": "string",
+            "example": "dd MMMM yyyy"
+          },
+          "locale": {
+            "type": "string",
+            "example": "en"
+          }
+        }
+      },
       "PostAdhocQuerySearchRequest": {"type": "object", "properties": {"locale": {"type": "string", "example": "en"}, "dateFormat": {"type": "string", "example": "dd MMMM yyyy"}, "loanDateOption": {"type": "string", "example": "approvalDate"}, "loanFromDate": {"type": "string", "format": "date", "example": "2013-01-01"}}},
       "Client": {
         "type": "object",

@@ -11,10 +11,10 @@ import java.util.Map;
 import java.util.function.BiFunction;
 
 /**
- * Sends a command on a row, with an id as each try is sent, and passes over the lines the SQL record gained while it
+ * Sends an action on a row, with an id as each try is sent, and passes over the lines the SQL record gained while it
  * ran, so the next try reads only its own.
  */
-public final class SentCommands implements BiFunction<RowCommand, String, Integer> {
+public final class SentActions implements BiFunction<RowAction, String, Integer> {
 
     private final Sending sender;
     private final ServerFaults faults;
@@ -34,11 +34,11 @@ public final class SentCommands implements BiFunction<RowCommand, String, Intege
     }
 
     /**
-     * @param sender sends each command
+     * @param sender sends each action
      * @param faults the server's faults, for each request's id
      * @param record the SQL record
      */
-    public SentCommands(final Sending sender, final ServerFaults faults, final GrowingFile record) {
+    public SentActions(final Sending sender, final ServerFaults faults, final GrowingFile record) {
         this.sender = sender;
         this.faults = faults;
         this.record = record;
@@ -54,13 +54,13 @@ public final class SentCommands implements BiFunction<RowCommand, String, Intege
     }
 
     @Override
-    public Integer apply(final RowCommand command, final String key) {
+    public Integer apply(final RowAction action, final String key) {
         try {
-            final Map<String, String> values = command.values(key);
-            final Sent request = command.getOperation().sent(values);
+            final Map<String, String> values = action.values(key);
+            final Sent request = action.getOperation().sent(values);
             final Map<String, String> headers = new LinkedHashMap<>(request.getHeaders());
             headers.put(ServerFaults.ID_HEADER, faults.nextId());
-            final int status = sender.send(command.getOperation().key(), values,
+            final int status = sender.send(action.getOperation().key(), values,
                     request.toBuilder().headers(headers).build()).getStatus();
             record.gained();
             return status;
