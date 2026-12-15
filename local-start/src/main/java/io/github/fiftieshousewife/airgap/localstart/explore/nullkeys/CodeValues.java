@@ -45,12 +45,13 @@ public final class CodeValues {
 
     /**
      * @param at the frame a failure was thrown at
-     * @param caller the frame that called it, if known, which names a value the method compares and was passed
+     * @param callers the frames outside it, innermost first, the first that calls its method naming a value the
+     *     method compares and was passed, as one past a framework's proxies does
      * @param names the names to look for, each the last part of a field's path
      * @return each of them the code nearest the frame turns into an enum, with the enum's constants in order, or the
      *     frame's method compares with texts, with the texts, a parameter by the name its caller read the value by
      */
-    public Map<String, List<String>> near(final ThrownAt at, final ThrownAt caller,
+    public Map<String, List<String>> near(final ThrownAt at, final List<ThrownAt> callers,
             final Collection<String> names) {
         final Map<String, List<String>> found = new LinkedHashMap<>();
         places(at.getClassName()).forEach(place -> readsUnder(place).forEach((name, type) -> {
@@ -58,7 +59,7 @@ public final class CodeValues {
                 constants(type).ifPresent(values -> found.put(name, values));
             }
         }));
-        compared(at, caller, true).forEach((name, texts) -> {
+        compared(at, callers, true).forEach((name, texts) -> {
             if (names.contains(name)) {
                 found.putIfAbsent(name, texts);
             }
@@ -68,18 +69,19 @@ public final class CodeValues {
 
     // The texts the method thrown in compares each name with (see TextComparisons): only that method, as a package
     // compares a common name such as command with many other values; a parameter by the name its caller passed it by
-    private Map<String, List<String>> compared(final ThrownAt at, final ThrownAt caller, final boolean texts) {
+    private Map<String, List<String>> compared(final ThrownAt at, final List<ThrownAt> callers,
+            final boolean texts) {
         final Map<String, List<String>> compared = new LinkedHashMap<>();
         methods(at).forEach(each -> {
             TextComparisons.in(each.getKey(), each.getValue(), texts).forEach(compared::putIfAbsent);
             TextComparisons.byParameter(each.getKey(), each.getValue(), texts).forEach((parameter, found) -> passedBy(
-                    caller, each.getValue(), parameter).ifPresent(name -> compared.putIfAbsent(name, found)));
+                    callers, each.getValue(), parameter).ifPresent(name -> compared.putIfAbsent(name, found)));
         });
         return compared;
     }
 
-    private Optional<String> passedBy(final ThrownAt caller, final MethodNode called, final int parameter) {
-        return caller == null ? Optional.empty() : methods(caller).stream().map(each -> TextComparisons.passedTo(
+    private Optional<String> passedBy(final List<ThrownAt> callers, final MethodNode called, final int parameter) {
+        return callers.stream().flatMap(caller -> methods(caller).stream()).map(each -> TextComparisons.passedTo(
                 each.getKey(), each.getValue(), called).get(parameter)).filter(Objects::nonNull).findFirst();
     }
 
@@ -93,12 +95,13 @@ public final class CodeValues {
 
     /**
      * @param at the frame a failure was thrown at
-     * @param caller the frame that called it, if known
+     * @param callers the frames outside it, innermost first
      * @param names the names to look for
      * @return those the method thrown in compares with a value that isn't a constant, as a code it made and holds
      */
-    public Set<String> comparedWithValues(final ThrownAt at, final ThrownAt caller, final Collection<String> names) {
-        return compared(at, caller, false).keySet().stream().filter(names::contains)
+    public Set<String> comparedWithValues(final ThrownAt at, final List<ThrownAt> callers,
+            final Collection<String> names) {
+        return compared(at, callers, false).keySet().stream().filter(names::contains)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

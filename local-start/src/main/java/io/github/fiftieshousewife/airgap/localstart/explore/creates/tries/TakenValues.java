@@ -1,6 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.CheckedOffers;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.OfferedValues;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -11,8 +14,11 @@ import java.util.Set;
 // The values to offer each text field whose value isn't among those the application's code takes for the last part
 // of its name (see CodeValues). A field of another type is left alone: an enum's constant is sent as its name, which
 // only a text field takes. Then the values to offer each field whose value a validator's checks don't take, of any
-// type (see CheckedOffers), over those
+// type (see CheckedOffers), over those. A field holding one of the code's values the failure names is offered those
+// after it, as a value the code takes may still fail, as a delivery method with no provider set up does
 final class TakenValues {
+
+    private static final List<String> QUOTE_MARKS = Arrays.asList("'", "\"", "`");
 
     private TakenValues() {
     }
@@ -21,13 +27,71 @@ final class TakenValues {
             final TryOutcome outcome) {
         final Map<String, List<String>> taken = outcome.getCodeValues();
         final Map<String, Set<String>> offers = new LinkedHashMap<>();
-        fields.forEach((name, field) -> Optional.ofNullable(taken.get(name.substring(name.lastIndexOf('.') + 1)))
+        final Set<String> named = namedSent(fields, sent, outcome);
+        fields.forEach((name, field) -> Optional.ofNullable(taken.get(lastPart(name)))
                 .filter(values -> isText(field) && !values.contains(sent.get(name)))
                 .ifPresent(values -> offers.put(name, new LinkedHashSet<>(values))));
         final Map<String, String> types = new LinkedHashMap<>();
         fields.forEach((name, field) -> types.put(name, field.getType()));
         offers.putAll(CheckedOffers.of(types, sent, outcome.getCodeChecks()));
+        final Set<String> valued = new LinkedHashSet<>(offers.keySet());
+        valued.addAll(OfferedValues.of(textOf(outcome), sent).keySet());
+        if (canChange(named, fields, valued)) {
+            offers.keySet().retainAll(named);
+        }
         return offers;
+    }
+
+    // The fields the try sent that the failure, with the exception thrown, names: while one of them can still
+    // change, being optional or offered values by the code or the text, the code's values go only to them, as
+    // the failure is about them. "Fixed Length is only allowed with the advanced strategy" names fixedLength, so
+    // an optional fixedLength is left out first, and the strategy the code compares with the advanced one keeps
+    // its value, as the rule may hold only while it is sent
+    private static Set<String> namedSent(final Map<String, Field> fields, final Map<String, String> sent,
+            final TryOutcome outcome) {
+        final String text = textOf(outcome);
+        final Set<String> named = FailureText.named(FailureText.codesAsWords(outcome.getThrown() == null ? text
+                : text + "\n" + FailureText.asProse(outcome.getThrown())), fields.keySet());
+        named.retainAll(sent.keySet());
+        return named;
+    }
+
+    // Whether a field the failure names can still change: left out, being optional, or offered values by the code or
+    // the text
+    private static boolean canChange(final Set<String> named, final Map<String, Field> fields,
+            final Set<String> valued) {
+        return named.stream().anyMatch(name -> !fields.get(name).isRequired() || valued.contains(name));
+    }
+
+    private static String textOf(final TryOutcome outcome) {
+        return outcome.getText() == null ? "" : outcome.getText();
+    }
+
+    private static String lastPart(final String name) {
+        return name.substring(name.lastIndexOf('.') + 1);
+    }
+
+    // Each text field holding one of the values the code takes, the values after it, in the code's order; those holding
+    // the last left out, so each is tried once. None when the failure quotes a value another field was sent, as
+    // "Invalid type 'x7k2'" does, as it is about that field
+    static Map<String, Set<String>> after(final Map<String, Field> fields, final Map<String, String> sent,
+            final TryOutcome outcome) {
+        final Map<String, Set<String>> after = new LinkedHashMap<>();
+        fields.forEach((name, field) -> Optional.ofNullable(outcome.getCodeValues().get(lastPart(name)))
+                .filter(values -> isText(field) && values.contains(sent.get(name)))
+                .map(values -> values.subList(values.indexOf(sent.get(name)) + 1, values.size()))
+                .filter(rest -> !rest.isEmpty()).ifPresent(rest -> after.put(name, new LinkedHashSet<>(rest))));
+        final String text = textOf(outcome);
+        if (sent.entrySet().stream().anyMatch(each -> !after.containsKey(each.getKey())
+                && quotes(text, each.getValue()))) {
+            after.clear();
+        }
+        return after;
+    }
+
+    private static boolean quotes(final String text, final String value) {
+        return value != null && !value.isEmpty() && QUOTE_MARKS.stream()
+                .anyMatch(mark -> text.contains(mark + value + mark));
     }
 
     private static boolean isText(final Field field) {

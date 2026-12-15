@@ -29,7 +29,7 @@ class CodeValuesTest {
     private static Map<String, List<String>> near(final String frame, final String name) throws URISyntaxException {
         final File classes = new File(CodeValuesTest.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         return new CodeValues(new ClassPathFiles(Collections.singletonList(classes)))
-                .near(ThrownAt.of(FIXTURE + frame), null, Collections.singleton(name));
+                .near(ThrownAt.of(FIXTURE + frame), Collections.emptyList(), Collections.singleton(name));
     }
 
     @Test

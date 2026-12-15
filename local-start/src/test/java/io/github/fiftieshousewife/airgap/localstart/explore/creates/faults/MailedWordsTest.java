@@ -17,4 +17,15 @@ class MailedWordsTest {
                         .containsExactly("482913"),
                 () -> assertThat(MailedWords.codesIn("Subject: Welcome\n\nThank you for joining")).isEmpty());
     }
+
+    @Test
+    void namesAFieldWhoseNameHasAWordOfTheMessagesText() {
+        final String mail = "Subject: Your locale\n\nHello lender.\nYour OTP login token is X7K2Q.\n";
+        assertAll(
+                () -> assertThat(MailedWords.names(mail, "token")).isTrue(),
+                () -> assertThat(MailedWords.names(mail, "otpToken")).isTrue(),
+                () -> assertThat(MailedWords.names(mail, "OTPToken")).isTrue(),
+                () -> assertThat(MailedWords.names(mail, "locale")).isFalse(),
+                () -> assertThat(MailedWords.names(mail, "id")).isFalse());
+    }
 }

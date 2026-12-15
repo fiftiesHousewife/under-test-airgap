@@ -41,7 +41,8 @@ public final class CreatesOnLending {
 
     static final String WAITING_FOR_COMPARED_VALUES = "POST /api/templates";
     static final String WAITING_FOR_VALUES_FROM_DATA = "POST /api/hooks";
-    static final List<String> SERVED_WITH_TWO_FACTOR = List.of("POST /api/twofactor", "POST /api/twofactor/validate");
+    static final List<String> SERVED_WITH_TWO_FACTOR = List.of("POST /api/twofactor", "POST /api/twofactor/validate",
+            "POST /api/twofactor/invalidate");
     private static final AtomicInteger RUNS = new AtomicInteger();
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
@@ -60,7 +61,7 @@ public final class CreatesOnLending {
         final HttpServer api = served(lending, record);
         final LendingDatabase database = LendingDatabase.served(lending, folder);
         final Map<String, String> kept = new ConcurrentHashMap<>();
-        final HeaderLogin login = HeaderLogin.of(lending.start(),
+        final HeaderLogin login = HeaderLogin.of(lending.start(), folder.toFile(),
                 (name, value) -> kept.putIfAbsent(name, value) == null);
         try {
             final List<Operation> posts = posts(api.getAddress().getPort());
@@ -68,7 +69,7 @@ public final class CreatesOnLending {
                     .collect(Collectors.toList()), creates -> ran(CreatesRun.builder().creates(creates).others(posts)
                     .record(record.toFile()).today(TODAY).salt("test" + RUNS.incrementAndGet())
                     .sender(login.watching((ignoredRoute, ignoredBody, sent) -> send(sent, kept)))
-                    .start(lending.start()).user(Login.SUBJECT).build()));
+                    .start(lending.start()).user(Login.SUBJECT).build()), ignoredCreates -> { });
         } finally {
             database.stop();
             api.stop(0);

@@ -103,6 +103,48 @@
         "kinds": [
           "tcp"
         ],
+        "host": "localhost",
+        "stack": [
+          "javax.mail.",
+          "jakarta.mail.",
+          "com.sun.mail.",
+          "org.eclipse.angus.mail."
+        ]
+      },
+      "choose": {
+        "approach": "mail-server",
+        "scheme": "smtp",
+        "port": 25,
+        "kind": "mail"
+      },
+      "why": "mail sent through JavaMail to this machine, its address in no setting, as an application reads it from its database"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp"
+        ],
+        "host": "127.0.0.1",
+        "stack": [
+          "javax.mail.",
+          "jakarta.mail.",
+          "com.sun.mail.",
+          "org.eclipse.angus.mail."
+        ]
+      },
+      "choose": {
+        "approach": "mail-server",
+        "scheme": "smtp",
+        "port": 25,
+        "kind": "mail"
+      },
+      "why": "mail sent through JavaMail to this machine, its address in no setting, as an application reads it from its database"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp"
+        ],
         "ports": [
           5432
         ]

@@ -354,7 +354,7 @@ What the drives showed next:
 |---|---|
 | A row that meets a lookup's SQL can still break a rule in the application's code: a client must be active, an account must be of the right type | The failure names the row (`The Client with id 4 is not active`), but no SQL shows the rule. The row is better made through its own create with the fields that set its state, such as `active`, which the first try leaves out today as it sends no true-or-false field |
 | An example sent to a unique column fails a later run's create, as the first client holds the documented mobile number | A failed INSERT that broke a unique key shows the column, and the field that sent it should get a fresh marker |
-| A rule that names no field, such as `Fixed Length configuration is only allowed with advanced-payment-allocation-strategy`, falls back to sending only the fields shown to work | Words joined in a field's name (`fixedLength`) could be matched to the words of the sentence |
+| A rule that names no field, such as `Fixed Length configuration is only allowed with advanced-payment-allocation-strategy`, falls back to sending only the fields shown to work | Built: the words of a joined name are matched (`NamedFields`), and an optional field the rule names is left out first. The code's values for other fields, here the strategy it compares with the advanced one, wait for the next try (`TakenValues`, `OptionalFieldFirstTest`): moving the strategy as well made every allocation rule required, and the create stopped. More generally, a failure that names fields the try sent gets the code's values only for them: `The parameter daysInYearType must be one of [...]` no longer moves `loanScheduleType` to the value a validator compares it with. Left: loan products then stop on server errors after 35 tries; and `/interoperation/transfers`, made in two drives, met `The parameter currency exceeds max length of 3` by moving `amount.currency` to the run's date, not to three characters, and stopped |
 
 ### The twenty top-level creates
 
@@ -552,13 +552,18 @@ To reach these routes, and any application whose login sends a code through anot
    JHipster sample past the mail its user create sends. Built: the `mail-server` approach (`MailServers`), whose
    server takes any login, logs each message to `stand-in-mail.jsonl`, and writes the host
    setting the report names and the port setting beside it; a shipped choosing rule picks it for a call through
-   JavaMail with its address in a setting (`MailServersTest`). Left: a mail server whose address an application keeps
-   in its database, as Fineract keeps its SMTP settings in `c_external_service_properties`, which needs the row
-   changed in the reference data. Built for TLS, as many company applications set `mail.smtp.starttls.required`: the
+   JavaMail with its address in a setting (`MailServersTest`). Built for a mail server whose address an application
+   keeps in its database, as Fineract keeps its SMTP settings in `c_external_service_properties`: a call through
+   JavaMail to `localhost` or `127.0.0.1` is chosen as a mail server too, and its stand-in listens at the address the
+   application dials, as no setting points the application elsewhere (`MailAddresses`). Built for TLS, as many
+   company applications set `mail.smtp.starttls.required`: the
    loop makes a key and a certificate of its own for the run (`LocalCertificate`, written in DER by `Der`, as the
    JDK has no public API for one); the stand-in offers STARTTLS and, on the same port, takes TLS from the start, told
    by the client's first byte, 0x16 (`TlsOpening`); and the setting trusting the certificate is written beside the
-   host setting (`SettingNames#trustBeside`, `MailTlsTest`).
+   host setting (`SettingNames#trustBeside`, `MailTlsTest`). STARTTLS is offered only where that setting, or an
+   `ssl.trust` setting in the system's `also`, is written:
+   a client that enables it without requiring it, as Fineract's does, upgrades when offered and then fails on a
+   certificate it doesn't trust.
 3. **Values another system was sent, offered to a field.** The stand-ins' logs show what the application sent out
    during each request: a mail, an SMS, an HTTP call. A field the code compares with a value it made and sent out, as
    the bytecode of `/twofactor/validate` compares its `token` parameter with the code it mailed, is offered the value
@@ -570,22 +575,48 @@ To reach these routes, and any application whose login sends a code through anot
    with the mailed values off, it is sent a marker and then the run's date, and stops. Built for a code in a mail's
    text with no link naming it, as Fineract's two-factor mail is: a field the code thrown in compares with a value
    that isn't a constant, a parameter named by the value its caller passed (`CodeValues#comparedWithValues`), is
-   offered first the code-like words of the newest message's text, of letters and digits with a digit or in capitals
-   (`MailedWords`). Built for SMS: a message goes to a gateway over HTTP, as Fineract's scheduled job posts each row
+   offered first the code-like words of the newest message's text, of letters and digits with a digit or in capitals,
+   when that text holds a word of the field's name, as "token" in `otpToken`, so a `locale` compared with a list isn't
+   sent the code (`MailedWords`). Built for SMS: a message goes to a gateway over HTTP, as Fineract's scheduled job
+   posts each row
    of `m_sms_message`, so the `recorded-responses` stand-in takes it, and the text of each request in its log, the
    body's and query's values that hold a space, is read beside the mail, newest first (`SentMessages`). SMPP, the
    telecoms protocol, waits for an application that uses it.
 4. **A login step that carries a token.** When every request fails the same way once the feature is on, the explorer
    runs the token's create (asks for a code, validates it) and sends the token it returns as a header on every later
    request. The header's name is the constant the application's filter passes to `getHeader`, read from its bytecode.
-   Built (`HeaderLogin`, `FilterHeaders`): the creates denied with a 401 or a 403 run again once, after all the
-   creates, with a header the application's filters read by a constant name and the explorer doesn't send, set to the
-   newest token a 2xx returned (16 characters or more, no spaces, not a value the try sent). A filter is a class that
-   is or extends a servlet filter, Spring's filters or the JDK HTTP server's, under the main class's first three
-   package parts. The value a comparison names is also followed to the caller's frame now, so `/twofactor`'s
-   `deliveryMethod`, compared with `"email"` in a service the resource calls through an interface, is offered `email`.
+   Built (`HeaderLogin`, `FilterHeaders`): once a create is denied with a 401 or a 403, each create denied, and each
+   blocked behind one that made no row, runs again once, after all the creates. The explorer forgets how each of
+   those ended the first time. Each request carries a header the application's filters read by a constant name and
+   the explorer doesn't send, set to the newest token a 2xx returned (16 characters or more, no spaces, not a value
+   the try sent) to a request that sent a code the application sent out by mail or SMS, so the key Fineract's
+   `/authentication` returns for basic login isn't taken for one. A create that got a 2xx isn't rerun, though a later
+   try of it was denied, as the try of [A made create is sent once more with only its required
+   fields](decisions/0118-a-made-create-is-sent-once-more-with-only-its-required-fields-and-a-server-error-from-a-calculation-on-its-rows-gets-a-test-expecting-a-2xx.md)
+   with only the required fields of `/twofactor/validate` is, with its code spent. The login's own routes, under the
+   path the token came from, rerun last, as `/twofactor/invalidate` revokes the token it is sent. A filter is a class
+   that is or extends a servlet filter, Spring's filters or the JDK HTTP server's, under the main class's first three
+   package parts. The value a comparison names is also followed to the frames outside it, to the first frame that
+   calls its method, past a framework's proxies; the agent keeps 32 frames of an exception a request met, as Spring's
+   caching and proxies add a dozen frames before the resource method, and the readers of the checks and null keys
+   near a fault still read the first eight. So `/twofactor`'s `deliveryMethod`, compared with `"email"` in a service
+   the resource calls through an interface, is offered `email`. A sentence about a field the code offers values for
+   is about its value: Fineract's "The requested OTP delivery method is not supported" no longer leaves
+   `deliveryMethod` out as a field the application doesn't take, as the bytecode outranks the message. A field
+   holding one of the code's values that a failure names is offered the values after it, in the code's order: `sms`,
+   compared first, fails with no SMS provider set up, and `email` is next. No value moves on when the failure quotes,
+   in quote marks, a value another field was sent: "Invalid paymentAllocation.transactionType 'agaxo4'" is about that
+   field, and moving a payment allocation rule on to the next made two rules the same. The console shows the login,
+   and the bar keeps the first ends counted while the creates run again.
 5. **Two runs.** One with the feature off, as now, its routes counted as not served; one with it on, to reach them and
-   check every other route behind the token.
+   check every other route behind the token. Measured: with two-factor on, the creates made went from 4 to 75,
+   against 71 with it off: every create made with it off, the three two-factor routes, and one the quote rule
+   recovered. Left with it on: the generated tests. The behaviours hold no token, and a
+   token recorded in the run would expire (Fineract's lasts a day), so each generated class needs the login as a step
+   of its own: request the code, read it from the mail stand-in's log, validate it, and send the token in the header,
+   as the explorer did. Until then, 381 of the tests get a 403. Also left: the steps after the creates (rows for lookups, reruns of
+   routes that change one row) still send the header once `/twofactor/invalidate` has revoked its token, so they
+   need the login again or the token route rerun first.
 6. **The small lending API first:** a two-factor mode whose code is held only in memory and sent through the mail
    stand-in, and whose every request needs the token. Built: `SmallLending#withTwoFactor`, a resource calling a
    service through an interface, a `TokenFilter` reading `Lending-TFA-Token`, and a token table; with it on, the

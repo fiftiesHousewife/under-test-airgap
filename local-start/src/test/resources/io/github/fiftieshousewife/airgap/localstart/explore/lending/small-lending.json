@@ -40,6 +40,28 @@
         ]
       }
     },
+    "/twofactor/invalidate": {
+      "post": {
+        "tags": [
+          "Two Factor"
+        ],
+        "summary": "Invalidate an access token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/account/reset-password/init": {
       "post": {
         "tags": [

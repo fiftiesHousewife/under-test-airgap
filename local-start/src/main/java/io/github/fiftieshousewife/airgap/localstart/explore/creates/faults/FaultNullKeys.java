@@ -43,7 +43,7 @@ public final class FaultNullKeys implements Function<Fault, Map<String, String>>
             named.put(fault.getText().trim(), "string");
         }
         if (fault.getAt() != null) {
-            keys.along(fault.getFrames().stream().map(ThrownAt::of).collect(Collectors.toList()), fault.getText())
+            keys.along(fault.nearFrames().stream().map(ThrownAt::of).collect(Collectors.toList()), fault.getText())
                     .forEach(named::putIfAbsent);
         }
         return named;
@@ -51,7 +51,7 @@ public final class FaultNullKeys implements Function<Fault, Map<String, String>>
 
     // The name of a read that threw, where the code reads it as a list or an object
     private Map<String, String> readAs(final Fault fault) {
-        return fault.getAt() == null ? Collections.emptyMap() : keys.readAs(fault.getFrames().stream()
+        return fault.getAt() == null ? Collections.emptyMap() : keys.readAs(fault.nearFrames().stream()
                 .map(ThrownAt::of).collect(Collectors.toList()));
     }
 }

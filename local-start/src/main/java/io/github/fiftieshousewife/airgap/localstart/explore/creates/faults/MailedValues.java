@@ -13,7 +13,8 @@ import java.util.function.BiFunction;
 // The values the application's code takes for each name, with first the values links in the messages it sent out
 // gave a parameter of that name, newest first, read from the stand-ins' logs at each try (see SentMessages): a code
 // the application made and mailed or texted, held only in its memory, is found nowhere else. A field the code compares
-// with a value it holds is offered first the codes in the newest message's text (see MailedWords)
+// with a value it holds, whose name that message names, is offered first the codes in the newest message's text (see
+// MailedWords)
 final class MailedValues implements BiFunction<Fault, Set<String>, Map<String, List<String>>> {
 
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> code;
@@ -35,8 +36,9 @@ final class MailedValues implements BiFunction<Fault, Set<String>, Map<String, L
         messages.forEach(message -> MailedLinks.of(message).forEach((name, given) -> mailed.computeIfAbsent(name,
                 ignored -> new ArrayList<>()).addAll(given)));
         if (!messages.isEmpty()) {
-            held.apply(fault, names).forEach(name -> mailed.computeIfAbsent(name, ignored -> new ArrayList<>())
-                    .addAll(0, MailedWords.codesIn(messages.get(0))));
+            held.apply(fault, names).stream().filter(name -> MailedWords.names(messages.get(0), name)).forEach(name ->
+                    mailed.computeIfAbsent(name, ignored -> new ArrayList<>()).addAll(0,
+                            MailedWords.codesIn(messages.get(0))));
         }
         mailed.forEach((name, given) -> {
             if (names.contains(name)) {

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 
 /**
  * The values the application's code takes for each of a create's fields, by the last part of its name, read from the
@@ -38,19 +39,19 @@ public final class FaultCodeValues implements BiFunction<Fault, Set<String>, Map
 
     @Override
     public Map<String, List<String>> apply(final Fault fault, final Set<String> names) {
-        return fault.getAt() == null ? Collections.emptyMap() : values.near(ThrownAt.of(fault.getAt()), caller(fault),
+        return fault.getAt() == null ? Collections.emptyMap() : values.near(ThrownAt.of(fault.getAt()), callers(fault),
                 names);
     }
 
     // The names the code the fault was thrown in compares with a value it holds
     Set<String> held(final Fault fault, final Set<String> names) {
         return fault == null || fault.getAt() == null ? Collections.emptySet()
-                : values.comparedWithValues(ThrownAt.of(fault.getAt()), caller(fault), names);
+                : values.comparedWithValues(ThrownAt.of(fault.getAt()), callers(fault), names);
     }
 
-    // The frame that called the one the fault was thrown at, the next of its frames, innermost first
-    private static ThrownAt caller(final Fault fault) {
-        final List<String> frames = fault.getFrames();
-        return frames == null || frames.size() < 2 ? null : ThrownAt.of(frames.get(1));
+    // The frames outside the one the fault was thrown at, innermost first, past a framework's proxies and interceptors
+    private static List<ThrownAt> callers(final Fault fault) {
+        final List<String> frames = fault.getFrames() == null ? Collections.<String>emptyList() : fault.getFrames();
+        return frames.stream().skip(1).map(ThrownAt::of).collect(Collectors.toList());
     }
 }

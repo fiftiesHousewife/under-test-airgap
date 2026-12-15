@@ -385,11 +385,14 @@ application reads it into:
   link such as `/account/reset/finish?key=Xq81` gives a field named `key` the value `Xq81`, so a create that takes a
   key the application mailed, such as a password reset or an activation, can be made.
 - A code in a message's text, such as "Your login token is X7K2Q", is offered to a field the application compares
-  with a value it holds, as two-factor login compares the code it sent. A message sent to an SMS gateway's HTTP API
+  with a value it holds, as two-factor login compares the code it sent, when the text holds a word of the field's
+  name, as "token" in `otpToken`. A message sent to an SMS gateway's HTTP API
   is read the same way, from the HTTP stand-in's `stand-in-exchanges.jsonl`.
 - It takes TLS, both ways a client asks for it: STARTTLS on a plain connection, and TLS from the start, as SMTPS
-  sends. Its certificate is made for the run, for `localhost` and `127.0.0.1`. Local start writes the setting that
-  trusts it beside the host setting:
+  sends. The stand-in offers STARTTLS only when the application trusts its certificate, through the trust setting
+  below or an `ssl.trust` setting in the system's `also`. A client that allows STARTTLS without requiring it would
+  otherwise switch to TLS and fail on the certificate. The certificate is made for the run, for `localhost` and
+  `127.0.0.1`. Local start writes the setting that trusts it beside the host setting:
 
   | Host setting | Trust setting written |
   |---|---|
@@ -399,7 +402,14 @@ application reads it into:
 
   For a host setting of another form, add the setting your application passes to JavaMail as `mail.smtp.ssl.trust`
   to the system's `also`, with the value `127.0.0.1`.
-- A mail server whose address the application reads from its database, not a setting, isn't stood in for yet.
+- Local start replaces a mail server whose address the application reads from its database, not a setting, when
+  that address is on this machine, such as `localhost:3025`. With no `settings`, the stand-in listens at that port.
+  If something else holds the port, or it needs rights the run hasn't, as port 25 does, the start fails and says so.
+  If the application requires STARTTLS, add `mail.smtp.ssl.trust` with the value `127.0.0.1` to the system's `also`.
+
+  ```json
+  {"id": "mail", "addresses": ["localhost:3025"], "approach": "mail-server"}
+  ```
 
 ### `keep-refused`
 
@@ -429,7 +439,7 @@ Local start chooses by rules. The first rule that matches the call wins.
 | Made by a database's driver (Postgres, MySQL, Oracle, SQL Server) | `h2-in-dialect`, `schema: infer` |
 | To a database's usual port (5432, 3306, 1521, 1433) | `h2-in-dialect`, `schema: infer` |
 | Made by an HTTP client, its address in a setting | `recorded-responses` |
-| Made through JavaMail or Jakarta Mail, its address in a setting | `mail-server` |
+| Made through JavaMail or Jakarta Mail, its address in a setting or on this machine | `mail-server` |
 | Anything else, when the launch was ready anyway | `keep-refused` |
 
 What it writes to `testing/airgap-chosen-systems.json` ([schema](../../schema/airgap-chosen-systems.schema.json)):

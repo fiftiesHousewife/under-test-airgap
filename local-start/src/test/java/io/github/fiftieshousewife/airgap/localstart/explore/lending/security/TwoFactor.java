@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.security;
 
 import com.sun.net.httpserver.HttpExchange;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
@@ -11,7 +12,8 @@ import java.io.IOException;
 import java.util.Optional;
 
 // Two-factor login, as an application whose setting turns it on: its resource, which reads each request's query and
-// passes it to its service (see MailedCodes), and its filter before every other request (see TokenFilter)
+// passes it to its service (see MailedCodes), and its filter before every other request (see TokenFilter), the
+// route that invalidates an access token, as a logout does, among them
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 public final class TwoFactor {
 
@@ -35,6 +37,9 @@ public final class TwoFactor {
                 return Optional.of(codes.validated(QueryValues.of(exchange, "token")));
             }
             filter.check(exchange);
+            if ("/api/twofactor/invalidate".equals(path)) {
+                return Optional.of(codes.invalidated(String.valueOf(BodyValues.of(exchange).get("token"))));
+            }
             return Optional.empty();
         } catch (Response.Rejected rejected) {
             thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), rejected);

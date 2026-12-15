@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,13 +39,13 @@ final class FailureChanges {
     // The lookup a field the failure names needs a row for, if any, from the response and the request's exceptions
     Optional<Lookup> fromText(final TryOutcome outcome) {
         needed = null;
-        offered(outcome);
         final String text = FailureText.codesAsWords(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
-        final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
+        final Set<String> unoffered = offered(outcome, text);
+        final Set<String> notTaken = FailureText.notTaken(text, unoffered);
         notTaken.forEach(field -> notTaken(field, text));
         final Set<String> quoted = ExampleOrOut.quoted(sent, text, outcome.getThrown());
-        final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
+        final Set<String> subjects = FailureText.subjects(text, unoffered, sent::sends);
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
         Arrays.asList(quoted, notTaken, ExampleOrOut.aboutQuotedMarkers(sent, text, fields.keySet()),
@@ -57,10 +58,19 @@ final class FailureChanges {
         return Optional.ofNullable(needed);
     }
 
-    // The values the code takes, offered before those the failure's text gives
-    private void offered(final TryOutcome outcome) {
-        TakenValues.offers(fields, sent.values(), outcome).forEach(given::offered);
+    // The values the code takes, and those after a field's that the text names, offered before those the text gives;
+    // returns the fields offered none, as a sentence about a field the code reads is about its value
+    private Set<String> offered(final TryOutcome outcome, final String text) {
+        final Map<String, Set<String>> byCode = TakenValues.offers(fields, sent.values(), outcome);
+        final Map<String, Set<String>> after = TakenValues.after(fields, sent.values(), outcome);
+        after.keySet().retainAll(FailureText.named(text, fields.keySet()));
+        after.keySet().forEach(field -> sent.states().reopen(field, State.OFFERED));
+        after.forEach(byCode::putIfAbsent);
+        byCode.forEach(given::offered);
         given.fromText(outcome.getText());
+        final Set<String> unoffered = new LinkedHashSet<>(fields.keySet());
+        unoffered.removeAll(byCode.keySet());
+        return unoffered;
     }
 
     private void notTaken(final String field, final String text) {
@@ -85,23 +95,18 @@ final class FailureChanges {
     }
 
     // A field a sentence is about: added if not sent; its example if it holds its marker; a week later if it holds the
-    // run's date; the other value if true or false; else left out. A row's id, or a date made later, is kept
+    // run's date, as a date or a text field's plain value; true or false flipped; else out. Ids and later dates stay
     private void fromSubject(final String field) {
         if (!sent.sends(field)) {
             added(field);
         } else if (sent.states().isIn(field, State.MARKER)) {
             ExampleOrOut.of(sent, field, fields.get(field).getExample());
-        } else if (holdsRunDate(field)) {
+        } else if (sent.states().isIn(field, State.RUN_DATE) || sent.firstBody().isRunDate(sent.values().get(field))) {
             sent.firstBody().later(sent.values().get(field))
                     .ifPresent(later -> sent.moveTo(field, State.LATER_DATE, later));
         } else {
             flippedOrOut(field);
         }
-    }
-
-    // Sent the run's date, as a date in the first body, or as the plain value of a text field with no example
-    private boolean holdsRunDate(final String field) {
-        return sent.states().isIn(field, State.RUN_DATE) || sent.firstBody().isRunDate(sent.values().get(field));
     }
 
     // A field sent its example, flipped, or left out; one sent its last value tried, left out
@@ -122,12 +127,9 @@ final class FailureChanges {
     // only after its example, even one another field gives, as a marker may be the fault; else its marker. One said
     // not taken stays out: another field sent makes it required, and the fallback to the required fields takes that out
     private void added(final String field) {
-        if (!everNotTaken.containsKey(field)) {
-            required(field);
+        if (everNotTaken.containsKey(field)) {
+            return;
         }
-    }
-
-    private void required(final String field) {
         sent.states().require(field);
         final Optional<Lookup> lookup = sent.states().lookupLeftOutFor(field);
         if (lookup.isPresent()) {

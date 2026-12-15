@@ -14,6 +14,7 @@ import java.time.format.DateTimeParseException;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -26,9 +27,20 @@ import java.util.stream.Stream;
 // The messages the application sent out during the run, newest first: each mail the mail stand-in took, whole; and
 // the text of each request an HTTP stand-in took, as an SMS gateway is sent a message. A request's text is its body's
 // and query's values that hold a space, the sentences of a message, so a phone number or an id isn't read as a code
-final class SentMessages {
+public final class SentMessages {
 
     private SentMessages() {
+    }
+
+    /**
+     * @param folder the loop's folder, where the stand-ins' logs are
+     * @param values the values a request sent
+     * @return whether one is a code one of the messages the application sent out holds (see MailedWords), as a code a
+     *     login step sends back is
+     */
+    public static boolean holdsCode(final File folder, final Collection<String> values) {
+        return newestFirst(folder).stream().anyMatch(sent -> MailedWords.codesIn(sent).stream()
+                .anyMatch(values::contains));
     }
 
     // Read from the loop's folder at each call, of two at one time the later line first; none from a log unread

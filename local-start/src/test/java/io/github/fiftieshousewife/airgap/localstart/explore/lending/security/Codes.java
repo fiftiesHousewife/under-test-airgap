@@ -8,5 +8,7 @@ interface Codes {
 
     Response requested(String deliveryMethodName) throws IOException;
 
+    Response invalidated(String accessToken) throws IOException;
+
     Response validated(String otpToken) throws IOException;
 }

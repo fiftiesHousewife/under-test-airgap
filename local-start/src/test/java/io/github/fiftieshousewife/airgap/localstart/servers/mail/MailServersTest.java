@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.StandIn;
 import io.github.fiftieshousewife.airgap.localstart.StandIns;
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
@@ -12,12 +13,15 @@ import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -67,6 +71,28 @@ class MailServersTest {
                     () -> assertThat(written.get("spring.mail.properties.mail.smtp.ssl.trust").getValue())
                             .isEqualTo("127.0.0.1"),
                     () -> assertThat(servers.ports()).contains(port));
+        }
+    }
+
+    @Test
+    void listensOnALocalAddressNoSettingPointsAtWithoutOfferingStartTls(@TempDir final Path root) throws IOException {
+        final int port = freePort();
+        final String settings = String.format(Locale.ROOT, "{\"systems\": [{\"id\": \"mail\", \"addresses\":"
+                + " [\"localhost:%d\"], \"approach\": \"mail-server\"}]}", port);
+        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(settings, root.toFile()),
+                Fixtures.of(root.toFile(), null), Exchanges.into(root.resolve(Exchanges.FILE).toFile(),
+                        Clock.systemUTC()))) {
+            final List<String> replies = SmtpClient.send(servers.address("mail"), List.of("EHLO app", "QUIT"));
+            assertAll(
+                    () -> assertThat(URI.create(servers.address("mail")).getPort()).isEqualTo(port),
+                    () -> assertThat(replies).contains("221 Bye").doesNotContain("250-STARTTLS"));
+        }
+    }
+
+    @SuppressFBWarnings(value = "UNENCRYPTED_SERVER_SOCKET", justification = "Opened only to find a free port")
+    private static int freePort() throws IOException {
+        try (ServerSocket socket = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            return socket.getLocalPort();
         }
     }
 

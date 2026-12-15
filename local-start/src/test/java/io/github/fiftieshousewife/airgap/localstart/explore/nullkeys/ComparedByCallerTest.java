@@ -30,12 +30,14 @@ class ComparedByCallerTest {
         final CodeValues values = values();
         assertAll(
                 () -> assertThat(values.near(ThrownAt.of(CODES + "HeldCodes.requested:11"),
-                        ThrownAt.of(CODES + "CodeResource.request:15"), Set.of("deliveryMethod")))
+                        List.of(ThrownAt.of("org.example.Proxy.invoke:3"),
+                                ThrownAt.of(CODES + "CodeResource.request:15")),
+                        Set.of("deliveryMethod")))
                         .containsEntry("deliveryMethod", List.of("email")),
-                () -> assertThat(values.near(ThrownAt.of(CODES + "HeldCodes.requested:11"), null,
+                () -> assertThat(values.near(ThrownAt.of(CODES + "HeldCodes.requested:11"), List.of(),
                         Set.of("deliveryMethod"))).isEmpty(),
                 () -> assertThat(values.comparedWithValues(ThrownAt.of(CODES + "HeldCodes.validated:20"),
-                        ThrownAt.of(CODES + "CodeResource.validate:19"), Set.of("token", "deliveryMethod")))
+                        List.of(ThrownAt.of(CODES + "CodeResource.validate:19")), Set.of("token", "deliveryMethod")))
                         .containsExactly("token"));
     }
 }

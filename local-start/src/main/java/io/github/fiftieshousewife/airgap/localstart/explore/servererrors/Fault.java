@@ -15,6 +15,8 @@ import lombok.With;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Fault {
 
+    private static final int NEAR = 8;
+
     String text;
     String exception;
     String at;
@@ -27,5 +29,10 @@ public class Fault {
      */
     public Fault(final String text, final String exception, final String at) {
         this(text, exception, at, Collections.singletonList(at));
+    }
+
+    /** @return the frames nearest the one it was thrown at, that one first, where its checks and reads are */
+    public List<String> nearFrames() {
+        return frames == null ? Collections.emptyList() : frames.subList(0, Math.min(NEAR, frames.size()));
     }
 }

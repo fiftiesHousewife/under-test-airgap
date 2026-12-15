@@ -13,19 +13,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 
 // One SMTP conversation with a mail stand-in, each command answered as a server that takes every message would (see
-// SmtpCommands). With a TLS context it takes a connection opened in TLS, and offers STARTTLS on one opened in plain
-// text, as a company's mail server does; a client that requires TLS ends the conversation otherwise, as the mail log
-// shows.
+// SmtpCommands). It takes a connection opened in TLS, and offers STARTTLS on one opened in plain text where the
+// application trusts its certificate (see MailTls); a client that requires STARTTLS otherwise ends the conversation,
+// as the mail log shows.
 @SuppressFBWarnings(value = {"IMPROPER_UNICODE", "BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"}, justification = "SMTP's"
         + " commands are ASCII; an SSLSocketFactory makes SSLSockets")
 final class SmtpSession {
 
     private final MailLog log;
-    private final SSLContext tls;
+    private final MailTls tls;
     private final List<String> to = new ArrayList<>();
     private Socket socket;
     private BufferedReader in;
@@ -33,15 +32,15 @@ final class SmtpSession {
     private String from = "";
     private boolean open = true;
 
-    private SmtpSession(final MailLog log, final SSLContext tls) {
+    private SmtpSession(final MailLog log, final MailTls tls) {
         this.log = log;
         this.tls = tls;
     }
 
     // Holds the conversation on the connection until the client quits or leaves
-    static void over(final Socket connection, final MailLog log, final SSLContext tls) {
+    static void over(final Socket connection, final MailLog log, final MailTls tls) {
         try (Socket closing = connection) {
-            final TlsOpening opened = TlsOpening.of(closing, tls);
+            final TlsOpening opened = TlsOpening.of(closing, tls.getContext());
             final SmtpSession session = new SmtpSession(log, tls);
             session.talkOver(opened.opened(), opened.input());
             session.run();
@@ -73,7 +72,7 @@ final class SmtpSession {
     }
 
     void hello() throws IOException {
-        if (tls != null && !(socket instanceof SSLSocket)) {
+        if (tls.isOffered() && !(socket instanceof SSLSocket)) {
             reply("250-airgap", "250-STARTTLS", "250-AUTH PLAIN LOGIN", "250 8BITMIME");
         } else {
             reply("250-airgap", "250-AUTH PLAIN LOGIN", "250 8BITMIME");
@@ -82,12 +81,12 @@ final class SmtpSession {
 
     // The conversation carried on in TLS from here, as STARTTLS asks
     void startTls() throws IOException {
-        if (tls == null || socket instanceof SSLSocket) {
+        if (!tls.isOffered() || socket instanceof SSLSocket) {
             reply("454 TLS not available");
             return;
         }
         reply("220 Ready to start TLS");
-        final SSLSocket secure = (SSLSocket) tls.getSocketFactory().createSocket(socket,
+        final SSLSocket secure = (SSLSocket) tls.getContext().getSocketFactory().createSocket(socket,
                 socket.getInetAddress().getHostAddress(), socket.getPort(), true);
         secure.setUseClientMode(false);
         secure.startHandshake();

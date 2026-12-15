@@ -46,7 +46,7 @@ public final class FaultChecks implements Function<Fault, Map<String, Declared>>
 
     private static List<String> framesOf(final Fault fault) {
         if (fault.getFrames() != null && !fault.getFrames().isEmpty()) {
-            return fault.getFrames();
+            return fault.nearFrames();
         }
         return fault.getAt() == null ? Collections.emptyList() : Collections.singletonList(fault.getAt());
     }

@@ -14,7 +14,8 @@ import javax.net.ssl.SSLContext;
 /**
  * The mail stand-ins the loop runs on this machine for its length: an SMTP server for each system whose approach is
  * {@link #APPROACH}, taking every message the application sends and noting each in {@link #LOG} in the loop's folder.
- * A setting that holds only the mail server's host or port gets that part of its address.
+ * A setting that holds only the mail server's host or port gets that part of its address. A system no setting points
+ * at, whose address is on this machine, as one an application reads from its database, is listened for there.
  */
 public final class MailServers implements Closeable {
 
@@ -43,14 +44,28 @@ public final class MailServers implements Closeable {
      */
     public static MailServers start(final LocalStartSettings settings, final MailLog log) throws IOException {
         final Map<String, MailServer> started = new LinkedHashMap<>();
+        boolean listening = false;
+        try {
+            startEach(settings, log, started);
+            listening = true;
+        } finally {
+            if (!listening) {
+                started.values().forEach(MailServer::close);
+            }
+        }
+        return new MailServers(started);
+    }
+
+    private static void startEach(final LocalStartSettings settings, final MailLog log,
+            final Map<String, MailServer> started) throws IOException {
         SSLContext tls = null;
         for (final ExternalSystem system : settings.getSystems()) {
             if (APPROACH.equals(system.getApproach())) {
                 tls = tls == null ? LocalCertificate.context(log.timeSource()) : tls;
-                started.put(system.getId(), MailServer.start(log.named(system.getId()), tls));
+                started.put(system.getId(), MailServer.start(log.named(system.getId()),
+                        new MailTls(tls, MailAddresses.trusted(system)), MailAddresses.ownPort(system)));
             }
         }
-        return new MailServers(started);
     }
 
     /**

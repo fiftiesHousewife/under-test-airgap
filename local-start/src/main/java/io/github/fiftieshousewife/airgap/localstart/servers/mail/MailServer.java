@@ -3,10 +3,11 @@ package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.Closeable;
 import java.io.IOException;
+import java.net.BindException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-import javax.net.ssl.SSLContext;
+import java.util.Locale;
 
 // A stand-in for a mail server: an SMTP server on this machine that takes every message it is sent and notes each in
 // the mail log. It sends nothing on, so nothing leaves the machine.
@@ -17,19 +18,31 @@ final class MailServer implements Closeable {
 
     private final ServerSocket socket;
     private final MailLog log;
-    private final SSLContext tls;
+    private final MailTls tls;
 
-    private MailServer(final ServerSocket socket, final MailLog log, final SSLContext tls) {
+    private MailServer(final ServerSocket socket, final MailLog log, final MailTls tls) {
         this.socket = socket;
         this.log = log;
         this.tls = tls;
     }
 
-    // Starts listening on a free port of this machine's loopback address, taking TLS with the context given
-    static MailServer start(final MailLog log, final SSLContext tls) throws IOException {
-        final MailServer server = new MailServer(new ServerSocket(0, 0, InetAddress.getLoopbackAddress()), log, tls);
+    // Starts listening on the port of this machine's loopback address, 0 for a free one, taking TLS as given. A port
+    // the application dials, taken or needing rights the run hasn't, as port 25 does, fails the start with why, as a
+    // free one elsewhere would take no mail
+    static MailServer start(final MailLog log, final MailTls tls, final int port) throws IOException {
+        final MailServer server = new MailServer(listening(port), log, tls);
         daemon(server::accept).start();
         return server;
+    }
+
+    private static ServerSocket listening(final int port) throws IOException {
+        try {
+            return new ServerSocket(port, 0, InetAddress.getLoopbackAddress());
+        } catch (BindException taken) {
+            throw new IOException(String.format(Locale.ROOT, "airgap: the mail stand-in can't listen on port %d, "
+                    + "where the application sends its mail: %s. Stop what holds the port, or point the application "
+                    + "at another with a setting of the system's", port, taken.getMessage()), taken);
+        }
     }
 
     // Where it listens, as smtp://host:port

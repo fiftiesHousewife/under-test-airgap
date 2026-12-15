@@ -38,7 +38,8 @@ class CreatesByDepthTest {
             "POST /api/savingsimports",
             "POST /api/scheduler", "POST /api/search/advance", "POST /api/standinginstructions",
             "POST /api/standingorders", "POST /api/templates",
-            "POST /api/termdeposits", "POST /api/termproducts", "POST /api/twofactor", "POST /api/twofactor/validate",
+            "POST /api/termdeposits", "POST /api/termproducts", "POST /api/twofactor", "POST /api/twofactor/invalidate",
+            "POST /api/twofactor/validate",
             "POST /api/users", "POST /api/working-capital-loan-products");
 
     @Test

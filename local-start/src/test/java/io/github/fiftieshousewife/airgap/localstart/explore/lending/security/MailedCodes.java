@@ -9,20 +9,25 @@ import java.io.IOException;
 import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 // Two-factor codes, as an application's service makes them: a code of five characters for the user, held only in
-// memory and mailed in a message's text with no link, for the one delivery method it compares the name passed with;
-// and the code validated for an access token, stored and returned. Either failure is thrown here, in the service
+// memory and mailed in a message's text with no link, for the delivery method it takes of the two it compares the
+// name passed with, as SMS has no provider set up;
+// and the code validated for an access token, stored and returned. Either failure is thrown here, in the service, as
+// a 403 for a broken rule whose error names only the id
 @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Codes and delivery methods are ASCII, compared as an"
         + " application compares them")
 final class MailedCodes implements Codes {
 
+    private static final String SMS = "sms";
     private static final String EMAIL = "email";
     private static final String USER = "lender";
     private static final String CODES = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    private static final String DROPPED = "DELETE FROM m_tfa_token WHERE token = ?";
     private static final String STORED = "INSERT INTO m_tfa_token (token, username) VALUES (?, ?)";
     private static final SecureRandom RANDOM = new SecureRandom();
     private final LendingTables tables;
@@ -36,8 +41,8 @@ final class MailedCodes implements Codes {
 
     @Override
     public Response requested(final String deliveryMethodName) throws IOException {
-        if (!EMAIL.equalsIgnoreCase(deliveryMethodName)) {
-            throw new Response.Rejected(Response.unsupportedValue("deliveryMethod", deliveryMethodName),
+        if (SMS.equalsIgnoreCase(deliveryMethodName) || !EMAIL.equalsIgnoreCase(deliveryMethodName)) {
+            throw new Response.Rejected(ruleBroken("The requested OTP delivery method is not supported"),
                     new IllegalArgumentException("Invalid delivery method"));
         }
         final StringBuilder made = new StringBuilder();
@@ -53,11 +58,21 @@ final class MailedCodes implements Codes {
     public Response validated(final String otpToken) throws IOException {
         final String made = code.get();
         if (made == null || !made.equalsIgnoreCase(otpToken)) {
-            throw new Response.Rejected(Response.noneFound("Invalid OTP token"),
+            throw new Response.Rejected(ruleBroken("The provided one time token is invalid"),
                     new IllegalArgumentException("Invalid OTP token"));
         }
         code.set(null);
         return Response.json(200, Map.of("token", newToken(), "valid", true));
+    }
+
+    @Override
+    public Response invalidated(final String accessToken) throws IOException {
+        try {
+            record.update(DROPPED, List.of(accessToken), tables.update(DROPPED, List.of(accessToken)));
+        } catch (SQLException undropped) {
+            throw new IOException(undropped);
+        }
+        return Response.json(200, Map.of("resourceIdentifier", accessToken));
     }
 
     // A new access token, stored for the user
@@ -70,5 +85,11 @@ final class MailedCodes implements Codes {
             throw new IOException(unsaved);
         }
         return access;
+    }
+
+    // A broken rule's 403, its error naming only the id, as one about the request as a whole does
+    private static Response ruleBroken(final String message) {
+        return Response.json(403, Map.of("errors", List.of(Map.of("parameterName", "id", "developerMessage",
+                message))));
     }
 }

@@ -11,7 +11,7 @@ final class ThrownLines {
 
     private static final int LONGEST = 500;
     private static final int MOST_CAUSES = 5;
-    private static final int MOST_FRAMES = 8;
+    private static final int MOST_FRAMES = 32;
     private static final String[] JDK = {"java.", "javax.", "jdk.", "sun.", "com.sun."};
 
     private ThrownLines() {
@@ -41,7 +41,8 @@ final class ThrownLines {
     }
 
     // The deepest cause's frames outside the JDK, innermost first, so the method that made a check a shared helper
-    // threw for is among them
+    // threw for is among them, and the application's method that called a service past a framework's proxies, which
+    // add several frames each
     private static List<String> frames(final Throwable thrown) {
         final List<String> kept = new ArrayList<>();
         for (final StackTraceElement frame : thrown.getStackTrace()) {

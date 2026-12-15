@@ -45,7 +45,7 @@ public final class EmbeddedStates implements Predicate<TryOutcome> {
         if (fault == null || !NULL_POINTER.equals(fault.getException()) || outcome.getStatus() / 100 == 2) {
             return false;
         }
-        return embedded.along(fault.getFrames().stream().map(ThrownAt::of).collect(Collectors.toList()))
+        return embedded.along(fault.nearFrames().stream().map(ThrownAt::of).collect(Collectors.toList()))
                 .map(columns -> filled(columns, outcome.getReads())).orElse(false);
     }
 

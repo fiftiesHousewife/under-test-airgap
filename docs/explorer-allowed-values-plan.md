@@ -555,7 +555,7 @@ messages it reads today; the maintainers chose this order over the order of the 
        `@JsonProperty(required = true)`, read-only access, `@JsonTypeInfo` subtypes, nested `@Valid` classes and
        custom constraints. The class is found for a Spring `@RequestBody` too, from the routes record's handler.
     2. **One table from a Java type to its values:** for each type, its JSON shape, a marker that fits it, a plain
-       value, and the document formats that mean it. It replaces the four views held now, so a text field falling
+       value, and the document formats that mean it. It replaces the seven views held now, so a text field falling
        back gets a value of its type rather than the run's date, and `char`, `UUID`, the java.time types,
        `Currency`, `Locale`, `byte[]` and `BigInteger` are rows of it.
     3. **One table of messages that quote a value and name a type:** the JDK's, Jackson's, Spring's, Gson's and
@@ -569,6 +569,21 @@ messages it reads today; the maintainers chose this order over the order of the 
     6. **Closed sets meet in one place:** the document's enum, the enum type, `Enum.valueOf`, text comparisons, a
        message's list, a CHECK constraint and a parent table's keys, combined as [section
        5](#5-combining-the-constraints) sets out.
+
+    **Where each rule's cases are today.** The paths are under `local-start/.../localstart/explore/`, but for
+    `web/` and `openapi/`, under `localstart/`.
+
+    | Rule | Today | What is missing |
+    |---|---|---|
+    | 1. The body's class | `declared/BodyConstraints` finds it from a JAX-RS resource (`ResourceBodies`) or by the schema's simple name; `BodyProperties` reads its fields, `@JsonProperty` and `@SerializedName` names and the date types; `ConstraintLimits` reads Bean Validation. `creates/OperationCreates.fieldsOf` reads it before the first try. The code's checks (`FaultChecks`, `validators/Bounds`) and values (`FaultCodeValues`) are read only after a fault | A field's Java type as a type, a list's item class, an enum's constants and `@JsonValue`, the `@JsonFormat` and `@DateTimeFormat` pattern, `@JsonProperty(required = true)`, read-only access, `@JsonTypeInfo`, nested `@Valid`; a Spring `@RequestBody`, as `web/RegisteredRoute` holds the handler but no body class |
+    | 2. A type's values | Seven views: `nullkeys/JsonTypes` (a Java type's JSON type, `char` as an integer), `creates/tries/FirstBody.plain` (text falls back to the run's date) and `PLAIN_BY_TYPE`, `endpointsql/UniqueValueMarkers.BY_TYPE`, `declared/BodyProperties.ISO_DATES`, `routes/FieldNames` `FORMS` and `FILLERS`, `sqlrows/RowValues.byType`, `FirstBodies.dated` | One table; a number is `1` in three views, a date the run's or `2000-01-01`, a boolean four different ways |
+    | 3. Messages that quote a value | `creates/text/NumberInputs`, `openapi/errors/OfferedValues`, `Rejections`, `Mentions`, `creates/text/ColumnFits`, `GivenDates`, `PatternDates`, `endpointsql/SentDates`, `ExpectedValues`, `creates/tries/lists/ListCount`, `nullkeys/Instructions`, `creates/text/MissingIds` and `NoneFound`, `openapi/errors/MissingRows`, all read through `creates/tries/GivenValues.fromText` | Jackson's "Cannot deserialize value of type" and "not one of the values accepted for Enum class", Spring's "Failed to convert", "No enum constant", Gson's and org.json's |
+    | 4. Database error codes | `record/Ran` reads H2's 22003, 22004, 22001, 23505 and 23506, for `creates/reading/` `TooLong`, `Clashes` and `MissingParents`, `endpointsql/RequestReading`, `optionalcheck/` `FailedTry` and `OptionalCheck`, and `routes/Candidates`; `sqlrows/NewestRows` drops class 22; `servererrors/CauseRule` and `server-error-causes.json` read division by zero and exception classes | NOT NULL (23502), CHECK (23513), conversion (22018), date and time (22007, 22008), and every other database's codes; `tables/Catalog` reads no CHECK constraint |
+    | 5. A field's path | `openapi/errors/ErrorEntries` and `ErrorEntry` (naming keys, RFC 7807, JSON pointers, a quoted name), `GivenDates.atPath`, `CreateRequests.documented` and `PASSED_WITH`, `creates/text/FailureText` with `SentenceWords` and `NamedFields`, `CauseRule.named`, `FaultNullKeys.BARE_NAME`, `nullkeys/Instructions`, and last parts and indexes in `CheckedOffers`, `TakenValues` and `NestedValues` | Gson's `$.a.b` and Jackson's "through reference chain" |
+    | 6. Closed sets | `OperationCreates` takes the code's allowed values or the document's, not both; `creates/allowed/AllowedValues`; `nullkeys/EnumReads` and `TextComparisons` joined in `CodeValues`; `TakenValues.offers`; `validators/Bounds` through `CheckedOffers` and `CheckedRequired`; a message's list through `GivenValues` and, for routes, `routes/Corrections` and `offers/Offers`; `entities/EnumColumns`; a parent's keys in `RowValues.filler`, `MissingParents`, `ChosenRows` and `LookupChanges` | One place combining them; a CHECK constraint |
+
+    Five packages are at their limit of 20 classes (the explorer's own, `nullkeys`, `routes`, `guards` and
+    `creates/tries`), so each rule's table and code go in a package of their own, and the classes they replace leave.
 14. **What the drives after the commands showed** (the API trial application, drives 10 to 12; the other two trial
     applications drive 7):
     - Done: a validator's checks are read from the methods at the exception's frames alone. Reading every method of

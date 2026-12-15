@@ -69,8 +69,9 @@ final class CreatesFirst implements Tries.FreshRows {
         this.made = kept;
         final List<Operation> creates = operations().distinct().collect(Collectors.toList());
         results.expecting((int) creates.stream().filter(CreatesByDepth::isCreate).count());
-        login = HeaderLogin.of(start, browser::keepHeader);
-        results.ended(login.after(creates, each -> CreatesByDepth.run(each, parents, this::ran)), progress);
+        login = HeaderLogin.of(start, record.getAbsoluteFile().getParentFile(), browser::keepHeader);
+        results.ended(login.after(creates, each -> CreatesByDepth.run(each, parents, this::ran),
+                results.again(progress)), progress);
         results.write(record.getAbsoluteFile().getParentFile()).forEach(progress::row);
     }
 
