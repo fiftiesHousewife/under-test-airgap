@@ -12,6 +12,7 @@ import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exercise;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.starting.InTurn;
+import io.github.fiftieshousewife.airgap.localstart.starting.KeptDocument;
 import io.github.fiftieshousewife.airgap.localstart.starting.KeptRunning;
 import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
 import io.github.fiftieshousewife.airgap.localstart.starting.WhenReady;
@@ -61,7 +62,7 @@ final class Exercisers {
     // after the explorer has run only the creates if they are to be measured (see WhenReady)
     Exerciser inTurn() throws IOException {
         if (whenReady.isKeptRunning()) {
-            final Exerciser kept = new KeptRunning(folder, running());
+            final Exerciser kept = InTurn.of(Arrays.asList(document(), new KeptRunning(folder, running())));
             return whenReady.isCreatesOnly() ? InTurn.of(Arrays.asList(explorer(), kept)) : kept;
         }
         return startOnly ? new StartSnapshot(SchemaRound.recordOf(report))
@@ -77,7 +78,18 @@ final class Exercisers {
         running.put("user", login.getUser());
         running.put("record", SchemaRound.recordOf(report).getAbsolutePath());
         running.put("report", report.getAbsolutePath());
+        running.put("api_document", settings.getExplore() == null ? null
+                : new File(folder, KeptDocument.FILE).getAbsolutePath());
+        running.put("start", start);
+        running.put("settings", new File(root, LocalStartSettings.FILE).getAbsolutePath());
         return running;
+    }
+
+    // The application's API document kept for a tool sending it requests, where the settings say how to explore
+    private Exerciser document() {
+        return settings.getExplore() == null ? null : KeptDocument.builder().settings(settings.getExplore())
+                .project(root).folder(folder).documents(files.stream().filter(file -> ApiDocument.wants(file.getName()))
+                        .collect(Collectors.toList())).build();
     }
 
     private Exerciser exercise() {

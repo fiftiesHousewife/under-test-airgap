@@ -31,6 +31,19 @@
     "report": {
       "type": "string",
       "description": "The agent's report of this start, calls.jsonl, beside which it writes its other files."
+    },
+    "api_document": {
+      "type": ["string", "null"],
+      "description": "The application's API document, kept in the loop's folder once the application is ready, as the explorer keeps it; null where the settings have no explore section. The file is missing if the application has no document."
+    },
+    "start": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "The command that started the application, from which a tool reads its class path."
+    },
+    "settings": {
+      "type": "string",
+      "description": "The project's local-start settings file, testing/airgap-local-start.json, from which a tool reads the explore settings, the headers that log it in among them; those headers are not written here."
     }
   }
 }

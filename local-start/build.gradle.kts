@@ -122,7 +122,9 @@ tasks.withType<Test>().configureEach {
     systemProperty("airgap.approvedEndpoints", approvedEndpoints.asFile.absolutePath)
     systemProperty("airgap.endpointResults", layout.buildDirectory.dir("endpoints").get().asFile.absolutePath)
     systemProperty("airgap.approveEndpoints", providers.gradleProperty("approveEndpoints").isPresent)
-    if (providers.gradleProperty("approveEndpoints").isPresent) {
+    providers.gradleProperty("airgap.running").orNull?.let { systemProperty("airgap.running", it) }
+    providers.gradleProperty("airgap.results").orNull?.let { systemProperty("airgap.results", it) }
+    if (providers.gradleProperty("approveEndpoints").isPresent || providers.gradleProperty("airgap.running").isPresent) {
         outputs.upToDateWhen { false }
     }
     springBootVersions.forEach { (version, jars) ->

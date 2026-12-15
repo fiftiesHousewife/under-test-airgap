@@ -1,14 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.endpoints;
 
 import com.sun.net.httpserver.HttpServer;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.AloneRuns;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.EndpointRun;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.HttpSender;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.CreatesOnLending;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.LendingDatabase;
 import io.github.fiftieshousewife.airgap.localstart.explore.login.KeptHeaders;
-import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.SavedCopies;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
@@ -33,6 +32,7 @@ final class LendingEndpoints implements AutoCloseable {
     private final LendingDatabase database;
     private final List<Operation> posts;
     private final SavedCopies copies;
+    private final AloneRuns runs;
 
     LendingEndpoints(final Path folder) throws IOException, SQLException {
         this.folder = folder;
@@ -42,6 +42,10 @@ final class LendingEndpoints implements AutoCloseable {
         this.posts = CreatesOnLending.posts(api.getAddress().getPort());
         this.copies = SavedCopies.of(StandInDatabases.beside(record().toFile()), folder.resolve("stages").toFile());
         copies.save(EndpointRun.STAGE_0);
+        final KeptHeaders kept = new KeptHeaders(Map.of(), Map.of());
+        this.runs = AloneRuns.builder().posts(posts).record(record().toFile()).today(CreatesOnLending.TODAY)
+                .start(lending.start()).user(Login.SUBJECT).copies(copies).results(folder.toFile())
+                .sender(new HttpSender(kept::all)).build();
     }
 
     // The POST endpoints at the top level of the document, each a test
@@ -50,17 +54,7 @@ final class LendingEndpoints implements AutoCloseable {
     }
 
     EndpointRun run(final Operation endpoint) {
-        final KeptHeaders kept = new KeptHeaders(Map.of(), Map.of());
-        return EndpointRun.builder().endpoint(endpoint).copies(copies).results(folder.toFile())
-                .sender((ignoredRoute, ignoredBody, sent) -> CreatesOnLending.send(sent, kept))
-                .runner(this::alone).build();
-    }
-
-    private Next alone(final Operation endpoint, final CreatesRun.Sender sender, final String salt)
-            throws IOException, SQLException {
-        return CreatesRun.builder().creates(List.of(endpoint)).others(posts).record(record().toFile())
-                .today(CreatesOnLending.TODAY).salt(salt).sender(sender).start(lending.start()).user(Login.SUBJECT)
-                .faults(new ServerFaults(folder.toFile())).build().run().get(endpoint.key());
+        return runs.of(endpoint);
     }
 
     private Path record() {

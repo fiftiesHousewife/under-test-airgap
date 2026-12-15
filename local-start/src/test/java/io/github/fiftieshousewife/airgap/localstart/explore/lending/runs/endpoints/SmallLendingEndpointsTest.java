@@ -1,10 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.endpoints;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.ApprovedOutcomes;
-import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.EndpointOutcome;
-import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.Verdict;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.EndpointTests;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -47,17 +43,7 @@ class SmallLendingEndpointsTest {
 
     @TestFactory
     Stream<DynamicTest> eachEndpointKeepsItsApprovedOutcome(final TestReporter reporter) {
-        final ApprovedOutcomes approved = new ApprovedOutcomes(
-                new File(System.getProperty("airgap.approvedEndpoints")));
-        final boolean approving = Boolean.getBoolean("airgap.approveEndpoints");
-        return lending.endpoints().stream().map(endpoint -> DynamicTest.dynamicTest(endpoint.key(), () -> {
-            final EndpointOutcome outcome = lending.run(endpoint).run();
-            final Verdict verdict = approved.compare(outcome);
-            if (approving) {
-                approved.approve(outcome);
-            }
-            reporter.publishEntry(endpoint.key(), verdict + " " + outcome);
-            assertThat(verdict.passes()).as("%s: %s, against the approved outcome", outcome, verdict).isTrue();
-        }));
+        return new EndpointTests(new File(System.getProperty("airgap.approvedEndpoints")), reporter)
+                .of(lending.endpoints(), lending::run);
     }
 }

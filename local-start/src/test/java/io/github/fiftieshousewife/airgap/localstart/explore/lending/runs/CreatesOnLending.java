@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs;
 import com.sun.net.httpserver.HttpServer;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.HttpSender;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
@@ -18,11 +19,6 @@ import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -46,7 +42,6 @@ public final class CreatesOnLending {
     static final List<String> SERVED_WITH_TWO_FACTOR = List.of("POST /api/twofactor", "POST /api/twofactor/validate",
             "POST /api/twofactor/invalidate");
     private static final AtomicInteger RUNS = new AtomicInteger();
-    private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
     private CreatesOnLending() {
     }
@@ -102,27 +97,6 @@ public final class CreatesOnLending {
     }
 
     public static TrySent send(final Sent sent, final KeptHeaders kept) throws IOException {
-        final HttpRequest.Builder request = HttpRequest.newBuilder(toUri(sent))
-                .method(sent.getMethod(), HttpRequest.BodyPublishers.ofString(sent.getBody()));
-        kept.all().forEach(request::header);
-        sent.getHeaders().forEach(request::header);
-        if (sent.getContentType() != null) {
-            request.header("Content-Type", sent.getContentType());
-        }
-        try {
-            final HttpResponse<String> response = CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
-            return TrySent.builder().status(response.statusCode()).text(response.body()).lines("").build();
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            throw new IOException(interrupted);
-        }
-    }
-
-    private static URI toUri(final Sent sent) throws IOException {
-        try {
-            return sent.getUrl().toURI();
-        } catch (URISyntaxException unread) {
-            throw new IOException(unread);
-        }
+        return new HttpSender(kept::all).send(sent);
     }
 }
