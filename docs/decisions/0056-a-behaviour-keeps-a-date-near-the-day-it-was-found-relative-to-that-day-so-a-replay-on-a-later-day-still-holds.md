@@ -41,7 +41,7 @@ that day.
 * Bad: a date more than 31 days away that the application checks against today still breaks on a far later day.
 * Files: `airgap-test-bench/loop/.../explore/RelativeDates.java`, `airgap-test-bench/loop/.../explore/Replay.java`,
   `airgap-test-bench/loop/.../explore/Behaviours.java`, `schema/airgap-behaviours.schema.json`,
-  `examples/petclinic/testing/airgap-behaviours.json`, and the local-start guide.
+  `example-applications/petclinic/testing/airgap-behaviours.json`, and the local-start guide.
 
 ## More Information
 

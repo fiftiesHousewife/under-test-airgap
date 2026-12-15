@@ -1,7 +1,7 @@
-# examples
+# example-applications
 
 Old services run end to end under the agent. Each run must match what is saved and approved in
-`examples/<example>/approved/`. A change that alters what an example reaches, or what the test bench builds for it,
+`example-applications/<example>/approved/`. A change that alters what an example reaches, or what the test bench builds for it,
 shows here first.
 
 ## What's in it
@@ -18,8 +18,8 @@ shows here first.
 ## Build and test
 
 ```
-./gradlew :examples:test
-./gradlew :examples:test -PapproveExamples    # approve what a run made, after reading what changed
+./gradlew :example-applications:test
+./gradlew :example-applications:test -PapproveExamples    # approve what a run made, after reading what changed
 ```
 
 `./gradlew check` fails if a run's report summary differs from the approved one, if Petclinic's inferred schema or

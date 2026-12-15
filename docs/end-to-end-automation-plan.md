@@ -242,7 +242,7 @@ one, and leaves the loop working as before when `automatic` is off.
    choice for databases (`testbench.choosing`: a database's usual port, or its driver in the call's stack, gives
    `h2-in-dialect` with `schema: infer`); `automatic`'s three modes; `testing/airgap-chosen-systems.json`, each system
    marked `chosen_by`; a new attempt, set up afresh, with what was chosen; tables already on the stand-in left out of
-   the inferred schema. Tried on `examples/oracle-hr/chosen`. **Then built:** rules as data
+   the inferred schema. Tried on `example-applications/oracle-hr/chosen`. **Then built:** rules as data
    (`testbench/choosing/choosing-rules.json`, a project's `testing/airgap-choosing-rules.json` first), HTTP clients'
    calls, keep-refused for a call the launch was ready without, start numbers carried across attempts, and the
    proposal's console row. Tried on Openfire: its blog feed was kept refused by the loop itself. The HTTP rule has a
@@ -258,7 +258,7 @@ one, and leaves the loop working as before when `automatic` is off.
       `http://host:port` from the call. It needs the setting the report names, since the stand-in server is reached by
       rewriting that setting; with none, the loop still stops, saying the address is built in code. The stand-in
       server is started by the new attempt's set-up, as one listed from the start would be. Tried on
-      `examples/spring-orders` with its systems taken out, whose rates service is HTTP.
+      `example-applications/spring-orders` with its systems taken out, whose rates service is HTTP.
    3. **Kept refused, by what the start shows.** A call that isn't a database's or an HTTP client's (a host lookup with
       nothing else to go by), refused in a start that was ready anyway, is chosen `keep-refused`, `chosen_by` saying
       the application was ready without it. Nothing is reached, and if a page needed it, the explorer's server errors

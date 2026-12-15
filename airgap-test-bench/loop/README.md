@@ -29,7 +29,7 @@ Packages under `io.github.fiftieshousewife.airgap.testbench`:
   [airgap-test-bench](../README.md). Runs the
   [dialects](../../airgap-h2/rules/README.md) module's statement check by class name.
 - Used by: the [airgap-gradle-plugin](../../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../../airgap-maven-plugin/README.md), which
-  build it into their jars. The [examples](../../examples/README.md) run it on Petclinic and an Oracle application.
+  build it into their jars. The [examples](../../example-applications/README.md) run it on Petclinic and an Oracle application.
 
 ## Read more
 

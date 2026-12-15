@@ -44,7 +44,7 @@ so a claim is read before trusting a start or a replayed behaviour, not a test r
 | [`StandInConnection`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/StandInConnection.java), [`Statements`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/Statements.java) | Skips, rewrites, rewrites after an H2 error, constraint naming; only `Connection`, its statements and `getMetaData` wrapped | The three fixes below; batches split and answered as one result stream; transaction statements and session settings taken before H2; stubs; errors translated at the outer edge |
 | [`H2StandIns`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/H2StandIns.java) | Connects as the application's user, making it H2's administrator, then packs | Oracle's user as its schema (step 2); the administrator split, [deferred](#the-administrator-split-deferred) |
 | [`lexing`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/lexing/LexerRules.java), [`Strings`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/Strings.java) | Postgres, MySQL and H2's literals; `Strings` hides only `'...'` from rules | Oracle and Transact-SQL lexers. Without one, no statement is shaped, so none is recorded, and [H2 stands in only if every statement compiles](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md) can't pass. `Strings` driven by the lexer |
-| [`JdbcUrls`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcUrls.java), [`JdbcAddresses`](../airgap-test-bench/stand-in-servers/src/main/java/io/github/fiftieshousewife/airgap/testbench/databases/JdbcAddresses.java), [`JdbcRedirects`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcRedirects.java), [`RedirectLines`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/RedirectLines.java) | Two readers of `jdbc:<driver>://host:port/database` (the agent's needs `://` and a `/` after the host, so it reads no Oracle thin, `jdbc:sqlserver:` or jConnect URL, only jTDS's); redirects keyed by host and port; no agent test of the redirect itself (only `examples/`, on Postgres) | In step 1, a stopgap in the agent's `JdbcUrls` for the three forms the driver probe uses; in step 2, one reader, rewritten from OpenTelemetry's; [the redirect line](#the-redirect-line) defined once; two more hook matches for `DataSource`s; the redirect's first agent test |
+| [`JdbcUrls`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcUrls.java), [`JdbcAddresses`](../airgap-test-bench/stand-in-servers/src/main/java/io/github/fiftieshousewife/airgap/testbench/databases/JdbcAddresses.java), [`JdbcRedirects`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcRedirects.java), [`RedirectLines`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/RedirectLines.java) | Two readers of `jdbc:<driver>://host:port/database` (the agent's needs `://` and a `/` after the host, so it reads no Oracle thin, `jdbc:sqlserver:` or jConnect URL, only jTDS's); redirects keyed by host and port; no agent test of the redirect itself (only `example-applications/`, on Postgres) | In step 1, a stopgap in the agent's `JdbcUrls` for the three forms the driver probe uses; in step 2, one reader, rewritten from OpenTelemetry's; [the redirect line](#the-redirect-line) defined once; two more hook matches for `DataSource`s; the redirect's first agent test |
 | [`Dialects`](../airgap-test-bench/base/src/main/java/io/github/fiftieshousewife/airgap/testbench/settings/Dialects.java), [`DialectStandIns`](../airgap-test-bench/stand-in-servers/src/main/java/io/github/fiftieshousewife/airgap/testbench/databases/DialectStandIns.java) | `Dialects.of` knows Postgres and MySQL by scheme and port; `withH2` fetches H2 2.5.252 for every start that lacks H2 | Oracle, SQL Server, jTDS and jConnect schemes; [H2 chosen by the start's Java](#h2-for-java-8-applications) |
 | [`SqlDialects`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/SqlDialects.java) | jTDS always SQL Server; no jConnect | jTDS by its connection's URL, remembered per connection (`SqlRecord` calls it with a class name only); `com.sybase.` |
 | `dialect-contracts`: [`Replay`](../airgap-h2/contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/Replay.java), [`ScriptCorpus`](../airgap-h2/contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/ScriptCorpus.java), `Ledger`, [`RealPostgres`](../airgap-h2/contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/RealPostgres.java) | `Replay` fixed to `postgresql`; `ScriptCorpus` splits on every `;`; its tests run without the agent | A dialect per corpus; scripts split by Liquibase 4.x; a layer comparing live with real databases |
@@ -628,7 +628,7 @@ iDempiere's PL/SQL is GPL: for a trial, never copied in. Sybase has no procedure
 
 | Example | Licence | Shows |
 |---|---|---|
-| **`examples/oracle-hr`, our own, step 2's subject** | Ours (MIT), over HR's tables and sequences (MIT) | A Java 8 Spring Boot 2.7 application with Hibernate 5.6 (nested `ROWNUM` paging) and Liquibase 4.x, through ojdbc8, started under the loop on JDK 8: Hibernate's Oracle start-up queries, the 2.1.214 path, and no procedures, so no stubs. Chosen because the candidates below don't fit step 2: HRWebApp needs a `REF CURSOR` stub, and Openfire configures its database through a setup wizard and `openfire.xml` |
+| **`example-applications/oracle-hr`, our own, step 2's subject** | Ours (MIT), over HR's tables and sequences (MIT) | A Java 8 Spring Boot 2.7 application with Hibernate 5.6 (nested `ROWNUM` paging) and Liquibase 4.x, through ojdbc8, started under the loop on JDK 8: Hibernate's Oracle start-up queries, the 2.1.214 path, and no procedures, so no stubs. Chosen because the candidates below don't fit step 2: HRWebApp needs a `REF CURSOR` stub, and Openfire configures its database through a setup wizard and `openfire.xml` |
 | Openfire, on each of its three scripts | Apache 2.0 | Plain JDBC on all three, through jTDS, mssql-jdbc and ojdbc; whether its Sybase support still works is to confirm |
 | Oracle's HRWebApp with the HR schema | Apache 2.0, MIT | An anonymous block calling a package function that returns a `REF CURSOR` (step 6) |
 | Guacamole's JDBC authentication | Apache 2.0 | MyBatis on SQL Server (step 4) |
@@ -757,7 +757,7 @@ the-test-bench-loop-redirects-jdbc-urls-built-in-code (the database report line,
 * [The three bug fixes](#three-existing-bugs-fixed-first), with their JUnit tests, and
   [the skipped verdict](#the-skipped-verdict-end-to-end) for every kind of skip, through `StatementCheck`'s line,
   the check's schema, `Checked`, `Verdicts`, `SchemaRound` and `NamedByH2`; then `:airgap-h2:contracts:test` and
-  `:examples:check`. Fineract's 94 "changes no rows" lines come from plain statements, so expect no change; the check's
+  `:example-applications:check`. Fineract's 94 "changes no rows" lines come from plain statements, so expect no change; the check's
   verdicts change honestly (skips now read `skipped`, not `compiled`), and are read before approving.
 * H2 fact probes, in `dialects`' `probes` source set ([the cases](#the-cases)), with minimal `oracle/` and `sqlserver/`
   `dialect.properties` **without `product=`** (or Hibernate would see Oracle 16.0): paging (`LIMIT` refused in Oracle
@@ -787,7 +787,7 @@ the-test-bench-loop-redirects-jdbc-urls-built-in-code (the database report line,
   1.3.1 on every JDK the agent's tests run on (ojdbc11 is class version 55 and can't load on JDK 8); a `SybDriver`
   in a `com.sybase.jdbc4.jdbc` test package, not registered as a service.
 
-**2. An Oracle application starts, end to end.** Its subject is `examples/oracle-hr`
+**2. An Oracle application starts, end to end.** Its subject is `example-applications/oracle-hr`
 ([above](#corpora-and-end-to-end-subjects)), on JDK 8.
 * The address reader in `dialects.urls`, used by the agent and the loop; [the redirect line](#the-redirect-line);
   the two `DataSource` hook matches and `RedirectRequest`; `Dialects.of` and the settings schema's `dialect` and
@@ -802,7 +802,7 @@ the-test-bench-loop-redirects-jdbc-urls-built-in-code (the database report line,
   agent reporting each redirect line it refuses.
 * Oracle's rules from Spring Batch's, Quartz's and Spring Session's scripts through layer 2, ledgers under
   `approved/<corpus>-oracle/`, replayed on both H2 2.5.252 and 2.1.214 and required equal, so one approved ledger holds
-  for both; then `examples/oracle-hr` starting under the loop and replaying its behaviours.
+  for both; then `example-applications/oracle-hr` starting under the loop and replaying its behaviours.
 
 **3. The first real-database increment.** Oracle only, single-session; one area, **nulls, empty strings and string
 functions**: `''` as null, `NVL`, `NVL2`, `COALESCE`, `||` with nulls, `SUBSTR` (negative and out-of-range starts),
@@ -948,7 +948,7 @@ Testcontainers and the images, changed:
 * **Licence:** the maintainers keep every vendor result out of the repository for now; CI keeps the ledgers;
   the approval workflow from a CI artifact is defined, and `check` fails on stale cases.
 * **Sybase** ships behind a labelled "stand-in only" gate instead of never.
-* **Step 2** has a subject, `examples/oracle-hr`, and H2 chosen by the start's Java; the redirect line is defined once.
+* **Step 2** has a subject, `example-applications/oracle-hr`, and H2 chosen by the start's Java; the redirect line is defined once.
 * **Rejected:** `check` warning on a stale case instead of failing (a warning is ignored; a re-run on a branch in CI
   is the cost of editing a case); stale cases failing only on `main` (the same); aspects under
   `airgap-h2/contracts/src/test/resources/` (they are data the comparison and `check` both read, like `corpora/`, so

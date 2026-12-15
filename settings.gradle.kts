@@ -37,4 +37,4 @@ fun includeAll(root: String) {
 }
 includeAll("maintainer-tools")
 include(":airgap-agent", ":airgap-h2:rules", ":airgap-h2", ":airgap-h2:contracts", ":airgap-mail-stand-in", ":airgap-junit", ":shared", ":airgap-test-bench:base", ":airgap-test-bench:api-document", ":airgap-test-bench:schema-inference", ":airgap-test-bench:stand-in-servers",
-        ":airgap-test-bench:constraints", ":airgap-test-bench:api-explorer", ":airgap-test-bench:generated-tests", ":airgap-test-bench:loop", ":airgap-gradle-plugin", ":airgap-maven-extension", ":airgap-maven-plugin", ":examples")
+        ":airgap-test-bench:constraints", ":airgap-test-bench:api-explorer", ":airgap-test-bench:generated-tests", ":airgap-test-bench:loop", ":airgap-gradle-plugin", ":airgap-maven-extension", ":airgap-maven-plugin", ":example-applications")

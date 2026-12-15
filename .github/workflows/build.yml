@@ -23,9 +23,9 @@ jobs:
       matrix:
         include:
           - part: checks
-            tasks: check -x :examples:test -x :airgap-gradle-plugin:integrationTest -x :airgap-maven-extension:integrationTest
+            tasks: check -x :example-applications:test -x :airgap-gradle-plugin:integrationTest -x :airgap-maven-extension:integrationTest
           - part: examples
-            tasks: :examples:test
+            tasks: :example-applications:test
             testKit: true
           - part: gradle-plugin
             tasks: :airgap-gradle-plugin:integrationTest
@@ -56,7 +56,7 @@ jobs:
           path: |
             ~/.airgap-testkit/caches
             ~/.airgap-testkit/wrapper
-          key: testkit-${{ matrix.part }}-${{ hashFiles('gradle/libs.versions.toml', 'examples/**/*.gradle*') }}
+          key: testkit-${{ matrix.part }}-${{ hashFiles('gradle/libs.versions.toml', 'example-applications/**/*.gradle*') }}
           restore-keys: testkit-${{ matrix.part }}-
       - name: Run ${{ matrix.part }}
         run: >

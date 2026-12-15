@@ -671,7 +671,7 @@ that impossible to miss (see
   Each must give the same results as without the agent, or fail only on a call the agent should refuse. These runs
   found that Mockito needs test JVMs to attach to themselves, and that unpacked native libraries need grouping and
   `*` entries.
-- **On old code:** example old services in `examples/` (Spring with Gradle, Spring with Maven, plain Java), run end
+- **On old code:** example old services in `example-applications/` (Spring with Gradle, Spring with Maven, plain Java), run end
   to end, whose report summaries must match saved, approved ones.
 - **Mutation testing at a high bar:** PIT must kill at least 90% of the bugs it plants in the code that decides,
   refuses and reports calls, since a bug there means a call gets through.

@@ -45,7 +45,7 @@ Where Gradle can't download its distributions, pass a folder of `gradle-<version
 
 - Depends on: [shared](../shared/README.md) and [loop](../airgap-test-bench/loop/README.md), built into its jar. Its
   integration tests use the published [airgap-agent](../airgap-agent/README.md) and [airgap-junit](../airgap-junit/README.md).
-- Used by: the [examples](../examples/README.md), which run the Gradle examples with it.
+- Used by: the [examples](../example-applications/README.md), which run the Gradle examples with it.
 
 ## Read more
 

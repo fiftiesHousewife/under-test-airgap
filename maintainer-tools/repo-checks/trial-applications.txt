@@ -1,6 +1,6 @@
 # The real applications tried with airgap, by the name each is known by. They are named only in commit messages and
 # the backlog's notes: TrialNames fails on one in any module's sources, the skills, the guides, the README or the
-# schemas. Add each application when it is first tried. Spring Petclinic, an example kept in examples/, is the repo's
+# schemas. Add each application when it is first tried. Spring Petclinic, an example kept in example-applications/, is the repo's
 # own and not listed. A line may end with "except" and the folders where the name may appear: Fineract's corpus in
 # airgap-h2/contracts/ is taken with its licence.
 Openfire

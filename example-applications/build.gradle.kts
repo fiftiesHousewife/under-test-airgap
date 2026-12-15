@@ -3,7 +3,7 @@ plugins {
 }
 
 // The example old services in this folder, run end to end under the agent: each build's report summary must match its
-// saved, approved one (examples/<example>/approved/). Run with -PapproveExamples to approve the summaries a run makes,
+// saved, approved one (example-applications/<example>/approved/). Run with -PapproveExamples to approve the summaries a run makes,
 // after reading them. The Gradle examples run through TestKit with this repo's plugin, agent and listener, published
 // to the build's local repository; the Maven one runs on the Maven the extension's tests unpack, with the extension.
 // Petclinic runs the test bench instead, and its approved file is the schema the loop inferred.

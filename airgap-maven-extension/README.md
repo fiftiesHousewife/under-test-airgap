@@ -38,7 +38,7 @@ The `test-bench-ready` and `test-bench-stops` samples run the [airgap-maven-plug
 - Depends on: [shared](../shared/README.md), built into its jar, and [airgap-agent](../airgap-agent/README.md) and
   [airgap-junit](../airgap-junit/README.md), as its ordinary dependencies. Its integration tests use the
   [airgap-maven-plugin](../airgap-maven-plugin/README.md).
-- Used by: the [examples](../examples/README.md), which run the Maven example on the Maven these tests unpack.
+- Used by: the [examples](../example-applications/README.md), which run the Maven example on the Maven these tests unpack.
 
 ## Read more
 

@@ -37,8 +37,8 @@ public final class GeneratedSamples {
         final Path root = Paths.get(args[1]);
         final Path behaviours = into.resolve("airgap-behaviours.json");
         Files.createDirectories(into);
-        combined(behaviours, root.resolve("examples/petclinic/testing/airgap-behaviours.json"),
-                root.resolve("examples/oracle-hr/testing/airgap-behaviours.json"));
+        combined(behaviours, root.resolve("example-applications/petclinic/testing/airgap-behaviours.json"),
+                root.resolve("example-applications/oracle-hr/testing/airgap-behaviours.json"));
         mailedLogin(into);
         write(into, "org.example.sample.SampleApplication", behaviours);
     }
