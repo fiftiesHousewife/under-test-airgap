@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.types;
 
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.FieldPaths;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Arrays;
 import java.util.Collections;
@@ -63,8 +64,7 @@ public final class TypedMessages {
         return offered;
     }
 
-    // The one field sent the value the message quotes, as a nested field's message may name only its outer field;
-    // else the field it names, by its name or, if one field's path ends in it, that field
+    // The one field sent the value the message quotes; else the field its path, in any form, holds (see FieldPaths)
     private static Optional<String> fieldOf(final Matcher message, final Map<String, String> sent) {
         final List<String> quoted = group(message, "value").map(value -> sent.entrySet().stream()
                 .filter(each -> value.equals(each.getValue())).map(Map.Entry::getKey).collect(Collectors.toList()))
@@ -72,13 +72,7 @@ public final class TypedMessages {
         if (quoted.size() == 1) {
             return Optional.of(quoted.get(0));
         }
-        return group(message, "field").flatMap(named -> sent.containsKey(named) ? Optional.of(named)
-                : only(sent.keySet().stream().filter(field -> field.endsWith("." + named))
-                        .collect(Collectors.toList())));
-    }
-
-    private static Optional<String> only(final List<String> fields) {
-        return fields.size() == 1 ? Optional.of(fields.get(0)) : Optional.empty();
+        return group(message, "field").flatMap(path -> FieldPaths.in(path, sent.keySet()));
     }
 
     private static Optional<Set<String>> valuesOf(final Matcher message, final Map<String, String> types) {
@@ -104,8 +98,8 @@ public final class TypedMessages {
 
     private static Map<Pattern, Map<String, String>> read() {
         final Map<Pattern, Map<String, String>> patterns = new LinkedHashMap<>();
-        TableFile.rows(FILE, "messages").forEach(row -> patterns.put(Pattern.compile(Values.text(row, "pattern", ""),
-                Pattern.DOTALL), typesOf(row)));
+        TableFile.rows(TypedMessages.class, FILE, "messages").forEach(row -> patterns.put(
+                Pattern.compile(Values.text(row, "pattern", ""), Pattern.DOTALL), typesOf(row)));
         return patterns;
     }
 

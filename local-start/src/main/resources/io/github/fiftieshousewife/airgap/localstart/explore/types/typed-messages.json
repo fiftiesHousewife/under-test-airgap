@@ -3,19 +3,19 @@
   "messages": [
     {
       "source": "Jackson",
-      "pattern": "(?:from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\": )?not one of the values accepted for Enum class: \\[(?<values>[^\\]]{1,400})\\](?:[^\\n]*?reference chain:[^\\n]*\\[\\\\?\"(?<field>\\w+)\\\\?\"\\]\\))?"
+      "pattern": "(?:from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\": )?not one of the values accepted for Enum class: \\[(?<values>[^\\]]{1,400})\\](?:[^\\n]*?reference chain: (?<field>[^\\n)]{1,400}\\]))?"
     },
     {
       "source": "Jackson before 2.10",
-      "pattern": "(?:from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\": )?value not one of declared Enum instance names: \\[(?<values>[^\\]]{1,400})\\](?:[^\\n]*?reference chain:[^\\n]*\\[\\\\?\"(?<field>\\w+)\\\\?\"\\]\\))?"
+      "pattern": "(?:from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\": )?value not one of declared Enum instance names: \\[(?<values>[^\\]]{1,400})\\](?:[^\\n]*?reference chain: (?<field>[^\\n)]{1,400}\\]))?"
     },
     {
       "source": "Jackson",
-      "pattern": "Cannot deserialize value of type `(?<type>[\\w.$\\[\\]]+)` from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\"(?:[^\\n]*?reference chain:[^\\n]*\\[\\\\?\"(?<field>\\w+)\\\\?\"\\]\\))?"
+      "pattern": "Cannot deserialize value of type `(?<type>[\\w.$\\[\\]]+)` from \\w+ \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\"(?:[^\\n]*?reference chain: (?<field>[^\\n)]{1,400}\\]))?"
     },
     {
       "source": "Jackson before 2.10",
-      "pattern": "Can not (?:deserialize|construct instance of) (?:value of type )?(?<type>[\\w.$\\[\\]]+) from \\w+(?: value)? \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\"(?:[^\\n]*?reference chain:[^\\n]*\\[\\\\?\"(?<field>\\w+)\\\\?\"\\]\\))?"
+      "pattern": "Can not (?:deserialize|construct instance of) (?:value of type )?(?<type>[\\w.$\\[\\]]+) from \\w+(?: value)? \\\\?\"(?<value>[^\\\\\"]{0,80})\\\\?\"(?:[^\\n]*?reference chain: (?<field>[^\\n)]{1,400}\\]))?"
     },
     {
       "source": "Spring",
@@ -30,7 +30,7 @@
     },
     {
       "source": "Gson",
-      "pattern": "Expected (?<type>[A-Z_]+) but was \\w+ at line \\d+ column \\d+ path \\$\\.(?<field>[\\w.]+)",
+      "pattern": "Expected (?<type>[A-Z_]+) but was \\w+ at line \\d+ column \\d+ path (?<field>\\$\\.[\\w.\\[\\]]+)",
       "types": {
         "BOOLEAN": "java.lang.Boolean",
         "NUMBER": "java.math.BigDecimal"

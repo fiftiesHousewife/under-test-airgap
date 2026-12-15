@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.record;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader.Recorded;
 import java.util.List;
+import java.util.Optional;
 import lombok.Builder;
 import lombok.Value;
 
@@ -24,23 +25,32 @@ public class Ran implements Recorded {
         return failed == 0 && (updated == null || updated > 0);
     }
 
-    /** @return whether it failed as a number it bound was out of its column's range: 22003 or 22004 in H2 */
+    /** @return whether it failed as a number it bound was out of its column's range */
     public boolean isOutOfRange() {
-        return failed == 22003 || failed == 22004;
+        return is(DatabaseErrorKind.OUT_OF_RANGE);
     }
 
-    /** @return whether it failed as a text it bound was longer than its column holds: 22001 in H2 */
+    /** @return whether it failed as a text it bound was longer than its column holds */
     public boolean isTooLong() {
-        return failed == 22001;
+        return is(DatabaseErrorKind.TOO_LONG);
     }
 
-    /** @return whether it failed as a value it bound was already in a column kept unique: 23505 in H2 */
+    /** @return whether it failed as a value it bound was already in a column kept unique */
     public boolean isUniqueKeyBroken() {
-        return failed == 23505;
+        return is(DatabaseErrorKind.UNIQUE);
     }
 
-    /** @return whether it failed as a value in a foreign key's column referred to no row: 23506 in H2 */
+    /** @return whether it failed as a value in a foreign key's column referred to no row */
     public boolean isKeyRefused() {
-        return failed == 23506;
+        return is(DatabaseErrorKind.PARENT_MISSING);
+    }
+
+    /** @return the kind of failure its error code shows, if the table of codes holds it (see DatabaseErrors) */
+    public Optional<DatabaseErrorKind> errorKind() {
+        return failed == 0 ? Optional.empty() : DatabaseErrors.kindOf(failed);
+    }
+
+    private boolean is(final DatabaseErrorKind kind) {
+        return errorKind().filter(kind::equals).isPresent();
     }
 }

@@ -575,11 +575,25 @@ messages it reads today; the maintainers chose this order over the order of the 
     4. **One table of database error codes by kind,** for each database: unique, parent missing, not null, check,
        too long, out of range, conversion, date and time, division by zero. A NOT NULL failure makes its column's
        field required through the markers; a CHECK failure reads the check's expression from the stand-in's catalog.
+       Built first: the table, kept as data (`explore/record/DatabaseErrors`, `database-errors.json`), with H2's
+       codes, as the SQL record holds the code the stand-in returned; `DatabaseErrorsTest` checks each against H2's
+       own `ErrorCode`. `Ran`'s `isOutOfRange`, `isTooLong`, `isUniqueKeyBroken` and `isKeyRefused` read it, and it
+       holds the kinds no reader acts on yet: NOT NULL, CHECK, a child row still referring to a row, conversion,
+       date and time, division by zero, and a value an enum column doesn't list. Making a field required from a NOT
+       NULL failure comes next; its INSERT binds no value the markers trace, so the column is matched to a field by
+       the body class's field that writes it.
     5. **One parser for a field's path,** taking Bean Validation's, Spring's, Jackson's, Gson's and RFC 7807's forms
-       and a word in a sentence, used by every reader.
+       and a word in a sentence, used by every reader. Built first: `openapi/errors/FieldPaths` reads each form but
+       a word in a sentence as the explorer keys a field, `items[0].price`, and finds the sent field a path means
+       (`FieldPathsTest`). The error entries' JSON pointers and the typed messages' Jackson chains and Gson paths
+       use it; a pointer's index, read before as `items.0.price`, is now `items[0].price`. The other readers move to
+       it next.
     6. **Closed sets meet in one place:** the document's enum, the enum type, `Enum.valueOf`, text comparisons, a
        message's list, a CHECK constraint and a parent table's keys, combined as [section
-       5](#5-combining-the-constraints) sets out.
+       5](#5-combining-the-constraints) sets out. Built first: `creates/allowed/ClosedSets` keeps the values every
+       set holds, in the firmest set's order, and falls back to the firmest set where they hold none in common
+       (`ClosedSetsTest`). A field's code values and the document's list meet there, where before the code's values
+       replaced the document's. The message's list, the parent's keys and a CHECK constraint move to it next.
 
     **Where each rule's cases are today.** The paths are under `local-start/.../localstart/explore/`, but for
     `web/` and `openapi/`, under `localstart/`.

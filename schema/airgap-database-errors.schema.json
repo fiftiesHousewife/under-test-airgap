@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-database-errors.schema.json",
+  "title": "The kinds of the database errors the explorer reads",
+  "description": "Each database's error codes, by the kind of failure each shows: a value already in a unique column, a foreign key's parent row missing, a child row still referring to a row, a null in a NOT NULL column, a CHECK constraint failed, a text too long for its column, a number out of its column's range, a value of the wrong type, a date or time it can't read, a division by zero, and a value an enum column doesn't list. The SQL record holds the code the stand-in database returned. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": [
+    "errors"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "database",
+          "code",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "database": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The database whose code this is, such as H2."
+          },
+          "code": {
+            "type": "integer",
+            "description": "The error code, as JDBC's SQLException.getErrorCode() holds it."
+          },
+          "kind": {
+            "enum": [
+              "unique",
+              "parent-missing",
+              "child-exists",
+              "not-null",
+              "check",
+              "too-long",
+              "out-of-range",
+              "conversion",
+              "date-time",
+              "division-by-zero",
+              "not-listed"
+            ],
+            "description": "The kind of failure the code shows."
+          }
+        }
+      }
+    }
+  }
+}

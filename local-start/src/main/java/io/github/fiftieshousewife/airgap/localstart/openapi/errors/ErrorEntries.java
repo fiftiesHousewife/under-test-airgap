@@ -74,13 +74,7 @@ final class ErrorEntries {
         return NAMING_KEYS.stream().filter(key -> nameIsAField || !"name".equals(key))
                 .filter(key -> !"path".equals(key) || !String.valueOf(entry.get(key)).startsWith("/")).map(entry::get)
                 .filter(String.class::isInstance).map(String.class::cast).filter(name -> !name.isEmpty())
-                .map(ErrorEntries::dotted).findFirst().orElse("");
-    }
-
-    // A JSON pointer as a dotted path: #/profile/color as profile.color
-    private static String dotted(final String name) {
-        return name.startsWith("#/") || name.startsWith("/")
-                ? name.substring(name.indexOf('/') + 1).replace('/', '.') : name;
+                .map(FieldPaths::of).findFirst().orElse("");
     }
 
     private static String textsOf(final Map<?, ?> entry) {

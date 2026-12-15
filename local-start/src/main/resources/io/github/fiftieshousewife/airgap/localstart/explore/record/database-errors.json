@@ -1,0 +1,65 @@
+{
+  "$schema": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-database-errors.schema.json",
+  "errors": [
+    {
+      "database": "H2",
+      "code": 22001,
+      "kind": "too-long"
+    },
+    {
+      "database": "H2",
+      "code": 22003,
+      "kind": "out-of-range"
+    },
+    {
+      "database": "H2",
+      "code": 22004,
+      "kind": "out-of-range"
+    },
+    {
+      "database": "H2",
+      "code": 22007,
+      "kind": "date-time"
+    },
+    {
+      "database": "H2",
+      "code": 22012,
+      "kind": "division-by-zero"
+    },
+    {
+      "database": "H2",
+      "code": 22018,
+      "kind": "conversion"
+    },
+    {
+      "database": "H2",
+      "code": 22030,
+      "kind": "not-listed"
+    },
+    {
+      "database": "H2",
+      "code": 23502,
+      "kind": "not-null"
+    },
+    {
+      "database": "H2",
+      "code": 23503,
+      "kind": "child-exists"
+    },
+    {
+      "database": "H2",
+      "code": 23505,
+      "kind": "unique"
+    },
+    {
+      "database": "H2",
+      "code": 23506,
+      "kind": "parent-missing"
+    },
+    {
+      "database": "H2",
+      "code": 23513,
+      "kind": "check"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.ClosedSets;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.MadeRows;
@@ -18,6 +19,7 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -80,7 +82,7 @@ final class OperationCreates {
         final String format = own.getLimits().get("format");
         return Field.builder().name(name).type(format == null ? operation.typeOf(name) : format)
                 .example(JavaTypes.isDated(format) ? null : exampleOf(operation, name))
-                .allowed(own.getAllowed().isEmpty() ? operation.allowedOf(name) : own.getAllowed())
+                .allowed(ClosedSets.combined(Arrays.asList(own.getAllowed(), operation.allowedOf(name))))
                 .limits(own.over(operation.limitsOf(name))).required(own.isRequired() || !operation.isOptional(name))
                 .build();
     }

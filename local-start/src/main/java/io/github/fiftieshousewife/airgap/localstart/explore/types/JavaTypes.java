@@ -22,7 +22,7 @@ public final class JavaTypes {
     private static final Set<String> DATED_FORMATS = new HashSet<>();
 
     static {
-        TableFile.rows(FILE, "types").forEach(JavaTypes::add);
+        TableFile.rows(JavaTypes.class, FILE, "types").forEach(JavaTypes::add);
     }
 
     private JavaTypes() {
