@@ -41,14 +41,14 @@ public final class CreateResults {
 
     /** @param create a create that sent a try, as METHOD /path; not counted once it has ended */
     public void tried(final String create) {
-        if (!ends.containsKey(create) || afterLogin.contains(create)) {
+        if (!isMade(create) || afterLogin.contains(create)) {
             tries.merge(create, 1, Integer::sum);
         }
     }
 
     /**
      * @param ended how each create ended, by its key, each shown in the console; a create run again, to make a fresh
-     *     row, keeps its first end, unless it runs again after a login
+     *     row, keeps its first end, unless it runs again after a login or failed and now succeeds
      * @param progress the console
      * @return the same ends
      */
@@ -56,14 +56,22 @@ public final class CreateResults {
         if (shared == null) {
             shared = SharedStart.of(ended.keySet());
         }
-        ended.entrySet().stream().filter(each -> afterLogin.remove(each.getKey()) || !ends.containsKey(each.getKey()))
-                .forEach(each -> {
+        ended.entrySet().stream().filter(each -> afterLogin.remove(each.getKey()) || replaces(each.getKey(),
+                each.getValue())).forEach(each -> {
             progress.row(shown(each.getKey(), each.getValue()));
             ends.put(each.getKey(), each.getValue());
         });
         final Map<String, Next> counted = counted();
         progress.bar("creates", Math.min(1, (double) counted.size() / Math.max(1, expected.size())), tally(counted));
         return ended;
+    }
+
+    private boolean replaces(final String create, final Next end) {
+        return !ends.containsKey(create) || end.getStep() == Next.Step.MADE && !isMade(create);
+    }
+
+    private boolean isMade(final String create) {
+        return ends.containsKey(create) && ends.get(create).getStep() == Next.Step.MADE;
     }
 
     /**
@@ -91,9 +99,7 @@ public final class CreateResults {
     // The ends the bar counts: those of the creates expected, or every end if none were
     private Map<String, Next> counted() {
         final Map<String, Next> counted = new LinkedHashMap<>(ends);
-        if (!expected.isEmpty()) {
-            counted.keySet().retainAll(expected);
-        }
+        counted.keySet().removeIf(create -> !expected.isEmpty() && !expected.contains(create));
         return counted;
     }
 
@@ -138,8 +144,7 @@ public final class CreateResults {
         final String text = end.getStep() == Next.Step.MADE && ResultLine.text(end).isEmpty() ? NO_TABLE
                 : SPACES.matcher(ResultLine.text(end)).replaceAll(" ");
         return String.format(Locale.ROOT, "  %-9s %-48s %3d %-8s  %s", ResultLine.ended(end),
-                SharedStart.without(create, shared),
-                sent, sent == 1 ? "request" : "requests",
+                SharedStart.without(create, shared), sent, sent == 1 ? "request" : "requests",
                 text.length() > LONGEST_SHOWN ? text.substring(0, LONGEST_SHOWN) + "..." : text);
     }
 }

@@ -44,7 +44,7 @@ final class MadeIn {
         if (ran.isChanging()) {
             own.inserted(insertedIf(ran, true));
         }
-        if (!isRecordOfTheRequest(ran)) {
+        if (!isRecordOfTheRequest(ran, sent)) {
             counted(LookupConditions.plain(read.getTables().get(0)), ran);
         }
     }
@@ -74,7 +74,7 @@ final class MadeIn {
 
     // Whether the INSERT bound the request's body, a JSON object holding a value the try sent, as an application's
     // record of each command it serves does
-    private boolean isRecordOfTheRequest(final Ran ran) {
+    static boolean isRecordOfTheRequest(final Ran ran, final Collection<String> sent) {
         return ran.getBound().stream().map(BoundValue::getText).filter(text -> text != null && text.startsWith("{"))
                 .anyMatch(text -> sent.stream().anyMatch(value -> value != null && text.contains("\"" + value + "\"")));
     }

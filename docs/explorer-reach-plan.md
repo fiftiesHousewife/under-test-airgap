@@ -748,7 +748,7 @@ error the application should have rejected (see
 | Order | Work | Proved by |
 |---|---|---|
 | 1 | Done. The fixes above, and the dialect rule | Their tests; the full check |
-| 2 | Bugs 1 to 3 | A mock case each |
+| 2 | Done. Bug 1: the table whose INSERT generated the key the response returns, passing over the request's record (`ReturnedKey`). Bug 2: a success replaces a failed end. Bug 3, in part: a 401 is the login's whatever its body, so the request after one that ends the login logs in again; the mock's 401 is now shaped otherwise than its 403s, as the real one is. Still open in bug 3: the login's own token taken from a row and sent as a value, and the login found before the first pass | `MadeByIdsTest`, `CreateResultsAfterLoginTest`, `LoginDenialsTest`, `HeaderLoginTest` on the mock |
 | 3 | A drive of the creates only | Loan products, savings products, loan originators and the endpoints under a savings account succeed |
 | 4 | Bugs 4 to 6 | A mock case each, then a drive of the creates |
 | 5 | Ability 7, parents by their SQL | The mock's nested endpoints, then a drive of the creates |

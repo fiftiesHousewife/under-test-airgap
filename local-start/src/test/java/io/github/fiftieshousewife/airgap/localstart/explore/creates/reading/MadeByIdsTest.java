@@ -26,4 +26,15 @@ class MadeByIdsTest {
                 () -> assertThat(reading.madeBy(TryReadingTest.sent(200, "command-only.jsonl"),
                         Arrays.asList("1", "false", "Client_FirstName"))).isEmpty());
     }
+
+    // A body of one id and a date written otherwise than its INSERT binds it: the table is the one whose INSERT
+    // generated the key the response returns, not the request's record, whose key is the same small number
+    @Test
+    void readsTheTableWhoseInsertGeneratedTheKeyTheResponseReturns() throws IOException {
+        final TrySent sent = TryReadingTest.sent(200, "made-by-returned-key.jsonl").toBuilder()
+                .text("{\"officeId\":1,\"clientId\":2,\"resourceId\":7}").build();
+
+        assertThat(new TryReading(Collections.emptyList()).madeBy(sent, Arrays.asList("2", "en", "15 December 2026")))
+                .contains("m_savings_account");
+    }
 }

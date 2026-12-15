@@ -25,9 +25,8 @@ import java.util.stream.Collectors;
 
 /**
  * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, whether
- * it found a row and whether a unique key holds the column; and the table the try made a row in (see MadeIn). A row an
- * INSERT named by a foreign key that wasn't there is a lookup that found nothing (see MissingParents). The record holds
- * each statement's text once a run, so one reading reads its lines before the first try, then each try's in turn.
+ * it found a row and whether a unique key holds the column; the table the try made a row in (see MadeIn); a missing
+ * parent row (see MissingParents). One reading reads the record's lines before the first try, then each try's in turn.
  */
 public final class TryReading {
 
@@ -107,15 +106,16 @@ public final class TryReading {
     }
 
     /**
-     * @param sent a try that made a row, though none of its INSERTs bound a value it traced, as a body of rows' ids
-     *     and examples alone is
+     * @param sent a try that made a row, though none of its INSERTs bound a value it traced, as a body of ids alone
      * @param values every value its body sent
-     * @return the table of the INSERT that bound the most of them, if it bound two: one, such as a 1, may be any id
+     * @return the table of the INSERT that bound two or more of them (one, such as a 1, may be any id); else the table
+     *     whose INSERT generated a key the response returns (see ReturnedKey)
      */
     public Optional<String> madeBy(final TrySent sent, final Collection<String> values) {
         final MadeIn made = new MadeIn(values);
-        reader.read(sent.getLines()).stream().filter(Ran.class::isInstance).forEach(each -> made.read((Ran) each));
-        return made.boundTwice();
+        final List<Recorded> recorded = reader.read(sent.getLines());
+        recorded.stream().filter(Ran.class::isInstance).forEach(each -> made.read((Ran) each));
+        return made.boundTwice().map(Optional::of).orElseGet(() -> ReturnedKey.of(recorded, sent.getText(), values));
     }
 
     private static TryOutcome.TryOutcomeBuilder started(final TrySent sent) {

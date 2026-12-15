@@ -12,13 +12,14 @@ import java.util.Map;
 // mailbox only once it has been read once more, as an application that mails after it responds; a new token for the
 // newest code; a login ended by invalidate; every other route denied without the current token, /admin denied with it
 // too, and /rules responding 403 for a rule the request breaks, in a body shaped otherwise; any request sending a token
-// that isn't the current one, the two-factor routes' too, gets a 401 shaped as the other denials
+// that isn't the current one, the two-factor routes' too, gets a 401 shaped otherwise than the other denials
 final class TwoFactorApplication implements Mailbox {
 
     private static final int DENIED = 403;
     private static final String NOTHING = "{}";
     private static final String FORBIDDEN = "{\"status\":403,\"error\":\"Forbidden\"}";
-    private static final String UNAUTHORIZED = "{\"status\":401,\"error\":\"Unauthorized\"}";
+    private static final String UNAUTHORIZED = "{\"developerMessage\":\"Invalid authentication details were passed\","
+            + "\"httpStatusCode\":\"401\"}";
     private final List<String> mailed = new ArrayList<>();
     private final List<String> codes = new ArrayList<>();
     private final Map<String, List<Integer>> byRoute = new LinkedHashMap<>();

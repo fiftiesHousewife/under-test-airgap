@@ -15,7 +15,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A create run again after a login, its first end replaced by how it ends then
+// A create run again after a login, or one that failed and succeeds on a later run, its first end replaced by how it
+// ends then
 class CreateResultsAfterLoginTest {
 
     private final List<String> rows = new ArrayList<>();
@@ -35,8 +36,7 @@ class CreateResultsAfterLoginTest {
         results.again(console).accept(List.of("POST /api/loans"));
         results.tried("POST /api/loans");
         results.ended(Collections.singletonMap("POST /api/loans", Next.made("loans")), console);
-        results.write(folder.toFile());
-        final List<String> written = Files.readAllLines(folder.resolve(CreateResults.FILE), StandardCharsets.UTF_8);
+        final List<String> written = written(results, folder);
         assertAll(() -> assertThat(rows).containsExactly("failed", "pass", "succeeded"), () -> assertThat(written)
                 .containsExactly(
                         "{\"create\":\"POST /api/loans\",\"ended\":\"succeeded\",\"requests\":2,\"table\":\"loans\"}"));
@@ -51,5 +51,24 @@ class CreateResultsAfterLoginTest {
         results.ended(Collections.singletonMap("POST /api/loans/{id}/fees", Next.made("fees")), console);
         results.ended(Collections.singletonMap("POST /api/loans/{id}/fees", Next.blocked("POST /api/loans")), console);
         assertThat(rows).containsExactly("pass", "succeeded");
+    }
+
+    // A create that failed and succeeds when it runs again, as one a later create needs a fresh row of, ends made
+    @Test
+    void takesALaterSuccessOverAFailedEnd(@TempDir final Path folder) throws IOException {
+        final CreateResults results = new CreateResults();
+        results.tried("POST /api/mail");
+        results.ended(Collections.singletonMap("POST /api/mail", Next.stopped("Denied")), console);
+        results.tried("POST /api/mail");
+        results.ended(Collections.singletonMap("POST /api/mail", Next.made("mail")), console);
+        final List<String> written = written(results, folder);
+        assertAll(() -> assertThat(rows).containsExactly("failed", "succeeded"), () -> assertThat(written)
+                .containsExactly(
+                        "{\"create\":\"POST /api/mail\",\"ended\":\"succeeded\",\"requests\":2,\"table\":\"mail\"}"));
+    }
+
+    private static List<String> written(final CreateResults results, final Path folder) throws IOException {
+        results.write(folder.toFile());
+        return Files.readAllLines(folder.resolve(CreateResults.FILE), StandardCharsets.UTF_8);
     }
 }
