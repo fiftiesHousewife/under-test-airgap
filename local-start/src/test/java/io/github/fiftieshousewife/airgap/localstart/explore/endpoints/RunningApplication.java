@@ -65,9 +65,19 @@ public final class RunningApplication implements AutoCloseable {
         return posts.stream().filter(operation -> !operation.key().contains("{")).collect(Collectors.toList());
     }
 
-    /** @param endpoint a POST endpoint @return its run alone from stage 0's starting rows */
-    public EndpointRun run(final Operation endpoint) {
-        return runs.of(endpoint);
+    /**
+     * @param endpoint a POST endpoint
+     * @param stage the stage whose starting rows it runs from
+     * @param writers the create that wrote each table's rows in those starting rows, by table
+     * @return its run alone
+     */
+    public EndpointRun run(final Operation endpoint, final int stage, final Map<String, String> writers) {
+        return runs.of(endpoint, stage, writers);
+    }
+
+    /** @return what makes each next stage's starting rows */
+    public StageRows stageRows() {
+        return runs.stageRows();
     }
 
     private File record() {

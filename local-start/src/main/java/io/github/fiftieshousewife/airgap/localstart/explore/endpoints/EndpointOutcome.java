@@ -38,7 +38,7 @@ public class EndpointOutcome {
     @Builder.Default
     String reason = "";
 
-    // The outcome from stage 0 of the endpoint's tries, as they ended and as its tries file read them
+    // The outcome of the endpoint's tries, as they ended and as its tries file read them, from stage 0 until set
     static EndpointOutcome of(final String endpoint, final Next next, final TriesFile tries) {
         final EndpointOutcome ended = builder().endpoint(endpoint).stage(0)
                 .ended(next.isMade() ? SUCCEEDED : next.getStep().name().toLowerCase(Locale.ROOT))

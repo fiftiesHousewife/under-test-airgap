@@ -401,6 +401,20 @@ Each POST endpoint runs alone, from the [starting rows](../GLOSSARY.md#starting-
 | A login done again inside a stage | Its stage's copy is saved again after it, so the next put-back keeps the login |
 | Another stand-in database, such as the trial application's tenants database | Saved and put back the same way, each from its own H2 server |
 
+### The first version, built
+
+Built before the maker of values and provenance, which the write sequences above need:
+
+| Part | How it works now |
+|---|---|
+| Finding stages | Every POST endpoint runs alone from stage 0. Each still stopped runs again from each next stage's rows, until a stage adds no endpoint. No missing row is read to place an endpoint |
+| A stage's rows | `StageRows` puts back the stage below, runs each endpoint that succeeded from it through the explorer again, in route order, with its own test's salt and no put-back between them, and saves the result. The explorer finds the rows each needs, so no key is mapped |
+| A row a stage's rows hold | Each run is told which create wrote each table there, as `MadeRows` is told of a row its own run wrote, so the explorer finds the actions on that row, and makes a fresh row by running that create again with a salt of its own |
+| The test | A container of tests per stage, made once the stage below has run. A stop below the stage an endpoint is approved at is `WAITING` and passes; a success from a later stage is a loss |
+
+On the small lending API, four endpoints succeed from stage 1 that stopped from stage 0. Replaying write sequences
+replaces running the explorer again once steps 5 and 6 are built, if it is faster for the same outcomes.
+
 ### Putting back
 
 A stage's copy is a script of each stand-in database, from H2's `SCRIPT TO`. Putting it back runs

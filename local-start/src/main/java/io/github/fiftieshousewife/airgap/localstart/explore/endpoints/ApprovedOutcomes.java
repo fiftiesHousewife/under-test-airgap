@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Optional;
 
 /**
  * The approved outcome of each POST endpoint, a file each in a folder, named as the endpoint's own folder is (see
@@ -45,8 +46,17 @@ public final class ApprovedOutcomes {
      * @throws IOException if the approved outcome can't be read
      */
     public boolean hasSucceeded(final String endpoint) throws IOException {
+        return approved(endpoint).map(EndpointOutcome::hasSucceeded).orElse(false);
+    }
+
+    /**
+     * @param endpoint a POST endpoint, as {@code POST /clients}
+     * @return its approved outcome, if it has one
+     * @throws IOException if the approved outcome can't be read
+     */
+    public Optional<EndpointOutcome> approved(final String endpoint) throws IOException {
         final File approved = new File(folder, EndpointFolders.name(endpoint) + ".json");
-        return approved.isFile() && read(approved).hasSucceeded();
+        return approved.isFile() ? Optional.of(read(approved)) : Optional.empty();
     }
 
     /**

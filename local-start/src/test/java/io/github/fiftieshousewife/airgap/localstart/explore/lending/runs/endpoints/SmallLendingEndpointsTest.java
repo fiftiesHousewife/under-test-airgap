@@ -10,12 +10,12 @@ import java.util.Comparator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.DynamicContainer;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.TestReporter;
 
-// Each POST endpoint at the top level of the small lending API, run alone from stage 0's starting rows: an endpoint
+// Each POST endpoint at the top level of the small lending API, run alone from each stage's starting rows: an endpoint
 // fails if it loses the 2xx its approved outcome holds. -PapproveEndpoints approves this run's outcomes, after reading
 // them in local-start/build/endpoints
 @Tag("no-sandbox")
@@ -42,8 +42,8 @@ class SmallLendingEndpointsTest {
     }
 
     @TestFactory
-    Stream<DynamicTest> eachEndpointKeepsItsApprovedOutcome(final TestReporter reporter) {
+    Stream<DynamicContainer> eachEndpointKeepsItsApprovedOutcome(final TestReporter reporter) {
         return new EndpointTests(new File(System.getProperty("airgap.approvedEndpoints")), reporter)
-                .of(lending.endpoints(), lending::run);
+                .staged(lending.endpoints(), lending::run, lending.stageRows());
     }
 }

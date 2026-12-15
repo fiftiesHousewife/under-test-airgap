@@ -1,1 +1,1 @@
-{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/termdeposits","stage":0,"ended":"stopped","table":"","tries":5}
+{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/termdeposits","stage":1,"ended":"succeeded","table":"m_term_deposit","tries":3}

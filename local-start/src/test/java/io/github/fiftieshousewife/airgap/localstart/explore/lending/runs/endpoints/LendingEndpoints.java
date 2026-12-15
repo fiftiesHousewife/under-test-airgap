@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.endpoi
 import com.sun.net.httpserver.HttpServer;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.AloneRuns;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.EndpointRun;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.StageRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpoints.HttpSender;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.CreatesOnLending;
@@ -53,8 +54,12 @@ final class LendingEndpoints implements AutoCloseable {
         return posts.stream().filter(operation -> !operation.key().contains("{")).collect(Collectors.toList());
     }
 
-    EndpointRun run(final Operation endpoint) {
-        return runs.of(endpoint);
+    EndpointRun run(final Operation endpoint, final int stage, final Map<String, String> writers) {
+        return runs.of(endpoint, stage, writers);
+    }
+
+    StageRows stageRows() {
+        return runs.stageRows();
     }
 
     private Path record() {

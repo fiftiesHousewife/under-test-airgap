@@ -7,14 +7,15 @@ import java.time.LocalDate;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.DynamicContainer;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
-// Each POST endpoint at the top level of an application a start kept running, run alone from stage 0's starting
-// rows, saved the first time the test runs into a folder of results, on a fresh start, and put back in each later
-// run into the same folder. Run by hand:
+// Each POST endpoint at the top level of an application a start kept running, run alone from each stage's starting
+// rows until it succeeds. Stage 0's are saved the first time the test runs into a folder of results, on a fresh
+// start, and put back in each later run into the same folder; each later stage's are made again in each run. Run by
+// hand:
 // -Pairgap.running=<loop folder>/running.json -Pairgap.results=<folder>, with -PapproveEndpoints to approve the
 // outcomes in <folder>/approved after reading them in <folder>/endpoints
 @EnabledIfSystemProperty(named = "airgap.running", matches = ".+")
@@ -34,9 +35,9 @@ class KeptRunningEndpointsTest {
     }
 
     @TestFactory
-    Stream<DynamicTest> eachEndpointKeepsItsApprovedOutcome(final TestReporter reporter) {
-        return new EndpointTests(new File(results(), "approved"), reporter).of(application.endpoints(),
-                application::run);
+    Stream<DynamicContainer> eachEndpointKeepsItsApprovedOutcome(final TestReporter reporter) {
+        return new EndpointTests(new File(results(), "approved"), reporter).staged(application.endpoints(),
+                application::run, application.stageRows());
     }
 
     private static File results() {

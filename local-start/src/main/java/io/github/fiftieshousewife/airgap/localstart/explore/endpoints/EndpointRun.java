@@ -11,20 +11,22 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.sql.SQLException;
+import java.util.Collections;
+import java.util.Map;
 import lombok.Builder;
 
 /**
- * One POST endpoint run alone from stage 0's starting rows, through the explorer's own create code: every stand-in
- * database put back to stage 0's saved copy, the endpoint's tries run with a salt of its own, and its folder written
+ * One POST endpoint run alone from its stage's starting rows, through the explorer's own create code: every stand-in
+ * database put back to the stage's saved copy, the endpoint's tries run with a salt of its own, and its folder written
  * under the results: {@code tries.jsonl}, each request, its status and its database errors, read from the SQL record,
  * and {@code outcome.json}, how it ended and, if it got no 2xx, why.
- * {@link #STAGE_0} is the name of stage 0's copy, which every POST endpoint runs from until stages are found.
+ * {@link #STAGE_0} is the name of stage 0's copy, the starting rows every POST endpoint is first run from.
  */
 @Builder
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "An endpoint's folder name, made plain")
 public final class EndpointRun {
 
-    public static final String STAGE_0 = "stage-0";
+    public static final String STAGE_0 = stageName(0);
 
     private final Operation endpoint;
     private final SavedCopies copies;
@@ -32,18 +34,26 @@ public final class EndpointRun {
     private final CreatesRun.Sender sender;
     private final File record;
     private final Runner runner;
+    private final int stage;
+    @Builder.Default
+    private final Map<String, String> writers = Collections.emptyMap();
+
+    /** @param stage a stage, from 0 @return the name its starting rows are saved under */
+    public static String stageName(final int stage) {
+        return "stage-" + stage;
+    }
 
     /** Runs one POST endpoint's tries, as the explorer's {@link CreatesRun} does. */
     public interface Runner {
         /**
          * @param endpoint the POST endpoint, run alone
          * @param sender what sends each of its requests
-         * @param salt the salt its markers are made from, the same in every run
+         * @param start the salt its markers are made from and the writers of the starting rows' tables
          * @return how its tries ended
          * @throws IOException if the application or the records can't be reached
          * @throws SQLException if a stand-in database can't be read
          */
-        Next run(Operation endpoint, CreatesRun.Sender sender, String salt) throws IOException, SQLException;
+        Next run(Operation endpoint, CreatesRun.Sender sender, RunStart start) throws IOException, SQLException;
     }
 
     /**
@@ -56,10 +66,11 @@ public final class EndpointRun {
         final File folder = new File(new File(results, "endpoints"), name);
         Files.createDirectories(folder.toPath());
         Files.deleteIfExists(new File(folder, "tries.jsonl").toPath());
-        copies.putBack(STAGE_0);
+        copies.putBack(stageName(stage));
         final TriesFile tries = TriesFile.of(sender, new File(folder, "tries.jsonl"), record);
-        final Next next = runner.run(endpoint, tries, name);
-        final EndpointOutcome outcome = EndpointOutcome.of(endpoint.key(), next, tries);
+        final Next next = runner.run(endpoint, tries, new RunStart(name, writers));
+        final EndpointOutcome outcome = EndpointOutcome.of(endpoint.key(), next, tries).toBuilder().stage(stage)
+                .build();
         Files.write(new File(folder, "outcome.json").toPath(),
                 JsonWriting.of(outcome.written()).getBytes(StandardCharsets.UTF_8));
         return outcome;

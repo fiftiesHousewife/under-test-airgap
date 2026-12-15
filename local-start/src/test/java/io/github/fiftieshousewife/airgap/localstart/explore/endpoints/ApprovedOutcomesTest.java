@@ -37,6 +37,18 @@ class ApprovedOutcomesTest {
                 () -> assertThat(verdict.passes()).isTrue(), () -> assertThat(Verdict.LOST.passes()).isFalse());
     }
 
+    // An endpoint runs from each stage in turn until it succeeds: a stop below its approved stage waits, a success
+    // from a later stage is a loss, and from an earlier one a gain
+    @Test
+    void judgesTheStageAnEndpointSucceededFrom() {
+        final EndpointOutcome atOne = succeeded("m_office").toBuilder().stage(1).build();
+        assertAll(() -> assertThat(Verdict.of(atOne, stopped())).isEqualTo(Verdict.WAITING),
+                () -> assertThat(Verdict.of(atOne, stopped().toBuilder().stage(1).build())).isEqualTo(Verdict.LOST),
+                () -> assertThat(Verdict.of(succeeded("m_office"), atOne)).isEqualTo(Verdict.LOST),
+                () -> assertThat(Verdict.of(atOne, succeeded("m_office"))).isEqualTo(Verdict.GAINED),
+                () -> assertThat(Verdict.WAITING.passes()).isTrue());
+    }
+
     @Test
     void namesAnEndpointsFolderWithItsLettersAndDigitsOnly() {
         assertThat(EndpointFolders.name("POST /api/loans/{loanId}/charges")).isEqualTo("post-api-loans-loanid-charges");

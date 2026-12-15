@@ -1,1 +1,1 @@
-{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/twofactor/invalidate","stage":0,"ended":"stopped","table":"","tries":2}
+{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/twofactor/invalidate","stage":2,"ended":"stopped","table":"","tries":2,"status":404,"database_errors":[],"cause":"values","reason":""}
