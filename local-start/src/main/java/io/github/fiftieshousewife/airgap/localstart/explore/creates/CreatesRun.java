@@ -6,9 +6,9 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.Fault
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.FaultNullKeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CodeStates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.ActionStates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.ActionValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CodeStates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.MadeRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.RowActions;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.SentActions;
@@ -23,6 +23,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerF
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Fillers;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowKeys;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.TableLevels;
@@ -88,12 +89,15 @@ public final class CreatesRun {
             final Catalog catalog = Catalog.read(connection);
             final ConditionRows rows = rowsIn(connection, catalog).notingIn(faults.madeWithSql(), record);
             final GrowingFile lines = new GrowingFile(record);
-            final OperationCreates tried = tried(catalog, rows, lines);
+            final SourcesLog log = new SourcesLog(record.getAbsoluteFile().getParentFile());
+            final OperationCreates tried = tried(catalog, rows, lines).toBuilder().sources(log).build();
             final ActionStates actions = actions(new RowKeys(connection, catalog), lines, tried);
             final OperationCreates made = tried.toBuilder().states(actions.or(CodeStates.of(start, record, rows)))
                     .build();
-            return new CreatesInOrder(lookup -> SqlRows.madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
-                    .withActionsFirst(lookup -> actions.meeting(lookup, asked -> SqlRows.found(rows, asked)))
+            final CreatesInOrder order = new CreatesInOrder(lookup -> SqlRows.logged(rows, lookup, log),
+                    TableLevels.anyCase(catalog));
+            log.askedBy(order::asking);
+            return order.withActionsFirst(lookup -> actions.meeting(lookup, asked -> SqlRows.found(rows, asked)))
                     .endingAtTheSurvey(endsTheSurvey)
                     .run(creates.stream().map(made::of).collect(Collectors.toList()));
         }

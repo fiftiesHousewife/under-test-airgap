@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-explore-sources.schema.json",
+  "title": "Where a value the explorer's creates sent came from",
+  "description": "One line of explore-sources.jsonl, written by local start's explorer in the loop's folder, beside explore.jsonl: a line for each try a create sent, with the source of each field's value, and a line for each row the explorer made with SQL in the stand-in database because no create made one through the API. Read it beside explore.jsonl, by request_id, to see where a value a request sent came from. Words follow GLOSSARY.md.",
+  "type": "object",
+  "oneOf": [
+    {"$ref": "#/$defs/try"},
+    {"$ref": "#/$defs/row"}
+  ],
+  "$defs": {
+    "try": {
+      "type": "object",
+      "required": ["line", "create", "request_id", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "line": {"const": "try"},
+        "create": {"type": "string", "description": "The create that sent the try, as METHOD path."},
+        "request_id": {"type": "string", "description": "The id of the try's request in explore.jsonl; empty if it has none."},
+        "sources": {
+          "type": "object",
+          "description": "The source of each field's value, by the field's name, as the state the field was in: marker, example, row (a row's id), plain (a plain value in place of a rejected marker), fresh, flipped, offered, other, number, run_date, later_date, marker_again; item for an item a list grew.",
+          "additionalProperties": {"type": "string"}
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": ["line", "create", "table", "looked_up_by", "conditions", "avoided"],
+      "additionalProperties": false,
+      "properties": {
+        "line": {"const": "row"},
+        "create": {"type": "string", "description": "The create whose lookup asked for the row; empty if none was running."},
+        "table": {"type": "string", "description": "The table the row was made in."},
+        "looked_up_by": {"type": ["string", "null"], "description": "The column the lookup compared the value it was sent with."},
+        "conditions": {
+          "type": "object",
+          "additionalProperties": {"type": ["string", "null"]},
+          "description": "The values the row was made to hold, by column, the column looked up by among them."
+        },
+        "avoided": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "The numbers other fields of the body sent, which a row found for the lookup must not hold."
+        },
+        "id": {"type": "string", "description": "The key the database gave the row."},
+        "failure": {"type": "string", "description": "Why the database didn't take the row, in place of an id."}
+      },
+      "oneOf": [{"required": ["id"]}, {"required": ["failure"]}]
+    }
+  }
+}

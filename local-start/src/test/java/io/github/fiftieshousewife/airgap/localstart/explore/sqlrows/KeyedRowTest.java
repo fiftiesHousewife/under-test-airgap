@@ -10,6 +10,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 // A row made with SQL takes the key the database generates, far below the markers a field is sent, and goes only to
@@ -61,6 +62,24 @@ class KeyedRowTest {
                     .build(), "id");
 
             assertThat(made).isNotEmpty();
+        }
+    }
+
+    // Two client rows, made by two finds' tables: a find avoiding the first's id, as another field sends it, finds the
+    // second, and one avoiding both finds none
+    @Test
+    void findsARowWhoseIdNoOtherFieldSends() throws SQLException {
+        try (Connection connection = connection("avoided")) {
+            final RowConditions client = RowConditions.builder().table("m_client").lookedUpBy("id").build();
+            final String first = new ConditionRows(connection, Catalog.read(connection), TODAY).make(client, "id");
+            final String second = new ConditionRows(connection, Catalog.read(connection), TODAY).make(client, "id");
+            final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
+
+            assertAll(
+                    () -> assertThat(rows.find(client.toBuilder().avoided(Set.of(first)).build(), "id"))
+                            .contains(second),
+                    () -> assertThat(rows.find(client.toBuilder().avoided(Set.of(first, second)).build(), "id"))
+                            .isEmpty());
         }
     }
 }

@@ -18,15 +18,16 @@ import java.util.Map;
 // A search whose body is read into a class (see AdHocQuery), as an application binding JSON to its own classes does: a
 // date not written as ISO writes it fails the whole body, with a message that names no field, though the body holds a
 // date pattern of its own. Its report divides what the loans owe by what they are expected to repay: with no date to
-// filter by, it reads the loans the run made, which are expected to repay nothing, and H2 divides by zero, a server
-// error; with a date it reads only the loans approved since, which none of them is
+// filter by, it reads every loan, none or those the run made, which are expected to repay nothing, and H2 divides by
+// zero, a server error; with a date it reads only the loans approved since, which none of them is
 public final class Searches {
 
     private static final String UNREAD = "The referenced JSON data is invalid, validate date format as yyyy-MM-dd or"
             + " other cases like String instead of Number";
-    private static final String REPORT = "SELECT SUM(COALESCE(total_outstanding, 0)) * 100"
-            + " / SUM(COALESCE(total_expected_repayment, 0)) AS percent_out FROM m_loan";
-    private static final String SINCE = " WHERE approvedon_date >= ?";
+    private static final String REPORT = "SELECT COALESCE(SUM(total_outstanding), 0) * 100"
+            + " / COALESCE(SUM(total_expected_repayment), 0) AS percent_out FROM m_loan";
+    private static final String SINCE = "SELECT SUM(COALESCE(total_outstanding, 0)) * 100"
+            + " / SUM(COALESCE(total_expected_repayment, 0)) AS percent_out FROM m_loan WHERE approvedon_date >= ?";
     private final LendingTables tables;
     private final LendingRecord record;
 
@@ -51,7 +52,7 @@ public final class Searches {
     @SuppressFBWarnings(value = "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING",
             justification = "One of the mock's own two statements")
     private Response reported(final List<Object> values) throws IOException {
-        final String sql = values.isEmpty() ? REPORT : REPORT + SINCE;
+        final String sql = values.isEmpty() ? REPORT : SINCE;
         try {
             record.query(sql, values, tables.query(sql, "m_loan", values));
             return Response.ok(1);

@@ -6,6 +6,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Value;
 
@@ -19,6 +23,8 @@ import lombok.Value;
 @Value
 @Builder(toBuilder = true)
 public class Lookup {
+
+    private static final Pattern NUMBER = Pattern.compile("\\d{1,18}");
 
     String table;
     String column;
@@ -52,6 +58,21 @@ public class Lookup {
      */
     public boolean isStricterThanItsKey() {
         return referred && conditions != null && !conditions.getOwn().isEmpty();
+    }
+
+    /**
+     * @param field the field the row is found for
+     * @param body the values the try's body sends, by field
+     * @return the lookup, its row holding none of the numbers the body's other fields send, as an id another field
+     *     sends would leave a later lookup by it tied to two fields (see RowConditions); a code two fields send, as a
+     *     currency's, may be one row's
+     */
+    public Lookup avoiding(final String field, final Map<String, String> body) {
+        final Set<String> others = body.entrySet().stream().filter(each -> !each.getKey().equals(field))
+                .map(Map.Entry::getValue).filter(Objects::nonNull).filter(value -> NUMBER.matcher(value).matches())
+                .collect(Collectors.toSet());
+        return conditions == null ? this : toBuilder().conditions(conditions.toBuilder().avoided(others).build())
+                .build();
     }
 
     /** @return whether it may only check the value is free: by a column a unique key holds, which no key refers to */

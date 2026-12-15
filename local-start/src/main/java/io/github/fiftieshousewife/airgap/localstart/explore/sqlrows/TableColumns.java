@@ -3,6 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 // A table's columns as a lookup's conditions name them, in any case, and each condition as SQL the stand-in compares
 final class TableColumns {
@@ -26,6 +29,13 @@ final class TableColumns {
         }
         return isBoolean(table, name) ? Sql.of("{} = CAST({} AS BOOLEAN)", column, Sql.text(value))
                 : Sql.of("{} = {}", column, Sql.text(value));
+    }
+
+    // The column holding none of the values, compared as text; none if there are no values
+    static Optional<Sql> notAmong(final Table table, final String name, final Set<String> values) {
+        return values.isEmpty() ? Optional.empty() : Optional.of(Sql.of("CAST({} AS VARCHAR) NOT IN ({})",
+                Sql.name(nameOf(table, name)), Sql.joined(", ", values.stream().sorted().map(Sql::text)
+                .collect(Collectors.toList()))));
     }
 
     private static boolean isBoolean(final Table table, final String name) {

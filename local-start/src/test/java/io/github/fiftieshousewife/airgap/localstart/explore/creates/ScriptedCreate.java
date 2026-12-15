@@ -14,6 +14,8 @@ final class ScriptedCreate implements CreateRun {
     private final String table;
     private final Next[] script;
     private List<String> runs = new ArrayList<>();
+    private boolean madeFirst;
+    private boolean made;
     private int at;
 
     ScriptedCreate(final String name, final String table, final Next... script) {
@@ -31,6 +33,12 @@ final class ScriptedCreate implements CreateRun {
         return Next.needsRow(Lookup.builder().table(table).column("id").value(value).referred(true).build());
     }
 
+    // Its table known only once it made a row, as a create that looks up a row before its INSERT runs is
+    ScriptedCreate knownOnceMade() {
+        madeFirst = true;
+        return this;
+    }
+
     // The list each run adds the create's name to
     ScriptedCreate recordingIn(final List<String> list) {
         this.runs = list;
@@ -44,7 +52,7 @@ final class ScriptedCreate implements CreateRun {
 
     @Override
     public String reached() {
-        return table;
+        return madeFirst && !made ? "" : table;
     }
 
     @Override
@@ -52,6 +60,7 @@ final class ScriptedCreate implements CreateRun {
         runs.add(route);
         for (; at < script.length; at++) {
             if (script[at].getStep() != Next.Step.NEEDS_ROW) {
+                made = script[at].isMade();
                 return script[at];
             }
             final GivenRow given = rows.make(script[at].getNeeded());

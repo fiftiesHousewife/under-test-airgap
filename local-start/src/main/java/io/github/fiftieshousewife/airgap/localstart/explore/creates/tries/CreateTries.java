@@ -53,15 +53,17 @@ public final class CreateTries {
         return body;
     }
 
-    /**
-     * @return the body of the next try with only its required fields, a request the document allows, as a person
-     *     trying the create with the least they must send would make; empty if every field it sends is required
-     */
+    /** @return the next body with only its required fields, as the document allows; empty if each field is */
     public Optional<Map<String, String>> requiredOnly() {
         final Map<String, String> body = body();
         final Map<String, String> required = new LinkedHashMap<>(body);
         required.keySet().removeIf(name -> !sent.states().isRequired(name.split("[.\\[]", 2)[0]));
         return required.size() == body.size() ? Optional.empty() : Optional.of(required);
+    }
+
+    /** @param fields the fields a try sent @return where each value came from: the state its field is in */
+    public Map<String, String> sources(final Collection<String> fields) {
+        return sent.states().sources(fields);
     }
 
     /** @return the last part of each field's name, as the application's code reads it */
@@ -75,10 +77,7 @@ public final class CreateTries {
         return sent.traced();
     }
 
-    /**
-     * @param outcome what the last try showed
-     * @return what the create does next
-     */
+    /** @param outcome what the last try showed @return what the create does next */
     public Next after(final TryOutcome outcome) {
         if (outcome.getStatus() / 100 == 2) {
             return Next.made(outcome.getMadeIn()).withNotTaken(changes.notTaken().stream()

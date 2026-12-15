@@ -62,4 +62,9 @@ public class Next {
     private static Next ended(final Step step, final String text) {
         return new Next(step, Collections.<String, String>emptyMap(), text, null, NONE, 0, Collections.emptyList());
     }
+
+    /** @return whether the create made a row */
+    public boolean isMade() {
+        return step == Step.MADE;
+    }
 }

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+package io.github.fiftieshousewife.airgap.localstart.explore.creates.text;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.FieldPaths;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
@@ -10,11 +10,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-// Puts values of fields the API document doesn't give into the JSON body it shapes, each at its path, a nested one in
-// the object its first parts name, an item of a list at the index a part gives, such as order[2], and typed as it
-// reads: true or false as a boolean, a whole number as a number, {} or [] as an empty object or list.
-// Written with airgap's own JSON, as the application's Jackson is only compiled against
-final class NestedValues {
+/**
+ * Puts values of fields the API document doesn't give into the JSON body it shapes, each at its path, a nested one in
+ * the object its first parts name, an item of a list at the index a part gives, such as order[2], and typed as it
+ * reads: true or false as a boolean, a whole number as a number, {} or [] as an empty object or list. Written with
+ * airgap's own JSON, as the application's Jackson is only compiled against.
+ */
+public final class NestedValues {
 
     private static final List<String> EMPTY = Arrays.asList("{}", "[]");
     private static final Pattern WHOLE = Pattern.compile("-?\\d{1,15}");
@@ -22,8 +24,12 @@ final class NestedValues {
     private NestedValues() {
     }
 
-    // The body with the extra values; as it is if it isn't a JSON object, as a single value sent as text isn't
-    static String with(final String body, final Map<String, String> extra) {
+    /**
+     * @param body the body the API document shapes
+     * @param extra the values to put in it, by path
+     * @return the body with the extra values; as it is if it isn't a JSON object, as a single value sent as text isn't
+     */
+    public static String with(final String body, final Map<String, String> extra) {
         final Object read = body == null || body.isEmpty() ? new LinkedHashMap<>() : parsed(body);
         if (!(read instanceof Map)) {
             return body;

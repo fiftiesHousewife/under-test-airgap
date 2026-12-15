@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
@@ -61,5 +62,16 @@ class SentBodyMovesTest {
 
         assertAll(() -> assertThat(sent.values()).containsEntry("order", "1"),
                 () -> assertThat(sent.values()).containsEntry("originatorId", "3"));
+    }
+
+    // Each sent field's source is the state it is in, as the explorer's log of sources writes it
+    @Test
+    void givesEachFieldsSourceAsTheStateItIsIn() {
+        final SentBody sent = bodyOf(Field.builder().name("locale").type("string").example("en").build(),
+                Field.builder().name("officeId").type("integer").build());
+        sent.plain("officeId", "1");
+
+        assertThat(sent.states().sources(Arrays.asList("locale", "officeId", "charges[1]"))).containsExactly(
+                entry("locale", "example"), entry("officeId", "plain"), entry("charges[1]", "item"));
     }
 }

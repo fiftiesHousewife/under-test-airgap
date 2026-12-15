@@ -67,6 +67,7 @@ public final class ConditionRows {
         final Table table = tables.table(conditions.getTable());
         final List<Sql> met = tables.met(table, conditions);
         keys.notMade(table, nameOf(table, column)).ifPresent(met::add);
+        TableColumns.notAmong(table, column, conditions.getAvoided()).ifPresent(met::add);
         met.add(Sql.of("{} IS NOT NULL", Sql.name(nameOf(table, column))));
         return first(table, met, column);
     }

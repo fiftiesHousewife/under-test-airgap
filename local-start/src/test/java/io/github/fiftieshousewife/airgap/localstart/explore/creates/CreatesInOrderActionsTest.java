@@ -11,8 +11,9 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// A lookup of a table whose create made rows, none meeting it, has the actions on those rows sent first: a row is
-// made with SQL only when no action moves one so that it meets the lookup
+// A lookup of a table whose create made rows, none meeting it, has the actions on those rows sent first, then the
+// create run once more for the create asking, as a second row meets a lookup whose first row's id another field sends:
+// a row is made with SQL only when neither gives a row that meets it
 class CreatesInOrderActionsTest {
 
     private final List<String> madeWithSql = new ArrayList<>();
@@ -23,7 +24,8 @@ class CreatesInOrderActionsTest {
             return GivenRow.made("41");
         }, ignored -> 0).withActionsFirst(ignored -> moved).run(Arrays.asList(
                 new ScriptedCreate("POST /clients", "m_client", Next.made("m_client")),
-                new ScriptedCreate("POST /loans", "m_loan", needing("m_client"), Next.made("m_loan"))));
+                new ScriptedCreate("POST /loans", "m_loan", needing("m_client"), needing("m_client", "2"),
+                        Next.made("m_loan"))));
     }
 
     @Test
@@ -36,7 +38,7 @@ class CreatesInOrderActionsTest {
     }
 
     @Test
-    void makesARowWithSqlWhenNoActionMovesOne() {
+    void runsTheCreateOnceMoreThenMakesARowWithSqlWhenNoActionMovesOne() {
         run(false);
 
         assertThat(madeWithSql).containsExactly("m_client");

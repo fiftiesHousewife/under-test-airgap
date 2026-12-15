@@ -52,8 +52,8 @@ class CreatesInOrderTest {
                 create("POST /clients", "m_client", needing("m_fund"), Next.made("m_client")),
                 create("POST /offices", "m_office", needing("m_fund"), Next.made("m_office")));
 
-        assertThat(runs.subList(4, 8)).containsExactly("POST /offices", "POST /clients", "POST /loans",
-                "POST /reports");
+        assertThat(runs.subList(4, 8)).as("reports, of no known table, run in the offices' lookup of m_fund")
+                .containsExactly("POST /offices", "POST /reports", "POST /clients", "POST /loans");
     }
 
     // The offices' create runs first, as its table is lowest; inside it, its lookup runs the clients' create, and
@@ -95,13 +95,13 @@ class CreatesInOrderTest {
     }
 
     @Test
-    void makesARowWithSqlWhenTheRowsACreateMadeDoNotMeetTheLookup() {
+    void runsTheCreateOnceMoreWhenTheRowsItMadeDoNotMeetTheLookup() {
         final Map<String, Next> ends = run(Optional.empty(),
                 create("POST /clients", "m_client", Next.made("m_client")),
                 create("POST /loans", "m_loan", needing("m_client"), Next.made("m_loan")));
 
         assertAll(
-                () -> assertThat(madeWithSql).containsExactly("m_client"),
+                () -> assertThat(madeWithSql).isEmpty(),
                 () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.MADE));
     }
 

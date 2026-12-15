@@ -6,7 +6,9 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -33,6 +35,14 @@ final class FieldStates {
     Collection<String> traced(final Map<String, String> sending) {
         return in(EnumSet.complementOf(EnumSet.of(State.ROW, State.LEFT_OUT, State.RUN_DATE, State.LATER_DATE)))
                 .stream().map(sending::get).filter(Objects::nonNull).collect(Collectors.toList());
+    }
+
+    // Where each sent field's value came from, as the state it is in, in lower case; an item a list grew is "item"
+    Map<String, String> sources(final Collection<String> sent) {
+        final Map<String, String> sources = new LinkedHashMap<>();
+        sent.forEach(field -> sources.put(field, Optional.ofNullable(current.get(field))
+                .map(state -> state.name().toLowerCase(Locale.ROOT)).orElse("item")));
+        return sources;
     }
 
     void start(final Collection<String> fields, final State state) {

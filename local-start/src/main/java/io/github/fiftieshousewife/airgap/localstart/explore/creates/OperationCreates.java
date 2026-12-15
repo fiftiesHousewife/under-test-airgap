@@ -16,6 +16,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
@@ -56,13 +57,15 @@ final class OperationCreates {
             ignored -> Collections.emptyMap();
     @Builder.Default private final MadeRows made = new MadeRows();
     @Builder.Default private final Declarations declared = ignored -> Collections.emptyMap();
+    @Builder.Default private final SourcesLog sources = new SourcesLog(null);
 
     CreateRun of(final Operation operation) {
         final Map<String, Field> fields = fieldsOf(operation);
         final CreateRequests requests = new CreateRequests(operation);
-        return RequestedCreate.builder().route(operation.key())
-                .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
-                .sender(body -> sent(operation.key(), requests, body)).reading(reading).states(states)
+        final CreateTries tries = new CreateTries(fields, rows, firsts.of(operation.key(), fields.values()));
+        return RequestedCreate.builder().route(operation.key()).tries(tries)
+                .sender(body -> logged(operation.key(), tries.sources(body.keySet()), sent(operation.key(), requests,
+                        body))).reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
                 .made(made).unreadMandatory(declared.unreadMandatory(operation)).build();
     }
@@ -103,6 +106,11 @@ final class OperationCreates {
     private String exampleOf(final Operation operation, final String name) {
         final String given = operation.fields().get(name);
         return given == null || given.isEmpty() ? examples.of(name).orElse(null) : given;
+    }
+
+    private TrySent logged(final String route, final Map<String, String> fieldSources, final TrySent sent) {
+        sources.tried(route, sent.getRequestId(), fieldSources);
+        return sent;
     }
 
     // The try sent with an id, its response read with the exception its request met, if the agent kept one

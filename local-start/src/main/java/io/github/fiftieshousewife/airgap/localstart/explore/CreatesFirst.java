@@ -142,9 +142,9 @@ final class CreatesFirst implements Tries.FreshRows {
         routes.getBudget().created(create.key());
         results.tried(route);
         final Map.Entry<Behaviour, Page> answered = tries.created(create, body, request);
-        final Page page = answered.getValue();
         made.add(answered.getKey());
+        final Page page = answered.getValue();
         last.sent(route, page.getStatus(), new AbstractMap.SimpleImmutableEntry<>(body, request));
-        return TrySent.builder().status(page.getStatus()).text(page.getBody()).lines("").build();
+        return TrySent.builder().status(page.getStatus()).text(page.getBody()).requestId(page.getRequestId()).build();
     }
 }
