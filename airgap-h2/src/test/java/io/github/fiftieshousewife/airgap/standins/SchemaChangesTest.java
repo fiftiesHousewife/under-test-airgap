@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.dialects.jdbc.TestData;
 import java.io.IOException;
-import java.net.URL;
-import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -58,14 +56,10 @@ class SchemaChangesTest {
     }
 
     private static void loadWith(final Path resources, final String... data) throws Exception {
-        final Thread thread = Thread.currentThread();
-        final ClassLoader before = thread.getContextClassLoader();
-        try (URLClassLoader loader = new URLClassLoader(new URL[] {resources.toUri().toURL()}, before)) {
-            thread.setContextClassLoader(loader);
+        TableLoadingTest.withResources(resources, () -> {
             TestData.load(data);
-        } finally {
-            thread.setContextClassLoader(before);
-        }
+            return null;
+        });
     }
 
     private static String bodies(final Statement statement) throws SQLException, IOException {

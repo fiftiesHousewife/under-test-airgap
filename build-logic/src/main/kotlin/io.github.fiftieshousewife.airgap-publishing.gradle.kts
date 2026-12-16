@@ -49,6 +49,7 @@ val delombok = tasks.register<JavaExec>("delombok") {
     argumentProviders.add(CommandLineArgumentProvider {
         listOf("delombok", sources.get().path, "-d", output.get().asFile.path, "--classpath", compileClasspath.asPath)
     })
+    doFirst { output.get().asFile.deleteRecursively() }
 }
 tasks.named<Javadoc>("javadoc") {
     dependsOn(delombok)

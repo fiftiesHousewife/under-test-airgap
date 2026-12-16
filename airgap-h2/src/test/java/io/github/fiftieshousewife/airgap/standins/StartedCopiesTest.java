@@ -10,10 +10,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import org.junit.jupiter.api.Test;
 
-// Each database the driver stands in for is kept as it is once the application has started, and reverted to it after
-// a write, in any dialect, by a statement's own SQL or a prepared statement's. Only the tables that changed are put
-// back, never H2's catalogs, which it can't write, and with no delete cascading; identity columns start again where
-// they were; and after a change to the schema, the whole database is put back.
+// Each database the driver stands in for is kept once the application starts, and put back after any write in any
+// dialect: only the tables that changed, not H2's catalogs, with no delete cascading and identities where they were;
+// after a change to the schema, the whole database.
 class StartedCopiesTest {
 
     private static int count(final Statement statement) throws SQLException {
@@ -86,13 +85,12 @@ class StartedCopiesTest {
     void keepsNoneOfPostgresCatalogsTables() throws Exception {
         try (Connection connection = DriverManager.getConnection("jdbc:airgap:postgresql:orders_catalog");
                 Statement statement = connection.createStatement()) {
-            statement.execute("create table customers (id integer primary key)");
             statement.execute("create table orders (id integer primary key)");
             AirgapDriver.keepEach();
             try (ResultSet kept = statement.executeQuery("select count(*) from information_schema.tables where"
                     + " upper(table_schema) = 'AIRGAP_BASELINE'")) {
                 kept.next();
-                assertThat(kept.getInt(1)).isEqualTo(2);
+                assertThat(kept.getInt(1)).isOne();
             }
         }
     }

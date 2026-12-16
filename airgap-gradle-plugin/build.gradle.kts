@@ -15,6 +15,7 @@ base.archivesName = "airgap-gradle-plugin"
 underTest {
     // Names no logging library to the builds that apply it: Gradle provides its own.
     logging = false
+    adviceExcludes.add("**/AgentArguments.java")
 }
 
 // java-gradle-plugin adds the API of the Gradle running this build; the plugin is compiled against the oldest it
