@@ -1,4 +1,5 @@
 import io.github.fiftieshousewife.airgap.build.runWithOwnAgent
+import io.github.fiftieshousewife.airgap.build.withoutRestrictedCallWarnings
 
 plugins {
     `java-library`
@@ -220,6 +221,7 @@ testJdks.get().forEach { jdk ->
         systemProperty("airgap.test.untracked", fixtures[0].absolutePath)
         systemProperty("airgap.test.untrackedToWriteOver", fixtures[1].absolutePath)
         systemProperty("airgap.test.untrackedOutside", outside.absolutePath)
+        withoutRestrictedCallWarnings(jdk.toInt())
         runWithOwnAgent(files(agentJar), reportFile, "settings=${agentTestSettings.asFile.absolutePath};"
             + "allow=allowed.example.invalid:8443,lookup-once.example.invalid,process:java,native:airgapallowed,"
             + "tibrv:7522")
@@ -245,6 +247,7 @@ testJdks.get().forEach { jdk ->
         } else {
             javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(jdk) }
         }
+        withoutRestrictedCallWarnings(jdk.toInt())
         runWithOwnAgent(files(agentJar), layout.buildDirectory.file("airgap-other-agents/jdk$jdk/calls.jsonl"), "")
     }
     tasks.check {
@@ -448,7 +451,7 @@ tasks.named<JavaExec>("pitest") {
 
 // Byte Buddy is inside the agent's jar, under the agent's own package, so no build tool lists it as a dependency:
 // the bill of materials is the one place a security review finds it, and must name it.
-val checkBillOfMaterials by tasks.registering {
+val checkBillOfMaterials = tasks.register("checkBillOfMaterials") {
     val billOfMaterials = tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom")
         .flatMap { it.jsonOutput }
     inputs.file(billOfMaterials)

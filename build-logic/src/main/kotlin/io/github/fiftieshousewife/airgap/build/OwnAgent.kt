@@ -38,11 +38,28 @@ private class OwnAgentArguments(
         val file = report.get().asFile.absolutePath
         return listOf(
             "-Xbootclasspath/a:$jar",
+            // Class data sharing covers only the boot loader's classes once the bootstrap class path grows, and the
+            // JVM says so on each start: off, the tests' output holds what they print.
+            "-Xshare:off",
             "-javaagent:$jar=report=$file;$settings",
             // As the plugin does for test JVMs: Mockito's inline mock maker attaches from inside, starting no program.
             "-Djdk.attach.allowAttachSelf=true",
             "-Dairgap.test.report=$file",
             "-Dairgap.test.agent=$jar",
         )
+    }
+}
+
+/**
+ * Lets a test JVM on JDK [jdk] make the calls the agent's tests make on purpose without the JDK's warnings about them:
+ * a native library loaded (from JDK 22) and Byte Buddy's use of `sun.misc.Unsafe` (from JDK 23), so a warning in the
+ * tests' output is one to read. An older JDK knows neither option and is given neither.
+ */
+fun JavaForkOptions.withoutRestrictedCallWarnings(jdk: Int) {
+    if (jdk >= 22) {
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+    }
+    if (jdk >= 23) {
+        jvmArgs("--sun-misc-unsafe-memory-access=allow")
     }
 }
