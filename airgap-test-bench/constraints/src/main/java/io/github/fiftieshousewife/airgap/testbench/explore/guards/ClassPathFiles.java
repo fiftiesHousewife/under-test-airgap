@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.guards;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.io.ByteArrayOutputStream;
+import io.github.fiftieshousewife.airgap.testbench.files.StreamBytes;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,7 +28,6 @@ import java.util.zip.ZipFile;
  */
 public final class ClassPathFiles implements Function<String, Optional<byte[]>> {
 
-    private static final int BUFFER = 8192;
     private static final String CLASS = ".class";
     private final List<File> places;
     private final Map<String, Optional<byte[]>> read = new HashMap<>();
@@ -134,12 +133,8 @@ public final class ClassPathFiles implements Function<String, Optional<byte[]>> 
     }
 
     private static byte[] readAll(final InputStream in) throws IOException {
-        try (InputStream open = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            final byte[] buffer = new byte[BUFFER];
-            for (int got = open.read(buffer); got > 0; got = open.read(buffer)) {
-                out.write(buffer, 0, got);
-            }
-            return out.toByteArray();
+        try (InputStream open = in) {
+            return StreamBytes.all(open);
         }
     }
 }

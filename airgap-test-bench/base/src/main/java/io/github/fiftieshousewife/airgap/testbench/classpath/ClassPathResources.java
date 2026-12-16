@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.classpath;
 
-import java.io.ByteArrayOutputStream;
+import io.github.fiftieshousewife.airgap.testbench.files.StreamBytes;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -90,13 +90,9 @@ public final class ClassPathResources {
     }
 
     private static void read(final InputStream in, final String name, final Source source) throws IOException {
-        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        final byte[] buffer = new byte[8192];
-        for (int read = in.read(buffer); read >= 0 && bytes.size() <= MOST_BYTES; read = in.read(buffer)) {
-            bytes.write(buffer, 0, read);
-        }
-        if (bytes.size() <= MOST_BYTES) {
-            source.found.add(new Resource(name, new String(bytes.toByteArray(), charsetOf(name)), source.library));
+        final byte[] bytes = StreamBytes.upTo(in, MOST_BYTES);
+        if (bytes.length <= MOST_BYTES) {
+            source.found.add(new Resource(name, new String(bytes, charsetOf(name)), source.library));
         }
     }
 

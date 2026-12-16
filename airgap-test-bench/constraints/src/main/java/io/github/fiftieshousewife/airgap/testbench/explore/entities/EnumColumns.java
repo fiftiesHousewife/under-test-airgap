@@ -49,9 +49,14 @@ public final class EnumColumns implements ColumnValues {
     }
 
     private void add(final ClassNode entity, final Map<String, String> read) {
-        Annotated.find(entity.visibleAnnotations, "Table").flatMap(each -> Annotated.value(each, "name"))
-                .map(String::valueOf).ifPresent(table -> fields.each(entity, (column, field) -> EnumValue
-                        .of(field, classes).ifPresent(value -> read.putIfAbsent(key(table, column), value))));
+        tableName(entity).ifPresent(table -> fields.each(entity, (column, field) -> EnumValue.of(field, classes)
+                .ifPresent(value -> read.putIfAbsent(key(table, column), value))));
+    }
+
+    private static Optional<String> tableName(final ClassNode entity) {
+        return Annotated.find(entity.visibleAnnotations, "Table")
+                .flatMap(table -> Annotated.value(table, "name"))
+                .map(String::valueOf);
     }
 
     private static String key(final String table, final String column) {

@@ -1,13 +1,14 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.entities;
 
+import io.github.fiftieshousewife.airgap.testbench.files.StreamBytes;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Enumeration;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -18,26 +19,27 @@ import java.util.zip.ZipFile;
 // annotation's name, javax's or jakarta's, found without reading each class. A place that can't be read is passed by.
 final class TableClasses {
 
-    private static final byte[] MARK = "persistence/Table;".getBytes(StandardCharsets.UTF_8);
+    private static final String MARK = "persistence/Table;";
+    private static final String CLASS = ".class";
 
     private TableClasses() {
     }
 
     static List<String> on(final List<File> places) {
-        final List<String> found = new ArrayList<>();
-        for (final File place : places) {
-            try {
-                found.addAll(place.isDirectory() ? inFolder(place.toPath()) : inJar(place));
-            } catch (IOException unreadable) {
-                continue;
-            }
+        return places.stream().flatMap(place -> readableOrNone(place).stream()).collect(Collectors.toList());
+    }
+
+    private static List<String> readableOrNone(final File place) {
+        try {
+            return place.isDirectory() ? inFolder(place.toPath()) : inJar(place);
+        } catch (IOException | UncheckedIOException unreadable) {
+            return Collections.emptyList();
         }
-        return found;
     }
 
     private static List<String> inFolder(final Path folder) throws IOException {
         try (Stream<Path> files = Files.walk(folder)) {
-            return files.filter(each -> each.toString().endsWith(".class")).filter(TableClasses::marked)
+            return files.filter(each -> each.toString().endsWith(CLASS)).filter(TableClasses::marked)
                     .map(each -> folder.relativize(each).toString().replace(File.separatorChar, '/'))
                     .collect(Collectors.toList());
         }
@@ -55,33 +57,22 @@ final class TableClasses {
         if (!jar.isFile()) {
             return Collections.emptyList();
         }
-        final List<String> found = new ArrayList<>();
         try (ZipFile zip = new ZipFile(jar)) {
-            for (final Enumeration<? extends ZipEntry> entries = zip.entries(); entries.hasMoreElements();) {
-                final ZipEntry entry = entries.nextElement();
-                if (entry.getName().endsWith(".class") && holds(ClassBytes.read(zip, entry))) {
-                    found.add(entry.getName());
-                }
-            }
+            return zip.stream().filter(entry -> entry.getName().endsWith(CLASS))
+                    .filter(entry -> holds(bytesOf(zip, entry))).map(ZipEntry::getName).collect(Collectors.toList());
         }
-        return found;
     }
 
+    private static byte[] bytesOf(final ZipFile zip, final ZipEntry entry) {
+        try (InputStream in = zip.getInputStream(entry)) {
+            return StreamBytes.all(in);
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException(unreadable);
+        }
+    }
+
+    // A class file's bytes read one character each keep every byte, so the mark is found as text
     static boolean holds(final byte[] bytes) {
-        for (int at = 0; at + MARK.length <= bytes.length; at++) {
-            if (matchesAt(bytes, at)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean matchesAt(final byte[] bytes, final int at) {
-        for (int each = 0; each < MARK.length; each++) {
-            if (bytes[at + each] != MARK[each]) {
-                return false;
-            }
-        }
-        return true;
+        return new String(bytes, StandardCharsets.ISO_8859_1).contains(MARK);
     }
 }

@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.choosing;
 
+import io.github.fiftieshousewife.airgap.testbench.files.StreamBytes;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -56,12 +56,7 @@ final class ChoosingRules {
             if (in == null) {
                 throw new IOException("the loop's own " + SHIPPED + " is missing from its jar");
             }
-            final ByteArrayOutputStream read = new ByteArrayOutputStream();
-            final byte[] buffer = new byte[8192];
-            for (int count = in.read(buffer); count > 0; count = in.read(buffer)) {
-                read.write(buffer, 0, count);
-            }
-            return new String(read.toByteArray(), StandardCharsets.UTF_8);
+            return new String(StreamBytes.all(in), StandardCharsets.UTF_8);
         }
     }
 }

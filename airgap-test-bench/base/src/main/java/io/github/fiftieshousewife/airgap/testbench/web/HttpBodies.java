@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.web;
 
-import java.io.ByteArrayOutputStream;
+import io.github.fiftieshousewife.airgap.testbench.files.StreamBytes;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -39,14 +39,8 @@ public final class HttpBodies {
      * @throws IOException if it can't be read
      */
     public static String read(final HttpURLConnection connection, final int status) throws IOException {
-        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream()) {
-            final byte[] buffer = new byte[8192];
-            for (int read = in == null ? -1 : in.read(buffer); read >= 0 && bytes.size() < MOST_BYTES;
-                    read = in.read(buffer)) {
-                bytes.write(buffer, 0, read);
-            }
+            return in == null ? "" : new String(StreamBytes.upTo(in, MOST_BYTES), StandardCharsets.UTF_8);
         }
-        return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
     }
 }

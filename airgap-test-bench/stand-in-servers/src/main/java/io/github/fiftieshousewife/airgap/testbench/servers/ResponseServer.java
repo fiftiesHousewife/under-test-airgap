@@ -2,10 +2,9 @@ package io.github.fiftieshousewife.airgap.testbench.servers;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import java.io.ByteArrayOutputStream;
+import io.github.fiftieshousewife.airgap.testbench.files.StreamBytes;
 import java.io.Closeable;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -26,7 +25,6 @@ import java.util.concurrent.ConcurrentHashMap;
         + " library")
 final class ResponseServer implements Closeable {
 
-    private static final int CHUNK = 8192;
     private static final String DEFAULT = "default";
 
     private final HttpServer server;
@@ -91,11 +89,16 @@ final class ResponseServer implements Closeable {
         final String answeredBy = answeredBy(method, path);
         final RecordedResponses.Answer answer = DEFAULT.equals(answeredBy) ? RecordedResponses.DEFAULT
                 : answerTo(method, path);
-        log.note(Exchange.builder().system(system).method(method).path(path)
+        log.note(Exchange.builder()
+                .system(system)
+                .method(method)
+                .path(path)
                 .query(exchange.getRequestURI().getRawQuery())
                 .requestContentType(exchange.getRequestHeaders().getFirst("Content-Type"))
-                .requestBody(new String(readAll(exchange.getRequestBody()), StandardCharsets.UTF_8)).answer(answer)
-                .answeredBy(answeredBy).build());
+                .requestBody(new String(StreamBytes.all(exchange.getRequestBody()), StandardCharsets.UTF_8))
+                .answer(answer)
+                .answeredBy(answeredBy)
+                .build());
         send(exchange, "HEAD".equals(method), answer);
     }
 
@@ -122,15 +125,6 @@ final class ResponseServer implements Closeable {
                 out.write(body);
             }
         }
-    }
-
-    private static byte[] readAll(final InputStream in) throws IOException {
-        final ByteArrayOutputStream read = new ByteArrayOutputStream();
-        final byte[] chunk = new byte[CHUNK];
-        for (int n = in.read(chunk); n >= 0; n = in.read(chunk)) {
-            read.write(chunk, 0, n);
-        }
-        return read.toByteArray();
     }
 
     @Override

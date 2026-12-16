@@ -7,16 +7,20 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 
-// Each field an entity keeps in its table, by its column: its own, those of the superclasses it extends that are
-// mapped, entities or tables, and those of the embeddable objects it holds. A field's column is the one its Column
-// annotation names, or else the field's own name, as JPA takes it.
+// The fields an entity keeps in its table, each with its column. An entity is a class JPA keeps as rows of a table,
+// marked @Entity or @Table. Its columns are its own fields', the fields' of each embeddable object it holds (marked
+// @Embedded on the field or @Embeddable on the class), and those of each superclass that is mapped too: a
+// @MappedSuperclass, an entity or a table's class. A field's column is the one its @Column names, else the field's own
+// name, as JPA takes it. A static or transient field is kept in no column.
 final class EntityFields {
 
     private static final List<String> MAPPED = Arrays.asList("MappedSuperclass", "Entity", "Table");
+    private static final int NOT_KEPT = Opcodes.ACC_STATIC | Opcodes.ACC_TRANSIENT;
     private final ClassFiles classes;
 
     EntityFields(final ClassFiles classes) {
@@ -24,39 +28,48 @@ final class EntityFields {
     }
 
     void each(final ClassNode entity, final BiConsumer<String, FieldNode> found) {
-        walk(entity, found, new HashSet<>());
+        addColumnsOf(entity, found, new HashSet<>());
     }
 
-    private void walk(final ClassNode type, final BiConsumer<String, FieldNode> found, final Set<String> seen) {
-        if (!seen.add(type.name)) {
+    // A class already read is passed by, so an embeddable object holding one of its own type is read once
+    private void addColumnsOf(final ClassNode type, final BiConsumer<String, FieldNode> found, final Set<String> read) {
+        if (!read.add(type.name)) {
             return;
         }
-        type.fields.stream().filter(field -> (field.access & (Opcodes.ACC_STATIC | Opcodes.ACC_TRANSIENT)) == 0)
-                .forEach(field -> {
-                    final Optional<ClassNode> embedded = embedded(field);
-                    if (embedded.isPresent()) {
-                        walk(embedded.get(), found, seen);
-                    } else {
-                        found.accept(column(field), field);
-                    }
-                });
-        Optional.ofNullable(type.superName).flatMap(classes::named).filter(EntityFields::isMapped)
-                .ifPresent(parent -> walk(parent, found, seen));
+        keptFields(type).forEach(field -> {
+            final Optional<ClassNode> embeddable = embeddable(field);
+            if (embeddable.isPresent()) {
+                addColumnsOf(embeddable.get(), found, read);
+            } else {
+                found.accept(column(field), field);
+            }
+        });
+        mappedSuperclass(type).ifPresent(superclass -> addColumnsOf(superclass, found, read));
     }
 
-    private static boolean isMapped(final ClassNode type) {
-        return MAPPED.stream().anyMatch(each -> Annotated.find(type.visibleAnnotations, each).isPresent());
+    private static Stream<FieldNode> keptFields(final ClassNode type) {
+        return type.fields.stream()
+                .filter(field -> (field.access & NOT_KEPT) == 0);
     }
 
-    // The class of a field that holds an embeddable object, marked so on the field or on the class
-    private Optional<ClassNode> embedded(final FieldNode field) {
-        final Optional<ClassNode> type = Types.of(field).flatMap(classes::named);
-        return type.filter(each -> Annotated.find(field.visibleAnnotations, "Embedded").isPresent()
-                || Annotated.find(each.visibleAnnotations, "Embeddable").isPresent());
+    private Optional<ClassNode> mappedSuperclass(final ClassNode type) {
+        return Optional.ofNullable(type.superName)
+                .flatMap(classes::named)
+                .filter(superclass -> MAPPED.stream()
+                        .anyMatch(mark -> Annotated.find(superclass.visibleAnnotations, mark).isPresent()));
+    }
+
+    private Optional<ClassNode> embeddable(final FieldNode field) {
+        final boolean markedEmbedded = Annotated.find(field.visibleAnnotations, "Embedded").isPresent();
+        return Types.of(field)
+                .flatMap(classes::named)
+                .filter(type -> markedEmbedded || Annotated.find(type.visibleAnnotations, "Embeddable").isPresent());
     }
 
     private static String column(final FieldNode field) {
-        return Annotated.find(field.visibleAnnotations, "Column").flatMap(each -> Annotated.value(each, "name"))
-                .map(String::valueOf).orElse(field.name);
+        return Annotated.find(field.visibleAnnotations, "Column")
+                .flatMap(annotation -> Annotated.value(annotation, "name"))
+                .map(String::valueOf)
+                .orElse(field.name);
     }
 }
