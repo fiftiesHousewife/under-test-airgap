@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.lending;
 
 import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.ComparisonRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.Create;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.Response;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.ServerError;
@@ -30,10 +31,12 @@ final class AnsweredCreates {
     private static final Pattern ON_ONE_ROW = Pattern.compile("(.+)/(\\d+)");
     private final List<String> answers = Collections.synchronizedList(new ArrayList<>());
     private final ThrownRecord thrown;
+    private final ComparisonRecord compared;
     private final Map<String, Create> creates;
 
-    AnsweredCreates(final ThrownRecord thrown, final Map<String, Create> creates) {
+    AnsweredCreates(final ThrownRecord thrown, final ComparisonRecord compared, final Map<String, Create> creates) {
         this.thrown = thrown;
+        this.compared = compared;
         this.creates = creates;
     }
 
@@ -57,6 +60,7 @@ final class AnsweredCreates {
 
     // The create's response: a failure its code throws recorded by the request's id, and any other exception a 500
     private Response made(final Create create, final Map<?, ?> body, final HttpExchange exchange) throws IOException {
+        compared.serving(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER));
         try {
             return create.made(body);
         } catch (Response.Rejected rejected) {

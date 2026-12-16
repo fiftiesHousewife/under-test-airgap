@@ -27,9 +27,16 @@ public final class LendingRecord {
 
     private final Path record;
     private final Set<String> written = new HashSet<>();
+    private final ComparisonRecord compared;
 
     public LendingRecord(final Path record) {
         this.record = record;
+        this.compared = new ComparisonRecord(record);
+    }
+
+    // Where the code's comparisons on the request being served are written
+    public ComparisonRecord comparisons() {
+        return compared;
     }
 
     // The folder the record is written in, the run's folder, where the local profile is too

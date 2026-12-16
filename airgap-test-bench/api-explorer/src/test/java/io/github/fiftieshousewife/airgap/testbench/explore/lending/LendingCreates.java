@@ -18,6 +18,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.lending.payments.Paym
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.payments.Receipts;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.quotes.Quotes;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.products.DelinquencyRanges;
+import io.github.fiftieshousewife.airgap.testbench.explore.lending.products.LoanPurposes;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.products.Products;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.products.ProvisioningCriteria;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.products.WorkingCapitalProducts;
@@ -74,11 +75,12 @@ final class LendingCreates {
                 Centers.of(tables, lines), "/api/accounttransfers/refundByTransfer", Refunds.of(tables, lines));
     }
 
-    // The products and what classifies their loans, each made by a class in the products package
+    // The products and what classifies their loans and their purposes, each made by a class in the products package
     private static Map<String, Create> products(final LendingTables tables, final LendingRecord lines) {
         return Map.of("/api/loanproducts", new Products(tables, lines)::create, "/api/working-capital-loan-products",
                 new WorkingCapitalProducts(tables, lines)::create, "/api/provisioningcriteria",
-                ProvisioningCriteria.of(tables, lines), "/api/delinquency/ranges", DelinquencyRanges.of(tables, lines));
+                ProvisioningCriteria.of(tables, lines), "/api/delinquency/ranges", DelinquencyRanges.of(tables, lines),
+                "/api/loanpurposes", LoanPurposes.of(tables, lines));
     }
 
     // Those each made by a class of its own in a package beside

@@ -95,7 +95,7 @@ public final class SmallLending implements TestApplications.Application {
         originators = new Originators(lines);
         savings = new SavingsAccounts(tables, lines);
         thrown = new ThrownRecord(record);
-        answered = new AnsweredCreates(thrown, LendingCreates.of(tables, lending, lines));
+        answered = new AnsweredCreates(thrown, lines.comparisons(), LendingCreates.of(tables, lending, lines));
         twoFactor = twoFactorOn ? new TwoFactor(tables, lines) : null;
     }
 

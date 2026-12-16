@@ -31,7 +31,7 @@ class CreatesByDepthTest {
             "POST /api/feeproducts",
             "POST /api/fixeddepositproducts", "POST /api/hooks", "POST /api/interoperation/quotes",
             "POST /api/interoperation/requests", "POST /api/interoperation/transfers",
-            "POST /api/invitation-acceptances", "POST /api/loanproducts",
+            "POST /api/invitation-acceptances", "POST /api/loanproducts", "POST /api/loanpurposes",
             "POST /api/loans", "POST /api/loans/loanreassignment", "POST /api/offices", "POST /api/officetransactions",
             "POST /api/originators", "POST /api/payments",
             "POST /api/provisioningcriteria", "POST /api/receipts", "POST /api/repaymentplans",

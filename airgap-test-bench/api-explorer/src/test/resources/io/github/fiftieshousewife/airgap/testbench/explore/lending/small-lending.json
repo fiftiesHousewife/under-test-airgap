@@ -711,6 +711,7 @@
         }
       }
     },
+    "/loanpurposes": {"post": {"tags": ["Loan purposes"], "summary": "Create a loan purpose", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostLoanPurposesRequest"}}}}}},
     "/branches": {
       "post": {
         "tags": [
@@ -1620,6 +1621,7 @@
           }
         }
       },
+      "PostLoanPurposesRequest": {"type": "object", "properties": {"purposeCode": {"type": "string", "example": "PERSONAL"}, "name": {"type": "string", "example": "Personal"}}},
       "PostBranchesRequest": {
         "type": "object",
         "properties": {
