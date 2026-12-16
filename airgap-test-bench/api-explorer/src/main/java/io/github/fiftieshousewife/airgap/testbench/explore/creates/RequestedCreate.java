@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.CheckedRequired;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TriedRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.MadeRows;
@@ -9,7 +10,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.Collections;
@@ -123,11 +123,8 @@ public final class RequestedCreate implements CreateRun {
         missing.keySet().removeIf(name -> underSentValue(name, tries.body()));
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
-        model.add(codeValues.apply(read.getFault(), tries.paths()));
-        model.add(ReadRules.checked(checks, tries.body().keySet(), route));
-        return read.toBuilder().missing(missing).documented(documented)
-                .codeChecks(model.limitsByPath(tries.paths(), tries.body()))
-                .codeValues(model.candidatesByPath(tries.paths(), tries.body())).build();
+        return new TriedRules(model, route, codeValues)
+                .added(read.toBuilder().missing(missing).documented(documented).build(), checks, tries);
     }
 
     // A 2xx whose INSERTs bound none of the traced values made its row where they bound the body's (TryReading#madeBy)

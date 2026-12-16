@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.CheckedOffers;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.FailureText;
-import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.OfferedValues;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.util.Arrays;
@@ -14,12 +13,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-// The values to send each text field whose value isn't among those the application's code takes for it (see
-// CreateRules), and each number field when those values are numbers, as reference data kept in code
-// is. A field of another type is left alone: an enum's constant is sent as its name, which only a text field takes.
-// Then the values to send each field whose value a validator's checks don't take, of any type (see CheckedOffers),
-// over those. A field holding one of the code's values the failure names is sent those after it, as a value the
-// code takes may still fail, as a delivery method with no provider set up does
+// The values to send each text field whose value isn't among those the create's model holds for it (see
+// CreateRules), and each number field when those values are numbers, as reference data kept in code is. A field of
+// another type is left alone: an enum's constant is sent as its name, which only a text field takes. Then the values
+// to send each field whose value the model's limits don't take, of any type (see CheckedOffers), over those. A field
+// holding one of the code's values the failure names is sent those after it, as a value the code takes may still
+// fail, as a delivery method with no provider set up does
 final class TakenValues {
 
     private static final List<String> NUMBER_TYPES = Arrays.asList("integer", "number");
@@ -40,7 +39,6 @@ final class TakenValues {
         final Map<String, String> types = new LinkedHashMap<>();
         fields.forEach((name, field) -> types.put(name, field.getType()));
         offers.putAll(CheckedOffers.of(types, sent, outcome.getCodeChecks()));
-        offers.putAll(CheckedOffers.of(types, sent, byField(outcome.getCheckedValues(), sent)));
         final Set<String> valued = new LinkedHashSet<>(offers.keySet());
         valued.addAll(OfferedValues.of(textOf(outcome), sent).keySet());
         if (canChange(named, fields, valued)) {
@@ -107,13 +105,5 @@ final class TakenValues {
     private static boolean isText(final Field field) {
         final String type = field.getType();
         return type == null || type.isEmpty() || "string".equals(type) || JavaTypes.isText(type);
-    }
-
-    // What a CHECK allows by each value a column was bound, as what it allows the field that sent the value
-    private static Map<String, Declared> byField(final Map<String, Declared> byValue, final Map<String, String> sent) {
-        final Map<String, Declared> byField = new LinkedHashMap<>();
-        sent.forEach((name, value) -> Optional.ofNullable(byValue.get(value)).ifPresent(declared -> byField
-                .put(name, declared)));
-        return byField;
     }
 }
