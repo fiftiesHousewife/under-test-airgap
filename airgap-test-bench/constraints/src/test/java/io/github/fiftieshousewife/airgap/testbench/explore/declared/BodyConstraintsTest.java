@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // The constraints Bean Validation declares on a body's class, found by its schema's name among the classes of that
@@ -36,15 +37,20 @@ class BodyConstraintsTest {
     }
 
     @Test
-    void readsEachConstrainedPropertyOfTheClassHoldingTheBodysFieldsAndItsSuperclass() throws URISyntaxException {
+    @DisplayName("Each property of the body's class and its superclass, with its constraints and the JSON type of its"
+            + " Java type; text has none")
+    void readsEachConstrainedOrTypedPropertyOfTheClassHoldingTheBodysFieldsAndItsSuperclass()
+            throws URISyntaxException {
         assertThat(constraints().of(BODY, Arrays.asList("officeId", "currencyCode", "termInMonths", "amount",
                 "count", "country", "tags", "note"))).containsOnly(
-                entry("officeId", new Declared(true, limits(), List.of())),
+                entry("officeId", new Declared(true, limits("type", "integer"), List.of())),
                 entry("currencyCode", new Declared(true, limits("minLength", "1", "maxLength", "3"), List.of())),
-                entry("termInMonths", new Declared(false, limits("minimum", "1", "maximum", "36"), List.of())),
-                entry("amount", new Declared(false, limits("exclusiveMinimum", "0"), List.of())),
-                entry("count", new Declared(false, limits("exclusiveMinimum", "0"), List.of())),
-                entry("country", new Declared(false, limits("pattern", "[A-Z]{2}"), List.of())));
+                entry("termInMonths", new Declared(false, limits("type", "integer", "minimum", "1", "maximum", "36"),
+                        List.of())),
+                entry("amount", new Declared(false, limits("type", "number", "exclusiveMinimum", "0"), List.of())),
+                entry("count", new Declared(false, limits("type", "integer", "exclusiveMinimum", "0"), List.of())),
+                entry("country", new Declared(false, limits("pattern", "[A-Z]{2}"), List.of())),
+                entry("tags", new Declared(false, limits("type", "array"), List.of())));
     }
 
     @Test

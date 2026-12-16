@@ -95,11 +95,11 @@ final class OperationCreates {
         return fields;
     }
 
-    // A field whose class reads it in a format of its Java type (see BodyConstraints and JavaTypes) is typed so; a
-    // date's example, written in another pattern, is left out, so it is sent the run's date in that form
+    // Typed by its class's format, else its Java type, else the document; a date's example in another pattern left out
     private Field field(final Operation operation, final String name, final Declared own) {
         final String format = own.getLimits().get("format");
-        return Field.builder().name(name).type(format == null ? operation.typeOf(name) : format)
+        return Field.builder().name(name).type(own.getLimits().getOrDefault("format",
+                        own.getLimits().getOrDefault("type", operation.typeOf(name))))
                 .example(JavaTypes.isDated(format) ? null : exampleOf(operation, name))
                 .allowed(ClosedSets.combined(Arrays.asList(own.getAllowed(), operation.allowedOf(name))))
                 .limits(own.over(operation.limitsOf(name))).required(own.isRequired() || !operation.isOptional(name))

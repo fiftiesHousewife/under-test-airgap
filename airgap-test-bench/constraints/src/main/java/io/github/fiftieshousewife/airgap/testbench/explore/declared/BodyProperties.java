@@ -60,14 +60,15 @@ final class BodyProperties {
         return declared;
     }
 
-    // The format its Java type gives the field (see JavaTypes): a date Jackson reads only as ISO writes it, having no
-    // @JsonFormat to give it another pattern, a UUID, a currency, a locale
+    // The JSON type its Java type is read as, and the format it gives the field (see JavaTypes): a date Jackson reads
+    // only as ISO writes it, having no @JsonFormat to give it another pattern, a UUID, a currency, a locale
     private static Declared typed(final FieldNode field) {
         final boolean formatted = annotations(field).stream().anyMatch(each -> FORMATTED.equals(each.desc));
-        return JavaTypes.formatOf(Type.getType(field.desc).getClassName(), formatted)
-                .map(format -> new Declared(false, Collections.singletonMap("format", format),
-                        Collections.<String>emptyList()))
-                .orElse(Declared.none());
+        final String java = Type.getType(field.desc).getClassName();
+        final Map<String, String> limits = new LinkedHashMap<>();
+        JavaTypes.jsonOf(java).ifPresent(json -> limits.put("type", json));
+        JavaTypes.formatOf(java, formatted).ifPresent(format -> limits.put("format", format));
+        return new Declared(false, limits, Collections.<String>emptyList());
     }
 
     private static List<AnnotationNode> annotations(final FieldNode field) {

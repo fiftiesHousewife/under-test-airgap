@@ -1,0 +1,28 @@
+{
+  "openapi": "3.0.1",
+  "info": {"title": "A create the document types otherwise than its body class", "version": "1"},
+  "paths": {
+    "/plans": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PlannedBody"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PlannedBody": {
+        "type": "object",
+        "properties": {
+          "plannedGraceDays": {"type": "string"},
+          "plannedLabel": {"type": "string"}
+        }
+      }
+    }
+  }
+}
