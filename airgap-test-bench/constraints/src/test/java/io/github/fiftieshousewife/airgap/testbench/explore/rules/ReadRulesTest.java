@@ -70,6 +70,14 @@ class ReadRulesTest {
     }
 
     @Test
+    void readsAValidatorsChecksAsRulesOnTheFieldSentThatTheCodesNameFinds() {
+        assertThat(ReadRules.checked(Map.of("$.frequency", new Declared(false, Map.of("maximum", "12"), List.of()),
+                "missing", new Declared(true, Map.of(), List.of())), List.of("rule.frequency", "code"), "a.B"))
+                .extracting(Rule::getPath, Rule::getKeyword, Rule::getValues, Rule::getEvidence)
+                .containsExactly(tuple("rule.frequency", "maximum", List.of("12"), Evidence.BYTECODE));
+    }
+
+    @Test
     void makesARuleOfEachDeclaredConstraint() {
         final Rule about = Rule.builder().path("code").keyword("").evidence(Evidence.BYTECODE).where("a.B").build();
         assertThat(ReadRules.declared(new Declared(true, Map.of("maxLength", "8"), List.of("A", "B")), about))

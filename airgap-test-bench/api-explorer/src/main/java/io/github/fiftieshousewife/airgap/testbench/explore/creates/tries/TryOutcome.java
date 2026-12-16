@@ -19,8 +19,8 @@ import lombok.Value;
  * caused found, by each value bound, and each reference by any value bound that found none; and the fields it lacked,
  * with their types: those the application's code read a null by at the line a NullPointerException it met was thrown
  * at (see NullKeys), and those a 400 holds the names of (see CreateRequests), with the example the API document gives
- * each of their names elsewhere, if it gives one; and the values the code nearest its exception's frame takes for a
- * name (see CodeValues), and what the validators at its frames check on each name (see CodedChecks).
+ * each of their names elsewhere, if it gives one; and, from the create's rules, the values the code takes for each
+ * field and the limits on its value, by its path.
  */
 @Value
 @Builder(toBuilder = true)

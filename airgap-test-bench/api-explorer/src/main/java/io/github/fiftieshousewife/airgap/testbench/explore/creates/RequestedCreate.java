@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.Collections;
@@ -109,9 +110,8 @@ public final class RequestedCreate implements CreateRun {
         return clashes.isEmpty() ? sent.getStatus() : sender.apply(tries.again(clashes)).getStatus();
     }
 
-    // The try read, with the values the code takes for each field, from the create's rules (see CreateRules), which
-    // each try adds to, and what the code shows at the frame of any exception it met: the fields it lacked, those its
-    // validators require among them, with a value each needs (see CheckedRequired), and what its validators check
+    // The try read, with each field's values and limits from the create's rules (see CreateRules), which each try adds
+    // to, and the fields it lacked: those read at a fault's frame and those its validators require (CheckedRequired)
     private TryOutcome outcomeOf(final TrySent sent) {
         final TryOutcome read = withTable(sent, reading.of(sent, tries.traced()));
         final Map<String, Declared> checks = read.getFault() == null ? Collections.emptyMap()
@@ -124,19 +124,19 @@ public final class RequestedCreate implements CreateRun {
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
         model.add(codeValues.apply(read.getFault(), tries.paths()));
-        return read.toBuilder().missing(missing).documented(documented).codeChecks(checks)
+        model.add(ReadRules.checked(checks, tries.body().keySet(), route));
+        return read.toBuilder().missing(missing).documented(documented)
+                .codeChecks(model.limitsByPath(tries.paths(), tries.body()))
                 .codeValues(model.candidatesByPath(tries.paths(), tries.body())).build();
     }
 
-    // A try that made a row though its INSERTs bound none of its traced values, as a body of rows' ids alone is, made
-    // it in the table whose INSERT bound the body's values (see TryReading#madeBy)
+    // A 2xx whose INSERTs bound none of the traced values made its row where they bound the body's (TryReading#madeBy)
     private TryOutcome withTable(final TrySent sent, final TryOutcome read) {
         return read.getStatus() / 100 != 2 || read.getMadeIn() != null ? read
                 : read.toBuilder().madeIn(reading.madeBy(sent, tries.body().values()).orElse(null)).build();
     }
 
-    // A name under a field sent a value is no field of the body, but was read from what that value found, unless the
-    // field was sent as an empty object, a map's key. A list the try sent items of, as groupMembers[0], was sent
+    // A name under a field sent a value (not an empty object, a map's key), or a list sent items of, was sent
     static boolean underSentValue(final String name, final Map<String, String> sent) {
         return sent.entrySet().stream().anyMatch(field -> name.startsWith(field.getKey() + ".")
                 && !EMPTY_OBJECT.equals(field.getValue()) || field.getKey().startsWith(name + "["));

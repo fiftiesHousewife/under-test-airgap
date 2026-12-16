@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
  */
 public final class CreateRules {
 
+    private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required");
     private final List<Rule> rules = new ArrayList<>();
     private final Set<List<Object>> refuted = new HashSet<>();
     private final List<String> disagreements = new ArrayList<>();
@@ -75,6 +77,27 @@ public final class CreateRules {
             final List<String> values = candidates(path, body);
             if (!values.isEmpty()) {
                 byPath.put(path, values);
+            }
+        });
+        return byPath;
+    }
+
+    /**
+     * @param paths the create's fields' whole paths
+     * @param body the body being chosen
+     * @return the limits that decide each field's value, such as {@code maxLength} or {@code minimum}, by its path,
+     *     for each field that has any
+     */
+    public Map<String, Declared> limitsByPath(final Collection<String> paths, final Map<String, String> body) {
+        final Map<String, Declared> byPath = new LinkedHashMap<>();
+        paths.forEach(path -> {
+            final Map<String, String> limits = new LinkedHashMap<>();
+            rules.stream().filter(rule -> rule.getPath().equals(path) && !NOT_LIMITS.contains(rule.getKeyword()))
+                    .map(Rule::getKeyword).distinct().forEach(keyword -> decided(path, keyword, body)
+                            .filter(rule -> !rule.getValues().isEmpty())
+                            .ifPresent(rule -> limits.put(keyword, rule.getValues().get(0))));
+            if (!limits.isEmpty()) {
+                byPath.put(path, new Declared(false, limits, Collections.emptyList()));
             }
         });
         return byPath;

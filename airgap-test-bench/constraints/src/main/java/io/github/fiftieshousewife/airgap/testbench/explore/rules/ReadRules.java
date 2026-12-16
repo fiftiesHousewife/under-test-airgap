@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedP
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Comparison;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -44,6 +45,20 @@ public final class ReadRules {
                 .map(path -> about.toBuilder().path(path).keyword("examples").clearValues()
                         .values(values.get(ComparedValues.lastPart(path))).build())
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * @param checks what the validators at a failure's frames check, by the name or path the code reads each field by
+     * @param sent the paths of the fields the try sent, each check's field found among them (see FieldPaths)
+     * @param where where the checks were read
+     * @return a rule for each constraint on a field sent, from the bytecode
+     */
+    public static List<Rule> checked(final Map<String, Declared> checks, final Collection<String> sent,
+            final String where) {
+        final List<Rule> rules = new ArrayList<>();
+        checks.forEach((name, declared) -> FieldPaths.in(name, sent).ifPresent(path -> rules.addAll(declared(declared,
+                Rule.builder().path(path).keyword("").evidence(Evidence.BYTECODE).where(where).build()))));
+        return rules;
     }
 
     /**
