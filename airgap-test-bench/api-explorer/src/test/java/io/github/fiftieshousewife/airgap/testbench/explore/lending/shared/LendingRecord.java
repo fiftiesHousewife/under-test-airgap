@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.lending.shared;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +36,7 @@ public final class LendingRecord {
     }
 
     // Where the code's comparisons on the request being served are written
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP", justification = "The record every create writes its comparisons to")
     public ComparisonRecord comparisons() {
         return compared;
     }

@@ -1,14 +1,18 @@
 package io.github.fiftieshousewife.airgap.agent.comparisons;
 
+import java.time.Instant;
+import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
 // A compared value as text, read only from the JDK's own types, so no code of the application's runs while it is
-// recorded: text, numbers, booleans and characters as they are, an enum by its name, anything else as nothing; and
+// recorded: text, numbers, booleans and characters as they are, an enum by its name, a date of java.time as its ISO
+// text and a Date as its instant's, anything else as nothing; and
 // the items a JDK collection holds, the keys of a JDK map, or an enum class's constants, at most 50
 final class Shown {
 
@@ -26,7 +30,17 @@ final class Shown {
         if (isPlain(value)) {
             return String.valueOf(value);
         }
-        return value instanceof Enum ? ((Enum<?>) value).name() : null;
+        return value instanceof Enum ? ((Enum<?>) value).name() : dated(value);
+    }
+
+    private static String dated(final Object value) {
+        if (!isTheJdks(value)) {
+            return null;
+        }
+        if (value instanceof TemporalAccessor) {
+            return value.toString();
+        }
+        return value instanceof Date ? Instant.ofEpochMilli(((Date) value).getTime()).toString() : null;
     }
 
     private static boolean isPlain(final Object value) {

@@ -9,12 +9,15 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.asm.AsmVisitorWrapper;
 import net.bytebuddy.dynamic.loading.ClassLoadingStrategy;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,6 +40,23 @@ class ComparisonsTest {
                 "\"kind\":\"branch\",\"read\":\"isActive\",\"values\":[\"false\"]",
                 "\"kind\":\"valueOf\",\"values\":[null,\"LOAN\"],\"among\":[\"CLIENT\",\"GROUP\"]",
                 "\"kind\":\"index\",\"read\":\"values\",\"values\":[\"5\",\"2\"]");
+    }
+
+    @Test
+    @DisplayName("Keeps a date's comparison with another: a date of java.time as its ISO text, a Date as its instant")
+    void keepsEachComparisonOfTwoDates() throws IOException, ReflectiveOperationException {
+        Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
+        final Class<?> rewritten = rewritten();
+        inRequest("r3", () -> {
+            final Object product = rewritten.getConstructor(String.class, List.class, boolean.class)
+                    .newInstance("standard", Collections.emptyList(), false);
+            rewritten.getMethod("dated", LocalDate.class, Date.class)
+                    .invoke(product, LocalDate.of(2026, 2, 1), new Date(86_400_000L));
+        });
+        assertThat(String.join("\n", kept())).contains(
+                "\"kind\":\"isBefore\",\"read\":\"OPENED\",\"values\":[\"2026-02-01\",\"2026-01-01\"]",
+                "\"kind\":\"after\"",
+                "\"values\":[\"1970-01-02T00:00:00Z\",\"1970-01-01T00:00:00Z\"]");
     }
 
     @Test

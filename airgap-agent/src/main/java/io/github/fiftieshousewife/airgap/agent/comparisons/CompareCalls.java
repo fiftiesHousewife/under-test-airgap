@@ -5,7 +5,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 // The calls that compare two values the probe can copy from the stack: one object's method taking one object and
-// returning a boolean, such as equals, contains or startsWith; Objects.equals; and Enum.valueOf, whose class is
+// returning a boolean, such as equals, contains or startsWith; a date's comparison with another, isBefore, isAfter,
+// isEqual and compareTo of java.time, and Date's before and after; Objects.equals; and Enum.valueOf, whose class is
 // compared with by its constants
 final class CompareCalls {
 
@@ -15,6 +16,8 @@ final class CompareCalls {
             "containsKey"));
     private static final Set<String> TAKING_TEXT = new HashSet<>(Arrays.asList("equalsIgnoreCase", "startsWith",
             "endsWith", "matches"));
+    private static final Set<String> DATED = new HashSet<>(Arrays.asList("isBefore", "isAfter", "isEqual",
+            "compareTo", "before", "after"));
 
     private CompareCalls() {
     }
@@ -24,7 +27,16 @@ final class CompareCalls {
     }
 
     static boolean compares(final String name, final String descriptor) {
+        return takesAValue(name, descriptor) || DATED.contains(name) && takesADate(descriptor);
+    }
+
+    private static boolean takesAValue(final String name, final String descriptor) {
         return "(Ljava/lang/Object;)Z".equals(descriptor) && TAKING_AN_OBJECT.contains(name)
                 || "(Ljava/lang/String;)Z".equals(descriptor) && TAKING_TEXT.contains(name);
+    }
+
+    private static boolean takesADate(final String descriptor) {
+        return descriptor.startsWith("(Ljava/time/") && (descriptor.endsWith(";)Z") || descriptor.endsWith(";)I"))
+                || "(Ljava/util/Date;)Z".equals(descriptor);
     }
 }

@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.agent.comparisons;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 // An entity that checks itself as an application's does, each check kept as a comparison once its class is rewritten:
@@ -8,6 +10,7 @@ import java.util.List;
 // and by place
 public final class Product {
 
+    private static final LocalDate OPENED = LocalDate.of(2026, 1, 1);
     private final String strategyCode;
     private final List<String> allocations;
     private final boolean active;
@@ -32,6 +35,13 @@ public final class Product {
         failures.add(kind(entity));
         failures.add(placed(place));
         return failures;
+    }
+
+    public String dated(final LocalDate submittedOn, final Date approvedOn) {
+        if (submittedOn.isBefore(OPENED)) {
+            return "submitted";
+        }
+        return approvedOn.after(new Date(0)) ? "" : "approved";
     }
 
     public boolean isActive() {

@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.Respon
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -17,8 +18,9 @@ import java.util.Map;
 
 // Standing instructions, as an application whose request class Bean Validation checks: each value outside its range
 // a 400 naming the field by its path in the request, as the document's minimum, maximum and lengths say, and the
-// document gives no example; and the day of the month it recurs on and the date it is valid from, each read with
-// the pattern and locale sent beside it
+// document gives no example; the day of the month it recurs on and the date it is valid from, each read with the
+// pattern and locale sent beside it; and the date it is valid from no later than the scheme's last day, a 400 that
+// names no field
 public final class StandingInstructions {
 
     private static final String INSERT = "INSERT INTO m_standing_instruction (from_account_type, instruction_type,"
@@ -27,6 +29,7 @@ public final class StandingInstructions {
     private static final Map<String, String> RANGES = Map.of("fromAccountType", "from-account-type.range",
             "instructionType", "instruction-type.range");
     private static final List<String> IN_RANGE = List.of("1", "2");
+    private static final LocalDate SCHEME_ENDS = LocalDate.of(2026, 6, 30);
     private final LendingTables tables;
     private final LendingRecord record;
 
@@ -52,8 +55,18 @@ public final class StandingInstructions {
         final String name = String.valueOf(body.get("name"));
         outOfLimits(errors, amount, name);
         monthDay(errors, body);
-        return errors.isEmpty() ? made(List.of(body.get("fromAccountType"), body.get("instructionType"), amount, name))
-                : Response.invalid(errors);
+        if (!errors.isEmpty()) {
+            return Response.invalid(errors);
+        }
+        return withinTheScheme(body) ? made(List.of(body.get("fromAccountType"), body.get("instructionType"), amount,
+                name)) : Response.json(400, Map.of("error", "Malformed request"));
+    }
+
+    private boolean withinTheScheme(final Map<?, ?> body) throws IOException {
+        final LocalDate from = LocalDate.parse(String.valueOf(body.get("validFrom")),
+                DateTimeFormatter.ofPattern(String.valueOf(body.get("dateFormat")),
+                        Locale.forLanguageTag(String.valueOf(body.get("locale")))));
+        return !record.comparisons().isAfter("getValidFrom", from, SCHEME_ENDS);
     }
 
     private static void outOfLimits(final List<Map<String, Object>> errors, final BigDecimal amount,

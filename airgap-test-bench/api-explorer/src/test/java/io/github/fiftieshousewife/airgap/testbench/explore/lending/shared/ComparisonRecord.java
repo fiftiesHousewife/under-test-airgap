@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.Collections;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,19 +32,36 @@ public final class ComparisonRecord {
     // Whether the value read by the getter is among the items, as a list's contains is, recorded
     public boolean among(final String read, final Object value, final List<String> items) throws IOException {
         final String text = String.valueOf(value);
+        final Map<String, Object> compared = compared("contains", read, List.of(text));
+        compared.put("among", items);
+        write(compared);
+        return items.contains(text);
+    }
+
+    // Whether the day read by the getter is after the other, as LocalDate's isAfter is, recorded as ISO text
+    public boolean isAfter(final String read, final LocalDate day, final LocalDate other) throws IOException {
+        write(compared("isAfter", read, List.of(day.toString(), other.toString())));
+        return day.isAfter(other);
+    }
+
+    private static Map<String, Object> compared(final String kind, final String read, final List<String> values) {
+        final Map<String, Object> compared = new LinkedHashMap<>();
+        compared.put("kind", kind);
+        compared.put("read", read);
+        compared.put("values", values);
+        return compared;
+    }
+
+    private void write(final Map<String, Object> compared) throws IOException {
         if (request != null) {
-            final StackTraceElement caller = new Throwable().getStackTrace()[1];
+            final StackTraceElement caller = new Throwable().getStackTrace()[2];
             final Map<String, Object> line = new LinkedHashMap<>();
             line.put("id", request);
             line.put("at", String.format(Locale.ROOT, "%s.%s:%d", caller.getClassName(), caller.getMethodName(),
                     caller.getLineNumber()));
-            line.put("kind", "contains");
-            line.put("read", read);
-            line.put("values", Collections.singletonList(text));
-            line.put("among", items);
+            line.putAll(compared);
             Files.write(file, (JsonWriting.of(line) + "\n").getBytes(StandardCharsets.UTF_8),
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         }
-        return items.contains(text);
     }
 }

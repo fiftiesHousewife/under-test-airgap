@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SentDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
@@ -8,6 +9,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFa
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,7 @@ import java.util.stream.Collectors;
  */
 public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<Rule>> {
 
+    private static final String ISO = "yyyy-MM-dd";
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> read;
     private final ServerFaults faults;
     private final ComparisonRecords records;
@@ -50,12 +53,33 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
         return rules;
     }
 
+    // The comparisons read with each date the body sent as ISO text, as the agent writes the dates it compared; the
+    // days they give a date sent in another pattern written back in it
     private List<Rule> compared() {
+        final String id = faults.lastId();
+        final Map<String, String> patterns = new LinkedHashMap<>();
+        final Map<String, String> body = new LinkedHashMap<>(faults.lastBody());
+        faults.lastBody().forEach((path, value) -> SentDates.patternOf(value)
+                .filter(pattern -> !ISO.equals(pattern))
+                .ifPresent(pattern -> {
+                    patterns.put(path, pattern);
+                    body.put(path, SentDates.rewritten(value, ISO));
+                }));
         try {
-            final String id = faults.lastId();
-            return ReadRules.compared(records.of(id), faults.lastBody(), id);
+            return ReadRules.compared(records.of(id), body, id).stream()
+                    .map(rule -> inPattern(rule, patterns.get(rule.getPath())))
+                    .collect(Collectors.toList());
         } catch (IOException unread) {
             throw new UncheckedIOException(unread);
         }
+    }
+
+    private static Rule inPattern(final Rule rule, final String pattern) {
+        return pattern == null ? rule : rule.toBuilder()
+                .clearValues()
+                .values(rule.getValues().stream()
+                        .map(value -> SentDates.rewritten(value, pattern))
+                        .collect(Collectors.toList()))
+                .build();
     }
 }
