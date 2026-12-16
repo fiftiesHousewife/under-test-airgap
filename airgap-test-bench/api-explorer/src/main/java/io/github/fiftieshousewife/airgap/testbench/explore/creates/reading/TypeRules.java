@@ -2,11 +2,13 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.NumberInputs;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,6 +36,22 @@ final class TypeRules {
                                 .values(type.getValues())
                                 .build())));
         return rules;
+    }
+
+    // The plain value of the type the model holds for each field this try's message typed, from the firmest source;
+    // the message's own where that source's type has none, as text, the JSON a reader of a number still takes, does
+    static Map<String, String> typed(final List<Rule> messages, final CreateRules model,
+            final Map<String, String> body) {
+        final Map<String, String> typed = new LinkedHashMap<>();
+        messages.stream()
+                .filter(TypeRules::isAboutType)
+                .forEach(rule -> {
+                    final Optional<String> firmest = model.decided(rule.getPath(), rule.getKeyword(), body)
+                            .flatMap(TypeRules::plainOf);
+                    (firmest.isPresent() ? firmest : plainOf(rule))
+                            .ifPresent(plain -> typed.putIfAbsent(rule.getPath(), plain));
+                });
+        return typed;
     }
 
     static boolean isAboutType(final Rule rule) {

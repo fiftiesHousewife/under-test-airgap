@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -18,8 +19,9 @@ import java.util.stream.Collectors;
  * The model of one create's fields: every rule each source read for them. What one source reads of one field's keyword
  * over several tries is one rule, its values joined, as each try shows part of the same set. For a field and a
  * keyword, the rules from the firmest source not refuted decide; rules of equal rank are combined, closed sets
- * intersected, bounds the tighter one and values to try joined. A failure that contradicts a rule refutes it for this
- * create, and the next firmest decides.
+ * intersected, bounds the tighter one and values to try joined. Where the sources that state rules disagree (see
+ * {@link Conflict}) and a value can meet them all, they decide together, the tightest bound or the shared values; a
+ * failure that contradicts a rule refutes it for this create, and the next firmest decides.
  */
 public final class CreateRules {
 
@@ -27,7 +29,7 @@ public final class CreateRules {
             "references");
     private final List<Rule> rules = new ArrayList<>();
     private final Set<List<Object>> refuted = new HashSet<>();
-    private final List<String> disagreements = new ArrayList<>();
+    private final Map<List<Object>, Resolution> settled = new HashMap<>();
 
     /** @param read rules read from one source, each joined to the rule its source read before, if any */
     public void add(final Collection<Rule> read) {
@@ -59,12 +61,26 @@ public final class CreateRules {
      */
     public Optional<Rule> decided(final String path, final String keyword, final Map<String, String> body) {
         final List<Rule> firmest = firmest(path, keyword, body);
-        return firmest.isEmpty() ? Optional.empty() : Optional.of(Combined.of(firmest, disagreements));
+        return firmest.isEmpty() ? Optional.empty() : Optional.of(Combined.of(firmest));
     }
 
-    /** @return each disagreement met while deciding, such as closed sets with no value in common */
-    public List<String> conflicts() {
-        return Collections.unmodifiableList(disagreements);
+    /**
+     * @return each conflict among the sources that state the fields' rules, the database schema, the Java classes, the
+     *     SQL and the code's comparisons, and the API document, the stricter rule first (see {@link Conflict})
+     */
+    public List<Conflict> conflicts() {
+        return Conflicts.of(rules).stream()
+                .map(conflict -> conflict.toBuilder()
+                        .resolution(settled.getOrDefault(key(conflict), Resolution.OPEN))
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    /** @param body the body of a success, which settles each conflict not settled yet (see {@link Resolution}) */
+    public void settle(final Map<String, String> body) {
+        Conflicts.of(rules).stream()
+                .filter(conflict -> Conflicts.settled(conflict, body) != Resolution.OPEN)
+                .forEach(conflict -> settled.putIfAbsent(key(conflict), Conflicts.settled(conflict, body)));
     }
 
     /**
@@ -122,10 +138,13 @@ public final class CreateRules {
     }
 
     private List<Rule> firmest(final String path, final String keyword, final Map<String, String> body) {
-        final List<Rule> live = rules.stream()
+        return MeetBoth.deciding(rules.stream()
                 .filter(rule -> rule.isOf(path, keyword) && !refuted.contains(key(rule)) && rule.holdsFor(body))
-                .collect(Collectors.toList());
-        final int best = live.stream().mapToInt(rule -> rule.getEvidence().rank()).min().orElse(Integer.MAX_VALUE);
-        return live.stream().filter(rule -> rule.getEvidence().rank() == best).collect(Collectors.toList());
+                .collect(Collectors.toList()));
+    }
+
+    private static List<Object> key(final Conflict conflict) {
+        return Arrays.asList(conflict.getPath(), conflict.getKeyword(), conflict.getStricter().getEvidence(),
+                conflict.getLooser().getEvidence());
     }
 }

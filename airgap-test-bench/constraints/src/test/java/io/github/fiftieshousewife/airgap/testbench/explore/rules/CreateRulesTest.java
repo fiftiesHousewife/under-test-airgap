@@ -46,8 +46,8 @@ class CreateRulesTest {
         final CreateRules rules = new CreateRules();
         rules.add(List.of(rule("enum", Evidence.BYTECODE, "A"), rule("enum", Evidence.SQL, "B")));
         assertAll(() -> assertThat(decided(rules, "enum", BODY)).contains(List.of("A")),
-                () -> assertThat(rules.conflicts()).containsExactly(
-                        "loan.type: closed sets with no value in common, [A] and [B]"));
+                () -> assertThat(rules.conflicts()).singleElement()
+                        .satisfies(conflict -> assertThat(conflict.valueOnlyTheLooserTakes()).contains("B")));
     }
 
     @Test

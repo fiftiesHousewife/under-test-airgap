@@ -6,15 +6,13 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 // Rules of equal rank for one field and keyword, as one: closed sets intersected, keeping the first rule's order, and
-// the first rule's set when they share no value, which is a conflict; a lower bound the highest, an upper bound the
-// lowest; values to try joined; any other keyword the first rule's
+// the first rule's set when they share no value (a conflict, see Conflicts); a lower bound the highest, an upper bound
+// the lowest; values to try joined; any other keyword the first rule's
 final class Combined {
 
     private static final List<String> LOWER = Arrays.asList("minimum", "exclusiveMinimum", "minLength", "minItems");
@@ -24,13 +22,13 @@ final class Combined {
     private Combined() {
     }
 
-    static Rule of(final List<Rule> rules, final List<String> conflicts) {
+    static Rule of(final List<Rule> rules) {
         final Rule first = rules.get(0);
         if (rules.size() == 1) {
             return first;
         }
         if ("enum".equals(first.getKeyword())) {
-            return intersected(rules, conflicts);
+            return intersected(rules);
         }
         if ("examples".equals(first.getKeyword())) {
             return joined(rules);
@@ -38,16 +36,10 @@ final class Combined {
         return tightest(rules, LOWER.contains(first.getKeyword()), UPPER.contains(first.getKeyword()));
     }
 
-    private static Rule intersected(final List<Rule> rules, final List<String> conflicts) {
+    private static Rule intersected(final List<Rule> rules) {
         final List<String> common = new ArrayList<>(rules.get(0).getValues());
         rules.forEach(rule -> common.retainAll(rule.getValues()));
-        if (common.isEmpty()) {
-            conflicts.add(String.format(Locale.ROOT, "%s: closed sets with no value in common, %s",
-                    rules.get(0).getPath(), rules.stream().map(rule -> String.valueOf(rule.getValues()))
-                            .collect(Collectors.joining(" and "))));
-            return rules.get(0);
-        }
-        return rules.get(0).toBuilder().clearValues().values(common).build();
+        return common.isEmpty() ? rules.get(0) : rules.get(0).toBuilder().clearValues().values(common).build();
     }
 
     private static Rule joined(final List<Rule> rules) {

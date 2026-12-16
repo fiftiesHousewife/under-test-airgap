@@ -113,10 +113,43 @@ says:
 
 - For one path and keyword, the firmest rule wins.
 - At equal rank, closed sets intersect and bounds take the tighter end. An empty intersection keeps the firmest single
-  source and logs the clash.
+  source.
+- Where the sources that state a field's rules disagree, the model holds a `Conflict` (see [Conflicts](#conflicts)).
 - A failure that contradicts a rule marks it refuted for this create. The next firmest rule is used.
 - A value that isn't unique, such as `1`, `true` or today's date, is tied to no field. The marker try sends unique
   values so its comparisons and SQL can be.
+
+### Conflicts
+
+The sources that state a field's rules can disagree: a column of 50 characters behind a field the API document allows
+100 for, an enum in the Java class narrower than the document's, a `NOT NULL` column behind a field the document holds
+optional. Each such disagreement is one `Conflict`, read in one place, `CreateRules.conflicts()`, from the rules the
+model holds:
+
+| Part | What it holds |
+|---|---|
+| Path and keyword | The field and the rule they disagree on |
+| Stricter | The rule that refuses more: a closed set inside the other, the higher lower bound, the lower upper bound, a number type over text; otherwise the firmer source's |
+| Looser | The other source's rule. A field it holds optional is its `required` rule holding `false` |
+| A value only the looser takes | The looser set's first value outside the stricter, the looser bound, text of the looser length, `x` for a number typed as text; none where one can't be written |
+
+- The sources compared are those that state rules: the database schema, the Java classes, the SQL and the code's
+  comparisons, and the API document. A failure's message and a field's name show what happened, not what a source
+  states, so they are left out.
+- A rule under a condition is left out until conditions can be compared.
+- The resolution strategy, for the value the create sends:
+
+  | Case | What is sent |
+  |---|---|
+  | Bounds, or closed sets that share a value | A value every stating source takes: the tightest bound, the shared values, firmest source's order first, whatever their ranks |
+  | Closed sets that share no value, or types or patterns that differ | The firmest source's; a failure that refutes it gives way to the next source's |
+
+- The create's first success settles each conflict, by whether the value sent met each rule: met by both, which leaves
+  the value only the looser takes to a deficiency test; the stricter held; or the looser held, which shows the
+  stricter source is wrong for that field. A conflict whose values can't be judged stays open.
+- Each conflict is ready for a schema deficiency test (see the code-only plan's
+  [schema deficiency tests](code-only-validations-plan.md#the-schema-deficiency-test-expected-to-fail)): the
+  application should respond to the value only the looser source takes with a 4xx, not a server error.
 
 ### One reader of each try
 
@@ -186,6 +219,9 @@ saying so.
    firmest type that has one. A later date is a `minimum` rule at a message's rank, below the day past a date the
    code compared it with. A field whose value the SQL found by a referred-to column holds a `references` rule. The
    run's date written in a quoted pattern, a guess, goes only to a field nothing else changed in the try.
+   **Conflicts.** `Conflict` and `CreateRules.conflicts()`, from the model's rules, with the resolution strategy and
+   each conflict's resolution, as [Conflicts](#conflicts) says. Next: the run writes each create's conflicts to a file
+   with its own schema, and the generated schema deficiency tests read it.
 6. **One reader of each try.** Merge the two SQL readers. The mapping file and the prerequisite map are written from
    its records.
 7. **One schema, one maker, one key.** One `Catalog` for each stage, read again when a try names a table it lacks; the

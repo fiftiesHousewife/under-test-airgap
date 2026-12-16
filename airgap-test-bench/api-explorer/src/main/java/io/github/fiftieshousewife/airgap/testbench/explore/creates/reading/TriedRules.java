@@ -27,8 +27,8 @@ import java.util.stream.Collectors;
  * make, what the schema holds on each column an INSERT wrote (the values a CHECK allows, the most characters a text
  * column takes), on the one field that sent the value bound there, and what a failure's message shows (see
  * MessageRules), at a message's rank; the table a field's value refers to and a later day it was sent (see
- * SentValueRules); the plain value of each type a message showed, from the firmest source. A value more than one
- * field sent, such as a 1, is tied to none of them.
+ * SentValueRules); the plain value of each type a message showed, from the firmest source. A success settles the
+ * model's conflicts. A value more than one field sent, such as a 1, is tied to none of them.
  */
 public final class TriedRules {
 
@@ -83,9 +83,9 @@ public final class TriedRules {
         addSchema(read, body);
         final List<Rule> messages = MessageRules.of(read, body, route);
         model.add(messages);
-        model.add(SentValueRules.of(read, tries, route));
+        addSent(read, tries, body);
         return read.toBuilder()
-                .typed(typed(messages, body))
+                .typed(TypeRules.typed(messages, model, body))
                 .codeChecks(model.limitsByPath(tries.paths(), body))
                 .codeValues(model.candidatesByPath(tries.paths(), body))
                 .clearRequired()
@@ -94,6 +94,14 @@ public final class TriedRules {
                 .notTaken(notTaken(body))
                 .clearColumnConstraints()
                 .build();
+    }
+
+    // What the values sent showed, and, after a success, how each conflict between sources was settled
+    private void addSent(final TryOutcome read, final CreateTries tries, final Map<String, String> body) {
+        model.add(SentValueRules.of(read, tries, route));
+        if (read.getStatus() / 100 == 2) {
+            model.settle(body);
+        }
     }
 
     // What the schema holds on the column each value was written to, on the one field that sent it
@@ -114,21 +122,6 @@ public final class TriedRules {
                 .filter(path -> model.decided(path, "required", body).isPresent())
                 .filter(path -> !model.decided(path, "not", body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-    }
-
-    // The plain value of the type the model holds for each field this try's message typed, from the firmest source;
-    // the message's own where that source's type has none, as text, the JSON a reader of a number still takes, does
-    private Map<String, String> typed(final List<Rule> messages, final Map<String, String> body) {
-        final Map<String, String> typed = new LinkedHashMap<>();
-        messages.stream()
-                .filter(TypeRules::isAboutType)
-                .forEach(rule -> {
-                    final Optional<String> firmest = model.decided(rule.getPath(), rule.getKeyword(), body)
-                            .flatMap(TypeRules::plainOf);
-                    (firmest.isPresent() ? firmest : TypeRules.plainOf(rule))
-                            .ifPresent(plain -> typed.putIfAbsent(rule.getPath(), plain));
-                });
-        return typed;
     }
 
     // The fields sent that the model holds the application doesn't take

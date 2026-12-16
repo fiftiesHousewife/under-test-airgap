@@ -151,6 +151,20 @@ A number field takes a closed set only of numbers, and a text field any closed s
 
 ## The generated tests
 
+### The schema deficiency test, expected to fail
+
+For each conflict between the database schema, the Java classes and the API document (a `Conflict`, as the
+[simplification plan](explorer-simplification-plan.md#conflicts) describes), a generated test sends the create's
+successful body with the field set to the value only the looser source takes, or left out where the looser source
+holds it optional, and expects a 4xx. It fails while the application responds with a server error, as one whose
+column is shorter than its document allows does.
+
+- One test per conflict, in a class of its own beside each operation's, tagged `schema-deficiency`, and marked with
+  the generated `@ExpectedToFail`, which records the two rules and their sources.
+- A conflict with no value only the looser source takes gets no test; it is listed in the class's report.
+- It sends a request that fails, unlike the tests of successes, as the tests of server errors the application caused
+  do: it sits apart from them and is expected to fail.
+
 ### The API schema test, expected to fail
 
 For each rule the code holds that the API document doesn't state, a generated test reads the API document and

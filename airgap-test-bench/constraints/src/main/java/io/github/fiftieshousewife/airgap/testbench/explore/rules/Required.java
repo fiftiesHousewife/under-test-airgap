@@ -1,0 +1,47 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.rules;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+// Each field a firm source requires, the schema's NOT NULL, the Java class's @NotNull or the code reading it, that the
+// API document holds optional while it states other rules on the field: leaving the field out is what only the
+// document takes. The document's side is shown as its required rule holding false
+final class Required {
+
+    private Required() {
+    }
+
+    static List<Conflict> unheld(final List<Rule> stated) {
+        return stated.stream()
+                .filter(rule -> "required".equals(rule.getKeyword()) && rule.getEvidence().rank() == 0)
+                .filter(rule -> documentsOptional(stated, rule.getPath()))
+                .map(rule -> Conflict.builder()
+                        .path(rule.getPath())
+                        .keyword("required")
+                        .stricter(rule)
+                        .looser(optional(stated, rule.getPath()))
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    private static boolean documentsOptional(final List<Rule> stated, final String path) {
+        return stated.stream().anyMatch(rule -> isDocuments(rule, path))
+                && stated.stream().noneMatch(rule -> isDocuments(rule, path) && "required".equals(rule.getKeyword()));
+    }
+
+    private static Rule optional(final List<Rule> stated, final String path) {
+        final Rule documented = stated.stream()
+                .filter(rule -> isDocuments(rule, path))
+                .findFirst()
+                .orElseThrow(IllegalStateException::new);
+        return documented.toBuilder()
+                .keyword("required")
+                .clearValues()
+                .value("false")
+                .build();
+    }
+
+    private static boolean isDocuments(final Rule rule, final String path) {
+        return rule.getEvidence() == Evidence.API_DOCUMENT && rule.getPath().equals(path);
+    }
+}
