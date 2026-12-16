@@ -9,9 +9,13 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
+import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.OfferedValues;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -19,7 +23,8 @@ import java.util.function.BiFunction;
 /**
  * What a try showed about a create's fields, added to its model (see {@link CreateRules}), and the values and limits
  * the model then holds for each field, for the next try: the code's values and comparisons, the checks its validators
- * make, and the values the database's CHECK clauses allow, each on the field sent the value the database rejected.
+ * make, the values the database's CHECK clauses allow, each on the field sent the value the database rejected, and the
+ * closed sets a failure's message lists, at a message's rank.
  */
 public final class TriedRules {
 
@@ -51,16 +56,31 @@ public final class TriedRules {
         model.add(codeValues.apply(read.getFault(), tries.paths()));
         model.add(ReadRules.checked(checks, body.keySet(), route));
         body.forEach((path, value) -> Optional.ofNullable(read.getCheckedValues().get(value))
-                .ifPresent(declared -> model.add(ReadRules.declared(declared, Rule.builder()
-                        .path(path)
-                        .keyword("")
-                        .evidence(Evidence.DATABASE_SCHEMA)
-                        .where(route)
-                        .build()))));
+                .ifPresent(declared -> model.add(ReadRules.declared(declared, about(path, Evidence.DATABASE_SCHEMA)))));
+        listedByMessage(read, body).forEach((path, values) -> model.add(Collections.singletonList(
+                about(path, Evidence.MESSAGE).toBuilder().keyword("enum").values(values).build())));
         return read.toBuilder()
                 .codeChecks(model.limitsByPath(tries.paths(), body))
                 .codeValues(model.candidatesByPath(tries.paths(), body))
                 .checkedValues(Collections.emptyMap())
+                .build();
+    }
+
+    // The closed sets a failure's message lists for a field it names, as "must be one of [A, B]" does, or a message
+    // naming the type a field takes does (see OfferedValues and TypedMessages)
+    private static Map<String, Set<String>> listedByMessage(final TryOutcome read, final Map<String, String> body) {
+        final Map<String, Set<String>> listed = new LinkedHashMap<>(OfferedValues.of(read.getText(), body));
+        TypedMessages.listed(Objects.toString(read.getText(), "") + "\n" + Objects.toString(read.getThrown(), ""),
+                body).forEach(listed::putIfAbsent);
+        return listed;
+    }
+
+    private Rule about(final String path, final Evidence evidence) {
+        return Rule.builder()
+                .path(path)
+                .keyword("")
+                .evidence(evidence)
+                .where(route)
                 .build();
     }
 }

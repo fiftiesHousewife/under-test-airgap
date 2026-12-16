@@ -26,7 +26,8 @@ class ThrownTextTest {
         final String text = "{\"errors\": [{\"parameterName\": \"frequencyType\", \"developerMessage\": \"The parameter"
                 + " `frequencyType` must be one of [ DAYS, WEEKS ] .\"}]}";
 
-        assertThat(tries.after(TryOutcome.builder().status(400).text(text).thrown("Validation errors exist.").build())
+        assertThat(LoanCreate.afterRead(tries, TryOutcome.builder().status(400).text(text)
+                .thrown("Validation errors exist.").build())
                 .getBody()).containsEntry("frequencyType", "DAYS");
     }
 

@@ -17,7 +17,7 @@ class OfferedValueTest {
                 + " `reportType` must be one of [ Table, Chart, SMS ] .\", \"value\": \""
                 + tries.body().get("reportType") + "\"}]}";
 
-        assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
+        assertThat(LoanCreate.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
                 .containsEntry("reportType", "Table");
     }
 
@@ -30,7 +30,7 @@ class OfferedValueTest {
                 + " \"The parameter `interestPostingPeriodType` must be one of [ 1, 4, 5, 6 ] .\", \"value\": \""
                 + tries.body().get("interestPostingPeriodType") + "\"}]}";
 
-        assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
+        assertThat(LoanCreate.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
                 .containsEntry("interestPostingPeriodType", "4");
     }
 
@@ -41,7 +41,7 @@ class OfferedValueTest {
         final String text = "{\"errors\": [{\"parameterName\": \"financialActivityId\", \"developerMessage\":"
                 + " \"The parameter `financialActivityId` must be one of [ 100, 101, 200 ] .\", \"value\": \"200\"}]}";
 
-        assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
+        assertThat(LoanCreate.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
                 .containsEntry("financialActivityId", "100");
     }
 }

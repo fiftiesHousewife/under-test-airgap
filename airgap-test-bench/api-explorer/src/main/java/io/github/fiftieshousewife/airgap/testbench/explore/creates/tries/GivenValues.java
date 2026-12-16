@@ -10,7 +10,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.PatternD
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
-import io.github.fiftieshousewife.airgap.testbench.openapi.errors.OfferedValues;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.Rejections;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,8 +20,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// The values a failure gives fields: those it offers a field, the first of them once, and those a message naming the
-// type a field takes gives it (see TypedMessages); a number to one it says isn't a
+// The values a failure gives fields: the values offered a field, the first of them once (the values a message lists
+// are rules of the create's model, see TriedRules); the plain value of the type a message names (see TypedMessages);
+// a number to one it says isn't a
 // valid number (see NumberInputs); a date in the range it states or on the side of the run's date it asks for (see
 // GivenDates), or written in a date pattern another field sent that it quotes (see PatternDates); and the most
 // characters it says a field takes, as "`shortName` exceeds max length of 4" does, the field's value cut to that many,
@@ -51,8 +51,7 @@ final class GivenValues {
     }
 
     void fromText(final String text, final String thrown) {
-        OfferedValues.of(text, sent.values()).forEach(this::offered);
-        typed(Objects.toString(text, "") + "\n" + Objects.toString(thrown, ""));
+        plainForType(Objects.toString(text, "") + "\n" + Objects.toString(thrown, ""));
         NumberInputs.named(text, fields.keySet()).stream().filter(field -> !sent.changed().contains(field))
                 .forEach(field -> sent.plain(field, NumberInputs.PLAIN));
         GivenDates.of(text, sent.values(), sent.firstBody().runDate()).forEach((field, day) -> {
@@ -67,10 +66,9 @@ final class GivenValues {
         Rejections.mostCharacters(text, sent.values()).forEach(this::cut);
     }
 
-    // The values a message naming the type a field takes gives it: those it lists, offered; else the type's plain
-    // value, sent as a number's is, so a lookup that finds no row for it moves the field on
-    private void typed(final String text) {
-        TypedMessages.listed(text, sent.values()).forEach(this::offered);
+    // The type's plain value, for a field a message names the type of and lists no values for (those it lists are
+    // rules, see TriedRules), sent as a number's is, so a lookup that finds no row for it moves the field on
+    private void plainForType(final String text) {
         TypedMessages.plain(text, sent.values()).forEach((field, plain) -> {
             if (fields.containsKey(field) && !sent.changed().contains(field)) {
                 sent.plain(field, plain);
