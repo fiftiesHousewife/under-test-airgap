@@ -1,11 +1,11 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -18,7 +18,6 @@ import java.util.stream.Collectors;
 public final class AcceptedNames {
 
     private static final int MOST_SHOWN = 50;
-    private static final Pattern ITEMS = Pattern.compile("(\\[\\d+])+$");
 
     private AcceptedNames() {
     }
@@ -55,12 +54,21 @@ public final class AcceptedNames {
     }
 
     static String nameOf(final String path) {
-        final String whole = ITEMS.matcher(path).replaceAll("");
+        final String whole = withoutItems(path);
         return whole.substring(whole.lastIndexOf('.') + 1);
     }
 
     private static String levelOf(final String path) {
-        final String whole = ITEMS.matcher(path).replaceAll("");
+        final String whole = withoutItems(path);
         return whole.lastIndexOf('.') < 0 ? "" : whole.substring(0, whole.lastIndexOf('.'));
+    }
+
+    // The path to the list itself, each item's index taken off its end (see FieldPaths)
+    private static String withoutItems(final String path) {
+        String whole = path;
+        while (FieldPaths.indexOf(whole).isPresent()) {
+            whole = FieldPaths.nameOf(whole);
+        }
+        return whole;
     }
 }
