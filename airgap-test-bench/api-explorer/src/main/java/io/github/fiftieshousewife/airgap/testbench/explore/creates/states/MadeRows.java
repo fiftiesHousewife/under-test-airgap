@@ -10,14 +10,16 @@ import java.util.function.IntSupplier;
 
 /**
  * The rows the creates made, kept for the commands on them through every depth of a run: the create that made each
- * table, by its route; a way to make another row through that create; and the values a try sends in place of a row's
- * value once a fresh row stands in for one no command could move on.
+ * table, by its route; a way to make another row through that create; the values a try sends in place of a row's
+ * value once a fresh row stands in for one no command could move on; and the rows read for another reason than a
+ * try's body (see BodyReads), as the creates run again after a login may send their value first.
  */
 public final class MadeRows {
 
     private final Map<String, String> creates = new HashMap<>();
     private final Map<String, IntSupplier> again = new HashMap<>();
     private final Map<List<String>, String> standIns = new HashMap<>();
+    private final BodyReads reads = new BodyReads();
 
     /**
      * @param table the table a create made a row in
@@ -42,6 +44,10 @@ public final class MadeRows {
         final Map<String, String> sent = new LinkedHashMap<>(body);
         sent.replaceAll(this::latest);
         return sent;
+    }
+
+    BodyReads bodyReads() {
+        return reads;
     }
 
     // The status of the create sent again, 0 if it made no row before

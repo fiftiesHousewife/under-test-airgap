@@ -41,11 +41,10 @@ public final class ActionStates implements Predicate<TryOutcome> {
     private final MadeRows made = new MadeRows();
     private final Map<String, RowWalk> walks = new HashMap<>();
     private final Map<String, Set<String>> deadEnds = new HashMap<>();
-    private final BodyReads bodyReads = new BodyReads();
 
     @Override
     public boolean test(final TryOutcome outcome) {
-        final List<Lookup> reads = bodyReads.of(outcome);
+        final List<Lookup> reads = made.bodyReads().of(outcome);
         return outcome.getStatus() / 100 != 2 && !isAboutTheBody(outcome)
                 && reads.stream().anyMatch(read -> moved(read, outcome.getBody()));
     }

@@ -20,7 +20,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 // The signed-in user's row, read on every request whatever the body holds, is not the row a field sending the same
 // value names: no fresh user stands in for it, and the field keeps its value
@@ -32,22 +34,29 @@ class ActionStatesTest {
     private static final Lookup SIGNED_IN_USER = Lookup.builder().table(USERS).column("id").value("1").found(true)
             .build();
 
-    @Test
-    void movesNoRowTheTryReadWhateverItsBodyHeld() throws SQLException, MalformedURLException {
+    @ParameterizedTest(name = "in the next run of the creates: {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("A row read whatever the body held is not the body's in a later try")
+    void movesNoRowTheTryReadWhateverItsBodyHeld(final boolean nextRun) throws SQLException, MalformedURLException {
         try (Connection connection = database()) {
             final AtomicInteger usersMade = new AtomicInteger();
             final MadeRows made = new MadeRows();
             made.made(USERS, "POST /users", () -> madeUser(connection, usersMade));
-            final ActionStates states = ActionStates.builder().actions(RowActions.of(Arrays.asList(
-                    operation("/users"), operation("/users/%7BuserId%7D/activate"))))
-                    .rows(new RowKeys(connection, Catalog.read(connection))).act((ignoredAction, ignoredKey) -> false)
-                    .passOver(() -> { }).made(made).build();
-            states.test(outcome(Collections.singletonMap("name", "Head office")));
+            final ActionStates first = states(connection, made);
+            first.test(outcome(Collections.singletonMap("name", "Head office")));
             final Map<String, String> body = Collections.singletonMap("officeId", "1");
-            final boolean moved = states.test(outcome(body));
+            final boolean moved = (nextRun ? states(connection, made) : first).test(outcome(body));
             assertAll(() -> assertThat(moved).isFalse(), () -> assertThat(made.pointed(body)).isEqualTo(body),
                     () -> assertThat(usersMade).hasValue(0));
         }
+    }
+
+    private static ActionStates states(final Connection connection, final MadeRows made)
+            throws SQLException, MalformedURLException {
+        return ActionStates.builder().actions(RowActions.of(Arrays.asList(
+                operation("/users"), operation("/users/%7BuserId%7D/activate"))))
+                .rows(new RowKeys(connection, Catalog.read(connection))).act((ignoredAction, ignoredKey) -> false)
+                .passOver(() -> { }).made(made).build();
     }
 
     private static TryOutcome outcome(final Map<String, String> body) {
