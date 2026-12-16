@@ -108,9 +108,9 @@ public final class RequestedCreate implements CreateRun {
         return clashes.isEmpty() ? sent.getStatus() : sender.apply(tries.again(clashes)).getStatus();
     }
 
-    // The try read, with what the code shows at the frame of the exception it met: the fields it lacked, those its
-    // validators require among them, with a value each needs (see CheckedRequired), the values the code takes for
-    // each field, and what its validators check on each
+    // The try read, with the values the code takes for each field, read on every try, and what the code shows at the
+    // frame of any exception it met: the fields it lacked, those its validators require among them, with a value each
+    // needs (see CheckedRequired), and what its validators check on each
     private TryOutcome outcomeOf(final TrySent sent) {
         final TryOutcome read = withTable(sent, reading.of(sent, tries.traced()));
         final Map<String, Declared> checks = read.getFault() == null ? Collections.emptyMap()
@@ -122,10 +122,8 @@ public final class RequestedCreate implements CreateRun {
         missing.keySet().removeIf(name -> underSentValue(name, tries.body()));
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
-        final TryOutcome.TryOutcomeBuilder outcome = read.toBuilder().missing(missing).documented(documented)
-                .codeChecks(checks);
-        return read.getFault() == null ? outcome.build()
-                : outcome.codeValues(codeValues.apply(read.getFault(), tries.lastParts())).build();
+        return read.toBuilder().missing(missing).documented(documented).codeChecks(checks)
+                .codeValues(codeValues.apply(read.getFault(), tries.lastParts())).build();
     }
 
     // A try that made a row though its INSERTs bound none of its traced values, as a body of rows' ids alone is, made

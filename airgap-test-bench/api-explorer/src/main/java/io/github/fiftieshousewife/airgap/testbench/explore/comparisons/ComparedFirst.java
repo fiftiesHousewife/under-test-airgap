@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFa
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -14,7 +15,8 @@ import java.util.function.BiFunction;
 
 /**
  * The values the code takes for each of a create's fields: first those the comparisons its last request met show (see
- * {@link ComparedValues}), what the code did; then those read from its class files near the exception's frame.
+ * {@link ComparedValues}), what the code did, read after every try; then, when the try met an exception, those read
+ * from its class files near the exception's frame.
  */
 public final class ComparedFirst implements BiFunction<Fault, Set<String>, Map<String, List<String>>> {
 
@@ -39,7 +41,8 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, Map<S
         final Map<String, Set<String>> values = new LinkedHashMap<>();
         compared(names).forEach((name, each) -> values.computeIfAbsent(name, ignored -> new LinkedHashSet<>())
                 .addAll(each));
-        read.apply(fault, names).forEach((name, each) -> values.computeIfAbsent(name,
+        final Map<String, List<String>> near = fault == null ? Collections.emptyMap() : read.apply(fault, names);
+        near.forEach((name, each) -> values.computeIfAbsent(name,
                 ignored -> new LinkedHashSet<>()).addAll(each));
         final Map<String, List<String>> taken = new LinkedHashMap<>();
         values.forEach((name, each) -> taken.put(name, new ArrayList<>(each)));

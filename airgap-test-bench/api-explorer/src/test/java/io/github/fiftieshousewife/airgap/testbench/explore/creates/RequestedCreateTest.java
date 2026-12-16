@@ -47,6 +47,13 @@ class RequestedCreateTest {
                 .states(ignored -> states.hasNext() && states.next()).build();
     }
 
+    // A try given 400 with the fault given, then 200, the code taking en and fr for the locale
+    private void sentWithLocales(final Fault fault) {
+        loans().sender(sending("{}", fault, 400, 200)).codeValues((ignored, names) -> names.contains("locale")
+                        ? Collections.singletonMap("locale", Arrays.asList("en", "fr"))
+                        : Collections.emptyMap()).build().run(NO_ROWS);
+    }
+
     @Test
     void sendsTheSameBodyAgainOnceARowIsPutInTheStateThatPasses() {
         final Next end = create(Arrays.asList(true), 403, 200).run(NO_ROWS);
@@ -87,10 +94,16 @@ class RequestedCreateTest {
 
     @Test
     void readsTheValuesTheCodeTakesForEachFieldNearTheFrameOfTheFaultATryMet() {
-        final Fault fault = new Fault("", "java.lang.IllegalArgumentException", "a.b.c.D.e:1");
-        loans().sender(sending("{}", fault, 400, 200)).codeValues((ignored, names) -> names.contains("locale")
-                        ? Collections.singletonMap("locale", Arrays.asList("en", "fr"))
-                        : Collections.emptyMap()).build().run(NO_ROWS);
+        sentWithLocales(new Fault("", "java.lang.IllegalArgumentException", "a.b.c.D.e:1"));
+
+        assertThat(sent.get(1)).containsEntry("locale", "en");
+    }
+
+    // The comparisons a request met are read on every try: a 400 the application wrote itself, with no exception,
+    // still gets the values the code compared a field with
+    @Test
+    void readsTheValuesTheCodeTakesAfterAFailureWithNoFault() {
+        sentWithLocales(null);
 
         assertThat(sent.get(1)).containsEntry("locale", "en");
     }
