@@ -10,16 +10,15 @@ import java.util.Collections;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// A field whose value isn't among those the application's code turns its name into (see CodeValues) is sent the
-// first of them, or the first the document's list for it holds too; a list item's field is matched by the last part of
-// its path
+// A field whose value isn't among those the application's code takes for it, by its whole path (see CreateRules), is
+// sent the first of them, or the first the document's list for it holds too
 class CodeValueTest {
 
     private static final String RULE = "paymentAllocation.paymentAllocationOrder.paymentAllocationRule";
 
     private static Map<String, String> afterRuleValues(final CreateTries tries) {
         return tries.after(TryOutcome.builder().status(400).text("{}").codeValues(Collections.singletonMap(
-                "paymentAllocationRule", Arrays.asList("DUE_FEE", "DUE_PENALTY"))).build()).getBody();
+                RULE, Arrays.asList("DUE_FEE", "DUE_PENALTY"))).build()).getBody();
     }
 
     @Test

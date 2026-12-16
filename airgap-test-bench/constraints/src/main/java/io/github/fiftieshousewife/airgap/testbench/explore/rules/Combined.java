@@ -4,15 +4,17 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // Rules of equal rank for one field and keyword, as one: closed sets intersected, keeping the first rule's order, and
 // the first rule's set when they share no value, which is a conflict; a lower bound the highest, an upper bound the
-// lowest; any other keyword the first rule's
+// lowest; values to try joined; any other keyword the first rule's
 final class Combined {
 
     private static final List<String> LOWER = Arrays.asList("minimum", "exclusiveMinimum", "minLength", "minItems");
@@ -30,6 +32,9 @@ final class Combined {
         if ("enum".equals(first.getKeyword())) {
             return intersected(rules, conflicts);
         }
+        if ("examples".equals(first.getKeyword())) {
+            return joined(rules);
+        }
         return tightest(rules, LOWER.contains(first.getKeyword()), UPPER.contains(first.getKeyword()));
     }
 
@@ -43,6 +48,12 @@ final class Combined {
             return rules.get(0);
         }
         return rules.get(0).toBuilder().clearValues().values(common).build();
+    }
+
+    private static Rule joined(final List<Rule> rules) {
+        final Set<String> values = new LinkedHashSet<>();
+        rules.forEach(rule -> values.addAll(rule.getValues()));
+        return rules.get(0).toBuilder().clearValues().values(values).build();
     }
 
     private static Rule tightest(final List<Rule> rules, final boolean lower, final boolean upper) {

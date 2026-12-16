@@ -1,7 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import java.io.File;
@@ -16,8 +19,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A create's code values: first those the comparisons its last request met show, by the request's id, then those
-// read from the class files when the try met an exception, each value once
+// A create's rules from its code: first the closed set the comparisons its last request met show, by the request's
+// id, then the values read from the class files, as values to try, when the try met an exception
 class ComparedFirstTest {
 
     @TempDir
@@ -36,11 +39,14 @@ class ComparedFirstTest {
     @Test
     void takesTheLastRequestsComparisonsFirstThenTheClassFiles() throws IOException {
         assertThat(compared().apply(new Fault("", "x.Thrown", "a.B.c:1"), Set.of("code")))
-                .containsExactly(Map.entry("code", List.of("LOAN", "CLIENT")));
+                .extracting(Rule::getKeyword, Rule::getValues, Rule::getEvidence).containsExactly(
+                        tuple("enum", List.of("LOAN"), Evidence.COMPARISON),
+                        tuple("examples", List.of("CLIENT", "LOAN"), Evidence.BYTECODE));
     }
 
     @Test
     void takesOnlyTheComparisonsWhenTheTryMetNoException() throws IOException {
-        assertThat(compared().apply(null, Set.of("code"))).containsExactly(Map.entry("code", List.of("LOAN")));
+        assertThat(compared().apply(null, Set.of("code"))).extracting(Rule::getValues)
+                .containsExactly(List.of("LOAN"));
     }
 }

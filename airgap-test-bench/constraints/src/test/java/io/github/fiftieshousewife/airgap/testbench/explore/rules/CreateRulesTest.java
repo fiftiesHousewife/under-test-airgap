@@ -86,6 +86,32 @@ class CreateRulesTest {
     }
 
     @Test
+    void joinsWhatOneSourceReadOfAFieldOverSeveralTries() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("enum", Evidence.COMPARISON, "A", "B")));
+        rules.add(List.of(rule("enum", Evidence.COMPARISON, "C")));
+        assertThat(decided(rules, "enum", BODY)).contains(List.of("A", "B", "C"));
+    }
+
+    @Test
+    void keepsARuleRefutedAsItsValuesGrow() {
+        final CreateRules rules = new CreateRules();
+        final Rule compared = rule("enum", Evidence.COMPARISON, "A");
+        rules.add(List.of(compared, rule("enum", Evidence.API_DOCUMENT, "D")));
+        rules.refute(compared);
+        rules.add(List.of(rule("enum", Evidence.COMPARISON, "B")));
+        assertThat(decided(rules, "enum", BODY)).contains(List.of("D"));
+    }
+
+    @Test
+    void offersTheClosedSetThenTheValuesToTryOfEverySourceOfThatRank() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("examples", Evidence.BYTECODE, "B", "X"), rule("enum", Evidence.COMPARISON, "A", "B"),
+                rule("examples", Evidence.COMPARISON, "Y")));
+        assertThat(rules.candidates(TYPE, BODY)).containsExactly("A", "B", "X", "Y");
+    }
+
+    @Test
     void decidesNothingForAFieldWithNoRule() {
         assertThat(new CreateRules().decided(TYPE, "enum", BODY)).isEmpty();
     }

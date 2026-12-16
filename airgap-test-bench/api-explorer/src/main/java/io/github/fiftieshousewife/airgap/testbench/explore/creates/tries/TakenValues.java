@@ -14,8 +14,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-// The values to send each text field whose value isn't among those the application's code takes for the last part
-// of its name (see CodeValues), and each number field when those values are numbers, as reference data kept in code
+// The values to send each text field whose value isn't among those the application's code takes for it (see
+// CreateRules), and each number field when those values are numbers, as reference data kept in code
 // is. A field of another type is left alone: an enum's constant is sent as its name, which only a text field takes.
 // Then the values to send each field whose value a validator's checks don't take, of any type (see CheckedOffers),
 // over those. A field holding one of the code's values the failure names is sent those after it, as a value the
@@ -34,7 +34,7 @@ final class TakenValues {
         final Map<String, List<String>> taken = outcome.getCodeValues();
         final Map<String, Set<String>> offers = new LinkedHashMap<>();
         final Set<String> named = namedSent(fields, sent, outcome);
-        fields.forEach((name, field) -> Optional.ofNullable(taken.get(lastPart(name)))
+        fields.forEach((name, field) -> Optional.ofNullable(taken.get(name))
                 .filter(values -> fits(field, values) && !values.contains(sent.get(name)))
                 .ifPresent(values -> offers.put(name, new LinkedHashSet<>(values))));
         final Map<String, String> types = new LinkedHashMap<>();
@@ -74,17 +74,13 @@ final class TakenValues {
         return outcome.getText() == null ? "" : outcome.getText();
     }
 
-    private static String lastPart(final String name) {
-        return name.substring(name.lastIndexOf('.') + 1);
-    }
-
     // Each text field holding one of the values the code takes, the values after it, in the code's order; those holding
     // the last left out, so each is tried once. None when the failure quotes a value another field was sent, as
     // "Invalid type 'x7k2'" does, as it is about that field
     static Map<String, Set<String>> after(final Map<String, Field> fields, final Map<String, String> sent,
             final TryOutcome outcome) {
         final Map<String, Set<String>> after = new LinkedHashMap<>();
-        fields.forEach((name, field) -> Optional.ofNullable(outcome.getCodeValues().get(lastPart(name)))
+        fields.forEach((name, field) -> Optional.ofNullable(outcome.getCodeValues().get(name))
                 .filter(values -> fits(field, values) && values.contains(sent.get(name)))
                 .map(values -> values.subList(values.indexOf(sent.get(name)) + 1, values.size()))
                 .filter(rest -> !rest.isEmpty()).ifPresent(rest -> after.put(name, new LinkedHashSet<>(rest))));

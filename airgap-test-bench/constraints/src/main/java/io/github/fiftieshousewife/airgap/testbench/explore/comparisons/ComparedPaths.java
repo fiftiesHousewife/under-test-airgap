@@ -11,10 +11,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * The values the application's code compared each of a try's fields with, by the field's whole path, so two nested
- * fields with the same last part stay apart. A comparison is a field's when one of its values is the one value only
- * that field was sent, or else when the getter or field it read is named as the last part of exactly one field's path.
- * The values are those {@link ComparedValues} gives, the value sent left out.
+ * What the application's code compared each of a try's fields with, by the field's whole path, so two nested fields
+ * with the same last part stay apart. A comparison is a field's when one of its values is the one value only that
+ * field was sent, or else when the getter or field it read is named as the last part of exactly one field's path. A
+ * comparison that shows a closed set (see {@code Taken}) gives that set whole, as {@code enum}; any other gives the
+ * values it compared the field with, the one sent left out, as {@code examples}: values to try, from a number compared
+ * with a bound or a prefix looked for.
  */
 public final class ComparedPaths {
 
@@ -24,22 +26,34 @@ public final class ComparedPaths {
     /**
      * @param comparisons the comparisons a try's request met
      * @param body the try's body, by each field's path
-     * @return the values for each field's path the comparisons were of
+     * @return for each field's path the comparisons were of, its values by keyword, {@code enum} or {@code examples}
      */
-    public static Map<String, List<String>> of(final List<Comparison> comparisons, final Map<String, String> body) {
-        final Map<String, Set<String>> found = new LinkedHashMap<>();
+    public static Map<String, Map<String, List<String>>> byKeyword(final List<Comparison> comparisons,
+            final Map<String, String> body) {
+        final Map<String, Map<String, Set<String>>> found = new LinkedHashMap<>();
         for (final Comparison each : comparisons) {
-            final Optional<String> path = byValue(each, body).map(Optional::of).orElseGet(() -> byRead(each, body));
-            path.ifPresent(field -> found.computeIfAbsent(field, ignored -> new LinkedHashSet<>())
-                    .addAll(Taken.of(each, body.get(field))));
+            pathOf(each, body).ifPresent(field -> add(found.computeIfAbsent(field, ignored -> new LinkedHashMap<>()),
+                    each, body.get(field)));
         }
-        final Map<String, List<String>> values = new LinkedHashMap<>();
-        found.forEach((field, taken) -> {
+        final Map<String, Map<String, List<String>>> values = new LinkedHashMap<>();
+        found.forEach((field, byKeyword) -> byKeyword.forEach((keyword, taken) -> {
             if (!taken.isEmpty()) {
-                values.put(field, Collections.unmodifiableList(new ArrayList<>(taken)));
+                values.computeIfAbsent(field, ignored -> new LinkedHashMap<>())
+                        .put(keyword, Collections.unmodifiableList(new ArrayList<>(taken)));
             }
-        });
+        }));
         return values;
+    }
+
+    private static void add(final Map<String, Set<String>> byKeyword, final Comparison comparison,
+            final String sent) {
+        final boolean closed = Taken.closes(comparison);
+        byKeyword.computeIfAbsent(closed ? "enum" : "examples", ignored -> new LinkedHashSet<>())
+                .addAll(closed ? Taken.whole(comparison, sent) : Taken.of(comparison, sent));
+    }
+
+    private static Optional<String> pathOf(final Comparison comparison, final Map<String, String> body) {
+        return byValue(comparison, body).map(Optional::of).orElseGet(() -> byRead(comparison, body));
     }
 
     // The path of the one field sent one of the comparison's values

@@ -1,12 +1,15 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedPaths;
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Comparison;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** What each source reads about a create's fields, as rules for its {@link CreateRules}. */
 public final class ReadRules {
@@ -18,14 +21,29 @@ public final class ReadRules {
      * @param comparisons the comparisons a try's request met
      * @param body the try's body, by each field's path
      * @param where where the comparisons were read, such as the request's id
-     * @return for each field the comparisons were of, a closed set of the values the code compared it with
+     * @return for each field the comparisons were of, the closed set they show and the values to try they give
      */
     public static List<Rule> compared(final List<Comparison> comparisons, final Map<String, String> body,
             final String where) {
         final List<Rule> rules = new ArrayList<>();
-        ComparedPaths.of(comparisons, body).forEach((path, values) -> rules.add(Rule.builder().path(path)
-                .keyword("enum").values(values).evidence(Evidence.COMPARISON).where(where).build()));
+        ComparedPaths.byKeyword(comparisons, body).forEach((path, byKeyword) -> byKeyword.forEach((keyword, values)
+                -> rules.add(Rule.builder().path(path).keyword(keyword).values(values).evidence(Evidence.COMPARISON)
+                        .where(where).build())));
         return rules;
+    }
+
+    /**
+     * @param values values to try, by the last part of a field's name, as the class files near a failure give them
+     * @param paths the create's fields' whole paths
+     * @param about the evidence and where the values were read, as a rule with no path yet
+     * @return for each path whose last part has values, those values as {@code examples}
+     */
+    public static List<Rule> byLastPart(final Map<String, List<String>> values, final Collection<String> paths,
+            final Rule about) {
+        return paths.stream().filter(path -> values.containsKey(ComparedValues.lastPart(path)))
+                .map(path -> about.toBuilder().path(path).keyword("examples").clearValues()
+                        .values(values.get(ComparedValues.lastPart(path))).build())
+                .collect(Collectors.toList());
     }
 
     /**

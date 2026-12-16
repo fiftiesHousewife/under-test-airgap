@@ -27,7 +27,7 @@ class TakenValuesTest {
         sent.put("kind", "FEE");
         sent.put("accountingRule", "1");
         final Map<String, List<String>> taken = new LinkedHashMap<>();
-        taken.put("rule", Arrays.asList("DUE_FEE", "DUE_PENALTY"));
+        taken.put("items.rule", Arrays.asList("DUE_FEE", "DUE_PENALTY"));
         taken.put("kind", Arrays.asList("FEE", "PENALTY"));
         taken.put("accountingRule", Collections.singletonList("NONE"));
 
@@ -80,7 +80,7 @@ class TakenValuesTest {
         final Map<String, String> sent = new LinkedHashMap<>();
         sent.put("order.rule", "DUE_PENALTY");
         sent.put("transactionType", "agaxo4");
-        final Map<String, List<String>> taken = Map.of("rule", Arrays.asList("DUE_PENALTY", "DUE_FEE"));
+        final Map<String, List<String>> taken = Map.of("order.rule", Arrays.asList("DUE_PENALTY", "DUE_FEE"));
 
         assertThat(TakenValues.after(fields, sent, TryOutcome.builder().codeValues(taken)
                 .text("Invalid transactionType 'agaxo4'. Supported values: [DEFAULT, REPAYMENT]").build())).isEmpty();

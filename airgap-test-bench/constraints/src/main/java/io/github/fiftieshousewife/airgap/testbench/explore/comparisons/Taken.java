@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -12,6 +13,8 @@ import java.util.stream.Collectors;
 final class Taken {
 
     private static final int MOST_PLACES = 50;
+    private static final List<String> CLOSING = Arrays.asList("equals", "equalsIgnoreCase", "valueOf", "index",
+            "branch");
 
     private Taken() {
     }
@@ -19,6 +22,23 @@ final class Taken {
     static List<String> of(final Comparison comparison, final String sent) {
         return candidates(comparison).stream().filter(Objects::nonNull).filter(value -> !value.equals(sent))
                 .collect(Collectors.toList());
+    }
+
+    // Whether the comparison shows a closed set its field's value belongs to: items it was looked for among, an
+    // array's places, a boolean's two values, or a constant it was found equal to or not
+    static boolean closes(final Comparison comparison) {
+        return !comparison.getAmong().isEmpty() || CLOSING.contains(comparison.getKind());
+    }
+
+    // That set whole: the items looked among, each place, both booleans; else the values compared but the one sent
+    static List<String> whole(final Comparison comparison, final String sent) {
+        if (!comparison.getAmong().isEmpty()) {
+            return comparison.getAmong().stream().filter(Objects::nonNull).collect(Collectors.toList());
+        }
+        if ("branch".equals(comparison.getKind())) {
+            return Arrays.asList("true", "false");
+        }
+        return "index".equals(comparison.getKind()) ? places(comparison.getValues()) : of(comparison, sent);
     }
 
     private static List<String> candidates(final Comparison comparison) {

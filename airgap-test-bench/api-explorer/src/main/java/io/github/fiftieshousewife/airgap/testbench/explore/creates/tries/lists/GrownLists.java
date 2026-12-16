@@ -36,9 +36,9 @@ public final class GrownLists {
         return fields;
     }
 
-    /** @param values the values the application's code takes for each field, by the last part of its name */
+    /** @param values the values the application's code takes for each field, by its path, kept by its last part */
     public void take(final Map<String, List<String>> values) {
-        taken.putAll(values);
+        values.forEach((path, taken) -> this.taken.putIfAbsent(path.substring(path.lastIndexOf('.') + 1), taken));
     }
 
     /** @return each item's field sent after a list's first item, by its indexed path */

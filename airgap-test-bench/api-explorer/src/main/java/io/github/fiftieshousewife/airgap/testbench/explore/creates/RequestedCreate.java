@@ -8,6 +8,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,10 +24,9 @@ import java.util.function.Predicate;
 import lombok.Builder;
 
 /**
- * A create sent to the application: each try's body sent, its SQL read, and the next try chosen by the rules (see
- * {@link CreateTries}), until the tries end. A lookup no row met is handed to the rows, and the tries go on once it has
- * one; the table its INSERTs reached is kept, for the order the creates run in (see {@link CreatesInOrder}). A try that
- * failed on a check a row's state can pass is sent again once the row is in that state (see {@link GuardStates}).
+ * A create sent to the application: each try's body sent, its SQL read, the next try chosen (see {@link CreateTries})
+ * until the tries end. A lookup no row met is handed to the rows; the table its INSERTs reached is kept, for the order
+ * of the creates (see {@link CreatesInOrder}); a try that failed on a row's state is sent again once the row is in it.
  */
 @Builder
 public final class RequestedCreate implements CreateRun {
@@ -40,8 +41,8 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default
     private final Function<Fault, Map<String, String>> nullKeys = ignored -> Collections.emptyMap();
     @Builder.Default
-    private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues =
-            (ignored, ignoredNames) -> Collections.emptyMap();
+    private final BiFunction<Fault, Set<String>, List<Rule>> codeValues =
+            (ignored, ignoredPaths) -> Collections.emptyList();
     @Builder.Default
     private final Function<Fault, Map<String, Declared>> codeChecks = ignored -> Collections.emptyMap();
     @Builder.Default
@@ -51,6 +52,7 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default
     private final List<String> unreadMandatory = Collections.emptyList();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
+    private final CreateRules model = new CreateRules();
 
     @Override
     public String name() {
@@ -77,8 +79,7 @@ public final class RequestedCreate implements CreateRun {
                 .withRequiredOnly(tries.requiredOnly().map(sender).map(TrySent::getStatus).orElse(0)) : next;
     }
 
-    // The next try once the lookup has a row: sent with the row's id, if one was made for it, else as the last was,
-    // as the rules then find the rows a create made
+    // The next try once the lookup has a row: with the row's id if one was made, else as the last, which then finds it
     private Next given(final GivenRow row) {
         if (row.getEnd() != null) {
             return row.getEnd();
@@ -108,9 +109,9 @@ public final class RequestedCreate implements CreateRun {
         return clashes.isEmpty() ? sent.getStatus() : sender.apply(tries.again(clashes)).getStatus();
     }
 
-    // The try read, with the values the code takes for each field, read on every try, and what the code shows at the
-    // frame of any exception it met: the fields it lacked, those its validators require among them, with a value each
-    // needs (see CheckedRequired), and what its validators check on each
+    // The try read, with the values the code takes for each field, from the create's rules (see CreateRules), which
+    // each try adds to, and what the code shows at the frame of any exception it met: the fields it lacked, those its
+    // validators require among them, with a value each needs (see CheckedRequired), and what its validators check
     private TryOutcome outcomeOf(final TrySent sent) {
         final TryOutcome read = withTable(sent, reading.of(sent, tries.traced()));
         final Map<String, Declared> checks = read.getFault() == null ? Collections.emptyMap()
@@ -122,8 +123,9 @@ public final class RequestedCreate implements CreateRun {
         missing.keySet().removeIf(name -> underSentValue(name, tries.body()));
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
+        model.add(codeValues.apply(read.getFault(), tries.paths()));
         return read.toBuilder().missing(missing).documented(documented).codeChecks(checks)
-                .codeValues(codeValues.apply(read.getFault(), tries.lastParts())).build();
+                .codeValues(model.candidatesByPath(tries.paths(), tries.body())).build();
     }
 
     // A try that made a row though its INSERTs bound none of its traced values, as a body of rows' ids alone is, made

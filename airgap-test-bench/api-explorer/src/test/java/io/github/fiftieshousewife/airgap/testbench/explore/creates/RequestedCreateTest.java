@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,11 +49,12 @@ class RequestedCreateTest {
                 .states(ignored -> states.hasNext() && states.next()).build();
     }
 
-    // A try given 400 with the fault given, then 200, the code taking en and fr for the locale
+    // A try given 400 with the fault given, then 200, the code comparing the locale with en and fr
     private void sentWithLocales(final Fault fault) {
-        loans().sender(sending("{}", fault, 400, 200)).codeValues((ignored, names) -> names.contains("locale")
-                        ? Collections.singletonMap("locale", Arrays.asList("en", "fr"))
-                        : Collections.emptyMap()).build().run(NO_ROWS);
+        loans().sender(sending("{}", fault, 400, 200)).codeValues((ignored, paths) -> paths.contains("locale")
+                ? List.of(Rule.builder().path("locale").keyword("enum").values(List.of("en", "fr"))
+                        .evidence(Evidence.COMPARISON).where("r-1").build())
+                : List.of()).build().run(NO_ROWS);
     }
 
     @Test

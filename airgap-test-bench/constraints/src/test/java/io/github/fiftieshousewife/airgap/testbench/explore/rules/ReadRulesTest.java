@@ -48,6 +48,28 @@ class ReadRulesTest {
     }
 
     @Test
+    void readsAClosedSetWholeAndOtherComparisonsAsValuesToTry() {
+        final Map<String, String> body = Map.of("code", "m-1", "active", "true", "count", "m-3");
+        assertThat(ReadRules.compared(List.of(
+                new Comparison("contains", null, List.of("m-1"), List.of("A", "m-1")),
+                new Comparison("branch", "isActive", List.of("true"), Collections.emptyList()),
+                new Comparison("ints", null, Arrays.asList("m-3", "10"), Collections.emptyList())), body, "r-1"))
+                .extracting(Rule::getPath, Rule::getKeyword, Rule::getValues).containsExactly(
+                        tuple("code", "enum", List.of("A", "m-1")),
+                        tuple("active", "enum", List.of("true", "false")),
+                        tuple("count", "examples", List.of("10")));
+    }
+
+    @Test
+    void givesClassFilesValuesToEachPathWithThatLastPart() {
+        final Rule about = Rule.builder().path("").keyword("").evidence(Evidence.BYTECODE).where("a.B:1").build();
+        assertThat(ReadRules.byLastPart(Map.of("type", List.of("LOAN")), List.of("loan.type", "fee.type", "code"),
+                about)).extracting(Rule::getPath, Rule::getKeyword, Rule::getValues).containsExactly(
+                        tuple("loan.type", "examples", List.of("LOAN")),
+                        tuple("fee.type", "examples", List.of("LOAN")));
+    }
+
+    @Test
     void makesARuleOfEachDeclaredConstraint() {
         final Rule about = Rule.builder().path("code").keyword("").evidence(Evidence.BYTECODE).where("a.B").build();
         assertThat(ReadRules.declared(new Declared(true, Map.of("maxLength", "8"), List.of("A", "B")), about))

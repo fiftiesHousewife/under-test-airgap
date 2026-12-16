@@ -14,6 +14,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declarations;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
@@ -52,7 +53,7 @@ final class OperationCreates {
     @Builder.Default private final Predicate<TryOutcome> states = ignored -> false;
     private final Function<String, Map<String, String>> paths;
     private final Function<Fault, Map<String, String>> nullKeys;
-    private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues;
+    private final BiFunction<Fault, Set<String>, List<Rule>> codeValues;
     @Builder.Default private final Function<Fault, Map<String, Declared>> codeChecks =
             ignored -> Collections.emptyMap();
     @Builder.Default private final MadeRows made = new MadeRows();

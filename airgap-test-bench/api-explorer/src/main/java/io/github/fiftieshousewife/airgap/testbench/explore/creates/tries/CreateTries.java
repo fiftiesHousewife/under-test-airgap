@@ -66,10 +66,9 @@ public final class CreateTries {
         return sent.states().sources(sending, body());
     }
 
-    /** @return the last part of each field's name, as the application's code reads it */
-    public Set<String> lastParts() {
-        return fields.keySet().stream().map(name -> name.substring(name.lastIndexOf('.') + 1))
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+    /** @return each field's whole path */
+    public Set<String> paths() {
+        return new LinkedHashSet<>(fields.keySet());
     }
 
     /** @return the values whose lookups the next try's SQL is read for: each field's marker or example */
