@@ -67,6 +67,19 @@ class RequestedCreateTest {
                 () -> assertThat(sent.get(1)).isEqualTo(sent.get(0)));
     }
 
+    // A row's state that always seems to change would send the same body for ever: the create's budget of tries ends it
+    @Test
+    void stopsOnceItHasSentAsManyTriesAsItsBudget() {
+        final Next end = loans().sender(body -> {
+            sent.add(body);
+            return TrySent.builder().status(403).text("The Loan can not be made").lines("").build();
+        }).states(ignored -> true).mostTries(5).build().run(NO_ROWS);
+
+        assertAll(
+                () -> assertThat(end.getStep()).isEqualTo(Next.Step.FAILED),
+                () -> assertThat(sent).hasSize(5));
+    }
+
     @Test
     void handsAFailureNoRowStateChangesToTheRules() {
         create(Arrays.asList(false, false), 403, 403, 200).run(NO_ROWS);

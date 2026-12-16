@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -33,27 +34,26 @@ import lombok.Builder;
 public final class RequestedCreate implements CreateRun {
 
     private static final String EMPTY_OBJECT = "{}";
+    private static final int MOST_TRIES = 60;
+    private static final String OUT_OF_TRIES = "the create's tries ran out before any reached a 2xx";
     private final String route;
     private final CreateTries tries;
     private final Function<Map<String, String>, TrySent> sender;
     private final TryReading reading;
-    @Builder.Default
-    private final Predicate<TryOutcome> states = ignored -> false;
-    @Builder.Default
-    private final Function<Fault, Map<String, String>> nullKeys = ignored -> Collections.emptyMap();
+    @Builder.Default private final Predicate<TryOutcome> states = ignored -> false;
+    @Builder.Default private final Function<Fault, Map<String, String>> nullKeys = ignored -> Collections.emptyMap();
     @Builder.Default
     private final BiFunction<Fault, Set<String>, List<Rule>> codeValues =
             (ignored, ignoredPaths) -> Collections.emptyList();
     @Builder.Default
     private final Function<Fault, Map<String, Declared>> codeChecks = ignored -> Collections.emptyMap();
-    @Builder.Default
-    private final Function<String, Optional<String>> examples = ignored -> Optional.empty();
-    @Builder.Default
-    private final MadeRows made = new MadeRows();
-    @Builder.Default
-    private final List<String> unreadMandatory = Collections.emptyList();
+    @Builder.Default private final Function<String, Optional<String>> examples = ignored -> Optional.empty();
+    @Builder.Default private final MadeRows made = new MadeRows();
+    @Builder.Default private final List<String> unreadMandatory = Collections.emptyList();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
     @Builder.Default private final CreateRules model = new CreateRules();
+    @Builder.Default private final int mostTries = MOST_TRIES;
+    private final AtomicInteger triesSent = new AtomicInteger();
 
     @Override
     public String name() {
@@ -71,7 +71,7 @@ public final class RequestedCreate implements CreateRun {
     public Next run(final RowMaker rows) {
         Next next = Next.send(tries.body());
         while (next.getStep() == Next.Step.SEND) {
-            next = sent(next);
+            next = triesSent.getAndIncrement() < mostTries ? sent(next) : Next.stopped(OUT_OF_TRIES);
             if (next.getStep() == Next.Step.NEEDS_ROW) {
                 next = given(rows.make(next.getNeeded()));
             }

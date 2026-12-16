@@ -170,6 +170,18 @@ saying so.
    add rules before the first request. Value choice still reads the old way; a test compares the two.
 5. **Value choice reads the model.** Replace the state machine in `SentBody` with the firmest rule not refuted, with
    a budget of tries. The failure readers add rules instead of moving state.
+   What each of `SentBody`'s states becomes:
+
+   | States | What they are now | What they become |
+   |---|---|---|
+   | `OFFERED` | The values a failure shows: the code's values and checks, a `CHECK` clause, a column's length, a message's list, a date range | Rules, from the code, the SQL or the schema at the firmest rank, a message at its own. Sending the next value refutes the one sent |
+   | `LEFT_OUT` after "not supported", the trigger of `PLAIN`, the trigger of `LATER_DATE`, a field turning out required | A move to a state, with what the failure showed lost | Rules: `not`, `type`, `minimum` and `required` on the field, each from where it was read |
+   | `ROW` | A field sent a row's id | A rule that the field refers to a table's column, with any conditions the lookup held; which row's id is sent stays apart |
+   | `MARKER`, `MARKER_AGAIN`, `FRESH`, `NUMBER` | Unique values traced through the SQL | They stay: markers are how a try's SQL is tied to a field, not a rule on its value |
+   | `EXAMPLE`, `OTHER`, `FLIPPED`, `RUN_DATE` | Guesses when nothing firmer is known | They stay, and come after every rule, as the lowest rank does |
+
+   Today a create ends only because a field enters each state once; nothing caps its tries. Step 5 starts with a
+   budget of tries for each create, then moves the states to rules in the order of the table, each on the lending API.
 6. **One reader of each try.** Merge the two SQL readers. The mapping file and the prerequisite map are written from
    its records.
 7. **One schema, one maker, one key.** One `Catalog` for each stage, read again when a try names a table it lacks; the
