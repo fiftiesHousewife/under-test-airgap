@@ -140,7 +140,7 @@ public final class CreatesInOrder implements RowMaker {
                     unread.getMessage()));
         }
         running.pop();
-        ends.put(create.name(), end);
+        ends.merge(create.name(), end, (before, now) -> before.isMade() && !now.isMade() ? before : now);
         return end;
     }
 }

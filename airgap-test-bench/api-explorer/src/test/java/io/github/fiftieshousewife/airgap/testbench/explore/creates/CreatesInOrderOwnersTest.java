@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // A create that looks up a row before its INSERT runs, as an office's create looks up its parent office, isn't known
@@ -30,5 +31,48 @@ class CreatesInOrderOwnersTest {
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_code"),
                 () -> assertThat(ends.get("POST /clients").getStep()).isEqualTo(Next.Step.SUCCEEDED));
+    }
+
+    @Test
+    @DisplayName("A create run again for a row, which fails then, keeps the success it had")
+    void keepsTheSuccessOfACreateThatFailsWhenRunAgainForARow() {
+        final Map<String, Next> ends = new CreatesInOrder(lookup -> {
+            madeWithSql.add(lookup.getTable());
+            return GivenRow.made("41");
+        }, table -> "m_staff".equals(table) ? 0 : 1).run(Arrays.asList(new SucceedsOnce("POST /staff", "m_staff"),
+                new ScriptedCreate("POST /reassignments", "m_reassignment", needing("m_staff", "99"),
+                        Next.made("m_reassignment"))));
+
+        assertAll(
+                () -> assertThat(madeWithSql).containsExactly("m_staff"),
+                () -> assertThat(ends.get("POST /staff").getStep()).isEqualTo(Next.Step.SUCCEEDED));
+    }
+
+    private static final class SucceedsOnce implements CreateRun {
+
+        private final String route;
+        private final String table;
+        private int runs;
+
+        SucceedsOnce(final String route, final String table) {
+            this.route = route;
+            this.table = table;
+        }
+
+        @Override
+        public String name() {
+            return route;
+        }
+
+        @Override
+        public String reached() {
+            return table;
+        }
+
+        @Override
+        public Next run(final RowMaker rows) {
+            runs++;
+            return runs == 1 ? Next.made(table) : Next.stopped("a unique value it sent is taken");
+        }
     }
 }
