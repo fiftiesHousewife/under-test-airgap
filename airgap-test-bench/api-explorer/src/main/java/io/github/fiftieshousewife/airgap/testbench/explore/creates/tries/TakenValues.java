@@ -47,6 +47,20 @@ final class TakenValues {
         return offers;
     }
 
+    // What offered each field its values: the code's checks, where they offer it any, else the code's comparisons,
+    // the values after the one sent where that is among them
+    static Map<String, String> offeredBy(final Map<String, Field> fields, final Map<String, String> sent,
+            final TryOutcome outcome) {
+        final Map<String, String> types = new LinkedHashMap<>();
+        fields.forEach((name, field) -> types.put(name, field.getType()));
+        final Map<String, String> by = new LinkedHashMap<>();
+        outcome.getCodeValues().forEach((field, values) -> by.put(field, values.contains(sent.get(field))
+                ? "the code's values after the one sent" : "the code's comparisons"));
+        CheckedOffers.of(types, sent, outcome.getCodeChecks()).keySet()
+                .forEach(field -> by.put(field, "the code's checks"));
+        return by;
+    }
+
     // A closed set's values with the field's own example first where the set holds it, as a field left out and sent
     // again keeps the value it had: a locale back in a body is en, not the first of every language's code
     private static Set<String> exampleFirst(final Field field, final List<String> values) {

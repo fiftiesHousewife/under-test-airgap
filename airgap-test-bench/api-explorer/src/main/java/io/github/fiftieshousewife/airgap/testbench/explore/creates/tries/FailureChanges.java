@@ -65,7 +65,8 @@ final class FailureChanges {
         after.keySet().retainAll(FailureText.named(text, fields.keySet()));
         after.keySet().forEach(field -> sent.states().reopen(field, State.OFFERED));
         after.forEach(byCode::putIfAbsent);
-        byCode.forEach(given::offered);
+        final Map<String, String> by = TakenValues.offeredBy(fields, sent.values(), outcome);
+        byCode.forEach((field, values) -> given.offered(field, values, by.get(field)));
         given.fromText(outcome);
         final Set<String> unoffered = new LinkedHashSet<>(fields.keySet());
         unoffered.removeAll(byCode.keySet());

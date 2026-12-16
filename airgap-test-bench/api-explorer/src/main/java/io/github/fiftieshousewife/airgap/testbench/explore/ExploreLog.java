@@ -5,12 +5,14 @@ import io.github.fiftieshousewife.airgap.testbench.explore.counts.StatusCounts;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ExploredServerErrors;
+import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
+import java.time.Clock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
@@ -21,22 +23,23 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 // What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the fields sent and
 // their values, a secret's and the settings' withheld (see Behaviour), the button pressed, the status, where it ended,
 // the start of a 4xx or 5xx response and a 5xx's exception, and how many statements were new. A last line sums up each
 // start's run: routes found, tried and answered, statements, each route never answered with a 2xx, each server error
 // with why (see ServerError), and each optional field a 400 named as missing (see DocumentMismatches); or, for a
-// replay, how many as approved and how each other differed. A loop's first run writes it afresh; later starts add.
+// replay, how many as approved and how each other differed. Each request's line holds when it was sent, so the time
+// the explorer took between two shows. A loop's first run writes it afresh, and the sources log beside it (see
+// SourcesLog); later starts add.
 final class ExploreLog implements Closeable {
 
     private static final int STEPS = 10;
 
     private final Writer out;
     private Progress progress = Progress.NONE;
+    private Clock clock = Clock.systemUTC();
     private int most;
     private int requests;
     private int foundSoFar;
@@ -47,14 +50,18 @@ final class ExploreLog implements Closeable {
 
     ExploreLog(final File file, final boolean added) throws IOException {
         Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
+        if (!added) {
+            Files.deleteIfExists(new File(file.getAbsoluteFile().getParentFile(), SourcesLog.FILE).toPath());
+        }
         this.out = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                 added ? StandardOpenOption.APPEND : StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
         this.serverErrors = new ExploredServerErrors(file.getAbsoluteFile().getParentFile());
     }
 
-    // Tells the console how far the explorer has got
-    ExploreLog showing(final Progress told) {
+    // Tells the console how far the explorer has got, and each line when its request was sent
+    ExploreLog showing(final Progress told, final Clock time) {
         this.progress = told;
+        this.clock = time;
         return this;
     }
 
@@ -66,16 +73,13 @@ final class ExploreLog implements Closeable {
 
     // The console told what is being sent now, and each tenth of the most there may be, how far the explorer has got
     private void told(final Route route) {
-        progress.now(String.format(Locale.ROOT, "exploring: %s, %d new SQL statements; %s %s", howFar(), foundSoFar,
-                route.getMethod(), Urls.shown(route.getUrl().getPath())));
+        progress.now(String.format(Locale.ROOT, "exploring: %s HTTP requests, %d new SQL statements; %s %s",
+                most > 0 ? requests + " of " + most : requests, foundSoFar, route.getMethod(),
+                Urls.shown(route.getUrl().getPath())));
         if (most > 0 && requests * STEPS / most > shown) {
             shown = requests * STEPS / most;
             progress.bar("explore", (double) requests / most, statuses.row(requests, foundSoFar));
         }
-    }
-
-    private String howFar() {
-        return most > 0 ? requests + " of " + most + " HTTP requests" : requests + " HTTP requests";
     }
 
     Behaviour sending(final Behaviour behaviour) {
@@ -89,6 +93,7 @@ final class ExploreLog implements Closeable {
         statuses.count(Urls.shown(route.key()), page.getStatus());
         told(route);
         final Map<String, Object> line = new LinkedHashMap<>();
+        line.put("sent_at", clock.instant().toString());
         line.put("method", route.getMethod());
         line.put("path", Urls.shown(route.getUrl().getPath()));
         line.put("fields", new ArrayList<>(route.getFields().keySet()));
@@ -126,16 +131,10 @@ final class ExploreLog implements Closeable {
 
     // A replay's last line: how many behaviours were sent again, how many as approved, and how each other differed
     void compared(final List<Behaviour> approved, final List<Behaviour> answered) throws IOException {
-        final List<String> differed = IntStream.range(0, answered.size())
-                .mapToObj(each -> answered.get(each).differenceFrom(approved.get(each))).filter(Objects::nonNull)
-                .collect(Collectors.toList());
-        final int same = answered.size() - differed.size();
-        final Map<String, Object> summary = new LinkedHashMap<>();
-        summary.put("replayed", answered.size());
-        summary.put("as_approved", same);
-        summary.put("differed", differed);
+        final Map<String, Object> summary = ReplaySummary.of(approved, answered);
         write(Collections.singletonMap("replay", summary));
-        progress.row(String.format(Locale.ROOT, "[=] replayed %d behaviours, %d as approved", answered.size(), same));
+        progress.row(String.format(Locale.ROOT, "[=] replayed %d behaviours, %s as approved", answered.size(),
+                summary.get("as_approved")));
     }
 
     private void write(final Map<String, ?> line) throws IOException {

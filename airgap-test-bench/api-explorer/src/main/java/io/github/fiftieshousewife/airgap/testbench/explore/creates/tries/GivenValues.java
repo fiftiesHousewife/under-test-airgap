@@ -53,26 +53,26 @@ final class GivenValues {
         });
         GivenDates.of(text, sent.values(), sent.firstBody().runDate()).forEach((field, day) -> {
             if (fields.containsKey(field)) {
-                sent.moveTo(field, State.OFFERED, day);
+                sent.offer(field, day, "a date the text gives");
             }
         });
         PatternDates.of(text, sent.values(), sent.firstBody().runDate()).entrySet().stream()
                 .filter(guess -> !sent.changed().contains(guess.getKey()))
                 .forEach(guess -> sent.moveTo(guess.getKey(), State.RUN_DATE, guess.getValue()));
-        ColumnFits.of(text, sent.values()).forEach((field, fit) -> sent.moveTo(field, State.OFFERED, fit));
+        ColumnFits.of(text, sent.values()).forEach((field, fit) -> sent.offer(field, fit, "a column the text shows"));
     }
 
     // The values offered, met with the field's own closed set (see ClosedSets), as every source's set meets there:
     // the field's example if they hold it and it wasn't sent it, as the document's example is evidence too; else the
     // first
-    void offered(final String field, final Set<String> values) {
+    void offered(final String field, final Set<String> values, final String by) {
         if (fields.containsKey(field) && !sent.changed().contains(field)) {
             final String example = fields.get(field).getExample();
             final List<String> allowed = ClosedSets.combined(Arrays.asList(new ArrayList<>(values),
                     fields.get(field).getAllowed()));
             (allowed.contains(example) && !sent.states().wasIn(field, State.EXAMPLE) ? Optional.of(example)
                     : allowed.stream().findFirst())
-                    .ifPresent(value -> sent.moveTo(field, State.OFFERED, value));
+                    .ifPresent(value -> sent.offer(field, value, by));
         }
     }
 }

@@ -71,7 +71,7 @@ public final class Explorer implements Exerciser {
         final RelativeDates dates = new RelativeDates(clock);
         final List<Operation> operations = operations(browser);
         SchemaRows.of(record).forEach(progress::row);
-        try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true)).showing(progress)) {
+        try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true)).showing(progress, clock)) {
             if (approved != null && approved.isFile()) {
                 new Replay(settings, record, behaviours).relativeTo(dates).describedBy(operations)
                         .run(browser, approved, out);

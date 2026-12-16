@@ -23,6 +23,7 @@ final class FieldStates {
     private final Map<String, State> current = new HashMap<>();
     private final Set<String> required = new HashSet<>();
     private final Map<String, Lookup> leftOutFor = new HashMap<>();
+    private final Map<String, String> offerers = new HashMap<>();
 
     // The one field holding the value as its marker, of those given, or its example; null if none or several do
     String onlyHolding(final String value, final List<String> markers, final Map<String, String> sending) {
@@ -37,12 +38,24 @@ final class FieldStates {
                 .stream().map(sending::get).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
-    // Where each sent field's value came from, as the state it is in, in lower case; an item a list grew is "item"
+    // Where each sent field's value came from, as the state it is in, in lower case; an item a list grew is "item".
+    // An offered value says what offered it, where that is known, as "offered by the code's checks"
     Map<String, String> sources(final Collection<String> sent) {
         final Map<String, String> sources = new LinkedHashMap<>();
         sent.forEach(field -> sources.put(field, Optional.ofNullable(current.get(field))
-                .map(state -> state.name().toLowerCase(Locale.ROOT)).orElse("item")));
+                .map(state -> sourceOf(field, state)).orElse("item")));
         return sources;
+    }
+
+    // Keeps what offered the field its value; true, as the move it follows succeeded
+    boolean offeredBy(final String field, final String by) {
+        offerers.put(field, by);
+        return true;
+    }
+
+    private String sourceOf(final String field, final State state) {
+        final String name = state.name().toLowerCase(Locale.ROOT);
+        return state == State.OFFERED && offerers.containsKey(field) ? name + " by " + offerers.get(field) : name;
     }
 
     // The same, but "fresh row" for a field sent another value than the one it holds, as a fresh row's value stands in
@@ -70,6 +83,7 @@ final class FieldStates {
             return false;
         }
         current.put(field, state);
+        offerers.remove(field);
         return true;
     }
 

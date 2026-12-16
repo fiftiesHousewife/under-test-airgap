@@ -45,7 +45,7 @@
         "request_id": {"type": "string", "description": "The id of the try's request in explore.jsonl; empty if it has none."},
         "sources": {
           "type": "object",
-          "description": "The source of each field's value, by the field's name, as the state the field was in: marker, example, row (a row's id), plain (a plain value in place of a rejected marker), fresh, flipped, offered, other, number, run_date, later_date, marker_again; item for an item a list grew; fresh row for a value a fresh row, made because the row the field held was at a dead end, stands in for.",
+          "description": "The source of each field's value, by the field's name, as the state the field was in: marker, example, row (a row's id), plain (a plain value in place of a rejected marker), fresh, flipped, offered (offered by what offered it, where that is known: the code's comparisons, the code's checks, the code's values after the one sent, a date the text gives, a column the text shows), other, number, run_date, later_date, marker_again; item for an item a list grew; fresh row for a value a fresh row, made because the row the field held was at a dead end, stands in for.",
           "additionalProperties": {"type": "string"}
         }
       }

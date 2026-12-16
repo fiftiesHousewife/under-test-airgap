@@ -9,6 +9,7 @@
       "required": ["method", "path", "fields", "status", "ended_at", "new_statements"],
       "additionalProperties": false,
       "properties": {
+        "sent_at": {"type": "string", "format": "date-time", "description": "When the request was sent, by the explorer's clock: the time between two lines is the time the explorer and the application took."},
         "method": {"enum": ["GET", "POST", "PUT", "DELETE"]},
         "path": {"type": "string", "description": "The address's path, without its query."},
         "fields": {"type": "array", "items": {"type": "string"}, "description": "The names of the fields given, in the query or the form."},

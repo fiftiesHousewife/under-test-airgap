@@ -21,7 +21,8 @@ import java.util.function.Supplier;
  * request in that log, and the source of each field's value, as the state the field was in: its marker, its example, a
  * plain value, a row's id and so on. A row's line holds a row the explorer made with SQL: the create that asked, the
  * table, the conditions the row was made to meet, the numbers it was to avoid, and the key the database gave it, or why
- * the database didn't take it. A loop's run adds to it; a log with no folder writes nothing.
+ * the database didn't take it. Each run of the loop adds to it; it starts afresh with the explorer's log of requests
+ * (see ExploreLog). A log with no folder writes nothing.
  */
 public final class SourcesLog {
 

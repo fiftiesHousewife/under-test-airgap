@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import java.time.LocalDate;
 import java.util.Arrays;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // The value a field moves to in a later try
@@ -73,5 +74,18 @@ class SentBodyMovesTest {
 
         assertThat(sent.states().sources(Arrays.asList("locale", "officeId", "charges[1]"))).containsExactly(
                 entry("locale", "example"), entry("officeId", "plain"), entry("charges[1]", "item"));
+    }
+
+    @Test
+    @DisplayName("An offered value's source says what offered it, until the field moves on another way")
+    void givesWhatOfferedAFieldItsValue() {
+        final SentBody sent = bodyOf(Field.builder().name("parentId").type("integer").example("1").build(),
+                Field.builder().name("type").type("integer").build());
+        sent.offer("parentId", "2", "the code's comparisons");
+        sent.offer("type", "3", "the code's checks");
+        sent.plain("type", "1");
+
+        assertThat(sent.states().sources(Arrays.asList("parentId", "type"))).containsExactly(
+                entry("parentId", "offered by the code's comparisons"), entry("type", "plain"));
     }
 }
