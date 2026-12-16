@@ -35,7 +35,7 @@ final class TakenValues {
         final Set<String> named = namedSent(fields, sent, outcome);
         fields.forEach((name, field) -> Optional.ofNullable(taken.get(name))
                 .filter(values -> fits(field, values) && !values.contains(sent.get(name)))
-                .ifPresent(values -> offers.put(name, new LinkedHashSet<>(values))));
+                .ifPresent(values -> offers.put(name, exampleFirst(field, values))));
         final Map<String, String> types = new LinkedHashMap<>();
         fields.forEach((name, field) -> types.put(name, field.getType()));
         offers.putAll(CheckedOffers.of(types, sent, outcome.getCodeChecks()));
@@ -45,6 +45,17 @@ final class TakenValues {
             offers.keySet().retainAll(named);
         }
         return offers;
+    }
+
+    // A closed set's values with the field's own example first where the set holds it, as a field left out and sent
+    // again keeps the value it had: a locale back in a body is en, not the first of every language's code
+    private static Set<String> exampleFirst(final Field field, final List<String> values) {
+        final Set<String> ordered = new LinkedHashSet<>();
+        if (field.getExample() != null && values.contains(field.getExample())) {
+            ordered.add(field.getExample());
+        }
+        ordered.addAll(values);
+        return ordered;
     }
 
     // The fields the try sent that the failure, with the exception thrown, names: while one of them can still

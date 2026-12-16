@@ -27,18 +27,18 @@ public final class CreateRules {
 
     private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required", "not",
             "references");
-    private final List<Rule> rules = new ArrayList<>();
+    private final RuleIndex rules = new RuleIndex();
     private final Set<List<Object>> refuted = new HashSet<>();
     private final Map<List<Object>, Resolution> settled = new HashMap<>();
 
     /** @param read rules read from one source, each joined to the rule its source read before, if any */
     public void add(final Collection<Rule> read) {
-        read.forEach(this::joined);
+        read.forEach(rules::join);
     }
 
     /** @param rule a rule a failure contradicted */
     public void refute(final Rule rule) {
-        refuted.add(key(rule));
+        refuted.add(RuleIndex.key(rule));
     }
 
     /**
@@ -69,7 +69,7 @@ public final class CreateRules {
      *     SQL and the code's comparisons, and the API document, the stricter rule first (see {@link Conflict})
      */
     public List<Conflict> conflicts() {
-        return Conflicts.of(rules).stream()
+        return Conflicts.of(rules.all()).stream()
                 .map(conflict -> conflict.toBuilder()
                         .resolution(settled.getOrDefault(key(conflict), Resolution.OPEN))
                         .build())
@@ -78,7 +78,7 @@ public final class CreateRules {
 
     /** @param body the body of a success, which settles each conflict not settled yet (see {@link Resolution}) */
     public void settle(final Map<String, String> body) {
-        Conflicts.of(rules).stream()
+        Conflicts.of(rules.all()).stream()
                 .filter(conflict -> Conflicts.settled(conflict, body) != Resolution.OPEN)
                 .forEach(conflict -> settled.putIfAbsent(key(conflict), Conflicts.settled(conflict, body)));
     }
@@ -109,8 +109,8 @@ public final class CreateRules {
         final Map<String, Declared> byPath = new LinkedHashMap<>();
         paths.forEach(path -> {
             final Map<String, String> limits = new LinkedHashMap<>();
-            rules.stream().filter(rule -> rule.getPath().equals(path) && !NOT_LIMITS.contains(rule.getKeyword()))
-                    .map(Rule::getKeyword).distinct().forEach(keyword -> decided(path, keyword, body)
+            rules.keywords(path).stream().filter(keyword -> !NOT_LIMITS.contains(keyword))
+                    .forEach(keyword -> decided(path, keyword, body)
                             .filter(rule -> !rule.getValues().isEmpty())
                             .ifPresent(rule -> limits.put(keyword, rule.getValues().get(0))));
             if (!limits.isEmpty()) {
@@ -120,26 +120,9 @@ public final class CreateRules {
         return byPath;
     }
 
-    private void joined(final Rule rule) {
-        for (int each = 0; each < rules.size(); each++) {
-            if (key(rules.get(each)).equals(key(rule))) {
-                final Set<String> values = new LinkedHashSet<>(rules.get(each).getValues());
-                values.addAll(rule.getValues());
-                rules.set(each, rules.get(each).toBuilder().clearValues().values(values).build());
-                return;
-            }
-        }
-        rules.add(rule);
-    }
-
-    // A rule's field, keyword, source and condition: what stays the same as its values grow
-    private static List<Object> key(final Rule rule) {
-        return Arrays.asList(rule.getPath(), rule.getKeyword(), rule.getEvidence(), rule.getWhen());
-    }
-
     private List<Rule> firmest(final String path, final String keyword, final Map<String, String> body) {
-        return MeetBoth.deciding(rules.stream()
-                .filter(rule -> rule.isOf(path, keyword) && !refuted.contains(key(rule)) && rule.holdsFor(body))
+        return MeetBoth.deciding(rules.of(path, keyword).stream()
+                .filter(rule -> !refuted.contains(RuleIndex.key(rule)) && rule.holdsFor(body))
                 .collect(Collectors.toList()));
     }
 

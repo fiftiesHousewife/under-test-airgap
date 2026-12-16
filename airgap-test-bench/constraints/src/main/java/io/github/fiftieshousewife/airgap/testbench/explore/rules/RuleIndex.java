@@ -1,0 +1,60 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.rules;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+// The rules of one create, each kept once by its field, keyword, source and condition, in the order first read, and
+// found by its field and keyword without reading the rest: a create of many fields reads its model for each field on
+// every try, and its rules grow with each try
+final class RuleIndex {
+
+    private final Map<List<Object>, Rule> byKey = new LinkedHashMap<>();
+    private final Map<String, Map<String, Set<List<Object>>>> byField = new HashMap<>();
+
+    // The rule added, or its values joined to the rule its source read before
+    void join(final Rule rule) {
+        final List<Object> key = key(rule);
+        final Rule kept = byKey.get(key);
+        if (kept == null) {
+            byKey.put(key, rule);
+            byField.computeIfAbsent(rule.getPath(), ignored -> new LinkedHashMap<>())
+                    .computeIfAbsent(rule.getKeyword(), ignored -> new LinkedHashSet<>())
+                    .add(key);
+            return;
+        }
+        final Set<String> values = new LinkedHashSet<>(kept.getValues());
+        values.addAll(rule.getValues());
+        byKey.put(key, kept.toBuilder().clearValues().values(values).build());
+    }
+
+    List<Rule> of(final String path, final String keyword) {
+        return byField.getOrDefault(path, Collections.emptyMap())
+                .getOrDefault(keyword, Collections.emptySet())
+                .stream()
+                .map(byKey::get)
+                .collect(Collectors.toList());
+    }
+
+    // The keywords a field has rules for, in the order first read
+    Set<String> keywords(final String path) {
+        return byField.getOrDefault(path, Collections.emptyMap()).keySet();
+    }
+
+    Collection<Rule> all() {
+        return new ArrayList<>(byKey.values());
+    }
+
+    // A rule's field, keyword, source and condition: what stays the same as its values grow
+    static List<Object> key(final Rule rule) {
+        return Arrays.asList(rule.getPath(), rule.getKeyword(), rule.getEvidence(), rule.getWhen());
+    }
+}

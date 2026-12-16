@@ -18,10 +18,12 @@ import java.util.stream.Collectors;
  * field was sent, or else when the getter or field it read is named as the last part of exactly one field's path. A
  * comparison that shows a closed set (see {@code Taken}) gives that set whole, as {@code enum}; any other gives the
  * values it compared the field with, the one sent left out, as {@code examples}: values to try, from a number compared
- * with a bound or a prefix looked for.
+ * with a bound or a prefix looked for. A regular expression the field was matched with is its {@code pattern}, never a
+ * value to try.
  */
 public final class ComparedPaths {
 
+    private static final String MATCHES = "matches";
     private static final List<String> BOOLEANS = Arrays.asList("true", "false");
     private static final Pattern SMALL_NUMBER = Pattern.compile("-?\\d{1,2}");
 
@@ -52,6 +54,12 @@ public final class ComparedPaths {
 
     private static void add(final Map<String, Set<String>> byKeyword, final Comparison comparison,
             final String sent) {
+        if (MATCHES.equals(comparison.getKind())) {
+            comparison.getValues().stream()
+                    .filter(value -> value != null && !value.equals(sent))
+                    .forEach(byKeyword.computeIfAbsent("pattern", ignored -> new LinkedHashSet<>())::add);
+            return;
+        }
         final boolean closed = Taken.closes(comparison);
         byKeyword.computeIfAbsent(closed ? "enum" : "examples", ignored -> new LinkedHashSet<>())
                 .addAll(closed ? Taken.whole(comparison, sent) : Taken.of(comparison, sent));

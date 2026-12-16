@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // The values the code takes are offered to each text field, matched by the last part of its name, whose value isn't
@@ -37,6 +38,16 @@ class TakenValuesTest {
     }
 
     // Reference data kept in code: a number field is sent the ids an enum's constants hold, not their names
+    @Test
+    @DisplayName("A field left out and sent again is offered its own example first, where the code's set holds it")
+    void offersAFieldLeftOutItsExampleFirst() {
+        final Map<String, Field> fields = Map.of("locale", field("locale", "string", "en"));
+
+        assertThat(TakenValues.offers(fields, Map.of(), TryOutcome.builder()
+                .codeValues(Map.of("locale", Arrays.asList("aa", "ab", "en", "eo")))
+                .build()).get("locale")).containsExactly("en", "aa", "ab", "eo");
+    }
+
     @Test
     void sendsANumberFieldTheValuesTheCodeTakesWhenEachIsANumber() {
         final Map<String, Field> fields = new LinkedHashMap<>();

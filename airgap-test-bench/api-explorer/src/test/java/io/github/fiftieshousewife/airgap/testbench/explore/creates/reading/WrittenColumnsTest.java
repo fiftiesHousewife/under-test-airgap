@@ -45,10 +45,7 @@ class WrittenColumnsTest {
     @Test
     @DisplayName("A text column's size is the most characters its value may have; a number column's size isn't")
     void readsWhatTheSchemaHoldsOnEachColumnAnInsertThatMadeItsRowWrote() throws IOException {
-        final List<Table> clients = Collections.singletonList(new Table("m_client", Arrays.asList(
-                Column.builder().name("office_id").type("BIGINT").size(64).nullable(false).build(),
-                Column.builder().name("account_no").type("CHARACTER VARYING").size(20).nullable(false).build()),
-                Collections.emptyList()));
+        final List<Table> clients = clients("CHARACTER VARYING", 20);
 
         assertThat(RecordedTries.failed("client-made.jsonl", clients, Collections.singleton("a3k9"))
                 .getColumnConstraints()).singleElement()
@@ -60,12 +57,16 @@ class WrittenColumnsTest {
     @Test
     @DisplayName("A boolean column's size of one is no length a value sent to it must keep within")
     void readsNoLengthFromABooleanColumn() throws IOException {
-        final List<Table> clients = Collections.singletonList(new Table("m_client", Arrays.asList(
-                Column.builder().name("office_id").type("BIGINT").size(64).nullable(false).build(),
-                Column.builder().name("account_no").type("BOOLEAN").size(1).nullable(false).build()),
-                Collections.emptyList()));
+        final List<Table> clients = clients("BOOLEAN", 1);
 
         assertThat(RecordedTries.failed("client-made.jsonl", clients, Collections.singleton("a3k9"))
                 .getColumnConstraints()).isEmpty();
+    }
+
+    private static List<Table> clients(final String accountType, final int accountSize) {
+        return Collections.singletonList(new Table("m_client", Arrays.asList(
+                Column.builder().name("office_id").type("BIGINT").size(64).nullable(false).build(),
+                Column.builder().name("account_no").type(accountType).size(accountSize).nullable(false).build()),
+                Collections.emptyList()));
     }
 }

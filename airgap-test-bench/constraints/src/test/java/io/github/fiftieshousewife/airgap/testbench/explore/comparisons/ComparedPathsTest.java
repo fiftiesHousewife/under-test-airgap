@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,5 +52,15 @@ class ComparedPathsTest {
         body.put("entityId", "8803199");
         body.put("manualEntriesAllowed", "true");
         return body;
+    }
+
+    @Test
+    @DisplayName("A regular expression a field was matched with is its pattern, and no value to try")
+    void givesTheExpressionAFieldWasMatchedWithAsItsPattern() {
+        assertThat(ComparedPaths.byKeyword(List.of(new Comparison("matches", null,
+                Arrays.asList("extra_details", "^[a-zA-Z][a-zA-Z0-9_]{0,48}$"), Collections.emptyList())),
+                Map.of("datatableName", "extra_details")))
+                .containsExactly(Map.entry("datatableName",
+                        Map.of("pattern", List.of("^[a-zA-Z][a-zA-Z0-9_]{0,48}$"))));
     }
 }
