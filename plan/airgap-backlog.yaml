@@ -4724,6 +4724,7 @@ items:
       - "The run writes each create's conflicts to a file with a schema in schema/, and the console counts them by resolution"
       - "Each conflict with a value only the looser takes gets a generated test in a class of its own beside its operation's, tagged schema-deficiency and marked expected to fail, that sends the create's successful body with that value and expects a 4xx"
       - "Shown on the small lending API: a column shorter than its document allows, and a field its body class requires that the document holds optional"
+    decision_record: "docs/decisions/0126-where-the-database-schema-the-java-classes-and-the-api-document-disagree-on-a-field-the-explorer-holds-a-conflict-and-a-generated-test-expected-to-fail-sends-the-value-only-the-looser-takes.md"
     notes: "From the person: where the database schema, the Java classes and the API spec conflict, draw it out in one place, as a Conflict class, ready to write schema deficiency tests, with a strategy for resolving each. The plans are docs/explorer-simplification-plan.md#conflicts and docs/code-only-validations-plan.md#the-schema-deficiency-test-expected-to-fail."
   - key: "the-database-schemas-rules-are-in-each-creates-model"
     type: "deliverable"
