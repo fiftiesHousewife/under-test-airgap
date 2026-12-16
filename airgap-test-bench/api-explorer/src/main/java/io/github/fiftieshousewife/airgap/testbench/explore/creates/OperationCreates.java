@@ -14,6 +14,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declarations;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.StartingRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
@@ -35,10 +36,9 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.Builder;
 
-// Each create of the API document as a create the work list runs: its fields from the document, each try's body sent
-// as its requests send it (see CreateRequests), with an id, and the lines the SQL record gained while it ran and the
-// exception the request met read with the try's response. Each field's limits are the document's with the code's
-// declared constraints over them, as the code is what the application checks, and a field either marks required is
+// Each create of the API document as a create the work list runs, its body sent as CreateRequests sends it, with an
+// id. Its fields and its starting model (see StartingRules) come from the document and the constraints the body's
+// class declares, which rank above the document's, as the code is what the application checks
 @Builder(toBuilder = true)
 final class OperationCreates {
 
@@ -61,7 +61,8 @@ final class OperationCreates {
     @Builder.Default private final SourcesLog sources = new SourcesLog(null);
 
     CreateRun of(final Operation operation) {
-        final Map<String, Field> fields = fieldsOf(operation);
+        final Map<String, Declared> code = declared.of(operation);
+        final Map<String, Field> fields = fieldsOf(operation, code);
         sources.fields(operation.key(), described(fields));
         final CreateRequests requests = new CreateRequests(operation);
         final CreateTries tries = new CreateTries(fields, rows, firsts.of(operation.key(), fields.values()));
@@ -69,7 +70,8 @@ final class OperationCreates {
                 .sender(body -> logged(operation.key(), tries.sources(body), sent(operation.key(), requests,
                         body))).reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
-                .made(made).unreadMandatory(declared.unreadMandatory(operation)).build();
+                .made(made).unreadMandatory(declared.unreadMandatory(operation))
+                .model(StartingRules.of(operation, code, fields.keySet())).build();
     }
 
     // Whether the action moved the row of the key: its body made by the tries as a create's is, the row's key and the
@@ -82,9 +84,8 @@ final class OperationCreates {
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere
-    private Map<String, Field> fieldsOf(final Operation operation) {
+    Map<String, Field> fieldsOf(final Operation operation, final Map<String, Declared> code) {
         final Map<String, Field> fields = new LinkedHashMap<>();
-        final Map<String, Declared> code = declared.of(operation);
         final Set<String> fixed = paths.apply(operation.key()).keySet();
         operation.fields().keySet().forEach(name -> {
             if (!operation.isInPath(name) && !fixed.contains(name)) {

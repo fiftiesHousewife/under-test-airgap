@@ -53,7 +53,7 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default
     private final List<String> unreadMandatory = Collections.emptyList();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
-    private final CreateRules model = new CreateRules();
+    @Builder.Default private final CreateRules model = new CreateRules();
 
     @Override
     public String name() {
