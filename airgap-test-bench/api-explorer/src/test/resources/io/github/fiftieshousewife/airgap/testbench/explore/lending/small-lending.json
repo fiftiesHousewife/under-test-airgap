@@ -1550,11 +1550,23 @@
             "type": "string",
             "example": "Fixed deposit product"
           },
+          "dateFormat": {
+            "type": "string",
+            "example": "dd MMMM yyyy"
+          },
+          "locale": {
+            "type": "string",
+            "example": "en"
+          },
           "charts": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
+                "fromDate": {
+                  "type": "string",
+                  "example": "01 January 2026"
+                },
                 "chartSlabs": {
                   "type": "array",
                   "items": {

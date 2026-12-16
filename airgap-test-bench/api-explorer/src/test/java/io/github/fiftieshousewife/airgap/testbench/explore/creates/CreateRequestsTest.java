@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.testbench.web.Urls;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // A create whose document gives its body as a single string sends a JSON object once the application shows it reads
@@ -64,5 +65,21 @@ class CreateRequestsTest {
 
         assertThat(requests.after(400, withFormat, Collections.singletonMap("transactionDate", "ag2")))
                 .containsExactly(entry("dateFormat", "string"));
+    }
+
+    @Test
+    @DisplayName("A parameter a nested field must be passed with is sent beside it, not at the top")
+    void marksMissingTheParameterBesideTheNestedFieldThatNeedsIt() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/products\": {\"post\": {\"requestBody\":"
+                + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"properties\":"
+                + " {\"dateFormat\": {\"type\": \"string\"}, \"charts\": {\"type\": \"array\", \"items\":"
+                + " {\"type\": \"object\", \"properties\": {\"fromDate\": {\"type\": \"string\"}}}}}}}}}}}}}";
+        final CreateRequests requests = new CreateRequests(ApiDocument.operations(document,
+                Urls.of("http://localhost:8080/")).get(0));
+        final String withFormat = "{\"errors\": [{\"parameterName\": \"fromDate\", \"developerMessage\":"
+                + " \"The parameter `fromDate` requires a `dateFormat` parameter to be passed with it.\"}]}";
+
+        assertThat(requests.after(400, withFormat, Map.of("dateFormat", "dd MMMM yyyy", "charts.fromDate", "ag2")))
+                .containsExactly(entry("charts.dateFormat", "string"));
     }
 }

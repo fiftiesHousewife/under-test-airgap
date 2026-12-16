@@ -12,10 +12,12 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 // Fixed deposit products, whose chart's first range must start at 0: one that starts elsewhere fails a rule that
 // names no field, its arguments the start expected and the start sent, as a lending application's chart validator
-// writes it. The document's example starts the range at 1000
+// writes it. The document's example starts the range at 1000. A chart's fromDate needs a dateFormat in the chart
+// beside it, which the document leaves out, as the product's own dateFormat is not the chart's
 public final class DepositProducts {
 
     private static final String INSERT = "INSERT INTO m_deposit_product (name) VALUES (?)";
@@ -35,9 +37,9 @@ public final class DepositProducts {
         if (body.get("name") == null) {
             return Response.mandatory("name");
         }
-        final Object start = firstOf(firstOf(body.get("charts")).get("chartSlabs")).get("amountRangeFrom");
-        if (!startsAtZero(start)) {
-            return startIncorrect(start);
+        final Optional<Response> fault = chartFault(firstOf(body.get("charts")));
+        if (fault.isPresent()) {
+            return fault.get();
         }
         final Map<String, Object> row = new LinkedHashMap<>();
         row.put("name", String.valueOf(body.get("name")));
@@ -48,6 +50,14 @@ public final class DepositProducts {
         } catch (SQLException unmade) {
             throw new IOException(unmade);
         }
+    }
+
+    private static Optional<Response> chartFault(final Map<?, ?> chart) {
+        if (chart.get("fromDate") != null && chart.get("dateFormat") == null) {
+            return Optional.of(Response.invalid(Collections.singletonList(DepositDates.formatNeeded())));
+        }
+        final Object start = firstOf(chart.get("chartSlabs")).get("amountRangeFrom");
+        return startsAtZero(start) ? Optional.empty() : Optional.of(startIncorrect(start));
     }
 
     private static boolean startsAtZero(final Object start) {

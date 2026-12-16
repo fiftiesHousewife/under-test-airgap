@@ -12,8 +12,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The requests one create sends: its operation's, with each value of a field the document doesn't give put in the
@@ -23,7 +25,7 @@ import java.util.regex.Pattern;
 public final class CreateRequests {
 
     private static final int BAD_REQUEST = 400;
-    private static final Pattern PASSED_WITH = Pattern.compile("requires an? `(\\w+)` parameter");
+    private static final Pattern PASSED_WITH = Pattern.compile("(?:`(\\w+)` )?requires an? `(\\w+)` parameter");
 
     private Operation operation;
 
@@ -58,7 +60,7 @@ public final class CreateRequests {
         Rejections.toSend(operation, response, sent).stream().map(this::documented)
                 .filter(name -> !sends(sent, name))
                 .forEach(name -> missing.put(name, typeOf(name)));
-        passedWith(response).stream().map(this::documented).filter(name -> !sends(sent, name))
+        passedWith(response, sent).stream().filter(name -> !sends(sent, name))
                 .forEach(name -> missing.putIfAbsent(name, typeOf(name)));
         MapKeys.toSend(response, sent).forEach(key -> missing.putIfAbsent(key, "string"));
         return missing;
@@ -70,14 +72,30 @@ public final class CreateRequests {
     }
 
     // Each parameter a 400 says must be passed with a field, as "`transactionDate` requires a `dateFormat` parameter"
-    // says, whether the error names it or the field
-    private static List<String> passedWith(final String response) {
+    // says, whether the error names it or the field: beside the field where the body sent it nested, as
+    // charts.dateFormat is beside charts.fromDate, else the field the document gives
+    private List<String> passedWith(final String response, final Map<String, String> sent) {
         final List<String> names = new ArrayList<>();
         final Matcher with = PASSED_WITH.matcher(response);
         while (with.find()) {
-            names.add(with.group(1));
+            final String parameter = with.group(2);
+            names.add(nestedBeside(with.group(1), sent).map(parent -> parent + "." + parameter)
+                    .orElseGet(() -> documented(parameter)));
         }
         return names;
+    }
+
+    // The object the body sent the field in, where it sent it nested and only there
+    private static Optional<String> nestedBeside(final String field, final Map<String, String> sent) {
+        if (field == null || sent.containsKey(field)) {
+            return Optional.empty();
+        }
+        final List<String> paths = sent.keySet().stream()
+                .filter(path -> path.endsWith("." + field))
+                .collect(Collectors.toList());
+        return paths.size() == 1
+                ? Optional.of(paths.get(0).substring(0, paths.get(0).length() - field.length() - 1))
+                : Optional.empty();
     }
 
     private String typeOf(final String name) {
