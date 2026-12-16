@@ -104,7 +104,7 @@ Each kind, with the forms it takes in bytecode, and what the explorer reads toda
 | A format | `DateTimeFormatter.ofPattern` and the parse that uses it | The date's pattern from the body's `dateFormat` | The pattern a parse takes from a constant |
 | A pair of fields | Field B read only when field A is present, and a throw when B is missing | Messages only ("requires a `dateFormat` parameter") | The bytecode form |
 | A rule across fields | Field B's closed set chosen by field A's value | Messages only | The branch on A's value |
-| A setting or a row's state | A check on a configuration value or a row's status, not on the request | Not read | Belongs to [prerequisites through the API](decisions/0117-a-creates-prerequisites-are-made-through-the-applications-api-where-it-has-a-request-for-them-and-with-sql-kept-in-the-reference-data-only-where-it-has-none.md), not this plan |
+| A setting or a row's state | A check on a configuration value or a row's status, not on the request | Not read | A setting is a [switch](../GLOSSARY.md#switch), in [the switches plan](application-switches-plan.md); a row's state belongs to [prerequisites through the API](decisions/0117-a-creates-prerequisites-are-made-through-the-applications-api-where-it-has-a-request-for-them-and-with-sql-kept-in-the-reference-data-only-where-it-has-none.md). Neither is this plan's |
 
 ## One model of a rule
 
@@ -218,4 +218,5 @@ Each step is shown first on the small lending API, with a test that fails withou
 - A rule a validator class holds, called through an interface the frames don't show: is a handler's call graph
   enough, or does it need the class hierarchy?
 - When the document states a rule that the code contradicts, such as `enum: [0, 1, 2]` where the code takes 0 and 2,
-  is that a test of its own?
+  is that a test of its own? Settled: it is a [conflict](../GLOSSARY.md#conflict), and gets a
+  [schema deficiency test](#the-schema-deficiency-test-expected-to-fail) that sends 1.

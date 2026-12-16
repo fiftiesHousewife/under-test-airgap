@@ -151,6 +151,23 @@ model holds:
   [schema deficiency tests](code-only-validations-plan.md#the-schema-deficiency-test-expected-to-fail)): the
   application should respond to the value only the looser source takes with a 4xx, not a server error.
 
+### The database schema in the model
+
+The schema is a firm source, but the model holds little of it today, and only after an INSERT wrote a field's value:
+
+| Schema rule | In the model today | To do |
+|---|---|---|
+| A `CHECK` on one column | The values it allows, tied to the one field that sent the value written | Kept |
+| A text column's size | `maxLength`, the same way | Kept |
+| A number column's precision and scale | No | `maximum` and `minimum`, such as 999.99 for `NUMERIC(5, 2)` |
+| `NOT NULL` | A move to required after an INSERT bound a NULL | A `required` rule from the schema |
+| A unique key | A fresh value after a clash | A `unique` rule, so a generated test knows its value must change from run to run |
+| A `CHECK` over several columns | No | A rule under a condition, as a rule across fields is |
+| Any of these before the first try | No | Read through the link from each Java field to its column (`@Column`, `@Table`, `@JoinColumn`), so the first try already meets them |
+
+Each becomes a rule at the schema's rank, so it takes part in [conflicts](#conflicts) with the Java classes and the
+API document.
+
 ### One reader of each try
 
 One reading per try, keyed by its request id, gives the model what the two SQL readers give now, and the comparisons
@@ -221,7 +238,8 @@ saying so.
    run's date written in a quoted pattern, a guess, goes only to a field nothing else changed in the try.
    **Conflicts.** `Conflict` and `CreateRules.conflicts()`, from the model's rules, with the resolution strategy and
    each conflict's resolution, as [Conflicts](#conflicts) says. Next: the run writes each create's conflicts to a file
-   with its own schema, and the generated schema deficiency tests read it.
+   with its own schema, and the generated schema deficiency tests read it. Then
+   [the database schema in the model](#the-database-schema-in-the-model), rule by rule.
 6. **One reader of each try.** Merge the two SQL readers. The mapping file and the prerequisite map are written from
    its records.
 7. **One schema, one maker, one key.** One `Catalog` for each stage, read again when a try names a table it lacks; the
