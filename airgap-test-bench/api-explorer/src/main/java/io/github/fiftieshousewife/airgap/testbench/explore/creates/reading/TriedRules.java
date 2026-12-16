@@ -85,6 +85,8 @@ public final class TriedRules {
                 .codeValues(model.candidatesByPath(tries.paths(), body))
                 .clearRequired()
                 .required(required(read, tries.paths(), body))
+                .clearNotTaken()
+                .notTaken(notTaken(body))
                 .clearColumnConstraints()
                 .build();
     }
@@ -106,6 +108,13 @@ public final class TriedRules {
         return all.stream()
                 .filter(path -> model.decided(path, "required", body).isPresent())
                 .filter(path -> !model.decided(path, "not", body).isPresent())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    // The fields sent that the model holds the application doesn't take
+    private Set<String> notTaken(final Map<String, String> body) {
+        return body.keySet().stream()
+                .filter(path -> model.decided(path, "not", body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

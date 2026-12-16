@@ -52,6 +52,8 @@ public class TryOutcome {
     Map<String, String> missing = Collections.emptyMap();
     @Singular("requiredField")
     Set<String> required;
+    @Singular("notTakenField")
+    Set<String> notTaken;
     @Builder.Default
     Map<String, List<String>> codeValues = Collections.emptyMap();
     @Builder.Default

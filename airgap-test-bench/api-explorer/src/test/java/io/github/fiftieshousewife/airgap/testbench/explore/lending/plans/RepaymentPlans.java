@@ -11,7 +11,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 // Repayment plans, as an application whose validator's code holds every rule on the body (see PlanValidator): the
 // document shows only types, and the currency's column holds more than the code takes. An optional reference, which
@@ -37,9 +36,8 @@ public final class RepaymentPlans {
     }
 
     Response create(final Map<?, ?> body) throws IOException {
-        final Optional<Response> unsupported = Response.unsupportedIn(body, TAKEN);
-        if (unsupported.isPresent()) {
-            return unsupported.get();
+        if (!supported(body)) {
+            return Response.json(400, Map.of("error", "Malformed request"));
         }
         PlanValidator.validateForCreate(body);
         referred(body);
@@ -55,6 +53,15 @@ public final class RepaymentPlans {
             record.failed(INSERT, new ArrayList<>(row.values()), unsaved.getErrorCode());
             return Response.dataIntegrity(null);
         }
+    }
+
+    private boolean supported(final Map<?, ?> body) throws IOException {
+        for (final Object field : body.keySet()) {
+            if (!record.comparisons().among(null, field, TAKEN)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static Map<String, Object> rowOf(final Map<?, ?> body) {

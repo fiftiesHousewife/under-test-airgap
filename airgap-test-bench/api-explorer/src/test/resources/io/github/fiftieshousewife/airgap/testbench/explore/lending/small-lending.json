@@ -1618,6 +1618,11 @@
           "accountingRule": {
             "type": "integer",
             "format": "int32"
+          },
+          "legacyGrace": {
+            "type": "integer",
+            "format": "int32",
+            "example": 5
           }
         }
       },

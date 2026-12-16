@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.AcceptedNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Comparison;
@@ -22,7 +23,8 @@ public final class ReadRules {
      * @param comparisons the comparisons a try's request met
      * @param body the try's body, by each field's path
      * @param where where the comparisons were read, such as the request's id
-     * @return for each field the comparisons were of, the closed set they show and the values to try they give
+     * @return for each field the comparisons were of, the closed set they show and the values to try they give; and a
+     *     {@code not} rule for each field sent that the code doesn't accept (see AcceptedNames)
      */
     public static List<Rule> compared(final List<Comparison> comparisons, final Map<String, String> body,
             final String where) {
@@ -30,6 +32,13 @@ public final class ReadRules {
         ComparedPaths.byKeyword(comparisons, body).forEach((path, byKeyword) -> byKeyword.forEach((keyword, values)
                 -> rules.add(Rule.builder().path(path).keyword(keyword).values(values).evidence(Evidence.COMPARISON)
                         .where(where).build())));
+        AcceptedNames.refused(comparisons, body).forEach(path -> rules.add(Rule.builder()
+                .path(path)
+                .keyword("not")
+                .values(Collections.singleton(body.get(path)))
+                .evidence(Evidence.COMPARISON)
+                .where(where)
+                .build()));
         return rules;
     }
 

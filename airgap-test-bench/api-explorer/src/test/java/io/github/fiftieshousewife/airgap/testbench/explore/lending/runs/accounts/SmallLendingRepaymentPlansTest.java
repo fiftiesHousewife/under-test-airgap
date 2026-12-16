@@ -7,23 +7,26 @@ import io.github.fiftieshousewife.airgap.testbench.explore.lending.runs.OneCreat
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
-// A create whose validator's code holds a closed set, a range and a length the document leaves out, its examples
-// outside all three, and a field it requires that the document lacks, and whose 400 names no field: the checks read
-// from the validator at the exception's frames fit every field, and add the one lacking, on the second try
+@DisplayName("A create whose code supports fewer fields than the document lists, and whose validator holds checks the"
+        + " document leaves out, its 400s naming no field")
 @Tag("no-sandbox")
 @Timeout(120)
 class SmallLendingRepaymentPlansTest {
 
     @Test
-    void fitsEveryFieldToTheChecksItsValidatorsCodeMakesAfterTheFirstFailure(@TempDir final Path folder)
+    @DisplayName("Leaves out the field the code doesn't support, then fits each field to its validator's checks")
+    void leavesOutTheFieldTheCodeDoesNotSupportThenFitsEveryFieldToItsValidatorsChecks(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
         final OneCreate made = OneCreate.run(folder, "POST /api/repaymentplans");
 
-        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries).containsExactly(Next.Step.SUCCEEDED, 2L);
+        assertThat(made).as("%s", made)
+                .extracting(OneCreate::getStep, OneCreate::getTries)
+                .containsExactly(Next.Step.SUCCEEDED, 3L);
     }
 }

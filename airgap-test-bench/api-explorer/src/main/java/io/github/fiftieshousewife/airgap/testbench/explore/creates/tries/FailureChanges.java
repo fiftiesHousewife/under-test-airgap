@@ -58,8 +58,7 @@ final class FailureChanges {
         return Optional.ofNullable(needed);
     }
 
-    // The values the code takes, and those after a field's that the text names, offered before those the text gives;
-    // returns the fields offered none, as a sentence about a field the code reads is about its value
+    // The code's values, and those after a field's the text names, offered first; returns the fields offered none
     private Set<String> offered(final TryOutcome outcome, final String text) {
         final Map<String, Set<String>> byCode = TakenValues.offers(fields, sent.values(), outcome);
         final Map<String, Set<String>> after = TakenValues.after(fields, sent.values(), outcome);
@@ -73,7 +72,7 @@ final class FailureChanges {
         return unoffered;
     }
 
-    private void notTaken(final String field, final String text) {
+    void notTaken(final String field, final String text) {
         everNotTaken.putIfAbsent(field, new NotTaken(field, sent.values().get(field), text));
         sent.moveTo(field, State.LEFT_OUT, null);
     }
@@ -123,9 +122,8 @@ final class FailureChanges {
                 String.valueOf(!Boolean.parseBoolean(sent.values().get(field))));
     }
 
-    // A required field not sent: a row for the lookup it was left out after; else its value when dropped, a marker
-    // only after its example, even one another field gives, as a marker may be the fault; else its marker. One said
-    // not taken stays out: another field sent makes it required, and the fallback to the required fields takes that out
+    // A required field not sent: a row for the lookup it was left out after; else its value when dropped, a marker only
+    // after its example, as a marker may be the fault; else its marker. One not taken stays out, though required
     private void added(final String field) {
         if (everNotTaken.containsKey(field)) {
             return;

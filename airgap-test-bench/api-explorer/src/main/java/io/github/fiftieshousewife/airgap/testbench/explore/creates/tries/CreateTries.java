@@ -17,9 +17,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * A create's tries. The first sends each field its example or marker ({@link FirstBodies}); each later try changes what
- * the failure showed (a new marker for a clash, a row for a lookup that found none, the field's example, then the field
- * left out), else sends other documented values (OtherValues), the fields shown to work, then the required ones.
+ * A create's tries: the first sends each field its example or marker ({@link FirstBodies}); each later one changes what
+ * the failure and the model showed, else sends other values (OtherValues), the fields shown to work, then the required.
  */
 public final class CreateTries {
 
@@ -89,6 +88,7 @@ public final class CreateTries {
         }
         sent.startTry();
         outcome.getRequired().forEach(sent.states()::require);
+        outcome.getNotTaken().forEach(field -> changes.notTaken(field, outcome.getText()));
         fallBacks.examplesIfBack(outcome.getText());
         outcome.getClashes().forEach(sent::fresh);
         outcome.getOverflows().forEach(this::plain);
