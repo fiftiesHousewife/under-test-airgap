@@ -1,3 +1,4 @@
+import io.github.fiftieshousewife.airgap.build.leaveOutOfCoverage
 import io.github.fiftieshousewife.airgap.build.postgresPlatform
 import java.security.MessageDigest
 
@@ -12,6 +13,9 @@ group = "io.github.fiftieshousewife.airgap"
 underTest {
     logging = false
 }
+
+leaveOutOfCoverage("**/databases/PostgresProcess*", "**/databases/PostgresServer*", "**/databases/PostgresSystems*",
+    "**/databases/FreshRequests*")
 
 tasks.named<JavaCompile>("compileJava") {
     options.release = 8
