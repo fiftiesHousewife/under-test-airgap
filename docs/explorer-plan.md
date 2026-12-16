@@ -319,7 +319,9 @@ rejected that try's SQL with, the stop's text, and a `cause` that says whose wor
 | `schema` | The database rejected the application's SQL as naming a table or column its schema lacks | The application's, where the schema is its own migrations'; else the schema the loop inferred |
 | `server` | A 5xx with no such error | Reading the server error's cause |
 | `not_sent` | Another create wrote no row this one needs | That create's |
-| `switched_off` | Every try of the endpoint responded 404, as a route the application didn't register does to any body | A start with the setting that registers it, such as a `@ConditionalOnProperty` on its handler; not built |
+| `switched_off` | Every try of the endpoint responded 404, as a route the application didn't register does to any body, or a try failed on a branch over a [switch](../GLOSSARY.md#switch) | The explorer's: setting the switch, as [the switches plan](application-switches-plan.md) says; not built |
+| `stand_in_needed` | A try reached a system outside the application that no [stand-in](../GLOSSARY.md#stand-in) covers, and the agent blocked the call | The loop's: it puts a stand-in in the system's place and sends the request again (see [When the explorer is done](#when-the-explorer-is-done)) |
+| `application` | The application's own fault: a statement that fails on the real database too, or a server error whose cause is the application's code | The application's team: the endpoint gets a generated test expected to fail |
 | `values` | A 4xx to the values sent | The explorer's, or a stage's where the row a value refers to is missing |
 
 Outcomes are approved only once two runs in a row agree, so the order tests of [section 5](#5-results-that-dont-depend-on-the-order)
@@ -829,6 +831,35 @@ gh run download <run id> -n real-databases-oracle-free-23 -D airgap-h2/contracts
 Review the differences with the person, one question per difference, each with a recommended answer, in rounds.
 Write the answers into the approved file, the cases and the backlog only once the person confirms the whole round.
 Approve only the differences the person accepts, not those waiting for a fix.
+
+## When the explorer is done
+
+A run should find everything the application can do. It is done when **every endpoint** the API document and the
+registered routes list has succeeded, or holds a `cause` that is someone else's work, with the evidence for it:
+
+| Ends the run | Cause | Evidence |
+|---|---|---|
+| Yes | A 2xx | The behaviour and its generated test |
+| Yes | `application` | The statement the real database rejects too, or the server error's frame in the application's code; a generated test expected to fail |
+| Yes | `schema`, where the schema is the application's own migrations | The table or column its SQL names and its migrations lack |
+| No | `values` | The explorer's work: a rule it hasn't read yet |
+| No | `not_sent` | The work of the create that makes the row this one needs |
+| No | `switched_off` | The explorer's work: set the switch |
+| No | `stand_in_needed` | The loop's work: put a stand-in in place |
+| No | `server`, with no cause read | The explorer's work: read the server error's cause |
+
+- **An outside system is never a reason to stop.** The agent blocks each call to a system outside the application, and
+  the loop puts a stand-in in its place: an in-memory mail server for mail, a stand-in server for HTTP, SOAP or a queue,
+  answering as the client expects, as [the stand-in servers' responses](../schema/airgap-stand-in-responses.schema.json)
+  hold. A request that reaches a system no stand-in covers yet is sent again once one is in place. A create that needs a
+  particular answer, such as a credit bureau's score above a bound, gets it by editing the stand-in's answers, not by
+  stopping.
+- **A budget of tries ends a create, not the run's work.** An endpoint that used its budget keeps a cause from the
+  "No" rows, and counts as unfinished.
+- **The console and the report count endpoints by cause.** A run with any endpoint in a "No" row says so, with the
+  count of each cause, and that it is not complete; a run with none says it is complete.
+- **The results are compared run to run,** as [the test for each POST endpoint](#3-a-test-for-each-post-endpoint)
+  compares outcomes: an endpoint moving from a "Yes" row to a "No" row fails the test.
 
 ## The steps
 
