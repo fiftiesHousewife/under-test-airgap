@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.CheckedRequired;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.LackedFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TriedRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
@@ -10,6 +11,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.Collections;
@@ -33,7 +35,6 @@ import lombok.Builder;
 @Builder
 public final class RequestedCreate implements CreateRun {
 
-    private static final String EMPTY_OBJECT = "{}";
     private static final int MOST_TRIES = 60;
     private static final String OUT_OF_TRIES = "the create's tries ran out before any reached a 2xx";
     private final String route;
@@ -116,14 +117,18 @@ public final class RequestedCreate implements CreateRun {
         final TryOutcome read = withTable(sent, reading.of(sent, tries.traced()));
         final Map<String, Declared> checks = read.getFault() == null ? Collections.emptyMap()
                 : codeChecks.apply(read.getFault());
-        final Map<String, String> missing = read.getFault() == null ? new LinkedHashMap<>()
-                : new LinkedHashMap<>(nullKeys.apply(read.getFault()));
-        sent.getMissing().forEach(missing::putIfAbsent);
-        CheckedRequired.of(tries.body().keySet(), checks).forEach(missing::putIfAbsent);
-        missing.keySet().removeIf(name -> underSentValue(name, tries.body()));
+        final LackedFields lacked = LackedFields.builder()
+                .readAsNull(read.getFault() == null ? Collections.emptyMap() : nullKeys.apply(read.getFault()))
+                .named(sent.getMissing())
+                .validated(CheckedRequired.of(tries.body().keySet(), checks))
+                .body(tries.body())
+                .build();
+        final Map<String, String> missing = lacked.all();
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
         return new TriedRules(model, route, codeValues)
+                .requiredBy(lacked.byCode(), Evidence.BYTECODE)
+                .requiredBy(lacked.byMessage(), Evidence.MESSAGE)
                 .added(read.toBuilder().missing(missing).documented(documented).build(), checks, tries);
     }
 
@@ -131,12 +136,6 @@ public final class RequestedCreate implements CreateRun {
     private TryOutcome withTable(final TrySent sent, final TryOutcome read) {
         return read.getStatus() / 100 != 2 || read.getMadeIn() != null ? read
                 : read.toBuilder().madeIn(reading.madeBy(sent, tries.body().values()).orElse(null)).build();
-    }
-
-    // A name under a field sent a value (not an empty object, a map's key), or a list sent items of, was sent
-    static boolean underSentValue(final String name, final Map<String, String> sent) {
-        return sent.entrySet().stream().anyMatch(field -> name.startsWith(field.getKey() + ".")
-                && !EMPTY_OBJECT.equals(field.getValue()) || field.getKey().startsWith(name + "["));
     }
 
     // A value meeting the code's checks on a field the try lacked, else the example the document gives its name

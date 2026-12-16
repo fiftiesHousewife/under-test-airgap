@@ -15,6 +15,8 @@ import io.github.fiftieshousewife.airgap.testbench.openapi.errors.OfferedValues;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.Rejections;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.stream.Collectors;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +53,18 @@ public final class TriedRules {
     }
 
     /**
+     * @param names fields a try lacked, each as the source that showed it holds it required
+     * @param evidence that source
+     * @return these rules, each field's {@code required} rule added to the model
+     */
+    public TriedRules requiredBy(final Collection<String> names, final Evidence evidence) {
+        names.forEach(name -> model.add(Collections.singletonList(about(name, evidence).toBuilder()
+                .keyword("required")
+                .build())));
+        return this;
+    }
+
+    /**
      * @param read the try as TryReading read it, with the fields it lacked
      * @param checks what the validators at its exception's frames check, by the name the code reads each field by
      * @param tries the create's tries, with the body sent
@@ -65,6 +79,8 @@ public final class TriedRules {
         return read.toBuilder()
                 .codeChecks(model.limitsByPath(tries.paths(), body))
                 .codeValues(model.candidatesByPath(tries.paths(), body))
+                .clearRequired()
+                .required(required(read, tries.paths(), body))
                 .clearColumnConstraints()
                 .build();
     }
@@ -102,6 +118,15 @@ public final class TriedRules {
         TypedMessages.listed(Objects.toString(read.getText(), "") + "\n" + Objects.toString(read.getThrown(), ""),
                 body).forEach(listed::putIfAbsent);
         return listed;
+    }
+
+    // The fields the model holds required, of those the create sends and those the try lacked
+    private Set<String> required(final TryOutcome read, final Set<String> paths, final Map<String, String> body) {
+        final Set<String> all = new LinkedHashSet<>(paths);
+        all.addAll(read.getMissing().keySet());
+        return all.stream()
+                .filter(path -> model.decided(path, "required", body).isPresent())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private Rule about(final String path, final Evidence evidence) {

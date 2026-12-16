@@ -10,12 +10,14 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-// What the schema holds on a column, read by the value an INSERT bound there, reaches the next try as the values and
-// limits of the one field sent that value
+@DisplayName("What a try showed reaches the next try through the create's model")
 class TriedRulesTest {
 
     @Test
@@ -43,5 +45,21 @@ class TriedRulesTest {
 
         assertThat(new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of())
                 .added(read, Map.of(), tries).getCodeChecks()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A field a source showed required stays required in later tries")
+    void holdsAFieldRequiredFromTheTryItsSourceShowedItInOn() {
+        final CreateTries tries = tries(fields(field("name", "string", "a3k9")));
+        final CreateRules model = new CreateRules();
+        new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of())
+                .requiredBy(Set.of("officeId"), Evidence.BYTECODE)
+                .added(TryOutcome.builder().status(400).text("{}").missing(Map.of("officeId", "integer")).build(),
+                        Map.of(), tries);
+
+        assertThat(new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of())
+                .added(TryOutcome.builder().status(400).text("{}").missing(Map.of("officeId", "integer")).build(),
+                        Map.of(), tries)
+                .getRequired()).containsExactly("officeId");
     }
 }

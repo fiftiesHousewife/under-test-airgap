@@ -7,9 +7,10 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-// A stream's bytes, read whole over several chunks, or until more than a limit have been read
+@DisplayName("A stream's bytes, read whole over several chunks, or up to a limit")
 class StreamBytesTest {
 
     private static final byte[] HELD = new byte[20_000];

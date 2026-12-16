@@ -5,7 +5,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-// An entity holding an embeddable object through a field with no annotation, extending a class JPA doesn't map
 @Entity
 @Table(name = "m_customer")
 @SuppressFBWarnings(value = "UUF_UNUSED_FIELD", justification = "Read only as a class file")

@@ -83,6 +83,7 @@ public final class CreateTries {
                     .filter(field -> !body().containsKey(field.getField())).collect(Collectors.toList()));
         }
         sent.startTry();
+        outcome.getRequired().forEach(sent.states()::require);
         fallBacks.examplesIfBack(outcome.getText());
         outcome.getClashes().forEach(sent::fresh);
         outcome.getOverflows().forEach(this::plain);

@@ -50,6 +50,8 @@ public class TryOutcome {
     List<Lookup> misses;
     @Builder.Default
     Map<String, String> missing = Collections.emptyMap();
+    @Singular("requiredField")
+    Set<String> required;
     @Builder.Default
     Map<String, List<String>> codeValues = Collections.emptyMap();
     @Builder.Default

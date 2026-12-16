@@ -11,11 +11,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-// A loan saved as a JPA provider saves it, binding NULL to each column it was given no value for. The database refused
-// the INSERT as NOT NULL, or as a CHECK broken, and the schema says which column, as the record holds only the code;
-// and what the schema holds on each column an INSERT wrote, whether it made its row or not
+@DisplayName("The schema's constraints on each column an INSERT wrote, read for a refused INSERT and for one that made"
+        + " its row")
 class WrittenColumnsTest {
 
     private static final List<Table> TABLES = Collections.singletonList(new Table("loan", Arrays.asList(
@@ -42,9 +42,8 @@ class WrittenColumnsTest {
                         () -> assertThat(each.getValue().getAllowed()).containsExactly("TERM", "FLEXIBLE")));
     }
 
-    // An INSERT that made its row shows what the schema holds on its columns too: a text column's size, as the most
-    // characters the value bound to it may have; a number column's size isn't a length
     @Test
+    @DisplayName("A text column's size is the most characters its value may have; a number column's size isn't")
     void readsWhatTheSchemaHoldsOnEachColumnAnInsertThatMadeItsRowWrote() throws IOException {
         final List<Table> clients = Collections.singletonList(new Table("m_client", Arrays.asList(
                 Column.builder().name("office_id").type("BIGINT").size(64).nullable(false).build(),

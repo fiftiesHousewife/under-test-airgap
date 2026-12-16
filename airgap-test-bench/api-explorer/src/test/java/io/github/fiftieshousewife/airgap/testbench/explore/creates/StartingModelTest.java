@@ -24,10 +24,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-// Each create's starting model holds what the fields the explorer sends today are built from: for each field of
-// every create of the small lending API, whether it is required, its limits and its closed set agree
+@DisplayName("Each lending create's starting model agrees with its fields on required, limits and closed sets")
 class StartingModelTest {
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test classes' own folder")
