@@ -35,7 +35,7 @@ public final class TryReading {
     private final Clashes clashes;
     private final TooLong tooLong;
     private final MissingParents parents;
-    private final RefusedColumns refused;
+    private final WrittenColumns written;
     private final Lookups conditions;
     private String user;
 
@@ -48,17 +48,13 @@ public final class TryReading {
         clashes = new Clashes(tables);
         tooLong = new TooLong(tables);
         parents = new MissingParents(tables);
-        refused = new RefusedColumns(tables);
+        written = new WrittenColumns(tables);
         conditions = new Lookups(tables);
         tables.stream().flatMap(table -> table.getKeys().stream())
                 .forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
     }
 
-    /**
-     * @param name the name of the user the explorer's requests are logged in as, which a try's SQL may look up as a
-     *     value it sent
-     * @return this reading
-     */
+    /** @param name the user the explorer is logged in as, which a try's SQL may look up @return this reading */
     public TryReading loggedInAs(final String name) {
         user = name;
         return this;
@@ -96,11 +92,11 @@ public final class TryReading {
     }
 
     // What a statement showed of the markers: those that broke a unique key, named no parent row or were out of their
-    // column's range, columns a NOT NULL or a CHECK refused (see RefusedColumns), and those too long for theirs
+    // column's range, what the schema holds on each column written (WrittenColumns), and those too long for theirs
     private Map<String, Integer> ran(final TryOutcome.TryOutcomeBuilder outcome, final Ran ran,
             final Collection<String> markers) {
-        outcome.clashes(clashes.of(ran, markers)).lookups(parents.of(ran, markers)).nullColumns(refused.nulls(ran))
-                .checkedValues(refused.checks(ran))
+        outcome.clashes(clashes.of(ran, markers)).lookups(parents.of(ran, markers)).nullColumns(written.nulls(ran))
+                .columnConstraints(written.constraints(ran).entrySet())
                 .overflows(TooLong.outOfRange(ran, markers)).overflows(tooLong.numbers(ran, markers));
         return tooLong.of(ran, markers);
     }

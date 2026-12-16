@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.util.Collection;
 import java.util.Collections;
@@ -28,10 +29,14 @@ final class TooLong {
         tables.forEach(table -> table.getColumns().stream().filter(column -> column.getSize() > 0).forEach(column -> {
             final List<String> pair = TryReading.pair(table.getName(), column.getName());
             sizes.put(pair, column.getSize());
-            if (NUMBER_TYPE.matcher(String.valueOf(column.getType()).toUpperCase(Locale.ROOT)).find()) {
+            if (isNumber(column)) {
                 numberColumns.add(pair);
             }
         }));
+    }
+
+    static boolean isNumber(final Column column) {
+        return NUMBER_TYPE.matcher(String.valueOf(column.getType()).toUpperCase(Locale.ROOT)).find();
     }
 
     // Each traced value the failed INSERT wrote to a text column too small for it, with the column's size

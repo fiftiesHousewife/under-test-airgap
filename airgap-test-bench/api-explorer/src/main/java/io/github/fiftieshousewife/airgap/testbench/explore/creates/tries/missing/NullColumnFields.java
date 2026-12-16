@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-// The fields a try left out that write the NOT NULL columns its INSERT bound a NULL to (see RefusedColumns), each with
+// The fields a try left out that write the NOT NULL columns its INSERT bound a NULL to (see WrittenColumns), each with
 // its type, as fields the request lacked: the document's field not sent whose last name has the column's words, if one
 // alone has, as office_id is officeId's. The column is firm; the field is a guess by its name, taken only alone
 public final class NullColumnFields {

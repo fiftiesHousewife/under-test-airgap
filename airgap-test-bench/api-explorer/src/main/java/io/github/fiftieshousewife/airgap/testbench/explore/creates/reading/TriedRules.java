@@ -23,8 +23,9 @@ import java.util.function.BiFunction;
 /**
  * What a try showed about a create's fields, added to its model (see {@link CreateRules}), and the values and limits
  * the model then holds for each field, for the next try: the code's values and comparisons, the checks its validators
- * make, the values the database's CHECK clauses allow, each on the field sent the value the database rejected, and the
- * closed sets a failure's message lists, at a message's rank.
+ * make, what the schema holds on each column an INSERT wrote (the values a CHECK allows, the most characters a text
+ * column takes), on the one field that sent the value bound there, and the closed sets a failure's message lists, at
+ * a message's rank. A value more than one field sent, such as a 1, is tied to none of them.
  */
 public final class TriedRules {
 
@@ -55,14 +56,17 @@ public final class TriedRules {
         final Map<String, String> body = tries.body();
         model.add(codeValues.apply(read.getFault(), tries.paths()));
         model.add(ReadRules.checked(checks, body.keySet(), route));
-        body.forEach((path, value) -> Optional.ofNullable(read.getCheckedValues().get(value))
+        final Map<String, Declared> columns = new LinkedHashMap<>();
+        read.getColumnConstraints().forEach(each -> columns.put(each.getKey(), each.getValue()));
+        body.forEach((path, value) -> Optional.ofNullable(columns.get(value))
+                .filter(ignored -> Collections.frequency(body.values(), value) == 1)
                 .ifPresent(declared -> model.add(ReadRules.declared(declared, about(path, Evidence.DATABASE_SCHEMA)))));
         listedByMessage(read, body).forEach((path, values) -> model.add(Collections.singletonList(
                 about(path, Evidence.MESSAGE).toBuilder().keyword("enum").values(values).build())));
         return read.toBuilder()
                 .codeChecks(model.limitsByPath(tries.paths(), body))
                 .codeValues(model.candidatesByPath(tries.paths(), body))
-                .checkedValues(Collections.emptyMap())
+                .clearColumnConstraints()
                 .build();
     }
 

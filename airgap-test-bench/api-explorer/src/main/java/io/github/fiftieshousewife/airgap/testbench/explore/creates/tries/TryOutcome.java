@@ -37,8 +37,8 @@ public class TryOutcome {
     Set<String> overflows;
     @Singular
     Set<String> nullColumns;
-    @Builder.Default
-    Map<String, Declared> checkedValues = Collections.emptyMap();
+    @Singular
+    List<Map.Entry<String, Declared>> columnConstraints;
     @Builder.Default
     Map<String, Integer> tooLong = Collections.emptyMap();
     String madeIn;
