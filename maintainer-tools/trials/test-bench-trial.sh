@@ -49,7 +49,7 @@ run=$(($(ls "$results" | grep -c '^test-bench-') + 1))
 # task's name show it is still going.
 build_with_a_bar() {
     local file="$1"; shift
-    the test benched=$SECONDS count="$file.tasks"
+    local started=$SECONDS count="$file.tasks"
     ./gradlew -m --console=plain "$@" > "$count" 2>/dev/null &
     local counting=$!
     while kill -0 "$counting" 2>/dev/null; do

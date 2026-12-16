@@ -25,6 +25,14 @@ class AllowedValuesTest {
     }
 
     @Test
+    void leavesANumberAsSentWhereItsBoundIsADate() {
+        final AllowedValues later = new AllowedValues("integer", Collections.emptyList(), limits("minimum",
+                "2026-06-30", "maximum", "2"));
+
+        assertThat(later.fitted("1")).contains("1");
+    }
+
+    @Test
     void bringsANumberWithinItsBoundsToTheLowestAndAboveAnExclusiveMinimum() {
         final AllowedValues type = new AllowedValues("integer", Collections.emptyList(), limits("minimum", "1",
                 "maximum", "2"));

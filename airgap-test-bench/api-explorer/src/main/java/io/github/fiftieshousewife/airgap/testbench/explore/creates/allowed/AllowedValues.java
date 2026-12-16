@@ -100,7 +100,7 @@ public final class AllowedValues {
     }
 
     private Optional<BigDecimal> numberAt(final String key) {
-        return Optional.ofNullable(limits.get(key)).filter(NUMBER.asPredicate())
+        return Optional.ofNullable(limits.get(key)).filter(text -> NUMBER.matcher(text).matches())
                 .map(text -> new BigDecimal(text).stripTrailingZeros());
     }
 
