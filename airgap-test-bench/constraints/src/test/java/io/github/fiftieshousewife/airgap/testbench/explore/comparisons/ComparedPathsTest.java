@@ -1,0 +1,48 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class ComparedPathsTest {
+
+    private static final Map<String, String> BODY = sentBody();
+
+    @Test
+    @DisplayName("A comparison read by a getter of a property the body lacks is no field's, whatever it holds")
+    void tiesAnotherPropertysComparisonToNoField() {
+        assertThat(ComparedPaths.byValue(compared("getIncludeOutstandingAmount", "8803199", "0"), BODY)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("True or false, compared everywhere, ties a comparison to no field by its value")
+    void tiesABooleanToNoField() {
+        assertThat(ComparedPaths.byValue(compared("get", "true"), BODY)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A comparison with a constant, or read by the getter of a field sent, is the field sent its value")
+    void tiesAValueSentToItsField() {
+        assertAll(
+                () -> assertThat(ComparedPaths.byValue(compared("ZERO", "8803199", "0"), BODY)).contains("entityId"),
+                () -> assertThat(ComparedPaths.byValue(compared("getEntityId", "8803199", "0"), BODY))
+                        .contains("entityId"));
+    }
+
+    private static Comparison compared(final String read, final String... values) {
+        return new Comparison("compareTo", read, Arrays.asList(values), Collections.emptyList());
+    }
+
+    private static Map<String, String> sentBody() {
+        final Map<String, String> body = new LinkedHashMap<>();
+        body.put("entityId", "8803199");
+        body.put("manualEntriesAllowed", "true");
+        return body;
+    }
+}

@@ -10,6 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -31,6 +32,8 @@ import java.util.stream.Collectors;
  * model's conflicts. A value more than one field sent, such as a 1, is tied to none of them.
  */
 public final class TriedRules {
+
+    private static final List<String> BOOLEANS = Arrays.asList("true", "false");
 
     private final CreateRules model;
     private final String route;
@@ -104,12 +107,13 @@ public final class TriedRules {
         }
     }
 
-    // What the schema holds on the column each value was written to, on the one field that sent it
+    // What the schema holds on the column each value was written to, on the one field that sent it; not true or false,
+    // which a request writes to many columns
     private void addSchema(final TryOutcome read, final Map<String, String> body) {
         final Map<String, Declared> columns = new LinkedHashMap<>();
         read.getColumnConstraints().forEach(each -> columns.put(each.getKey(), each.getValue()));
         body.forEach((path, value) -> Optional.ofNullable(columns.get(value))
-                .filter(ignored -> Collections.frequency(body.values(), value) == 1)
+                .filter(ignored -> Collections.frequency(body.values(), value) == 1 && !BOOLEANS.contains(value))
                 .ifPresent(declared -> model.add(ReadRules.declared(declared, about(path, Evidence.DATABASE_SCHEMA)))));
     }
 

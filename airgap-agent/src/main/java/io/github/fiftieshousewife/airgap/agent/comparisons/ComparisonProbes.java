@@ -7,13 +7,19 @@ import net.bytebuddy.implementation.Implementation;
 import net.bytebuddy.jar.asm.MethodVisitor;
 import net.bytebuddy.pool.TypePool;
 
-/** Rewrites each method of the application's own classes so each comparison calls {@link Comparisons} first. */
+/**
+ * Rewrites each method of the application's own classes so each comparison calls {@link Comparisons} first. A class's
+ * static initializer is left as it is: it runs once, as the class loads, and what it compares is never a request's.
+ */
 public final class ComparisonProbes implements AsmVisitorWrapper.ForDeclaredMethods.MethodVisitorWrapper {
 
     @Override
     public MethodVisitor wrap(final TypeDescription instrumentedType, final MethodDescription instrumentedMethod,
             final MethodVisitor methodVisitor, final Implementation.Context implementationContext,
             final TypePool typePool, final int writerFlags, final int readerFlags) {
+        if (instrumentedMethod.isTypeInitializer()) {
+            return methodVisitor;
+        }
         return new ProbedMethod(methodVisitor, instrumentedType.getName() + "." + instrumentedMethod.getInternalName());
     }
 }

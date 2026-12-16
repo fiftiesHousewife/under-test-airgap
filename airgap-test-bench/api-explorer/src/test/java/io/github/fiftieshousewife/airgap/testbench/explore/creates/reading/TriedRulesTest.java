@@ -49,6 +49,16 @@ class TriedRulesTest {
     }
 
     @Test
+    void tiesWhatTheSchemaHoldsToNoFieldSentTrue() {
+        final CreateTries tries = tries(fields(field("manualEntriesAllowed", "boolean", "true")));
+        final TryOutcome read = TryOutcome.builder().status(404).text("{}").columnConstraints(Map.of(
+                "true", new Declared(false, Map.of("maxLength", "1"), List.of())).entrySet()).build();
+
+        assertThat(new TriedRules(new CreateRules(), "POST /glaccounts", (ignored, ignoredPaths) -> List.of())
+                .added(read, Map.of(), tries).getCodeChecks()).isEmpty();
+    }
+
+    @Test
     @DisplayName("A field a source showed required stays required in later tries")
     void holdsAFieldRequiredFromTheTryItsSourceShowedItInOn() {
         final CreateTries tries = tries(fields(field("name", "string", "a3k9")));

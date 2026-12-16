@@ -14,9 +14,11 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The columns each INSERT a try ran wrote, by what the schema holds on them, as the SQL record holds a refusal's code
@@ -25,6 +27,8 @@ import java.util.stream.Collectors;
 // bound. For an INSERT a NOT NULL refused: each NOT NULL column it bound a NULL to, which a field the try left out
 // writes, as a JPA provider binds every column and one it was given no value for as NULL
 final class WrittenColumns {
+
+    private static final Pattern TEXT_TYPE = Pattern.compile("CHAR|TEXT|CLOB|STRING");
 
     private final Set<List<String>> notNull = new HashSet<>();
     private final Map<List<String>, Declared> constrained = new HashMap<>();
@@ -68,12 +72,17 @@ final class WrittenColumns {
         }
     }
 
-    // The most characters a text column takes; a number column's size is its digits, not a length
+    // The most characters a text column takes; the size of any other column, a number's digits or a boolean's one, is
+    // not a length
     private static Declared sized(final Column column) {
-        return column.getSize() > 0 && !TooLong.isNumber(column)
+        return column.getSize() > 0 && isText(column)
                 ? new Declared(false, Collections.singletonMap("maxLength", String.valueOf(column.getSize())),
                         Collections.emptyList())
                 : Declared.none();
+    }
+
+    private static boolean isText(final Column column) {
+        return TEXT_TYPE.matcher(String.valueOf(column.getType()).toUpperCase(Locale.ROOT)).find();
     }
 
     // Each column an INSERT wrote, with the position of the value it bound there

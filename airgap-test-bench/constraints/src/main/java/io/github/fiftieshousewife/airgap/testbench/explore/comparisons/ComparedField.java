@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.Value;
 
 // The field a comparison was of, by the last part of its name, and the value the try sent it, if any
@@ -29,14 +30,20 @@ class ComparedField {
     }
 
     static String property(final String read) {
-        for (final String prefix : new String[] {"get", "is", "has"}) {
-            if (read.length() > prefix.length() && read.startsWith(prefix)
-                    && Character.isUpperCase(read.charAt(prefix.length()))) {
-                return read.substring(prefix.length(), prefix.length() + 1).toLowerCase(Locale.ROOT)
-                        + read.substring(prefix.length() + 1);
-            }
-        }
-        return read;
+        return prefixOf(read).map(prefix -> read.substring(prefix.length(), prefix.length() + 1)
+                .toLowerCase(Locale.ROOT) + read.substring(prefix.length() + 1)).orElse(read);
+    }
+
+    // A getter's name: get, is or has, then the property's name with its first letter upper case
+    static boolean isGetter(final String read) {
+        return prefixOf(read).isPresent();
+    }
+
+    private static Optional<String> prefixOf(final String read) {
+        return Stream.of("get", "is", "has")
+                .filter(prefix -> read.length() > prefix.length() && read.startsWith(prefix)
+                        && Character.isUpperCase(read.charAt(prefix.length())))
+                .findFirst();
     }
 
     static String lastPart(final String path) {

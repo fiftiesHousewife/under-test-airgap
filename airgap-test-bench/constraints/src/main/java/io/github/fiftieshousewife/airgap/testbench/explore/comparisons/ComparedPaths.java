@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -19,6 +20,8 @@ import java.util.stream.Collectors;
  * with a bound or a prefix looked for.
  */
 public final class ComparedPaths {
+
+    private static final List<String> BOOLEANS = Arrays.asList("true", "false");
 
     private ComparedPaths() {
     }
@@ -56,17 +59,33 @@ public final class ComparedPaths {
         return byValue(comparison, body).map(Optional::of).orElseGet(() -> byRead(comparison, body));
     }
 
-    // The path of the one field sent one of the comparison's values
+    // The path of the one field sent one of the comparison's values. A comparison of a value read by a getter of a
+    // property the body lacks is that property's, whatever value it holds, and true or false, which code compares
+    // everywhere, ties a comparison to no field
     static Optional<String> byValue(final Comparison comparison, final Map<String, String> body) {
+        if (readsAnotherProperty(comparison, body)) {
+            return Optional.empty();
+        }
         for (final String value : comparison.getValues()) {
-            final List<String> fields = value == null || value.isEmpty() ? Collections.emptyList()
-                    : body.entrySet().stream().filter(field -> value.equals(field.getValue()))
-                    .map(Map.Entry::getKey).collect(Collectors.toList());
+            final List<String> fields = matchable(value) ? body.entrySet().stream()
+                    .filter(field -> value.equals(field.getValue()))
+                    .map(Map.Entry::getKey)
+                    .collect(Collectors.toList()) : Collections.emptyList();
             if (fields.size() == 1) {
                 return Optional.of(fields.get(0));
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean matchable(final String value) {
+        return value != null && !value.isEmpty() && !BOOLEANS.contains(value);
+    }
+
+    private static boolean readsAnotherProperty(final Comparison comparison, final Map<String, String> body) {
+        final String read = comparison.getRead();
+        return read != null && ComparedField.isGetter(read) && body.keySet().stream()
+                .noneMatch(path -> ComparedField.lastPart(path).equals(ComparedField.property(read)));
     }
 
     private static Optional<String> byRead(final Comparison comparison, final Map<String, String> body) {
