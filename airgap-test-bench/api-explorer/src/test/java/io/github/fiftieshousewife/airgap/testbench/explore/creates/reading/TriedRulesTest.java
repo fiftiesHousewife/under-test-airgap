@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.NotTaken;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
@@ -61,5 +62,21 @@ class TriedRulesTest {
                 .added(TryOutcome.builder().status(400).text("{}").missing(Map.of("officeId", "integer")).build(),
                         Map.of(), tries)
                 .getRequired()).containsExactly("officeId");
+    }
+
+    @Test
+    @DisplayName("A field the application said it doesn't take is held so, and is required no more")
+    void holdsAFieldNotTakenAndNoLongerRequired() {
+        final CreateTries tries = tries(fields(field("name", "string", "a3k9")));
+        final CreateRules model = new CreateRules();
+        final TriedRules rules = new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of())
+                .requiredBy(Set.of("officeId"), Evidence.MESSAGE);
+        rules.notTaken(List.of(new NotTaken("officeId", "7", "The parameter officeId is not supported.")));
+
+        assertAll(
+                () -> assertThat(model.decided("officeId", "not", Map.of())).get()
+                        .satisfies(rule -> assertThat(rule.getValues()).containsExactly("7")),
+                () -> assertThat(rules.added(TryOutcome.builder().status(400).text("{}")
+                        .missing(Map.of("officeId", "integer")).build(), Map.of(), tries).getRequired()).isEmpty());
     }
 }

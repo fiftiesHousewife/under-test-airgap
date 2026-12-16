@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
  */
 public final class CreateRules {
 
-    private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required");
+    private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required", "not");
     private final List<Rule> rules = new ArrayList<>();
     private final Set<List<Object>> refuted = new HashSet<>();
     private final List<String> disagreements = new ArrayList<>();

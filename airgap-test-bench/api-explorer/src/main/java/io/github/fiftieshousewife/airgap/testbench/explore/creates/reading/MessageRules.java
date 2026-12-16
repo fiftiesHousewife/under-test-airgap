@@ -1,0 +1,58 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.ExpectedValues;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.OfferedValues;
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.Rejections;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+// What a failure's message shows of a field, as rules at a message's rank: a closed set it lists, as "must be one of
+// [A, B]" does, or a message naming the type a field takes does (see OfferedValues and TypedMessages); the value a
+// rule that names no field expected (see ExpectedValues), as a set of one; and the most characters it says the field
+// takes (see Rejections)
+final class MessageRules {
+
+    private final List<Rule> rules = new ArrayList<>();
+    private final String route;
+
+    private MessageRules(final String route) {
+        this.route = route;
+    }
+
+    static List<Rule> of(final TryOutcome read, final Map<String, String> body, final String route) {
+        final MessageRules found = new MessageRules(route);
+        listed(read, body).forEach((path, values) -> found.add(path, "enum", values));
+        ExpectedValues.of(read.getText(), body)
+                .forEach((path, value) -> found.add(path, "enum", Collections.singleton(value)));
+        Rejections.mostCharacters(read.getText(), body)
+                .forEach((path, most) -> found.add(path, "maxLength", Collections.singleton(String.valueOf(most))));
+        return found.rules;
+    }
+
+    private void add(final String path, final String keyword, final Collection<String> values) {
+        rules.add(Rule.builder()
+                .path(path)
+                .keyword(keyword)
+                .values(values)
+                .evidence(Evidence.MESSAGE)
+                .where(route)
+                .build());
+    }
+
+    private static Map<String, Set<String>> listed(final TryOutcome read, final Map<String, String> body) {
+        final Map<String, Set<String>> listed = new LinkedHashMap<>(OfferedValues.of(read.getText(), body));
+        TypedMessages.listed(Objects.toString(read.getText(), "") + "\n" + Objects.toString(read.getThrown(), ""),
+                body).forEach(listed::putIfAbsent);
+        return listed;
+    }
+}

@@ -46,6 +46,11 @@ public final class CreateTries {
         this.fallBacks = new FallBacks(sent, new OtherValues(sent, this.fields), this.fields);
     }
 
+    /** @return each field a failure said the application doesn't take, with the value sent and the failure's text */
+    public Collection<NotTaken> notTaken() {
+        return changes.notTaken();
+    }
+
     /** @return the body of the next try */
     public Map<String, String> body() {
         final Map<String, String> body = new LinkedHashMap<>(sent.values());
@@ -79,7 +84,7 @@ public final class CreateTries {
     /** @param outcome what the last try showed @return what the create does next */
     public Next after(final TryOutcome outcome) {
         if (outcome.getStatus() / 100 == 2) {
-            return Next.made(outcome.getMadeIn()).withNotTaken(changes.notTaken().stream()
+            return Next.made(outcome.getMadeIn()).withNotTaken(notTaken().stream()
                     .filter(field -> !body().containsKey(field.getField())).collect(Collectors.toList()));
         }
         sent.startTry();
@@ -88,12 +93,11 @@ public final class CreateTries {
         outcome.getClashes().forEach(sent::fresh);
         outcome.getOverflows().forEach(this::plain);
         outcome.getTooLong().forEach(this::cut);
-        final Optional<Lookup> needed = rowNeeded(listed(outcome));
-        if (needed.isPresent()) {
-            return Next.needsRow(needed.get());
-        }
-        return sent.changed().isEmpty() && !grown(outcome) ? fallBacks.after(outcome.getText(), this::body)
-                : Next.send(body());
+        return rowNeeded(listed(outcome))
+                .map(Next::needsRow)
+                .orElseGet(() -> sent.changed().isEmpty() && !grown(outcome)
+                        ? fallBacks.after(outcome.getText(), this::body)
+                        : Next.send(body()));
     }
 
     /** @return the last body, each marker and each value given that broke a unique key fresh, to make another row */
@@ -101,10 +105,7 @@ public final class CreateTries {
         return sent.firstBody().freshFor(body(), sent.held(), clashing);
     }
 
-    /**
-     * @param id the id of the row made with SQL for the lookup the last try asked a row for
-     * @return the next try, the field that asked sending that id
-     */
+    /** @param id the id of the row made for the row the last try needed @return the next try, sending that id */
     public Next rowMade(final String id) {
         lookups.rowMade(id);
         return Next.send(body());
