@@ -182,6 +182,10 @@ saying so.
 
    Today a create ends only because a field enters each state once; nothing caps its tries. Step 5 starts with a
    budget of tries for each create, then moves the states to rules in the order of the table, each on the lending API.
+   Where it stands: a message's type is a `type` or `format` rule, and the next try sends the plain value of the
+   firmest type that has one. A later date is a `minimum` rule at a message's rank, below the day past a date the
+   code compared it with. A field whose value the SQL found by a referred-to column holds a `references` rule. The
+   run's date written in a quoted pattern, a guess, goes only to a field nothing else changed in the try.
 6. **One reader of each try.** Merge the two SQL readers. The mapping file and the prerequisite map are written from
    its records.
 7. **One schema, one maker, one key.** One `Catalog` for each stage, read again when a try names a table it lacks; the

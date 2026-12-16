@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class DateSidesTest {
+class OrderedSidesTest {
 
     @Test
     @DisplayName("A day sent before the date it was compared with is followed by the day after that date")
@@ -27,5 +27,26 @@ class DateSidesTest {
     void sendsBothSidesForTheSameDayOrAnUnreadDay() {
         assertThat(Taken.of(new Comparison("compareTo", null, List.of("2026-12-16", "2026-12-16"), List.of()),
                 "16 December 2026")).containsExactly("2026-12-17", "2026-12-15");
+    }
+
+    @Test
+    @DisplayName("An amount sent equal to the one it was compared with gets a step of its last place each way")
+    void sendsTheNextStepPastANumberComparedWith() {
+        assertThat(Taken.of(new Comparison("compareTo", "ZERO", List.of("0.00", "0"), List.of()), "0.00"))
+                .containsExactly("0.01", "-0.01");
+    }
+
+    @Test
+    @DisplayName("A number sent under the number it was compared with is followed by the one after it")
+    void sendsTheNumberAfterForANumberSentUnder() {
+        assertThat(Taken.of(new Comparison("compareTo", null, List.of("3", "18"), List.of()), "3"))
+                .containsExactly("19");
+    }
+
+    @Test
+    @DisplayName("Text ordered with other text is offered that text, as an equal comparison is")
+    void offersTheOtherTextForTextOrderedWithIt() {
+        assertThat(Taken.of(new Comparison("compareToIgnoreCase", null, List.of("Alpha", "M"), List.of()), "Alpha"))
+                .containsExactly("M");
     }
 }

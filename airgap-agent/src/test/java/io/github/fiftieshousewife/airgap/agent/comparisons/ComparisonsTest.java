@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.fiftieshousewife.airgap.agent.requests.ServedRequests;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,6 +58,23 @@ class ComparisonsTest {
                 "\"kind\":\"isBefore\",\"read\":\"OPENED\",\"values\":[\"2026-02-01\",\"2026-01-01\"]",
                 "\"kind\":\"after\"",
                 "\"values\":[\"1970-01-02T00:00:00Z\",\"1970-01-01T00:00:00Z\"]");
+    }
+
+    @Test
+    @DisplayName("Keeps compareTo of two amounts, and compareToIgnoreCase of two texts, with both values")
+    void keepsEachOrderingOfTwoValues() throws IOException, ReflectiveOperationException {
+        Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
+        final Class<?> rewritten = rewritten();
+        inRequest("r4", () -> {
+            final Object product = rewritten.getConstructor(String.class, List.class, boolean.class)
+                    .newInstance("standard", Collections.emptyList(), false);
+            rewritten.getMethod("ranked", BigDecimal.class, String.class)
+                    .invoke(product, new BigDecimal("5.25"), "Alpha");
+        });
+        assertThat(String.join("\n", kept())).contains(
+                "\"kind\":\"compareTo\",\"read\":\"ZERO\",\"values\":[\"5.25\",\"0\"]",
+                "\"kind\":\"compareToIgnoreCase\"",
+                "\"values\":[\"Alpha\",\"M\"]");
     }
 
     @Test

@@ -26,7 +26,9 @@ import java.util.stream.Collectors;
  * the model then holds for each field, for the next try: the code's values and comparisons, the checks its validators
  * make, what the schema holds on each column an INSERT wrote (the values a CHECK allows, the most characters a text
  * column takes), on the one field that sent the value bound there, and what a failure's message shows (see
- * MessageRules), at a message's rank. A value more than one field sent, such as a 1, is tied to none of them.
+ * MessageRules), at a message's rank; the table a field's value refers to and a later day it was sent (see
+ * SentValueRules); the plain value of each type a message showed, from the firmest source. A value more than one
+ * field sent, such as a 1, is tied to none of them.
  */
 public final class TriedRules {
 
@@ -79,8 +81,11 @@ public final class TriedRules {
         model.add(codeValues.apply(read.getFault(), tries.paths()));
         model.add(ReadRules.checked(checks, body.keySet(), route));
         addSchema(read, body);
-        model.add(MessageRules.of(read, body, route));
+        final List<Rule> messages = MessageRules.of(read, body, route);
+        model.add(messages);
+        model.add(SentValueRules.of(read, tries, route));
         return read.toBuilder()
+                .typed(typed(messages, body))
                 .codeChecks(model.limitsByPath(tries.paths(), body))
                 .codeValues(model.candidatesByPath(tries.paths(), body))
                 .clearRequired()
@@ -109,6 +114,21 @@ public final class TriedRules {
                 .filter(path -> model.decided(path, "required", body).isPresent())
                 .filter(path -> !model.decided(path, "not", body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    // The plain value of the type the model holds for each field this try's message typed, from the firmest source;
+    // the message's own where that source's type has none, as text, the JSON a reader of a number still takes, does
+    private Map<String, String> typed(final List<Rule> messages, final Map<String, String> body) {
+        final Map<String, String> typed = new LinkedHashMap<>();
+        messages.stream()
+                .filter(TypeRules::isAboutType)
+                .forEach(rule -> {
+                    final Optional<String> firmest = model.decided(rule.getPath(), rule.getKeyword(), body)
+                            .flatMap(TypeRules::plainOf);
+                    (firmest.isPresent() ? firmest : TypeRules.plainOf(rule))
+                            .ifPresent(plain -> typed.putIfAbsent(rule.getPath(), plain));
+                });
+        return typed;
     }
 
     // The fields sent that the model holds the application doesn't take

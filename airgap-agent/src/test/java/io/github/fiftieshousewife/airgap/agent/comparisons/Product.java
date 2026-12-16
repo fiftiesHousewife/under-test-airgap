@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent.comparisons;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
@@ -42,6 +43,13 @@ public final class Product {
             return "submitted";
         }
         return approvedOn.after(new Date(0)) ? "" : "approved";
+    }
+
+    public String ranked(final BigDecimal amount, final String code) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            return "amount";
+        }
+        return code.compareToIgnoreCase("M") < 0 ? "code" : "";
     }
 
     public boolean isActive() {

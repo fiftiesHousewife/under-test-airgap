@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 // The values a comparison shows its field takes: the items or constants it was looked for among; each place of an
-// array read at it; the other value of a boolean branched on; a day past the date it was compared with (DateSides);
+// array read at it; the other value of a boolean branched on; a value past the one it was ordered with (OrderedSides);
 // else the values it was compared with. Never the value
 // sent, and nothing from a list's size compared with a number, which is a count of items, not a value
 final class Taken {
@@ -21,8 +21,8 @@ final class Taken {
     }
 
     static List<String> of(final Comparison comparison, final String sent) {
-        if (DateSides.compares(comparison)) {
-            return DateSides.of(comparison, sent);
+        if (OrderedSides.compares(comparison)) {
+            return OrderedSides.of(comparison, sent);
         }
         return candidates(comparison).stream().filter(Objects::nonNull).filter(value -> !value.equals(sent))
                 .collect(Collectors.toList());

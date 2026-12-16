@@ -39,7 +39,7 @@ records only in a request the explorer sent, and only when one of the values com
 | A `switch` | The value and the cases |
 | An array read at an index | The index and the array's length |
 | A date compared with another: `isBefore`, `isAfter`, `isEqual` and `compareTo` of `java.time`, `before` and `after` of `Date` | Both dates, as ISO text. The explorer sends the day just past the other date, on the side the sent day isn't, written in the pattern the field was sent in |
-| `compareTo` of anything else | Both values and the result |
+| `compareTo` or `compareToIgnoreCase` of any two values | Both values. Two numbers give the explorer the value one step of their last place past the other, on the side the sent one isn't; text gives the other text |
 
 Each record is one JSON line in `<report>-comparisons.jsonl`, with the request's id and the class, method and line of
 the comparison, at most 500 for a request.

@@ -66,7 +66,7 @@ final class FailureChanges {
         after.keySet().forEach(field -> sent.states().reopen(field, State.OFFERED));
         after.forEach(byCode::putIfAbsent);
         byCode.forEach(given::offered);
-        given.fromText(outcome.getText(), outcome.getThrown());
+        given.fromText(outcome);
         final Set<String> unoffered = new LinkedHashSet<>(fields.keySet());
         unoffered.removeAll(byCode.keySet());
         return unoffered;

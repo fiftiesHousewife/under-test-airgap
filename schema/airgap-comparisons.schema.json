@@ -19,7 +19,7 @@
     "kind": {
       "type": "string",
       "minLength": 1,
-      "description": "What compared: the method called (equals, equalsIgnoreCase, startsWith, endsWith, matches, contains, containsKey, valueOf for Enum.valueOf, or a date's comparison with another: isBefore, isAfter, isEqual and compareTo of java.time, before and after of Date, each date written as ISO text), or ints for two whole numbers compared, branch for a branch on a boolean a getter or field returned, index for an array read at a place."
+      "description": "What compared: the method called (equals, equalsIgnoreCase, startsWith, endsWith, matches, contains, containsKey, valueOf for Enum.valueOf, compareTo or compareToIgnoreCase of any two values, or a date's comparison with another: isBefore, isAfter and isEqual of java.time, before and after of Date, each date written as ISO text), or ints for two whole numbers compared, branch for a branch on a boolean a getter or field returned, index for an array read at a place."
     },
     "read": {
       "type": "string",

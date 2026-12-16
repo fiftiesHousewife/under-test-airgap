@@ -51,6 +51,23 @@ public final class TypedMessages {
         return plain;
     }
 
+    /**
+     * @param text the response's text and the exception's
+     * @param sent the values the try sent, by field
+     * @return the Java type each message names for a field, in Java's words, by field
+     */
+    public static Map<String, String> types(final String text, final Map<String, String> sent) {
+        final Map<String, String> typed = new LinkedHashMap<>();
+        PATTERNS.forEach((pattern, types) -> {
+            final Matcher message = pattern.matcher(text);
+            while (message.find()) {
+                final Optional<String> type = group(message, "type").map(named -> types.getOrDefault(named, named));
+                fieldOf(message, sent).ifPresent(field -> type.ifPresent(java -> typed.putIfAbsent(field, java)));
+            }
+        });
+        return typed;
+    }
+
     private static Map<String, Set<String>> matched(final String text, final Map<String, String> sent,
             final boolean listing) {
         final Map<String, Set<String>> offered = new LinkedHashMap<>();

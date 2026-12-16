@@ -5,9 +5,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 // The calls that compare two values the probe can copy from the stack: one object's method taking one object and
-// returning a boolean, such as equals, contains or startsWith; a date's comparison with another, isBefore, isAfter,
-// isEqual and compareTo of java.time, and Date's before and after; Objects.equals; and Enum.valueOf, whose class is
-// compared with by its constants
+// returning a boolean, such as equals, contains or startsWith; compareTo and compareToIgnoreCase of any two values,
+// such as two amounts or two dates; a date's comparison with another, isBefore, isAfter and isEqual of java.time,
+// and Date's before and after; Objects.equals; and Enum.valueOf, whose class is compared with by its constants
 final class CompareCalls {
 
     private static final Set<String> STATIC = new HashSet<>(Arrays.asList("java/util/Objects.equals",
@@ -16,8 +16,9 @@ final class CompareCalls {
             "containsKey"));
     private static final Set<String> TAKING_TEXT = new HashSet<>(Arrays.asList("equalsIgnoreCase", "startsWith",
             "endsWith", "matches"));
-    private static final Set<String> DATED = new HashSet<>(Arrays.asList("isBefore", "isAfter", "isEqual",
-            "compareTo", "before", "after"));
+    private static final Set<String> ORDERING = new HashSet<>(Arrays.asList("compareTo", "compareToIgnoreCase"));
+    private static final Set<String> DATED = new HashSet<>(Arrays.asList("isBefore", "isAfter", "isEqual", "before",
+            "after"));
 
     private CompareCalls() {
     }
@@ -27,7 +28,12 @@ final class CompareCalls {
     }
 
     static boolean compares(final String name, final String descriptor) {
-        return takesAValue(name, descriptor) || DATED.contains(name) && takesADate(descriptor);
+        return takesAValue(name, descriptor) || orders(name, descriptor)
+                || DATED.contains(name) && takesADate(descriptor);
+    }
+
+    private static boolean orders(final String name, final String descriptor) {
+        return ORDERING.contains(name) && descriptor.startsWith("(L") && descriptor.endsWith(";)I");
     }
 
     private static boolean takesAValue(final String name, final String descriptor) {
@@ -36,7 +42,7 @@ final class CompareCalls {
     }
 
     private static boolean takesADate(final String descriptor) {
-        return descriptor.startsWith("(Ljava/time/") && (descriptor.endsWith(";)Z") || descriptor.endsWith(";)I"))
+        return descriptor.startsWith("(Ljava/time/") && descriptor.endsWith(";)Z")
                 || "(Ljava/util/Date;)Z".equals(descriptor);
     }
 }
