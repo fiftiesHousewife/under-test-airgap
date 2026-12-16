@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -11,6 +13,8 @@ import lombok.Value;
 // The field a comparison was of, by the last part of its name, and the value the try sent it, if any
 @Value
 class ComparedField {
+
+    private static final List<String> WOVEN = Arrays.asList("_persistence_get_", "$$_hibernate_read_");
 
     String name;
     String value;
@@ -29,14 +33,19 @@ class ComparedField {
                         .equals(name)).map(Map.Entry::getValue).filter(Objects::nonNull).findFirst().orElse(null)));
     }
 
+    // A getter a persistence library wove into an entity, as EclipseLink's _persistence_get_name, reads name
     static String property(final String read) {
+        final Optional<String> woven = WOVEN.stream().filter(read::startsWith).findFirst();
+        if (woven.isPresent() && read.length() > woven.get().length()) {
+            return read.substring(woven.get().length());
+        }
         return prefixOf(read).map(prefix -> read.substring(prefix.length(), prefix.length() + 1)
                 .toLowerCase(Locale.ROOT) + read.substring(prefix.length() + 1)).orElse(read);
     }
 
-    // A getter's name: get, is or has, then the property's name with its first letter upper case
+    // A getter's name: get, is or has, then the property's name with its first letter upper case; or a woven getter's
     static boolean isGetter(final String read) {
-        return prefixOf(read).isPresent();
+        return prefixOf(read).isPresent() || WOVEN.stream().anyMatch(read::startsWith);
     }
 
     private static Optional<String> prefixOf(final String read) {

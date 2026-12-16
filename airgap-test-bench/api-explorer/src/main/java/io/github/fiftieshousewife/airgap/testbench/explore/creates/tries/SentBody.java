@@ -105,11 +105,12 @@ final class SentBody {
         return moveTo(field, State.PLAIN, HeldMarkers.unheld(field, value, sending));
     }
 
-    // Whether the field went to the state, its value fitted to those it allows (AllowedValues): each state once only
     // The field offered the value, by what offered it, as "the code's checks"
     boolean offer(final String field, final String value, final String by) {
         return moveTo(field, State.OFFERED, value) && fieldStates.offeredBy(field, by);
     }
+
+    // Whether the field went to the state, its value fitted to those it allows (AllowedValues): each state once only
 
     boolean moveTo(final String field, final State state, final String value) {
         final Optional<String> fitted = value == null ? Optional.empty() : first.allowedOf(field).fitted(value);

@@ -120,6 +120,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [Every count the loop shows names its unit, and the units are endpoints, POST endpoints, creates, requests, behaviours and tests](0121-every-count-the-loop-shows-names-its-unit-and-the-units-are-endpoints-post-endpoints-creates-requests-behaviours-and-tests.md) | accepted | Airgap maintainers |
 | [A rule the application's code holds that its API document doesn't state gets a generated test expected to fail](0122-a-rule-the-applications-code-holds-that-its-api-document-doesnt-state-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
 | [Where the database schema, the Java classes and the API document disagree on a field, the explorer holds a conflict, and a generated test expected to fail sends the value only the looser takes](0126-where-the-database-schema-the-java-classes-and-the-api-document-disagree-on-a-field-the-explorer-holds-a-conflict-and-a-generated-test-expected-to-fail-sends-the-value-only-the-looser-takes.md) | proposed | Airgap maintainers |
+| [A create's next try starts from the body that got furthest, and a change that brings back a failure an earlier try got past is undone](0127-a-creates-next-try-starts-from-the-body-that-got-furthest-and-a-change-that-brings-back-a-failure-an-earlier-try-got-past-is-undone.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

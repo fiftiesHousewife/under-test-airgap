@@ -37,7 +37,6 @@ class TakenValuesTest {
                         new LinkedHashSet<>(Arrays.asList("DUE_FEE", "DUE_PENALTY")));
     }
 
-    // Reference data kept in code: a number field is sent the ids an enum's constants hold, not their names
     @Test
     @DisplayName("A field left out and sent again is offered its own example first, where the code's set holds it")
     void offersAFieldLeftOutItsExampleFirst() {

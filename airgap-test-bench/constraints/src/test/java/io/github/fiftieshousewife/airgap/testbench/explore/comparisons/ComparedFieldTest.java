@@ -8,7 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 // Which field a comparison was of: the one field sent a value the comparison holds; else, when two fields were sent
 // it, the field its getter names; and, as fields are kept by the last part of their names, two nested fields with the
@@ -47,5 +50,15 @@ class ComparedFieldTest {
         assertThat(ComparedValues.of(List.of(equalsOf(null, "m-1"), new Comparison("equals", null,
                 Arrays.asList("m-2", "fee"), Collections.emptyList())), body, Set.of("type")))
                 .containsExactly(Map.entry("type", List.of("wanted", "fee")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"_persistence_get_fromPeriod", "$$_hibernate_read_fromPeriod"})
+    @DisplayName("A getter a persistence library wove into an entity names the property it reads")
+    void findsAFieldByAGetterAPersistenceLibraryWove(final String read) {
+        final Map<String, String> body = Map.of("charts.chartSlabs.fromPeriod", "90",
+                "charts.chartSlabs.toPeriod", "90");
+        assertThat(ComparedValues.of(List.of(equalsOf(read, "90")), body, Set.of("fromPeriod", "toPeriod")))
+                .containsExactly(Map.entry("fromPeriod", List.of("wanted")));
     }
 }

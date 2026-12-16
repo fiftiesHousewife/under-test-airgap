@@ -100,8 +100,12 @@ Three habits in the code cause these failures:
 6. **Learning tests.** Small tests, run against the trial application kept running, each from a stage's starting
    rows, each asking one question about how the application behaves. Their results set the explorer's rules.
 7. **The brittle places listed,** each with the step that removes it.
+8. **The gaps the regressions show,** each with what closes it: the small lending API's cases recorded from the
+   trial application, a try's changes grouped, the body that got furthest kept, values tried and failed ruled out, and
+   values tied to the parameter the code read.
 
-[The steps](#the-steps) build these in another order. Saved copies, learning tests and the test for each POST endpoint
+[The steps](#the-steps) build these in another order. Steps 9 to 13, from [What the regressions show](#8-what-the-regressions-show),
+come before the rest still open, as each fix waits on them. Saved copies, learning tests and the test for each POST endpoint
 come first, as they make every later step quick to measure. The maker of values and provenance come next, as stages
 need them to map keys. Stages follow. The ledger comes last, and only where it is still needed.
 
@@ -565,6 +569,40 @@ brackets where the class has several.
 | `sqlrows/ConditionRows.java` (`find`) (`first`) | The first row by key that meets a lookup, so the row chosen depends on the rows earlier creates made | Stages |
 | The stand-in database | Rows a failed request committed, and rows made with SQL that didn't help | Stages |
 
+## 8. What the regressions show
+
+Drives 7 to 9 of the trial application reached 57 to 59 successes, where an earlier drive reached 69. Each failure
+traced from their logs came from one of the six gaps below. Fixing the failures one at a time, each on the small
+lending API and then in a drive, moved the count by two or three and lost others, so the gaps come first.
+
+The drive that reached 69 ran before each create had one model of its rules, and before the rules that tie a
+comparison to a field were narrowed. Which of the changes since then lost which successes isn't measured yet: the
+first step below measures it, with each narrowing turned off in turn.
+
+| Gap | Seen in | What closes it | Where |
+|---|---|---|---|
+| A failing try can undo what an earlier try proved: the next body is chosen from the last failure alone | A fixed deposit product got past its dates, then lost the chart's `dateFormat` to the required fields only and failed on dates again; a general ledger account was sent again a field whose leaving out had got past a check | Keep the body that got furthest. A change that brings back a failure an earlier try got past is undone | [The decision](decisions/0127-a-creates-next-try-starts-from-the-body-that-got-furthest-and-a-change-that-brings-back-a-failure-an-earlier-try-got-past-is-undone.md); step 11 |
+| Evidence is tied to a field by an equal value, and the explorer itself gives two fields one value | An office's id taken for the signed-in user's 1; the chart's `fromPeriod` sent `toPeriod`'s 90, after which the start check on `fromPeriod` could only be matched by the getter's name, which a persistence library had woven as `_persistence_get_fromPeriod` | A value another field holds is chosen only where the evidence leaves no other. The agent keeps the parameter name a JSON reader was asked for with the value it returned, so a value is tied to its field however many fields hold it | Step 6, and step 13 |
+| The model doesn't separate values to try from values the code takes, and a value tried and failed stays a candidate | `fromPeriod`'s values to try were 90, 1 and 0, joined from two comparisons; it held 90, so it was offered nothing. A field enters the offered state only once, so a later comparison's values can't be offered | A value sent and compared again at the same place in a failing try is ruled out for that field. The once-only state goes, as the ruled-out values bound the tries | [The simplification plan's](explorer-simplification-plan.md#the-steps) step 5 ("sending the next value refutes the one sent"); step 12 |
+| Several readers change the body after one failure, so no change can be tied to its result | One try changed 12 fields after an error that named no field | One place ranks the changes the readers propose and sends the fewest that can be told apart | [The simplification plan's](explorer-simplification-plan.md#the-steps) steps 5 and 8; step 10 first |
+| A case on the small lending API can hold a wrong reading of the trial application, and the trial application's successes are not kept | A rule read an error's two arguments as the value expected and the value sent, as a case on the small lending API wrote them; the trial application's are both values sent, and the rule set a range's start to its period. The earlier drive's successful bodies were kept nowhere | Each case on the small lending API is built from a recorded exchange of the trial application: the request, the response and the comparisons, with its case in the agreement check. Each drive keeps its successful bodies and the tries before them, read when a success is lost, not sent as a later drive's start | Step 9; [keeping every run's results](#keeping-every-runs-results) |
+| The rules that tie a comparison to a field drop evidence to avoid wrong ties | A comparison after a call to any getter is tied to no field by its value unless a field has the getter's property name, so `getAmount().compareTo(min)` on a field `principal` is lost, as is a JDK getter's such as `getYear()`. A whole number below 100 ties to no field unless a getter names it, so a check on a coded type, such as `== 2`, offers nothing. A set of accepted names refuses fields only where the code looked up two or more names in it, so code that stops at the first unknown key refuses nothing. A field left out is offered the code's values and checks only when a failure names it | Each narrowing measured against the drive before it, on and off. Ties made by where the code read the value (the parameter name a JSON reader was asked for, which the agent would record) in place of these guards | Step 9 |
+
+### Measuring how far a try got
+
+Whether a try went forward is read from what the explorer already records:
+
+| Signal | What it orders | Its limit |
+|---|---|---|
+| The checks a try failed, each identified by the message's code with the field or arguments it names, or else by the frame of the application's own code that called the shared thrower | A check an earlier try failed and a later try passed, failing again, is a regression | A failure with neither, such as a bare 403, is identified by nothing. One code can cover many fields, such as a code value not found, so the code alone is not enough. A failure that isn't about the body, such as a 403 after the session ended or a stand-in's error, counts as none |
+| The comparison places of the application's own classes a request reached, from the comparisons record | Between two tries with no regression, the one reaching more | Not ordered by progress alone: a try that fixed the locale reached 76 places where the one before it reached 87. The first request to a create also loads classes and fills caches, which the count can't tell apart |
+| The errors a response lists | Nothing, alone: a framework that gathers errors lists fewer as a request gets better, one that stops at the first lists one each time | |
+
+Over drive 9's tries of the fixed deposit product, the places rose to 107 at the try that got past the dates and fell
+to about 80 as the later tries failed earlier checks; the check signal shows the same regression at the first try that failed
+on a date again. Undoing a change can bring back an earlier failure in turn, so each create keeps the bodies it undid
+and doesn't send one again.
+
 ## How a field's value is chosen
 
 The explorer maps each field through the layers it passes, collects the [constraints](../GLOSSARY.md#constraint) each
@@ -877,6 +915,11 @@ each one.
 | 6. Provenance in place of equality | The rules in [Matched by an equal value](#matched-by-an-equal-value), one class at a time. The reads every request makes, from the explorer's own request with no writes, checked by the learning test. A field name that means different tables in two creates, such as a product's id, is matched per create, not across the run. A walk on a read row starts only once a lookup ties the row to a field, and walks are bounded | The keys-at-1 ceiling is zero. A test for each class with two fields sending `1` | The test on the POST endpoints the three examples in [Why](#why) broke |
 | 7. Stages | Finding each POST endpoint's stage; each run alone from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; the test's containers for stages after stage 0. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | In two drives the same POST endpoints succeed, compared endpoint by endpoint |
 | 8. The ledger, where still needed | The `outcome` line first. A class's own state moves onto `CreateLedger` only where it causes a failure a test shows | The ledger-choice test | Two runs of the test write the same `tries.jsonl` for each endpoint |
+| 9. Cases from recorded exchanges, and the narrowings measured | Each new case on the small lending API holds the trial application's request, response and comparisons, and an agreement case beside it. A drive keeps its successful bodies under its results. Each rule that narrows how a comparison is tied to a field is turned off in turn against the same drive | The agreement check passes for each new case | Which of the changes since the drive that reached 69 lost which successes |
+| 10. A try's changes grouped by their reader | Each reader's changes after a failure are kept as one group, with the reader, so a group can be undone alone. Where one failure leads several readers to change fields, the groups are sent one try at a time, firmest first | A case where two readers change the body after one failure, each group's result read apart | The fixed deposit product's tries after the failure that names no field |
+| 11. The body that got furthest | Each try's failed checks, identified as [Measuring how far a try got](#measuring-how-far-a-try-got) says, kept by the create's tries; a minimal ledger, not step 8's. A try that fails a check an earlier try passed starts the next from the best body so far, less the group that caused it; the bodies undone are not sent again. The comparison places reached break ties | A case recorded from the trial application's fixed deposit product: the dates passed, then a failure that names no field; it succeeds only with the regression undone. Toggling the step off makes it fail | The fixed deposit product and the general ledger account succeed in one drive |
+| 12. Values tried and failed ruled out | The part of [the simplification plan's](explorer-simplification-plan.md#the-steps) step 5 that refutes the value sent: a value sent to a field and compared again at the same place in a failing try leaves the field's values to try, and the once-only offered state goes | The same case: `fromPeriod` is offered 1 after 90 fails the start check | The fixed and recurring deposit products |
+| 13. The parameter name a value was read by | The agent records, with each value a JSON reader of the application returns, the parameter name it was asked for, so a comparison on that value is tied to its field whatever other fields hold. A first for the agent's comparison hooks, on the readers the trial application and the frameworks it uses have | A lending create reading its body with a named reader, two fields sent one value | The ties lost to the narrowings in step 9 come back |
 
 ## Work carried over from the earlier plans
 
