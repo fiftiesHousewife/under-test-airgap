@@ -27,6 +27,13 @@ class ComparedPathsTest {
     }
 
     @Test
+    @DisplayName("A whole number below 100, as a loop compares its counter with, ties a comparison to no field")
+    void tiesASmallNumberToNoField() {
+        assertThat(ComparedPaths.byValue(new Comparison("ints", null, Arrays.asList("1", "4"), Collections.emptyList()),
+                Map.of("id", "1", "name", "a3k9"))).isEmpty();
+    }
+
+    @Test
     @DisplayName("A comparison with a constant, or read by the getter of a field sent, is the field sent its value")
     void tiesAValueSentToItsField() {
         assertAll(

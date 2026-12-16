@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
 public final class ComparedPaths {
 
     private static final List<String> BOOLEANS = Arrays.asList("true", "false");
+    private static final Pattern SMALL_NUMBER = Pattern.compile("-?\\d{1,2}");
 
     private ComparedPaths() {
     }
@@ -60,8 +62,8 @@ public final class ComparedPaths {
     }
 
     // The path of the one field sent one of the comparison's values. A comparison of a value read by a getter of a
-    // property the body lacks is that property's, whatever value it holds, and true or false, which code compares
-    // everywhere, ties a comparison to no field
+    // property the body lacks is that property's, whatever value it holds; and true or false, or a whole number below
+    // 100, which code compares everywhere, as a loop compares its counter, ties a comparison to no field
     static Optional<String> byValue(final Comparison comparison, final Map<String, String> body) {
         if (readsAnotherProperty(comparison, body)) {
             return Optional.empty();
@@ -79,7 +81,7 @@ public final class ComparedPaths {
     }
 
     private static boolean matchable(final String value) {
-        return value != null && !value.isEmpty() && !BOOLEANS.contains(value);
+        return value != null && !value.isEmpty() && !BOOLEANS.contains(value) && !SMALL_NUMBER.matcher(value).matches();
     }
 
     private static boolean readsAnotherProperty(final Comparison comparison, final Map<String, String> body) {
