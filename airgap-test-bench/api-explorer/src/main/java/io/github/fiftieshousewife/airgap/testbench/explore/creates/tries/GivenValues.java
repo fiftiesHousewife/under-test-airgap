@@ -2,15 +2,12 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.ClosedSets;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.ColumnFits;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.ExpectedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.GivenDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.NumberInputs;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.OtherSystems;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.PatternDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
-import io.github.fiftieshousewife.airgap.testbench.openapi.errors.Rejections;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -20,14 +17,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// The values a failure gives fields: the values offered a field, the first of them once (the values a message lists
-// are rules of the create's model, see TriedRules); the plain value of the type a message names (see TypedMessages);
-// a number to one it says isn't a
-// valid number (see NumberInputs); a date in the range it states or on the side of the run's date it asks for (see
-// GivenDates), or written in a date pattern another field sent that it quotes (see PatternDates); and the most
-// characters it says a field takes, as "`shortName` exceeds max length of 4" does, the field's value cut to that many,
-// a marker cut short still a marker (see UniqueValueMarkers#cut); and a value that fits the column the database said a
-// field's value was too long for (see ColumnFits); the value an error that names no field expected (see ExpectedValues)
+// The values a failure gives fields: the values offered a field, the first of them once; the plain value of the type
+// a message names (see TypedMessages); a number to one it says isn't a valid number (see NumberInputs); a date in the
+// range it states or on the side of the run's date it asks for (see GivenDates), or written in a date pattern another
+// field sent that it quotes (see PatternDates); and a value that fits the column the database said a field's value
+// was too long for (see ColumnFits). What a message lists, the value a rule expected and the most characters a field
+// takes are rules of the create's model (see TriedRules)
 final class GivenValues {
 
     private final Map<String, Field> fields;
@@ -62,8 +57,6 @@ final class GivenValues {
         PatternDates.of(text, sent.values(), sent.firstBody().runDate())
                 .forEach((field, day) -> sent.moveTo(field, State.RUN_DATE, day));
         ColumnFits.of(text, sent.values()).forEach((field, fit) -> sent.moveTo(field, State.OFFERED, fit));
-        ExpectedValues.of(text, sent.values()).forEach((field, value) -> sent.moveTo(field, State.OFFERED, value));
-        Rejections.mostCharacters(text, sent.values()).forEach(this::cut);
     }
 
     // The type's plain value, for a field a message names the type of and lists no values for (those it lists are
@@ -74,13 +67,6 @@ final class GivenValues {
                 sent.plain(field, plain);
             }
         });
-    }
-
-    private void cut(final String field, final int most) {
-        final String value = sent.values().get(field);
-        if (fields.containsKey(field) && value != null && value.length() > most) {
-            sent.moveTo(field, State.OFFERED, UniqueValueMarkers.cut(value, most));
-        }
     }
 
     // The values offered, met with the field's own closed set (see ClosedSets), as every source's set meets there:

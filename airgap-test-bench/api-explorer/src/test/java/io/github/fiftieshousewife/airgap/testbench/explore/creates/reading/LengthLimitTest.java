@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.failed;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.field;
@@ -6,6 +6,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -19,8 +20,9 @@ class LengthLimitTest {
         final CreateTries tries = tries(fields(field("shortName", "string", null)));
         final String marker = tries.body().get("shortName");
 
-        final Map<String, String> body = tries.after(failed(400, "{\"errors\":[{\"defaultUserMessage\":"
-                + "\"The parameter `shortName` exceeds max length of 4.\",\"parameterName\":\"shortName\"}]}"))
+        final Map<String, String> body = RecordedTries.afterRead(tries, failed(400,
+                "{\"errors\":[{\"defaultUserMessage\":\"The parameter `shortName` exceeds max length of 4.\","
+                        + "\"parameterName\":\"shortName\"}]}"))
                 .getBody();
 
         assertThat(body).containsEntry("shortName", UniqueValueMarkers.cut(marker, 4));

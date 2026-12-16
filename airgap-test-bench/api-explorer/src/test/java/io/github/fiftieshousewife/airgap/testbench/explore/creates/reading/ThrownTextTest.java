@@ -1,10 +1,14 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.field;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.fields;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import org.junit.jupiter.api.Test;
 
 // The messages of the exceptions a try's request met, which the agent keeps, read with its response
@@ -26,7 +30,7 @@ class ThrownTextTest {
         final String text = "{\"errors\": [{\"parameterName\": \"frequencyType\", \"developerMessage\": \"The parameter"
                 + " `frequencyType` must be one of [ DAYS, WEEKS ] .\"}]}";
 
-        assertThat(LoanCreate.afterRead(tries, TryOutcome.builder().status(400).text(text)
+        assertThat(RecordedTries.afterRead(tries, TryOutcome.builder().status(400).text(text)
                 .thrown("Validation errors exist.").build())
                 .getBody()).containsEntry("frequencyType", "DAYS");
     }

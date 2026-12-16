@@ -1,10 +1,12 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.field;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.fields;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import org.junit.jupiter.api.Test;
 
 // A value a failure offers a field, as a report's type must be one of three
@@ -17,7 +19,7 @@ class OfferedValueTest {
                 + " `reportType` must be one of [ Table, Chart, SMS ] .\", \"value\": \""
                 + tries.body().get("reportType") + "\"}]}";
 
-        assertThat(LoanCreate.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
+        assertThat(RecordedTries.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
                 .containsEntry("reportType", "Table");
     }
 
@@ -30,7 +32,7 @@ class OfferedValueTest {
                 + " \"The parameter `interestPostingPeriodType` must be one of [ 1, 4, 5, 6 ] .\", \"value\": \""
                 + tries.body().get("interestPostingPeriodType") + "\"}]}";
 
-        assertThat(LoanCreate.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
+        assertThat(RecordedTries.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
                 .containsEntry("interestPostingPeriodType", "4");
     }
 
@@ -41,7 +43,7 @@ class OfferedValueTest {
         final String text = "{\"errors\": [{\"parameterName\": \"financialActivityId\", \"developerMessage\":"
                 + " \"The parameter `financialActivityId` must be one of [ 100, 101, 200 ] .\", \"value\": \"200\"}]}";
 
-        assertThat(LoanCreate.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
+        assertThat(RecordedTries.afterRead(tries, TryOutcome.builder().status(400).text(text).build()).getBody())
                 .containsEntry("financialActivityId", "100");
     }
 }

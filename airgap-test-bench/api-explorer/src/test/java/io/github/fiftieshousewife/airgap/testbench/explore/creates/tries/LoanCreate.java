@@ -1,8 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TriedRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -48,11 +46,6 @@ public final class LoanCreate {
 
     // The tries after the outcome, read first as RequestedCreate reads a try (see TriedRules), so what its message
     // lists reaches the tries through a create's model
-    public static Next afterRead(final CreateTries tries, final TryOutcome outcome) {
-        return tries.after(new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of())
-                .added(outcome, Map.of(), tries));
-    }
-
     public static TryOutcome failed(final int status, final String text, final Lookup... lookups) {
         return TryOutcome.builder().status(status).text(text).lookups(Arrays.asList(lookups)).build();
     }

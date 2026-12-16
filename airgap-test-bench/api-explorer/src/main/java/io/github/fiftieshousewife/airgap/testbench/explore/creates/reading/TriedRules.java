@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.ExpectedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
@@ -11,6 +12,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.OfferedValues;
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.Rejections;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,7 +28,8 @@ import java.util.function.BiFunction;
  * the model then holds for each field, for the next try: the code's values and comparisons, the checks its validators
  * make, what the schema holds on each column an INSERT wrote (the values a CHECK allows, the most characters a text
  * column takes), on the one field that sent the value bound there, and the closed sets a failure's message lists, at
- * a message's rank. A value more than one field sent, such as a 1, is tied to none of them.
+ * a message's rank, with the value a rule expected and the most characters a message says a field takes. A value
+ * more than one field sent, such as a 1, is tied to none of them.
  */
 public final class TriedRules {
 
@@ -56,18 +60,39 @@ public final class TriedRules {
         final Map<String, String> body = tries.body();
         model.add(codeValues.apply(read.getFault(), tries.paths()));
         model.add(ReadRules.checked(checks, body.keySet(), route));
-        final Map<String, Declared> columns = new LinkedHashMap<>();
-        read.getColumnConstraints().forEach(each -> columns.put(each.getKey(), each.getValue()));
-        body.forEach((path, value) -> Optional.ofNullable(columns.get(value))
-                .filter(ignored -> Collections.frequency(body.values(), value) == 1)
-                .ifPresent(declared -> model.add(ReadRules.declared(declared, about(path, Evidence.DATABASE_SCHEMA)))));
-        listedByMessage(read, body).forEach((path, values) -> model.add(Collections.singletonList(
-                about(path, Evidence.MESSAGE).toBuilder().keyword("enum").values(values).build())));
+        addSchema(read, body);
+        addMessage(read, body);
         return read.toBuilder()
                 .codeChecks(model.limitsByPath(tries.paths(), body))
                 .codeValues(model.candidatesByPath(tries.paths(), body))
                 .clearColumnConstraints()
                 .build();
+    }
+
+    // What the schema holds on the column each value was written to, on the one field that sent it
+    private void addSchema(final TryOutcome read, final Map<String, String> body) {
+        final Map<String, Declared> columns = new LinkedHashMap<>();
+        read.getColumnConstraints().forEach(each -> columns.put(each.getKey(), each.getValue()));
+        body.forEach((path, value) -> Optional.ofNullable(columns.get(value))
+                .filter(ignored -> Collections.frequency(body.values(), value) == 1)
+                .ifPresent(declared -> model.add(ReadRules.declared(declared, about(path, Evidence.DATABASE_SCHEMA)))));
+    }
+
+    // What a failure's message shows of a field: a closed set it lists; the value a rule that names no field expected
+    // (see ExpectedValues), as a set of one; and the most characters it says the field takes (see Rejections)
+    private void addMessage(final TryOutcome read, final Map<String, String> body) {
+        listedByMessage(read, body).forEach((path, values) -> add(path, "enum", values));
+        ExpectedValues.of(read.getText(), body)
+                .forEach((path, value) -> add(path, "enum", Collections.singleton(value)));
+        Rejections.mostCharacters(read.getText(), body)
+                .forEach((path, most) -> add(path, "maxLength", Collections.singleton(String.valueOf(most))));
+    }
+
+    private void add(final String path, final String keyword, final Collection<String> values) {
+        model.add(Collections.singletonList(about(path, Evidence.MESSAGE).toBuilder()
+                .keyword(keyword)
+                .values(values)
+                .build()));
     }
 
     // The closed sets a failure's message lists for a field it names, as "must be one of [A, B]" does, or a message
