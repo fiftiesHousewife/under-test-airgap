@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,8 +21,18 @@ class AcceptedNamesTest {
         final Map<String, String> body = Map.of("name", "a3k9", "frequency", "MONTHLY", "legacyFee", "7",
                 "charges[0].legacyFee", "8");
 
-        assertThat(AcceptedNames.refused(List.of(new Comparison("contains", null, List.of("legacyFee"), SUPPORTED)),
-                body)).containsExactly("legacyFee");
+        assertThat(AcceptedNames.refused(lookedUp(SUPPORTED, "name", "frequency", "legacyFee"), body))
+                .containsExactly("legacyFee");
+    }
+
+    @Test
+    @DisplayName("A set an inner object's keys were looked up in refuses none of an outer object's fields")
+    void refusesNoneOfAnotherObjectsFields() {
+        final Map<String, String> body = Map.of("charts[0].locale", "en", "charts[0].dateFormat", "dd MMMM yyyy",
+                "charts[0].chartSlabs[0].locale", "en", "charts[0].chartSlabs[0].fromPeriod", "1");
+
+        assertThat(AcceptedNames.refused(lookedUp(List.of("locale", "fromPeriod", "annualInterestRate"), "locale",
+                "fromPeriod"), body)).isEmpty();
     }
 
     @Test
@@ -55,5 +66,11 @@ class AcceptedNamesTest {
     void refusesNoneWithNoSet() {
         assertThat(AcceptedNames.refused(List.of(new Comparison("equals", null, List.of("name"),
                 Collections.emptyList())), Map.of("name", "a3k9", "frequency", "MONTHLY"))).isEmpty();
+    }
+
+    private static List<Comparison> lookedUp(final List<String> supported, final String... names) {
+        return Stream.of(names)
+                .map(name -> new Comparison("contains", null, List.of(name), supported))
+                .collect(Collectors.toList());
     }
 }

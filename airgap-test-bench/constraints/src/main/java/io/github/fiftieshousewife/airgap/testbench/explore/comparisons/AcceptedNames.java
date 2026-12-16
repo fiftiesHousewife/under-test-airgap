@@ -5,15 +5,17 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * The fields a body sent that the code doesn't accept, from a comparison that looked one of the body's field names up
- * among a set of names, as code that checks each key of a request against the parameters it supports does. When the
- * set holds two or more of the names sent at one level of the body, it is the names the code accepts there, and each
- * name sent there that it lacks is one the code doesn't accept. A set of as many items as the agent shows may have
- * been cut short, so it shows none.
+ * The fields a body sent that the code doesn't accept, from comparisons that looked a body's field names up among a set
+ * of names, as code that checks each key of a request against the parameters it supports does. The names looked up
+ * against one set are one object's keys: where they are two or more, and each is a name sent at one level of the
+ * body, the set is the names the code accepts there, and each name sent there that it lacks is one the code doesn't
+ * accept. A set looked up by one name is a value's closed set, and a set of as many items as the agent shows may have
+ * been cut short, so neither shows any.
  */
 public final class AcceptedNames {
 
@@ -32,25 +34,33 @@ public final class AcceptedNames {
                 .collect(Collectors.groupingBy(AcceptedNames::levelOf, LinkedHashMap::new,
                         Collectors.toCollection(LinkedHashSet::new)));
         final Set<String> refused = new LinkedHashSet<>();
+        lookedUp(comparisons).forEach((among, names) -> byLevel.values().stream()
+                .filter(paths -> areKeysOf(names, paths))
+                .forEach(paths -> paths.stream()
+                        .filter(path -> !among.contains(nameOf(path)))
+                        .forEach(refused::add)));
+        return refused;
+    }
+
+    // The names looked up against each set shown whole
+    private static Map<List<String>, Set<String>> lookedUp(final List<Comparison> comparisons) {
+        final Map<List<String>, Set<String>> names = new LinkedHashMap<>();
         comparisons.stream()
                 .filter(AcceptedNames::showsAWholeSet)
-                .forEach(each -> byLevel.values().stream()
-                        .filter(paths -> looksUpANameAmongOthers(each, paths))
-                        .forEach(paths -> paths.stream()
-                                .filter(path -> !each.getAmong().contains(nameOf(path)))
-                                .forEach(refused::add)));
-        return refused;
+                .forEach(each -> each.getValues().stream()
+                        .filter(Objects::nonNull)
+                        .forEach(names.computeIfAbsent(each.getAmong(), ignored -> new LinkedHashSet<>())::add));
+        return names;
+    }
+
+    private static boolean areKeysOf(final Set<String> lookedUp, final Set<String> paths) {
+        final Set<String> names = paths.stream().map(AcceptedNames::nameOf).collect(Collectors.toSet());
+        return lookedUp.size() > 1 && names.containsAll(lookedUp);
     }
 
     private static boolean showsAWholeSet(final Comparison comparison) {
         return comparison.getAmong() != null && !comparison.getAmong().isEmpty()
                 && comparison.getAmong().size() < MOST_SHOWN;
-    }
-
-    private static boolean looksUpANameAmongOthers(final Comparison comparison, final Set<String> paths) {
-        final Set<String> names = paths.stream().map(AcceptedNames::nameOf).collect(Collectors.toSet());
-        return comparison.getValues().stream().anyMatch(names::contains)
-                && names.stream().filter(comparison.getAmong()::contains).count() > 1;
     }
 
     static String nameOf(final String path) {
