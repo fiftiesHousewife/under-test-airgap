@@ -58,19 +58,20 @@ final class FailureChanges {
         return Optional.ofNullable(needed);
     }
 
-    // The code's values, and those after a field's the text names, offered first; returns the fields offered none
+    // The code's values, and those after a field's the text names, offered first, to a field left out only if named
     private Set<String> offered(final TryOutcome outcome, final String text) {
         final Map<String, Set<String>> byCode = TakenValues.offers(fields, sent.values(), outcome);
+        final Set<String> named = FailureText.named(text, fields.keySet());
+        byCode.keySet().removeIf(field -> !sent.sends(field) && !named.contains(field));
         final Map<String, Set<String>> after = TakenValues.after(fields, sent.values(), outcome);
-        after.keySet().retainAll(FailureText.named(text, fields.keySet()));
+        after.keySet().retainAll(named);
         after.keySet().forEach(field -> sent.states().reopen(field, State.OFFERED));
         after.forEach(byCode::putIfAbsent);
         final Map<String, String> by = TakenValues.offeredBy(fields, sent.values(), outcome);
         byCode.forEach((field, values) -> given.offered(field, values, by.get(field)));
         given.fromText(outcome);
-        final Set<String> unoffered = new LinkedHashSet<>(fields.keySet());
-        unoffered.removeAll(byCode.keySet());
-        return unoffered;
+        return fields.keySet().stream().filter(field -> !byCode.containsKey(field))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     void notTaken(final String field, final String text) {

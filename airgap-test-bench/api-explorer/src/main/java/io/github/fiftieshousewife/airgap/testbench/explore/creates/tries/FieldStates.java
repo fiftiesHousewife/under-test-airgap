@@ -39,7 +39,7 @@ final class FieldStates {
     }
 
     // Where each sent field's value came from, as the state it is in, in lower case; an item a list grew is "item".
-    // An offered value says what offered it, where that is known, as "offered by the code's checks"
+    // An offered value says what offered it, where that is known, as "offered by the create's rules"
     Map<String, String> sources(final Collection<String> sent) {
         final Map<String, String> sources = new LinkedHashMap<>();
         sent.forEach(field -> sources.put(field, Optional.ofNullable(current.get(field))
