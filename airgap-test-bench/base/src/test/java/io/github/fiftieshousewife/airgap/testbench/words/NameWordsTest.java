@@ -22,4 +22,9 @@ class NameWordsTest {
     void speaksANameInSmallLetters() {
         assertThat(NameWords.spoken(" RetrieveAnAccountingClosure ")).isEqualTo("retrieve an accounting closure");
     }
+
+    @Test
+    void splitsEachNameOnce() {
+        assertThat(NameWords.of("loan.termInMonths")).isSameAs(NameWords.of("loan.termInMonths"));
+    }
 }
