@@ -76,8 +76,7 @@ final class OperationCreates {
                         logged(operation.key(), tries.sources(body), sent(operation.key(), requests, body))))
                 .reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
-                .made(made).unreadMandatory(declared.unreadMandatory(operation))
-                .model(model).build();
+                .made(made).unreadMandatory(declared.unreadMandatory(operation)).build();
     }
 
     // Whether the action moved the row of the key: its body made by the tries as a create's is, the row's key and the

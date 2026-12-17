@@ -76,4 +76,14 @@ public final class LoanCreate {
                         .build())));
         return model;
     }
+
+    public static void takes(final CreateTries tries, final Map<String, List<String>> values) {
+        values.forEach((path, taken) -> tries.model().add(List.of(Rule.builder()
+                .path(path)
+                .keyword("enum")
+                .values(taken)
+                .evidence(Evidence.BYTECODE)
+                .where("a.Loans.create")
+                .build())));
+    }
 }

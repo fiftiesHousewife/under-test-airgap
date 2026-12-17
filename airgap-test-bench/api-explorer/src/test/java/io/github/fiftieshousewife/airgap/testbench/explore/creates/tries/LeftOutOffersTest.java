@@ -6,7 +6,6 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -21,11 +20,13 @@ class LeftOutOffersTest {
     void sendsAFieldLeftOutTheCodesValuesOnlyOnceAFailureNamesIt() {
         final CreateTries tries = tries(fields());
         tries.after(failed(400, "The parameter `locale` has an invalid language value en_GB"));
-        final Map<String, List<String>> taken = Map.of("locale", Arrays.asList("en", "fr"));
-        final Next unnamed = tries.after(TryOutcome.builder().status(404).text("Code value with identifier 10")
-                .codeValues(taken).build());
+        LoanCreate.takes(tries, Map.of("locale", List.of("en", "fr")));
+        final Next unnamed = tries.after(TryOutcome.builder()
+                .status(404)
+                .text("Code value with identifier 10")
+                .build());
         final Next named = tries.after(TryOutcome.builder().status(400).text("The parameter `locale` is mandatory.")
-                .codeValues(taken).build());
+                .build());
 
         assertAll(
                 () -> assertThat(unnamed.getBody()).doesNotContainKey("locale"),

@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,7 +25,7 @@ final class RecordedTries {
     }
 
     static Next afterRead(final CreateTries tries, final TryOutcome outcome) {
-        return tries.after(new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of())
+        return tries.after(new TriedRules(tries.model(), "POST /loans", (ignored, ignoredPaths) -> List.of())
                 .added(outcome, Map.of(), tries));
     }
 }

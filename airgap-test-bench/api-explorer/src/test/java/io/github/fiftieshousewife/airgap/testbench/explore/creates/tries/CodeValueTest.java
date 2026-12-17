@@ -2,11 +2,12 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.field;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.fields;
+import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.takes;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +18,8 @@ class CodeValueTest {
     private static final String RULE = "paymentAllocation.paymentAllocationOrder.paymentAllocationRule";
 
     private static Map<String, String> afterRuleValues(final CreateTries tries) {
-        return tries.after(TryOutcome.builder().status(400).text("{}").codeValues(Collections.singletonMap(
-                RULE, Arrays.asList("DUE_FEE", "DUE_PENALTY"))).build()).getBody();
+        takes(tries, Map.of(RULE, List.of("DUE_FEE", "DUE_PENALTY")));
+        return tries.after(TryOutcome.builder().status(400).text("{}").build()).getBody();
     }
 
     @Test
@@ -33,8 +34,8 @@ class CodeValueTest {
     void offersNoNameOfAConstantToAFieldOfAnotherType() {
         final CreateTries tries = tries(fields(field("accountingRule", "integer", "1")));
 
-        assertThat(tries.after(TryOutcome.builder().status(400).text("{}").codeValues(Collections.singletonMap(
-                "accountingRule", Arrays.asList("NONE", "CASH_BASED"))).build()).getBody())
+        takes(tries, Map.of("accountingRule", List.of("NONE", "CASH_BASED")));
+        assertThat(tries.after(TryOutcome.builder().status(400).text("{}").build()).getBody())
                 .doesNotContainEntry("accountingRule", "NONE");
     }
 

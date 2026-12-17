@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -24,7 +23,6 @@ import java.util.stream.Collectors;
  */
 public final class FieldValues {
 
-    private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
     private final CreateRules model;
     private final MeetsAll meeting;
     private final Map<String, String> types;
@@ -53,18 +51,15 @@ public final class FieldValues {
         if (proposed != null && meeting.of(path, proposed, body)) {
             return Optional.of(proposed);
         }
-        final Set<String> sent = sentByPath.getOrDefault(path, Collections.emptySet());
-        final List<String> candidates = candidates(path, proposed, body).stream()
-                .filter(value -> !sent.contains(value))
-                .collect(Collectors.toList());
-        final Optional<String> candidate = first(candidates, value -> meeting.of(path, value, body));
+        final List<String> unsent = unsent(path, proposed, body);
+        final Optional<String> candidate = first(unsent, value -> meeting.of(path, value, body));
         if (candidate.isPresent()) {
             return candidate;
         }
         final Optional<String> fitted = Optional.ofNullable(proposed)
                 .map(value -> fitted(path, value, body))
                 .filter(value -> meeting.of(path, value, body));
-        return fitted.isPresent() ? fitted : first(candidates, value -> meeting.firmest(path, value, body));
+        return fitted.isPresent() ? fitted : first(unsent, value -> meeting.firmest(path, value, body));
     }
 
     /**
@@ -100,28 +95,52 @@ public final class FieldValues {
         sentByPath.computeIfAbsent(path, ignored -> new LinkedHashSet<>()).add(value);
     }
 
-    // The candidates for the field with the body holding the value proposed, as the next of a range follows it
+    /** @param path a field's path @param body the body @return whether the model holds values its type takes */
+    public boolean hasCandidates(final String path, final Map<String, String> body) {
+        return !candidates(path, null, body).isEmpty();
+    }
+
+    /** @param path a field's whole path @param value a value @return whether the model holds it among the candidates */
+    public boolean isCandidate(final String path, final String value, final Map<String, String> body) {
+        return candidates(path, value, body).contains(value);
+    }
+
+    /** @param path a field's whole path @param value a value @return whether a try sent the field the value */
+    public boolean wasSent(final String path, final String value) {
+        return sentByPath.getOrDefault(path, Collections.emptySet()).contains(value);
+    }
+
+    CreateRules rules() {
+        return model;
+    }
+
+    // The candidates for the field with the body holding the value proposed, as the next of a range follows it, of
+    // those its type takes (see TakenByType)
     private List<String> candidates(final String path, final String proposed, final Map<String, String> body) {
         final Map<String, String> holding = new HashMap<>(body);
         if (proposed != null) {
             holding.put(path, proposed);
         }
-        return model.candidates(path, holding);
-    }
-
-    private static Optional<String> first(final List<String> candidates, final Predicate<String> meets) {
-        return candidates.stream().filter(meets).findFirst();
+        final String type = types.getOrDefault(path, "");
+        return model.candidates(path, holding).stream()
+                .filter(value -> TakenByType.takes(type, value))
+                .collect(Collectors.toList());
     }
 
     private String fitted(final String path, final String value, final Map<String, String> body) {
-        final Map<String, String> limits = Optional.ofNullable(
-                        model.limitsByPath(Collections.singleton(path), body).get(path))
-                .map(Declared::getLimits)
-                .orElse(Collections.emptyMap());
-        final String type = Optional.ofNullable(types.get(path))
-                .orElseGet(() -> NUMBER.matcher(value).matches() ? "number" : "string");
-        return new AllowedValues(type, Collections.emptyList(), limits)
-                .fitted(value)
-                .orElse(value);
+        final Declared declared = model.limitsByPath(Collections.singleton(path), body)
+                .getOrDefault(path, Declared.none());
+        return AllowedValues.fittedTo(types.get(path), declared.getLimits(), value);
+    }
+
+    private List<String> unsent(final String path, final String proposed, final Map<String, String> body) {
+        final Set<String> sent = sentByPath.getOrDefault(path, Collections.emptySet());
+        return candidates(path, proposed, body).stream()
+                .filter(value -> !sent.contains(value))
+                .collect(Collectors.toList());
+    }
+
+    private static Optional<String> first(final List<String> values, final Predicate<String> meets) {
+        return values.stream().filter(meets).findFirst();
     }
 }

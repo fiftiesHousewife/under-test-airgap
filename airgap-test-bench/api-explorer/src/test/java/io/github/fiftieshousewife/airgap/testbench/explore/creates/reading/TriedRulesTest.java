@@ -30,12 +30,14 @@ class TriedRulesTest {
                 "PERSONAL", new Declared(false, Map.of(), List.of("BUSINESS", "FARM")),
                 "40", new Declared(false, Map.of("minimum", "1", "maximum", "12"), List.of())).entrySet()).build();
 
-        final TryOutcome next = new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of())
+        final CreateRules model = new CreateRules();
+        final TryOutcome next = new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of())
                 .added(read, Map.of(), tries);
 
         assertAll(
-                () -> assertThat(next.getCodeValues()).containsExactly(Map.entry("kind", List.of("BUSINESS", "FARM"))),
-                () -> assertThat(next.getCodeChecks().get("term").getLimits())
+                () -> assertThat(model.candidatesByPath(List.of("kind"), Map.of()))
+                        .containsExactly(Map.entry("kind", List.of("BUSINESS", "FARM"))),
+                () -> assertThat(model.limitsByPath(List.of("term"), Map.of()).get("term").getLimits())
                         .containsOnly(Map.entry("minimum", "1"), Map.entry("maximum", "12")),
                 () -> assertThat(next.getColumnConstraints()).isEmpty());
     }
@@ -46,8 +48,10 @@ class TriedRulesTest {
         final TryOutcome read = TryOutcome.builder().status(400).text("{}").columnConstraints(Map.of(
                 "40", new Declared(false, Map.of("maximum", "12"), List.of())).entrySet()).build();
 
-        assertThat(new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of())
-                .added(read, Map.of(), tries).getCodeChecks()).isEmpty();
+        final CreateRules model = new CreateRules();
+        new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of()).added(read, Map.of(), tries);
+
+        assertThat(model.limitsByPath(List.of("term", "grace"), Map.of())).isEmpty();
     }
 
     @Test
@@ -56,8 +60,10 @@ class TriedRulesTest {
         final TryOutcome read = TryOutcome.builder().status(404).text("{}").columnConstraints(Map.of(
                 "true", new Declared(false, Map.of("maxLength", "1"), List.of())).entrySet()).build();
 
-        assertThat(new TriedRules(new CreateRules(), "POST /glaccounts", (ignored, ignoredPaths) -> List.of())
-                .added(read, Map.of(), tries).getCodeChecks()).isEmpty();
+        final CreateRules model = new CreateRules();
+        new TriedRules(model, "POST /glaccounts", (ignored, ignoredPaths) -> List.of()).added(read, Map.of(), tries);
+
+        assertThat(model.limitsByPath(List.of("manualEntriesAllowed"), Map.of())).isEmpty();
     }
 
     @Test
@@ -104,13 +110,14 @@ class TriedRulesTest {
         final Rule refused = refusedKind();
         final Rule offered = refused.toBuilder().keyword("examples").values(Set.of("0", "2")).build();
 
-        final TryOutcome next = new TriedRules(new CreateRules(), "POST /loans",
+        final TryOutcome next = new TriedRules(tries.model(), "POST /loans",
                 (ignored, ignoredPaths) -> List.of(refused, offered)).added(TryOutcome.builder().status(400)
                 .text("{}").build(), Map.of(), tries);
 
         assertAll(
                 () -> assertThat(next.getNotTaken()).isEmpty(),
-                () -> assertThat(next.getCodeValues()).containsExactly(Map.entry("kind", List.of("2"))));
+                () -> assertThat(tries.model().candidatesByPath(List.of("kind"), tries.body()))
+                        .containsExactly(Map.entry("kind", List.of("2"))));
     }
 
     @Test
@@ -119,8 +126,10 @@ class TriedRulesTest {
         final CreateTries tries = tries(fields(field("kind", "integer", "0")));
         final Rule refused = refusedKind();
 
-        assertThat(new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of(refused))
-                .added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries).getCodeValues())
+        new TriedRules(tries.model(), "POST /loans", (ignored, ignoredPaths) -> List.of(refused))
+                .added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries);
+
+        assertThat(tries.model().candidatesByPath(List.of("kind"), tries.body()))
                 .containsExactly(Map.entry("kind", List.of("1")));
     }
 

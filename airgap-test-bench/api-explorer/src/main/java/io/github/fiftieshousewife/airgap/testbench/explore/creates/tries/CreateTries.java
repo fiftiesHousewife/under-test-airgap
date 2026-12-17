@@ -1,11 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lists.GrownLists;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lists.ListItems;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.missing.DocumentedPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.missing.NullColumnFields;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -70,6 +69,11 @@ public final class CreateTries {
         return sent.states().sources(sending, body());
     }
 
+    /** @return the create's model, which each try's reading adds its rules to and each value is chosen by */
+    public CreateRules model() {
+        return sent.firstBody().rules().model();
+    }
+
     /** @return each field's whole path */
     public Set<String> paths() {
         return new LinkedHashSet<>(fields.keySet());
@@ -91,8 +95,7 @@ public final class CreateTries {
         outcome.getNotTaken().forEach(field -> changes.notTaken(field, outcome.getText()));
         fallBacks.examplesIfBack(outcome.getText());
         outcome.getClashes().forEach(sent::fresh);
-        outcome.getOverflows().forEach(this::plain);
-        outcome.getTooLong().forEach(this::cut);
+        GivenValues.fromColumns(outcome, sent);
         return rowNeeded(listed(outcome))
                 .map(Next::needsRow)
                 .orElseGet(() -> sent.changed().isEmpty() && !grown(outcome)
@@ -111,19 +114,8 @@ public final class CreateTries {
         return Next.send(body());
     }
 
-    // The field holding a number out of its column's range sent 1, as a marker is too long for a short number
-    private void plain(final String value) {
-        Optional.ofNullable(sent.fieldHolding(value)).ifPresent(field -> sent.plain(field, "1"));
-    }
-
-    // The field holding a value longer than its column holds sent it cut to the column's size, held as its marker
-    private void cut(final String value, final int size) {
-        Optional.ofNullable(sent.fieldHolding(value))
-                .ifPresent(field -> sent.marked(field, State.OFFERED, UniqueValueMarkers.cut(value, size)));
-    }
-
     private boolean grown(final TryOutcome outcome) {
-        lists.take(outcome.getCodeValues());
+        lists.take(model().candidatesByPath(paths(), sent.values()));
         return lists.grow(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
     }
@@ -132,9 +124,8 @@ public final class CreateTries {
     // NULL columns its INSERT bound a NULL to (see NullColumnFields), each at its documented path (DocumentedPaths)
     private TryOutcome listed(final TryOutcome outcome) {
         final Map<String, String> missing = new LinkedHashMap<>(outcome.getMissing());
-        final Map<String, String> types = new LinkedHashMap<>();
-        fields.forEach((name, field) -> types.put(name, field.getType()));
-        NullColumnFields.of(outcome.getNullColumns(), types, body().keySet()).forEach(missing::putIfAbsent);
+        NullColumnFields.of(outcome.getNullColumns(), Field.typesOf(fields.values()), body().keySet())
+                .forEach(missing::putIfAbsent);
         return outcome.toBuilder().missing(ListItems.of(DocumentedPaths.of(missing, fields.keySet()), sent::drop,
                 fields::remove)).build();
     }

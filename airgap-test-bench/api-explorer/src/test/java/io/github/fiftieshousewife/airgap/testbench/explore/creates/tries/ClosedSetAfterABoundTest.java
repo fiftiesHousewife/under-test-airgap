@@ -2,11 +2,14 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.field;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.fields;
+import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.takes;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.Arrays;
-import java.util.Collections;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,9 +24,17 @@ class ClosedSetAfterABoundTest {
     void sendsTheClosedSetsFirstValueAfterTheBound() {
         final CreateTries tries = tries(fields(field(FROM, "integer", null),
                 field("charts.chartSlabs.toPeriod", "integer", "90")));
+        tries.model().add(List.of(Rule.builder()
+                .path(FROM)
+                .keyword("maximum")
+                .values(List.of("90"))
+                .evidence(Evidence.COMPARISON)
+                .where("r-1")
+                .build()));
         tries.after(TryOutcome.builder().status(400).text("{\"errors\":[{\"developerMessage\":\"fromperiod.greater"
-                + ".than.to.period\"}]}").codeValues(Collections.singletonMap(FROM, Arrays.asList("90"))).build());
-        assertThat(tries.after(TryOutcome.builder().status(400).text(START_INCORRECT).codeValues(
-                Collections.singletonMap(FROM, Arrays.asList("1", "0"))).build()).getBody()).containsEntry(FROM, "1");
+                + ".than.to.period\"}]}").build());
+        takes(tries, Map.of(FROM, List.of("1", "0")));
+        assertThat(tries.after(TryOutcome.builder().status(400).text(START_INCORRECT).build()).getBody())
+                .containsEntry(FROM, "1");
     }
 }

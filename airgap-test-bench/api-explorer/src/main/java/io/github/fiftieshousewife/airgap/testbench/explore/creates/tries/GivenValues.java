@@ -1,14 +1,11 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.ClosedSets;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.ColumnFits;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.GivenDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.OtherSystems;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.PatternDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -42,6 +39,15 @@ final class GivenValues {
         return true;
     }
 
+    // The field holding a number out of its column's range sent 1, as a marker is too long for a short number; the
+    // field holding a value longer than its column holds sent it cut to the column's size, held as its marker
+    static void fromColumns(final TryOutcome outcome, final SentBody sent) {
+        outcome.getOverflows().forEach(value -> Optional.ofNullable(sent.fieldHolding(value))
+                .ifPresent(field -> sent.plain(field, "1")));
+        outcome.getTooLong().forEach((value, size) -> Optional.ofNullable(sent.fieldHolding(value))
+                .ifPresent(field -> sent.marked(field, State.OFFERED, UniqueValueMarkers.cut(value, size))));
+    }
+
     // Each field the model types sent the type's plain value, unless the try changed it already; then the dates and
     // the values that fit a column the text shows
     void fromText(final TryOutcome outcome) {
@@ -62,24 +68,30 @@ final class GivenValues {
         ColumnFits.of(text, sent.values()).forEach((field, fit) -> sent.offer(field, fit, "a column the text shows"));
     }
 
-    // The values offered, met with the field's own closed set (see ClosedSets), as every source's set meets there:
-    // the field's example if they hold it and it wasn't sent it, as the document's example is evidence too; else the
-    // first. A field still holding a value offered before, which these leave out, is offered again: the code refused it
-    void offered(final String field, final Set<String> values, final String by) {
-        if (fields.containsKey(field) && !sent.changed().contains(field)) {
-            reopenRefused(field, values);
-            final String example = fields.get(field).getExample();
-            final List<String> allowed = ClosedSets.combined(Arrays.asList(new ArrayList<>(values),
-                    fields.get(field).getAllowed()));
-            (allowed.contains(example) && !sent.states().wasIn(field, State.EXAMPLE) ? Optional.of(example)
-                    : allowed.stream().findFirst())
-                    .ifPresent(value -> sent.offer(field, value, by));
-        }
+    // The values the create's rules offer (see TakenValues), and those after a value of theirs that a field the
+    // failure names holds, to a field left out only if named; the fields offered one
+    Set<String> fromRules(final TryOutcome outcome, final Set<String> named) {
+        final TakenValues taken = new TakenValues(fields, sent.firstBody().rules());
+        final Map<String, String> offers = taken.offers(sent.values(), outcome);
+        offers.keySet().removeIf(field -> !sent.sends(field) && !named.contains(field));
+        offers.forEach((field, value) -> offered(field, value, "the create's rules"));
+        taken.after(sent.values(), outcome).forEach((field, next) -> {
+            if (named.contains(field) && offers.putIfAbsent(field, next) == null) {
+                sent.states().reopen(field, State.OFFERED);
+                offered(field, next, "the values after the one sent");
+            }
+        });
+        return offers.keySet();
     }
 
-    private void reopenRefused(final String field, final Set<String> values) {
-        if (sent.states().isIn(field, State.OFFERED) && !values.contains(sent.values().get(field))) {
-            sent.states().reopen(field, State.OFFERED);
+    // The value offered, unless the try changed the field already. A field still holding a value offered before is
+    // offered again: the code refused it
+    void offered(final String field, final String value, final String by) {
+        if (fields.containsKey(field) && !sent.changed().contains(field)) {
+            if (sent.states().isIn(field, State.OFFERED) && !value.equals(sent.values().get(field))) {
+                sent.states().reopen(field, State.OFFERED);
+            }
+            sent.offer(field, value, by);
         }
     }
 }

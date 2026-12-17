@@ -4,10 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -21,31 +18,31 @@ class OfferedAgainTest {
                 LoanCreate.firstBody(LocalDate.of(2026, 12, 17), "POST /products", Collections.singletonList(field)));
     }
 
-    private static SentBody offeredTwice(final List<String> first, final List<String> second) {
+    private static SentBody offeredTwice(final String first, final String second) {
         final Field start = Field.builder().name("start").type("integer").build();
         final SentBody sent = bodyOf(start);
         final GivenValues given = new GivenValues(Map.of("start", start), sent);
-        offerInANewTry(given, sent, first.toArray(new String[0]));
-        offerInANewTry(given, sent, second.toArray(new String[0]));
+        offerInANewTry(given, sent, first);
+        offerInANewTry(given, sent, second);
         return sent;
     }
 
-    private static void offerInANewTry(final GivenValues given, final SentBody sent, final String... values) {
+    private static void offerInANewTry(final GivenValues given, final SentBody sent, final String value) {
         sent.startTry();
-        given.offered("start", new LinkedHashSet<>(Arrays.asList(values)), "the create's rules");
+        given.offered("start", value, "the create's rules");
     }
 
     @Test
-    @DisplayName("A field holding an offered value the code's new values leave out is sent the first of them")
-    void sendsTheNewValuesFirstWhenTheyLeaveTheHeldOneOut() {
-        final SentBody sent = offeredTwice(List.of("90"), List.of("1", "0"));
+    @DisplayName("A field holding an offered value is sent a new one offered")
+    void sendsTheNewValueOffered() {
+        final SentBody sent = offeredTwice("90", "1");
         assertThat(sent.values()).containsEntry("start", "1");
     }
 
     @Test
-    @DisplayName("A field holding an offered value the code's new values still hold keeps it, and is not changed")
-    void keepsTheHeldValueWhenTheNewValuesHoldIt() {
-        final SentBody sent = offeredTwice(List.of("90"), List.of("90", "1"));
+    @DisplayName("A field holding an offered value that is offered again keeps it, and is not changed")
+    void keepsTheHeldValueWhenItIsOfferedAgain() {
+        final SentBody sent = offeredTwice("90", "90");
         assertAll(
                 () -> assertThat(sent.values()).containsEntry("start", "90"),
                 () -> assertThat(sent.changed()).isEmpty());
@@ -58,8 +55,8 @@ class OfferedAgainTest {
                 .limits(Map.of("minimum", "1", "maximum", "12")).build();
         final SentBody sent = bodyOf(start);
         final GivenValues given = new GivenValues(Map.of("start", start), sent);
-        offerInANewTry(given, sent, "0", "90");
-        offerInANewTry(given, sent, "0", "90");
+        offerInANewTry(given, sent, "0");
+        offerInANewTry(given, sent, "0");
         assertAll(
                 () -> assertThat(sent.values()).containsEntry("start", "1"),
                 () -> assertThat(sent.changed()).isEmpty());

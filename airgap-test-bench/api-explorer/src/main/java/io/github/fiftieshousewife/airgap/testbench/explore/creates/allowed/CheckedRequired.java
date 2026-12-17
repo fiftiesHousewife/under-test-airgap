@@ -7,15 +7,15 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * The fields a validator's code requires that a try didn't send, with the type its checks show and a value that meets
- * them. Only a name of the body's top level is added: one inside a list or an object is left to the field that holds
- * it. A field is taken as sent when a field sent has the same last part to its name.
+ * The fields a validator's code requires that a try didn't send, with the type its checks show; the value each is
+ * sent comes from the create's model, which the checks are added to. Only a name of the body's top level is added:
+ * one inside a list or an object is left to the field that holds it. A field is taken as sent when a field sent has
+ * the same last part to its name.
  */
 public final class CheckedRequired {
 
@@ -41,18 +41,6 @@ public final class CheckedRequired {
             }
         });
         return missing;
-    }
-
-    /**
-     * @param declared what the code checks on one field, or null
-     * @return a value that meets them, when they bound a number or close a set: the first of the set, else 1 brought
-     *     within the range
-     */
-    public static Optional<String> example(final Declared declared) {
-        if (declared == null || "string".equals(typeOf(declared))) {
-            return Optional.empty();
-        }
-        return new AllowedValues("number", declared.getAllowed(), declared.getLimits()).fitted("1");
     }
 
     private static String typeOf(final Declared declared) {

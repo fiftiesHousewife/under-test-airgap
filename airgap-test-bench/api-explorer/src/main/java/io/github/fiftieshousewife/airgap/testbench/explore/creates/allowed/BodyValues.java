@@ -51,6 +51,49 @@ public final class BodyValues {
 
     /**
      * @param field a field's name
+     * @param proposed the value the explorer would send it
+     * @param body the body being chosen
+     * @return the value meeting every rule for it (see {@link FieldValues#chosen}); empty if none is known to
+     */
+    public Optional<String> chosen(final String field, final String proposed, final Map<String, String> body) {
+        return values.chosen(field, proposed, body);
+    }
+
+    /** @return the create's model, which every source adds its rules to */
+    public CreateRules model() {
+        return values.rules();
+    }
+
+    /**
+     * @param field a field's name
+     * @param body the body being chosen
+     * @return whether the model holds values to choose from for the field
+     */
+    public boolean hasCandidates(final String field, final Map<String, String> body) {
+        return values.hasCandidates(field, body);
+    }
+
+    /**
+     * @param field a field's name
+     * @param value a value it may be sent
+     * @param body the body being chosen
+     * @return whether the model holds the value among the field's candidates
+     */
+    public boolean isCandidate(final String field, final String value, final Map<String, String> body) {
+        return values.isCandidate(field, value, body);
+    }
+
+    /**
+     * @param field a field's name
+     * @param value a value it may be sent again
+     * @return whether a try sent the field the value
+     */
+    public boolean wasSent(final String field, final String value) {
+        return values.wasSent(field, value);
+    }
+
+    /**
+     * @param field a field's name
      * @param value a value it may be sent
      * @param body the body being chosen
      * @return whether the value meets every rule decided for the field

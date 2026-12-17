@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
-import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import java.util.Collections;
@@ -29,10 +28,7 @@ class CheckedRequiredTest {
         checks.put("charges.amount", required(List.of(), Map.of("minimum", "0")));
         checks.put("note", new Declared(false, Collections.emptyMap(), List.of()));
 
-        assertAll(() -> assertThat(CheckedRequired.of(List.of("loan.currency"), checks)).containsExactly(
-                        entry("startDay", "number"), entry("frequency", "integer"), entry("reference", "string")),
-                () -> assertThat(CheckedRequired.example(checks.get("startDay"))).contains("5"),
-                () -> assertThat(CheckedRequired.example(checks.get("frequency"))).contains("2"),
-                () -> assertThat(CheckedRequired.example(checks.get("reference"))).isEmpty());
+        assertThat(CheckedRequired.of(List.of("loan.currency"), checks)).containsExactly(
+                entry("startDay", "number"), entry("frequency", "integer"), entry("reference", "string"));
     }
 }

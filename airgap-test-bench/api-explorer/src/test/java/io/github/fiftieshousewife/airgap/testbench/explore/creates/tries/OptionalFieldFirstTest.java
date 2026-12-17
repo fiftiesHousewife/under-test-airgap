@@ -36,8 +36,8 @@ class OptionalFieldFirstTest {
         final CreateTries tries = tries(fields(Field.builder().name("daysInYearType").type("integer").example("7")
                 .required(true).build(), Field.builder().name("loanScheduleType").type("string")
                 .example("CUMULATIVE").build()));
-        return tries.after(TryOutcome.builder().status(400).text(text)
-                .codeValues(Map.of("loanScheduleType", List.of("PROGRESSIVE"))).build()).getBody();
+        LoanCreate.takes(tries, Map.of("loanScheduleType", List.of("PROGRESSIVE")));
+        return tries.after(TryOutcome.builder().status(400).text(text).build()).getBody();
     }
 
     // A required field the failure names, which the code offers no values for, can't change: the others still get
@@ -52,9 +52,9 @@ class OptionalFieldFirstTest {
         final CreateTries tries = tries(fields(Field.builder().name("fixedLength").type("integer").example("12")
                 .required(fixedLengthRequired).build(), Field.builder().name("transactionProcessingStrategyCode")
                 .type("string").example("standard-strategy").build()));
+        LoanCreate.takes(tries, Map.of("transactionProcessingStrategyCode", List.of("advanced-allocation-strategy")));
         return tries.after(TryOutcome.builder().status(403)
                 .text("Fixed Length configuration is only allowed with advanced-allocation-strategy strategy")
-                .codeValues(Map.of("transactionProcessingStrategyCode", List.of("advanced-allocation-strategy")))
                 .build()).getBody();
     }
 

@@ -58,19 +58,11 @@ final class FailureChanges {
         return Optional.ofNullable(needed);
     }
 
-    // The code's values, and those after a field's the text names, offered first, to a field left out only if named
+    // The values the create's rules offer (see GivenValues), then those the text gives; the fields offered none
     private Set<String> offered(final TryOutcome outcome, final String text) {
-        final Map<String, Set<String>> byCode = TakenValues.offers(fields, sent.values(), outcome);
-        final Set<String> named = FailureText.named(text, fields.keySet());
-        byCode.keySet().removeIf(field -> !sent.sends(field) && !named.contains(field));
-        final Map<String, Set<String>> after = TakenValues.after(fields, sent.values(), outcome);
-        after.keySet().retainAll(named);
-        after.keySet().forEach(field -> sent.states().reopen(field, State.OFFERED));
-        after.forEach(byCode::putIfAbsent);
-        final Map<String, String> by = TakenValues.offeredBy(fields, sent.values(), outcome);
-        byCode.forEach((field, values) -> given.offered(field, values, by.get(field)));
+        final Set<String> offered = given.fromRules(outcome, FailureText.named(text, fields.keySet()));
         given.fromText(outcome);
-        return fields.keySet().stream().filter(field -> !byCode.containsKey(field))
+        return fields.keySet().stream().filter(field -> !offered.contains(field))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

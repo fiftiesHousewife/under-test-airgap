@@ -10,7 +10,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
@@ -52,7 +51,6 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default private final MadeRows made = new MadeRows();
     @Builder.Default private final List<String> unreadMandatory = Collections.emptyList();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
-    @Builder.Default private final CreateRules model = new CreateRules();
     @Builder.Default private final int mostTries = MOST_TRIES;
     private final AtomicInteger triesSent = new AtomicInteger();
 
@@ -99,7 +97,7 @@ public final class RequestedCreate implements CreateRun {
             made.made(outcome.getMadeIn(), route, this::madeAgain);
         }
         final Next after = states.test(outcome) ? next : tries.after(outcome);
-        new TriedRules(model, route, codeValues).notTaken(tries.notTaken());
+        new TriedRules(tries.model(), route, codeValues).notTaken(tries.notTaken());
         return after;
     }
 
@@ -127,8 +125,8 @@ public final class RequestedCreate implements CreateRun {
                 .build();
         final Map<String, String> missing = lacked.all();
         final Map<String, String> documented = new LinkedHashMap<>();
-        missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
-        return new TriedRules(model, route, codeValues)
+        missing.keySet().forEach(name -> examples.apply(name).ifPresent(example -> documented.put(name, example)));
+        return new TriedRules(tries.model(), route, codeValues)
                 .requiredBy(lacked.byCode(), Evidence.BYTECODE)
                 .requiredBy(lacked.byMessage(), Evidence.MESSAGE)
                 .added(read.toBuilder().missing(missing).documented(documented).build(), checks, tries);
@@ -138,11 +136,5 @@ public final class RequestedCreate implements CreateRun {
     private TryOutcome withTable(final TrySent sent, final TryOutcome read) {
         return read.getStatus() / 100 != 2 || read.getMadeIn() != null ? read
                 : read.toBuilder().madeIn(reading.madeBy(sent, tries.body().values()).orElse(null)).build();
-    }
-
-    // A value meeting the code's checks on a field the try lacked, else the example the document gives its name
-    private Optional<String> exampleOf(final String name, final Map<String, Declared> checks) {
-        final Optional<String> checked = CheckedRequired.example(checks.get(name));
-        return checked.isPresent() ? checked : examples.apply(name);
     }
 }

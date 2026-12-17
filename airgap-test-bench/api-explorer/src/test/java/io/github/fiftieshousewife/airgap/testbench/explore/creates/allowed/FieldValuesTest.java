@@ -133,4 +133,18 @@ class FieldValuesTest {
                         .contains("ab12"),
                 () -> assertThat(listed.sendable(TERM, "ab12", BODY)).isEmpty());
     }
+
+    @Test
+    @DisplayName("A number sent to a field the document types as text is brought into the code's bounds as a number")
+    void fitsANumberInATextFieldToItsBounds() {
+        assertThat(typed(Map.of(TERM, "string"), rule("maximum", "36")).chosen(TERM, "6037", BODY))
+                .hasValueSatisfying(value -> assertThat(Integer.parseInt(value)).isBetween(0, 36));
+    }
+
+    @Test
+    @DisplayName("A field of a type other than text, a number or a boolean isn't offered a closed set's names")
+    void offersNoConstantNameToADateField() {
+        assertThat(typed(Map.of(TERM, "date"), rule("enum", "ACTIVE")).chosen(TERM, "2026-12-17", BODY))
+                .isEmpty();
+    }
 }

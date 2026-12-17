@@ -105,7 +105,7 @@ final class SentBody {
         return moveTo(field, State.PLAIN, HeldMarkers.unheld(field, value, sending));
     }
 
-    // The field offered the value, by what offered it, as "the code's checks"
+    // The field offered the value, by what offered it, as "the create's rules"
     boolean offer(final String field, final String value, final String by) {
         return moveTo(field, State.OFFERED, value) && fieldStates.offeredBy(field, by);
     }

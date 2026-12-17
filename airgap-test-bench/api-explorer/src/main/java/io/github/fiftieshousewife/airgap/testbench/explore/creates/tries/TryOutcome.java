@@ -55,13 +55,9 @@ public class TryOutcome {
     @Singular("notTakenField")
     Set<String> notTaken;
     @Builder.Default
-    Map<String, List<String>> codeValues = Collections.emptyMap();
-    @Builder.Default
     Map<String, String> typed = Collections.emptyMap();
     @Builder.Default
     Map<String, String> documented = Collections.emptyMap();
-    @Builder.Default
-    Map<String, Declared> codeChecks = Collections.emptyMap();
     @Builder.Default
     Map<String, String> body = Collections.emptyMap();
 

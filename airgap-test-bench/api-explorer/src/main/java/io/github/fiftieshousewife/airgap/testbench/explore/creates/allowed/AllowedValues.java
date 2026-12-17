@@ -24,6 +24,8 @@ public final class AllowedValues {
 
     private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
     private static final Pattern DIGITS = Pattern.compile("\\d+");
+    private static final List<String> BOUNDS = Arrays.asList("minimum", "maximum", "exclusiveMinimum",
+            "exclusiveMaximum");
     private static final List<String> NUMBERS = Arrays.asList("integer", "number");
     private final String type;
     private final List<String> constants;
@@ -120,5 +122,13 @@ public final class AllowedValues {
     private Optional<Integer> lengthOf(final String key) {
         return Optional.ofNullable(limits.get(key)).filter(text -> DIGITS.matcher(text).matches())
                 .map(text -> text.length() > 9 ? Integer.MAX_VALUE : Integer.parseInt(text));
+    }
+
+    // The value fitted to the limits as a value of the type; as a number or text by its form where none is declared,
+    // or where a number meets bounds, which hold only numbers, whatever type the document declares
+    static String fittedTo(final String type, final Map<String, String> limits, final String value) {
+        final boolean bounded = TakenByType.isNumber(value) && limits.keySet().stream().anyMatch(BOUNDS::contains);
+        final String typed = type != null && !bounded ? type : TakenByType.isNumber(value) ? "number" : "string";
+        return new AllowedValues(typed, Collections.emptyList(), limits).fitted(value).orElse(value);
     }
 }
