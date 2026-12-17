@@ -6,10 +6,7 @@ import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.requests.ServedRequests;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -26,7 +23,6 @@ public final class Comparisons {
 
     private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final ThreadLocal<Compared> COMPARED = ThreadLocal.withInitial(Compared::new);
-    private static final Object WRITING = new Object();
     private static volatile File file;
 
     private Comparisons() {
@@ -96,11 +92,7 @@ public final class Comparisons {
             final String line = new Json().field("id", ServedRequests.currentRequest()).field("at", place.getAt())
                     .field("kind", place.getKind()).field("read", place.getRead()).array("values", values)
                     .array("among", among).toString();
-            synchronized (WRITING) {
-                try (OutputStream out = new FileOutputStream(into, true)) {
-                    out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
-                }
-            }
+            TestBenchFiles.append(into, line);
         } catch (IOException | RuntimeException unwritable) {
             // A comparison the agent can't keep is left out: the explorer still has the response and its exception.
         } finally {

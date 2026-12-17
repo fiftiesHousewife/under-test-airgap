@@ -6,10 +6,7 @@ import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.requests.ServedRequests;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,7 +23,6 @@ public final class Entered {
 
     private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final ThreadLocal<EnteredMethods> ENTERED = ThreadLocal.withInitial(EnteredMethods::new);
-    private static final Object WRITING = new Object();
     private static volatile File file;
 
     private Entered() {
@@ -65,11 +61,7 @@ public final class Entered {
         try {
             final String line = new Json().field("id", request).array("methods", numbers.stream()
                     .map(MethodNames::get).collect(Collectors.toList())).toString();
-            synchronized (WRITING) {
-                try (OutputStream out = new FileOutputStream(into, true)) {
-                    out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
-                }
-            }
+            TestBenchFiles.append(into, line);
         } catch (IOException | RuntimeException unwritable) {
             // The methods the agent can't keep are left out: the explorer reads the failure's frames instead.
         } finally {

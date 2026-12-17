@@ -4,10 +4,7 @@ import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -26,7 +23,6 @@ public final class ServedRequests {
     public static final String ID_HEADER = "X-Airgap-Request";
     private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final ThreadLocal<Served> SERVED = ThreadLocal.withInitial(Served::new);
-    private static final Object WRITING = new Object();
     private static final List<Consumer<String>> ENDED = new CopyOnWriteArrayList<>();
     private static volatile File file;
 
@@ -92,21 +88,13 @@ public final class ServedRequests {
         OWN_WORK.starts();
         try {
             if (served.keeps(thrown)) {
-                append(into, ThrownLines.line(served.getId(), thrown));
+                TestBenchFiles.append(into, ThrownLines.line(served.getId(), thrown));
             }
         } catch (IOException | RuntimeException unwritable) {
             // An exception the agent can't keep, or whose own message throws, is left out: the explorer still has the
             // response's status, and the application's handler goes on as if the agent weren't there.
         } finally {
             OWN_WORK.ends();
-        }
-    }
-
-    private static void append(final File into, final String line) throws IOException {
-        synchronized (WRITING) {
-            try (OutputStream out = new FileOutputStream(into, true)) {
-                out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
-            }
         }
     }
 

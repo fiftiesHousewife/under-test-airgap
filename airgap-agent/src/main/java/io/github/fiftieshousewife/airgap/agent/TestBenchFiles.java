@@ -1,6 +1,10 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 /**
@@ -10,6 +14,7 @@ import java.nio.file.Path;
 public final class TestBenchFiles {
 
     private static final String REPORT_ENDING = ".jsonl";
+    private static final Object WRITING = new Object();
 
     private TestBenchFiles() {
     }
@@ -29,5 +34,18 @@ public final class TestBenchFiles {
         final String bare = text.endsWith(REPORT_ENDING)
                 ? text.substring(0, text.length() - REPORT_ENDING.length()) : text;
         return report.resolveSibling(bare + "-" + kind + REPORT_ENDING).toFile();
+    }
+
+    /**
+     * @param into one of these files
+     * @param line a JSON line, written whole at its end, one writer at a time
+     * @throws IOException if it can't be written
+     */
+    public static void append(final File into, final String line) throws IOException {
+        synchronized (WRITING) {
+            try (OutputStream out = new FileOutputStream(into, true)) {
+                out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+            }
+        }
     }
 }
