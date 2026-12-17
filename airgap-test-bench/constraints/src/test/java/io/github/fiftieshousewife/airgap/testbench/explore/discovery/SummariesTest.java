@@ -61,10 +61,11 @@ class SummariesTest {
     }
 
     @Test
-    @DisplayName("An enum's test it can't evaluate, or of a constant found from a code, is no rule")
+    @DisplayName("An enum's test it can't evaluate, or of a constant found from a code, parsed or read as a number, is"
+            + " no rule")
     void readsNoRuleFromAnEnumTestItCannotEvaluate() throws IOException {
         assertThat(List.of(rulesOf("enums/DefaultedValidator"), rulesOf("enums/OverriddenValidator"),
-                rulesOf("enums/CodedValidator")))
+                rulesOf("enums/CodedValidator"), rulesOf("enums/NumberedValidator")))
                 .containsOnly(List.of());
     }
 
@@ -72,6 +73,12 @@ class SummariesTest {
     @DisplayName("An enum's own test is read where the field's text is changed before valueOf parses it")
     void liftsAnEnumsTestOfTextChangedFirst() throws IOException {
         assertThat(rulesOf("enums/UpperValidator")).containsExactly("frequency enum [DAYS]");
+    }
+
+    @Test
+    @DisplayName("An enum's own test is read where the enum's factory takes the field's text as any character sequence")
+    void liftsAnEnumsTestOfAFactoryTakingCharacters() throws IOException {
+        assertThat(rulesOf("enums/SpelledValidator")).containsExactly("status enum [OPEN]");
     }
 
     @Test

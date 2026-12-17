@@ -928,11 +928,9 @@ settings. Each item starts with a case on the small lending API or a unit test t
 
 ### 1. airgap's own bugs
 
-| Bug | What it does | Fix |
-|---|---|---|
-| A `parsedWith` rule pairs a date with the pattern and locale of another list | A date in one list is parsed with the pattern another list's items hold, and every value breaks the rule | Pair a date only with fields of the same object |
-| A bytecode rule holds a password field to `enum [false]` | No value meets both it and the field's pattern | Find the reader that wrote it, and a test of that shape |
-| An enum's own test is read after any `valueOf`, an overload taking a number included | A rule would hold constant names where the field takes codes | Accept only `valueOf(String)` of the enum the test is on |
+Done. A date is paired only with the pattern and locale in its own object or one around it; a test computed from a
+field, as a password compared with the stored one, gives no rule on its value; and an enum's own test is read only
+after a conversion of the field's text, not of a number, parsed first or read as one.
 
 Two failures looked like airgap's but are the application's own: a file's bytes bound to a column the migrations make
 `OID` on Postgres, and an insert naming a column no migration adds. A real Postgres refuses both. A rule with a `not
@@ -949,6 +947,7 @@ lending API is a loan naming a client and a group the client isn't in.
 | An account names a product of the kind it needs. That product's create fails, so the API document's example id is sent | An id is filled from a row of the kind the create needs, made by the create that makes that kind; never from a document's example |
 | An id names a row no create made, such as a ledger account | An id field is filled from a row its table holds |
 | Two rows the body names must be related, as a client in the group a loan names | Rows named together are related as their foreign keys say, and are made so |
+| A row an id field holds is replaced by a constant the code compared the field with, after a failure on another field | Done: a field whose value refers to a table's rows has no values to try, so a comparison's constant doesn't replace its row |
 | A row made with SQL lacks the rows the application makes beside it, as a loan with no group | A row is made through the API wherever an API makes it, and with SQL only otherwise |
 | A row in the wrong state: a client with no email address; an entry dated before a closing an earlier create made | A row is chosen by the columns the request reads from it, and a date falls after the dates the run's own rows hold |
 | "The given id must not be null": a reference id left out | To be traced on the running application first |

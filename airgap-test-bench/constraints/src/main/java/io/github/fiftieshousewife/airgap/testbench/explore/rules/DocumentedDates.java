@@ -42,13 +42,13 @@ final class DocumentedDates {
         return rules;
     }
 
-    // Whether the pattern and the locale are in the date's own object or one around it: a date in one list item isn't
-    // read with the pattern another list holds
     // How deep the pair's pattern sits: the nearest pair around a date is the deepest
     private static int depth(final List<String> pair) {
         return pair.get(0).length() - pair.get(0).replace(".", "").length();
     }
 
+    // Whether the pattern and the locale are in the date's own object or one around it: a date in one list item isn't
+    // read with the pattern another list holds
     private static boolean encloses(final List<String> pair, final String date) {
         return pair.stream().allMatch(field -> date.startsWith(field.substring(0, field.lastIndexOf('.') + 1)));
     }

@@ -122,4 +122,18 @@ class TakenValuesTest {
                         .offers(Map.of("validFrom", "12 December 2026"), TryOutcome.builder().build()))
                 .containsOnly(Map.entry("validFrom", "29 June 2026"));
     }
+
+    @Test
+    @DisplayName("A field whose value refers to a table's rows keeps the row it holds over a value the code compared it"
+            + " with")
+    void keepsTheRowAReferringFieldHoldsOverACodesComparison() {
+        final Rule compared = Rule.builder().path("productId").keyword("examples").values(List.of("1"))
+                .evidence(Evidence.COMPARISON).where("73").build();
+        final Rule referred = Rule.builder().path("productId").keyword("references").values(List.of("m_product.id"))
+                .evidence(Evidence.BYTECODE).where("a.Assembler.assembleFrom").build();
+
+        assertThat(takenFrom(fieldsOf(field("productId", "integer", "1")), compared, referred)
+                .offers(Map.of("productId", "2"), TryOutcome.builder().text("submittedOnDate").build()))
+                .doesNotContainKey("productId");
+    }
 }

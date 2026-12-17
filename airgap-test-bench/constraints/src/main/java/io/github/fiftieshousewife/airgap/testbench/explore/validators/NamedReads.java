@@ -64,10 +64,10 @@ final class NamedReads {
         return false;
     }
 
-    // A field's text converted to the enum by its own valueOf or factory, not a number parsed first, as a code would be
+    // A field's text converted to the enum by its own valueOf or factory, not a number, parsed first or read as one, as
+    // a code would be
     private static boolean isParsed(final Origin value, final String type) {
-        return value.isJustConverted() && !value.getPath().isEmpty()
-                && value.getCalls().stream().noneMatch(call -> call.startsWith("parse"))
+        return value.isJustConverted() && value.isFromText() && !value.getPath().isEmpty()
                 && ("L" + type + ";").equals(value.getType());
     }
 

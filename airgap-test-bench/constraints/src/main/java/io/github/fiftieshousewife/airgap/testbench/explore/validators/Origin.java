@@ -19,7 +19,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
  * test was called on, such as {@code isOpen()}, holds the test, as its class's internal name, a dot, and its name and
  * descriptor, and, once read from that class, the constants it is true for. A value converted from a field, as by
  * {@code valueOf}, a parse or a type's own static factory such as {@code Type.fromName(text)}, holds the conversion's
- * name, and so does each value got from it.
+ * name, and so does each value got from it, with whether it converted text or a number.
  */
 @Value
 @Builder(toBuilder = true)
@@ -37,6 +37,7 @@ public class Origin {
     String test;
     List<String> trueFor;
     String conversion;
+    boolean fromText;
 
     static Origin checked() {
         return builder().build();

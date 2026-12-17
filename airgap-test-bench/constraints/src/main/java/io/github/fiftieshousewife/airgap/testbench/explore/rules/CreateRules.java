@@ -15,13 +15,13 @@ import java.util.stream.Collectors;
 
 /**
  * The model of one create's fields: every rule each source read for them. What one source reads of one field's keyword
- * over several tries is one rule, its values joined, as each try shows part of the same set. For a field and a
- * keyword, the rules from the firmest source not refuted decide; rules of equal rank are combined, closed sets
- * intersected, bounds the tighter one and values to try joined. Where the sources that state rules disagree (see
- * {@link Conflict}) and a value can meet them all, they decide together, the tightest bound or the shared values; a
- * failure that contradicts a rule refutes it for this create, and the next firmest decides.
- * A rule whose keyword is {@link #NOT_TAKEN} holds that the application doesn't take the field at all; one whose
- * keyword is {@code not} holds values it refuses, as in JSON Schema.
+ * over several tries is one rule, its values joined, as each try shows part of the same set. For a field and a keyword,
+ * the rules from the firmest source not refuted decide; rules of equal rank are combined, closed sets intersected,
+ * bounds the tighter one and values to try joined. Where the sources that state rules disagree (see {@link Conflict})
+ * and a value can meet them all, they decide together, the tightest bound or the shared values; a failure that
+ * contradicts a rule refutes it for this create, and the next firmest decides. A rule whose keyword is {@link
+ * #NOT_TAKEN} holds that the application doesn't take the field at all; one whose keyword is {@code not} holds values
+ * it refuses, as in JSON Schema.
  */
 public final class CreateRules {
 
@@ -71,10 +71,12 @@ public final class CreateRules {
      * @param path a field's whole path
      * @param keyword a keyword, such as {@code enum}
      * @param body the body being chosen, for rules that hold only under a condition
-     * @return the rule that decides, from the firmest source not refuted; none if no rule does
+     * @return the rule that decides, from the firmest source not refuted; none if no rule does, and no values to try
+     *     for a field whose value refers to a table's rows, as they come from that table
      */
     public Optional<Rule> decided(final String path, final String keyword, final Map<String, String> body) {
-        final List<Rule> firmest = firmest(path, keyword, body);
+        final List<Rule> firmest = "examples".equals(keyword) && !firmest(path, "references", body).isEmpty()
+                ? Collections.<Rule>emptyList() : firmest(path, keyword, body);
         return firmest.isEmpty() ? Optional.empty() : Optional.of(Combined.of(firmest));
     }
 
