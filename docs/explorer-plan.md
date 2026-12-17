@@ -948,6 +948,7 @@ lending API is a loan naming a client and a group the client isn't in.
 | An id names a row no create made, such as a ledger account | An id field is filled from a row its table holds |
 | Two rows the body names must be related, as a client in the group a loan names | Rows named together are related as their foreign keys say, and are made so |
 | A row an id field holds is replaced by a constant the code compared the field with, after a failure on another field | Done: a field whose value refers to a table's rows has no values to try, so a comparison's constant doesn't replace its row |
+| An id field a failure blames is sent the document's example 1, which other fields send too, so a lookup of it can't be tied to the field | Done: a blamed field whose value refers to a table's rows keeps a row it holds, for a stricter lookup's miss to replace, and is otherwise sent its marker again |
 | A row made with SQL lacks the rows the application makes beside it, as a loan with no group | A row is made through the API wherever an API makes it, and with SQL only otherwise |
 | A row in the wrong state: a client with no email address; an entry dated before a closing an earlier create made | A row is chosen by the columns the request reads from it, and a date falls after the dates the run's own rows hold |
 | "The given id must not be null": a reference id left out | To be traced on the running application first |

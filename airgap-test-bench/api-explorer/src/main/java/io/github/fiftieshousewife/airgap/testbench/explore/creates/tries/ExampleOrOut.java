@@ -11,8 +11,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // What a field a failure blames is sent next: its example; if it has none or was sent it once, a plain value of its
-// type if it held its marker; else nothing, as it is left out. A field the code failed to parse as a number is sent
-// one, whatever type the document gives it (see NumberInputs)
+// type if it held its marker; else nothing, as it is left out. A field whose value refers to a table's rows keeps a row
+// it holds, which a stricter lookup's miss replaces (see ChosenRows), is left out while it holds its marker, as a
+// lookup missing it asks for a row, and is otherwise sent its marker again, once: a document's example such as 1 is a
+// row's key only by chance, and other fields may send it too, so a lookup by it can't be tied to the field, while a
+// lookup missing its marker can. A field the code failed to parse as a number is sent one, whatever type the document
+// gives it (see NumberInputs)
 final class ExampleOrOut {
 
     private static final Pattern SENTENCE = Pattern.compile("[\".!?\\n]+");
@@ -40,9 +44,25 @@ final class ExampleOrOut {
     }
 
     static void of(final SentBody sent, final String field, final String example) {
-        if ((example == null || !sent.moveTo(field, State.EXAMPLE, example)) && !plainMarker(sent, field)) {
+        final boolean moved = refersToRows(sent, field) ? rowOrMarker(sent, field)
+                : example != null && sent.moveTo(field, State.EXAMPLE, example) || plainMarker(sent, field);
+        if (!moved) {
             sent.leaveOut(field);
         }
+    }
+
+    // The field's example, unless its value refers to a table's rows
+    static String exampleFor(final SentBody sent, final String field, final String example) {
+        return refersToRows(sent, field) ? null : example;
+    }
+
+    private static boolean rowOrMarker(final SentBody sent, final String field) {
+        return sent.states().isIn(field, State.ROW)
+                || !sent.states().isIn(field, State.MARKER) && sent.markerAgain(field);
+    }
+
+    private static boolean refersToRows(final SentBody sent, final String field) {
+        return sent.firstBody().rules().model().decided(field, "references", sent.values()).isPresent();
     }
 
     // Whether a field blamed while it held its marker, with no example to send, was sent a plain value of its type

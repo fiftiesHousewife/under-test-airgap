@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -85,5 +88,33 @@ class SentBodyMovesTest {
 
         assertThat(sent.states().sources(Arrays.asList("parentId", "type"))).containsExactly(
                 entry("parentId", "offered by the code's comparisons"), entry("type", "plain"));
+    }
+
+    @Test
+    @DisplayName("A field referring to a table's rows that a failure blames keeps a row it holds; holding another"
+            + " value, it is sent its marker again, never the document's example, and is left out when blamed again")
+    void sendsAReferringFieldItsMarkerAgainInPlaceOfTheDocumentsExample() {
+        final SentBody sent = referringBody();
+        sent.moveTo("productId", SentBody.State.ROW, "2");
+        sent.moveTo("officeId", SentBody.State.PLAIN, "1");
+
+        ExampleOrOut.of(sent, "productId", "1");
+        ExampleOrOut.of(sent, "officeId", "1");
+        final String blamedOnce = sent.values().get("officeId");
+        ExampleOrOut.of(sent, "officeId", "1");
+
+        assertAll(
+                () -> assertThat(sent.values()).containsEntry("productId", "2"),
+                () -> assertThat(blamedOnce).isNotNull().isNotEqualTo("1"),
+                () -> assertThat(sent.values()).doesNotContainKey("officeId"));
+    }
+
+    private static SentBody referringBody() {
+        final SentBody sent = bodyOf(Field.builder().name("productId").type("integer").example("1").build(),
+                Field.builder().name("officeId").type("integer").example("1").build());
+        List.of("productId", "officeId").forEach(field -> sent.firstBody().rules().model().add(List.of(Rule.builder()
+                .path(field).keyword("references").values(List.of("m_table.id")).evidence(Evidence.BYTECODE)
+                .where("a.Assembler.assemble").build())));
+        return sent;
     }
 }

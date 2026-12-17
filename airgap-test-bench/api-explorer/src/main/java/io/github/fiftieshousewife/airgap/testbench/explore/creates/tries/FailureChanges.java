@@ -136,7 +136,7 @@ final class FailureChanges {
     }
 
     private boolean exampleAgain(final String field) {
-        final String example = fields.get(field).getExample();
+        final String example = ExampleOrOut.exampleFor(sent, field, fields.get(field).getExample());
         return example != null && sent.moveTo(field, State.EXAMPLE, example);
     }
 }
