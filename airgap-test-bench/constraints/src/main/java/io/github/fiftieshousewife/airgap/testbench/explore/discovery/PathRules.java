@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -19,12 +18,12 @@ import java.util.stream.Collectors;
  * rule holds only when that field is sent it, or, where it tests only that the other is sent, whenever it is. A field
  * whose sending fails while another is sent isn't taken beside it, and one needed only under a test that it is sent
  * isn't needed. A check failing where two fields differ makes the
- * first {@code sameAs} the second.
+ * first {@code sameAs} the second. A failure where an enum's own test of the field's constant is false holds the
+ * field to the constants it is true for.
  */
 public final class PathRules {
 
     private static final Map<String, String> BOUNDS = keywordsBroken();
-    private static final Pattern PRESENCE = Pattern.compile("^(?:has|contains)(?![a-z])|(?:[eE]xists|[pP]resent)$");
     private final String where;
 
     /** @param where the method the path is in, as {@code class.method} */
@@ -43,7 +42,7 @@ public final class PathRules {
         if (same.isPresent()) {
             return same;
         }
-        final Optional<Condition> when = onTheBody.size() > 1 ? condition(onTheBody.get(1))
+        final Optional<Condition> when = onTheBody.size() > 1 ? NextChecks.condition(onTheBody.get(1))
                 .filter(condition -> !condition.getPath().equals(onTheBody.get(0).getPath())) : Optional.empty();
         final boolean nearest = !path.isEmpty() && Compared.of(path.get(0)).isPresent();
         final Optional<Rule> broken = onTheBody.isEmpty() ? Optional.empty()
@@ -56,29 +55,24 @@ public final class PathRules {
     private static boolean isGuarded(final Rule rule, final List<Compared> onTheBody) {
         return "required".equals(rule.getKeyword()) && onTheBody.stream()
                 .skip(1)
-                .anyMatch(check -> check.getPath().equals(rule.getPath()) && isSent(check));
-    }
-
-    // The next check, where it tests a field for a value or for being sent: a rule on another field holds only then
-    static Optional<Condition> condition(final Compared check) {
-        if (isValueSent(check)) {
-            return Optional.of(new Condition(check.getPath(), Collections.singletonList(check.getConstant())));
-        }
-        return isSent(check) ? Optional.of(Condition.sent(check.getPath())) : Optional.empty();
+                .anyMatch(check -> check.getPath().equals(rule.getPath()) && NextChecks.isSent(check));
     }
 
     // A field sent on the way to the failure isn't taken only where its check is the path's nearest of all, under a
     // test that another is sent: past a check of anything else, the failure is that check's
     private Optional<Rule> met(final Compared check, final Optional<Condition> when) {
-        if (isSent(check)) {
+        if (NextChecks.isSent(check)) {
             return when.map(ignored -> rule(check, CreateRules.NOT_TAKEN, Collections.emptyList()));
         }
         return met(check);
     }
 
     private Optional<Rule> met(final Compared check) {
+        if (check.getTrueFor() != null && "false".equals(check.getConstant())) {
+            return Optional.of(rule(check, "==".equals(check.getOperator()) ? "enum" : "not", check.getTrueFor()));
+        }
         return keyword(check).map(keyword -> rule(check, keyword,
-                isTest(check) ? testedValues(check) : Collections.singletonList(check.getConstant())));
+                NextChecks.isTest(check) ? testedValues(check) : Collections.singletonList(check.getConstant())));
     }
 
     private Rule rule(final Compared check, final String keyword, final List<String> values) {
@@ -87,7 +81,7 @@ public final class PathRules {
     }
 
     private static Optional<String> keyword(final Compared check) {
-        if (isTest(check)) {
+        if (NextChecks.isTest(check)) {
             return tested(check);
         }
         final Optional<String> bound = Optional.ofNullable(BOUNDS.get(check.getOperator()));
@@ -104,34 +98,16 @@ public final class PathRules {
             return Optional.empty();
         }
         final boolean failsWhenMissing = "==".equals(check.getOperator());
-        if ("null".equals(check.getConstant()) || isPresence(check)) {
+        if ("null".equals(check.getConstant()) || NextChecks.isPresence(check)) {
             return failsWhenMissing ? Optional.of("required") : Optional.empty();
         }
         return Optional.of("enum");
     }
 
-    private static boolean isPresence(final Compared check) {
-        return check.getReader() != null && PRESENCE.matcher(check.getReader()).find();
-    }
-
     private static List<String> testedValues(final Compared check) {
-        final boolean booleanValue = "false".equals(check.getConstant()) && !isPresence(check);
+        final boolean booleanValue = "false".equals(check.getConstant()) && !NextChecks.isPresence(check);
         return booleanValue ? Collections.singletonList(String.valueOf("==".equals(check.getOperator())))
                 : Collections.emptyList();
-    }
-
-    private static boolean isTest(final Compared check) {
-        return "null".equals(check.getConstant()) || "false".equals(check.getConstant());
-    }
-
-    // Whether the path goes on only while the field is sent: not null, or a test by its name, such as has("x"), true
-    private static boolean isSent(final Compared check) {
-        final boolean present = "null".equals(check.getConstant()) || isPresence(check);
-        return present && "!=".equals(check.getOperator()) && check.getCalls().isEmpty();
-    }
-
-    private static boolean isValueSent(final Compared check) {
-        return "==".equals(check.getOperator()) && check.getCalls().isEmpty() && !isTest(check);
     }
 
     private static Map<String, String> keywordsBroken() {
@@ -143,5 +119,14 @@ public final class PathRules {
         bounds.put("==", "not");
         bounds.put("!=", "enum");
         return bounds;
+    }
+
+    /**
+     * @param rules the rules each path to a method's error sites gave
+     * @return the same, a rule given under no condition on one path, or both while a field is sent and while it
+     *     isn't, held always: a field needed whichever way an earlier check went is needed
+     */
+    public static List<Rule> heldEitherWay(final List<Rule> rules) {
+        return NextChecks.heldEitherWay(rules);
     }
 }

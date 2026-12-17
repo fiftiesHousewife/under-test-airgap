@@ -12,7 +12,7 @@ class GuardedFieldsTest {
     @Test
     @DisplayName("A null check reached only while the field is sent makes it no required field; an unguarded one does")
     void readsNoRequiredFieldUnderAGuardOnItself() throws IOException, AnalyzerException {
-        assertThat(PathRulesTest.rulesOf("PairedValidator", "guarded"))
+        assertThat(PathRulesTest.heldEitherWay("PairedValidator", "guarded"))
                 .contains("name required []")
                 .doesNotContain("groupId required []");
     }

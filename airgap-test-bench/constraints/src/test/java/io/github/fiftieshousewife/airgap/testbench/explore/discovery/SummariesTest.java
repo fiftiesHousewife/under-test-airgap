@@ -46,4 +46,17 @@ class SummariesTest {
     void liftsAnEqualityInACalledMethod() throws IOException {
         assertThat(rulesOf("MatchedValidator")).contains("repeatPin sameAs [pin]");
     }
+
+    @Test
+    @DisplayName("An enum's own test of which constant it is, called on a field's constant, is a rule on the field")
+    void liftsAnEnumsTestOfItsOwnConstant() throws IOException {
+        assertThat(rulesOf("FrequencyValidator")).containsExactly("repaymentFrequencyType enum [DAYS, WEEKS, MONTHS]");
+    }
+
+    @Test
+    @DisplayName("An enum's test against a static field that isn't one of its constants, or overridden, is no rule")
+    void readsNoRuleFromAnEnumTestItCannotEvaluate() throws IOException {
+        assertThat(List.of(rulesOf("DefaultedValidator"), rulesOf("OverriddenValidator")))
+                .containsOnly(List.of());
+    }
 }

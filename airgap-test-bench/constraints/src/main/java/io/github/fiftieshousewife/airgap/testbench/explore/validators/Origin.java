@@ -15,7 +15,9 @@ import org.objectweb.asm.tree.AbstractInsnNode;
  * the method that read it, and
  * the methods it passed through on the way, such as length. Its type is the Java type, as a descriptor, that the
  * nearest call, field or parameter giving the value declares for it; none where nothing declares one. A value
- * passed through an equality, such as equals, holds the value it was found equal to or not.
+ * passed through an equality, such as equals, holds the value it was found equal to or not. A value an enum's own
+ * test was called on, such as {@code isOpen()}, holds the test, as its class's internal name, a dot, and its name and
+ * descriptor, and, once read from that class, the constants it is true for.
  */
 @Value
 @Builder(toBuilder = true)
@@ -30,6 +32,8 @@ public class Origin {
     String type;
     @Builder.Default List<String> calls = Collections.emptyList();
     Origin against;
+    String test;
+    List<String> trueFor;
 
     static Origin checked() {
         return builder().build();

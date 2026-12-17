@@ -131,7 +131,7 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
     private static Stream<Rule> rules(final Summaries summaries, final Map.Entry<ClassNode, MethodNode> method) {
         final PathRules read = new PathRules(String.format(Locale.ROOT, "%s.%s",
                 method.getKey().name.replace('/', '.'), method.getValue().name));
-        return summaries.of(method.getKey().name, method.getValue()).getPaths().stream().map(read::of)
-                .filter(Optional::isPresent).map(Optional::get);
+        return PathRules.heldEitherWay(summaries.of(method.getKey().name, method.getValue()).getPaths().stream()
+                .map(read::of).filter(Optional::isPresent).map(Optional::get).collect(Collectors.toList())).stream();
     }
 }

@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.plan;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.util.Collections;
 import java.util.List;
@@ -26,8 +25,8 @@ final class RuleOnPaths {
                 .path(path)
                 .clearValues()
                 .values(onPaths)
-                .when(rule.getWhen() == null ? null : new Condition(onPath(rule.getWhen().getPath(), paths)
-                        .orElse(rule.getWhen().getPath()), rule.getWhen().getValues()))
+                .when(rule.getWhen() == null ? null : rule.getWhen().onPath(onPath(rule.getWhen().getPath(), paths)
+                        .orElse(rule.getWhen().getPath())))
                 .build()));
     }
 

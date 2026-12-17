@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
+import io.github.fiftieshousewife.airgap.testbench.explore.referencedata.EnumTests;
+import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origin;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -29,6 +31,7 @@ public final class Summaries {
     private static final int MOST_PATHS = 1000;
     private static final int MOST_WAYS_TO_A_CALL = 3;
     private static final int NEAREST_CHECKS = 4;
+    private final ClassFiles classes;
     private final Callees callees;
     private final ErrorSites sites;
     private final Map<String, Summary> read = new HashMap<>();
@@ -39,6 +42,7 @@ public final class Summaries {
      * @param sites what an error site is in its code
      */
     public Summaries(final ClassFiles classes, final ErrorSites sites) {
+        this.classes = classes;
         this.callees = new Callees(classes);
         this.sites = sites;
     }
@@ -72,7 +76,11 @@ public final class Summaries {
             errors.forEach(site -> found.addAll(paths.to(site)));
             found.addAll(lifted(paths, method));
             final OwnStores own = new OwnStores(paths.conditions().valueOrigins(), method);
-            return Summary.builder().paths(found.stream().map(Summaries::nearest).distinct().limit(MOST_PATHS)
+            return Summary.builder().paths(found.stream()
+                    .map(Summaries::nearest)
+                    .map(this::withTests)
+                    .distinct()
+                    .limit(MOST_PATHS)
                     .collect(Collectors.toList()))
                     .returnsThis(own.returnsThis()).stores(own.stores()).build();
         } catch (AnalyzerException unreadable) {
@@ -103,6 +111,23 @@ public final class Summaries {
         path.stream().limit(1).filter(check -> !check.isTraced()).forEach(kept::add);
         path.stream().filter(Check::isTraced).limit(NEAREST_CHECKS).forEach(kept::add);
         return kept;
+    }
+
+    // Each enum's own test a path's checks call, read from its class as the constants it is true for
+    private List<Check> withTests(final List<Check> path) {
+        return path.stream()
+                .map(check -> new Check(withTest(check.getLeft()), check.getOperator(), withTest(check.getRight())))
+                .collect(Collectors.toList());
+    }
+
+    private Origin withTest(final Origin value) {
+        if (value.getTest() == null || value.getTrueFor() != null) {
+            return value;
+        }
+        final int dot = value.getTest().indexOf('.');
+        return EnumTests.trueFor(classes, value.getTest().substring(0, dot), value.getTest().substring(dot + 1))
+                .map(constants -> value.toBuilder().trueFor(constants).build())
+                .orElse(value);
     }
 
     private Optional<Summary> ofCall(final AbstractInsnNode at) {

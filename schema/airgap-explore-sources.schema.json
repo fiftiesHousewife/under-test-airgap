@@ -73,7 +73,7 @@
                 "values": {"type": "array", "items": {"type": "string"}, "description": "The rule's values, such as the closed set or the bound."},
                 "evidence": {"enum": ["COMPARISON", "SQL", "DATABASE_SCHEMA", "BYTECODE", "API_DOCUMENT", "MESSAGE", "NAME"], "description": "Where the rule was read, firmest first."},
                 "where": {"type": "string", "description": "Where in that source: a request id, a class and method, an operation."},
-                "when": {"type": "string", "description": "The condition the rule holds under: another field's path and its values, or that it is sent; absent if it always holds."},
+                "when": {"type": "string", "description": "The condition the rule holds under: another field's path and its values, that it is sent, or that it is not sent; absent if it always holds."},
                 "met": {"type": "boolean", "description": "Whether the value the try sent met the rule."}
               }
             }

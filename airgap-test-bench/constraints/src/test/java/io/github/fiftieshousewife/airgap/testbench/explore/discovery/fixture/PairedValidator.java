@@ -34,4 +34,14 @@ public final class PairedValidator {
             throw new IllegalArgumentException("name");
         }
     }
+
+    @SuppressWarnings("PMD.CyclomaticComplexity") // two null checks that fail together are the shape read
+    public void either(final Map<String, Object> body) {
+        if (body.get("clientId") == null && body.get("staffId") == null) {
+            throw new IllegalArgumentException("Either clientId or staffId must be provided");
+        }
+        if (body.get("message") == null) {
+            throw new IllegalArgumentException("message");
+        }
+    }
 }

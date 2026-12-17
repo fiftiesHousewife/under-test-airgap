@@ -37,7 +37,7 @@ final class Equalities {
         return onTheBody.stream()
                 .filter(check -> !check.getPath().equals(rule.getPath()))
                 .findFirst()
-                .flatMap(PathRules::condition)
+                .flatMap(NextChecks::condition)
                 .map(condition -> rule.toBuilder().when(condition).build())
                 .orElse(rule);
     }

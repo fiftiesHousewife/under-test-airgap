@@ -13,7 +13,8 @@ import java.util.stream.Collectors;
 import lombok.Value;
 
 // A check of a field the body was read for against a constant, the field on the left: the field's path, the methods
-// its value passed through, such as length, unboxing left out, the comparison and the constant
+// its value passed through, such as length, unboxing left out, the comparison and the constant; and where the value
+// is an enum's own test of which constant it is, the constants it is true for
 @Value
 class Compared {
 
@@ -25,6 +26,7 @@ class Compared {
     List<String> calls;
     String operator;
     String constant;
+    List<String> trueFor;
 
     static Optional<Compared> of(final Check check) {
         if (isField(check.getLeft()) && check.getRight().getConstant() != null) {
@@ -42,10 +44,11 @@ class Compared {
                 .collect(Collectors.toList());
         if (value.getPath().isEmpty()) {
             final String getter = calls.remove(0);
-            return new Compared(property(getter), getter, Collections.unmodifiableList(calls), operator, constant);
+            return new Compared(property(getter), getter, Collections.unmodifiableList(calls), operator, constant,
+                    value.getTrueFor());
         }
         return new Compared(value.getPath(), value.getReader(), Collections.unmodifiableList(calls), operator,
-                constant);
+                constant, value.getTrueFor());
     }
 
     // The path of a field read from the body and compared as it was read, through no other call but unboxing

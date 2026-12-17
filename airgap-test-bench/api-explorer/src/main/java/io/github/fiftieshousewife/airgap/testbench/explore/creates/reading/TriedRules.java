@@ -27,14 +27,13 @@ import java.util.stream.Collectors;
  * the model then holds for each field, for the next try: the code's values and comparisons, the checks its validators
  * make, what the schema holds on each column an INSERT wrote (the values a CHECK allows, the most characters a text
  * column takes), on the one field that sent the value bound there, and what a failure's message shows (see
- * MessageRules), at a message's rank; the table a field's value refers to and a later day it was sent (see
+ * MessageRules, ItemFields), at a message's rank; the table a field's value refers to and a later day it was sent (see
  * SentValueRules); the plain value of each type a message showed, from the firmest source. A success settles the
  * model's conflicts. A value more than one field sent, such as a 1, is tied to none of them.
  */
 public final class TriedRules {
 
     private static final List<String> BOOLEANS = Arrays.asList("true", "false");
-
     private final CreateRules model;
     private final String route;
     private final BiFunction<Fault, Set<String>, List<Rule>> codeValues;
@@ -42,8 +41,7 @@ public final class TriedRules {
     /**
      * @param model the create's model
      * @param route the create's route, where its rules were read
-     * @param codeValues the rules the code shows after a try, from its comparisons and class files
-     */
+     * @param codeValues the rules the code shows after a try, from its comparisons and class files */
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The create's own model, which it adds each try to")
     public TriedRules(final CreateRules model, final String route,
             final BiFunction<Fault, Set<String>, List<Rule>> codeValues) {
@@ -87,6 +85,7 @@ public final class TriedRules {
         addSchema(read, body);
         final List<Rule> messages = MessageRules.of(read, body, route);
         model.add(messages);
+        model.add(ItemFields.of(read.getText(), tries.paths(), route));
         addSent(read, tries, body);
         return read.toBuilder()
                 .typed(TypeRules.typed(messages, model, body))
@@ -116,16 +115,23 @@ public final class TriedRules {
                 .ifPresent(declared -> model.add(ReadRules.declared(declared, about(path, Evidence.DATABASE_SCHEMA)))));
     }
 
-    // The fields the model holds required, of those the create sends and those the try lacked; none the application
-    // said it doesn't take
+    // The fields the model holds required, of those the create sends and those the try lacked, none it doesn't take;
+    // and one needed while another not required is left out, so a body cut down keeps one of the two
     private Set<String> required(final TryOutcome read, final Set<String> paths, final Map<String, String> body) {
+        final Set<String> required = requiredIn(read, paths, body);
+        final Map<String, String> cut = new LinkedHashMap<>(body);
+        cut.keySet().retainAll(required);
+        required.addAll(requiredIn(read, paths, cut));
+        return required;
+    }
+
+    private Set<String> requiredIn(final TryOutcome read, final Set<String> paths, final Map<String, String> body) {
         return withLacked(paths, read).stream()
                 .filter(path -> model.decided(path, "required", body).isPresent())
                 .filter(path -> !model.decided(path, CreateRules.NOT_TAKEN, body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    // The create's fields and those the try lacked, so a check or rule on a field it lacked holds too
     private static Set<String> withLacked(final Collection<String> paths, final TryOutcome read) {
         final Set<String> all = new LinkedHashSet<>(paths);
         all.addAll(read.getMissing().keySet());

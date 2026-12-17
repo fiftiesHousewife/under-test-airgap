@@ -7,13 +7,29 @@ import lombok.Value;
 
 /**
  * Another field of the body, by its path, and the values of it under which a rule holds; with no values, the rule holds
- * whenever that field is sent.
+ * whenever that field is sent, or, where the condition is that it isn't, whenever it is left out: a field needed
+ * while another is left out is one of the two the body must hold at least one of.
  */
 @Value
 public class Condition {
 
     String path;
     List<String> values;
+    boolean left;
+
+    /**
+     * @param path another field's whole path
+     * @param values the values of it under which the rule holds; none for whenever it is sent
+     */
+    public Condition(final String path, final List<String> values) {
+        this(path, values, false);
+    }
+
+    private Condition(final String path, final List<String> values, final boolean left) {
+        this.path = path;
+        this.values = values;
+        this.left = left;
+    }
 
     /**
      * @param path another field's whole path
@@ -24,15 +40,40 @@ public class Condition {
     }
 
     /**
+     * @param path another field's whole path
+     * @return the condition that the field is left out
+     */
+    public static Condition notSent(final String path) {
+        return new Condition(path, Collections.emptyList(), true);
+    }
+
+    /**
+     * @param other the path the field has in the create
+     * @return the same condition on that path
+     */
+    public Condition onPath(final String other) {
+        return new Condition(other, values, left);
+    }
+
+    /**
      * @param body the body being chosen, by each field's path
      * @return whether that field is sent one of the values, or sent at all where the condition holds none
      */
     public boolean isMetBy(final Map<String, String> body) {
+        if (left) {
+            return body.get(path) == null;
+        }
         return values.isEmpty() ? body.get(path) != null : values.contains(body.get(path));
     }
 
-    /** @return the condition in words, such as {@code groupId sent} or {@code rateType in [2]} */
+    /**
+     * @return the condition in words, such as {@code groupId sent}, {@code clientId not sent} or {@code rateType in
+     *     [2]}
+     */
     public String shown() {
+        if (left) {
+            return path + " not sent";
+        }
         return values.isEmpty() ? path + " sent" : path + " in " + values;
     }
 }
