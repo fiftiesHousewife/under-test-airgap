@@ -1121,6 +1121,20 @@ endpoint.
 | Standing instruction | The locale is no longer swept. Still fails on the account types |
 | Every create | No value that passed a check is replaced by that check's constant, counted from `explore-sources.jsonl` |
 
+**Where it stands.** Built and tested offline, in part. `PassedPlaces` finds the places a try passed: where an
+earlier try of the same create, told by its fields, came out the same way and then reached a place this try never
+did. `ComparedFirst` keeps each create's tries, and `ComparedPaths` gives no value from a comparison at a passed
+place. `PassedOrderings` no longer takes the last ordering as the failed one: it offers values past each ordering not
+passed that keep the side of each one passed, and values past each ordering not passed where none does. `FoundAmong`
+reads the outcomes: the value sent is known where one place found it equal and found others not. Left:
+- the side that got past, offered where two tries came out otherwise at one place;
+- `OrderedSides` still steps past the value it was ordered with rather than reading the relation;
+- the lending cases recorded from the trial application, with the forms that throw at the first failure and look up
+  by a map;
+- `isKnownByTheCode`, unchanged.
+
+The first try of a create has no earlier try, so it offers the values past each ordering, as the step expects.
+
 #### Step 16. Ties by place
 
 **Changes.**
@@ -1741,7 +1755,7 @@ registry of kinds, is done. The kinds the missing rules below bring are added as
 | Rule | Where it is read from |
 |---|---|
 | A date parsed with a pattern and a locale other fields hold | The bytecode. The application passes the field's name to its helpers as an argument, so a name passed in has to be traced through the call. The API document's examples already give the rule where they show it |
-| A date no later than today, or the business date | The bytecode's comparison with the clock or a business-date helper. Done for one case: of a field's orderings in one try, only the last is taken as failed, and a value offered past it keeps the side the value sent was on of each earlier one, so a date that passed the check against today isn't moved past it |
+| A date no later than today, or the business date | The bytecode's comparison with the clock or a business-date helper. Done for one case: an ordering at a place an earlier try of the create came out the same at and got past is passed, and a value offered past the orderings not passed keeps the side the value sent was on of each passed one, so a date that passed the check against today isn't moved past it |
 | A value that depends on other fields' values, as a transfer type that must fit the two account types | The bytecode's branches on the other fields' values |
 | A value that must fit a row another field names, as a data table that must belong to the entity sent | The SQL the request ran, and the row's columns |
 | A message's closed set narrower than the comparisons' set wins | The ranking in the model: a narrower set from any source is kept beside the wider one, and the value meets both |

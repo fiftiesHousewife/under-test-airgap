@@ -21,7 +21,8 @@ class ComparedField {
 
     // The field sent the one value of the comparison's that only one field was sent
     static Optional<ComparedField> byValue(final Comparison comparison, final Map<String, String> body) {
-        return ComparedPaths.byValue(comparison, body).map(path -> new ComparedField(lastPart(path), body.get(path)));
+        return FieldOfComparison.byValue(comparison, body)
+                .map(path -> new ComparedField(lastPart(path), body.get(path)));
     }
 
     // The field named as the getter or field the comparison's value was read by: isActive and active are active

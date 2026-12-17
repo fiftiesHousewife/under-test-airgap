@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.AcceptedNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
-import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Comparison;
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.TriedComparisons;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import java.util.ArrayList;
@@ -20,19 +20,19 @@ public final class ReadRules {
     }
 
     /**
-     * @param comparisons the comparisons a try's request met
+     * @param tried the comparisons a try's request met, and the places it passed
      * @param body the try's body, by each field's path
      * @param where where the comparisons were read, such as the request's id
      * @return for each field the comparisons were of, the closed set they show and the values to try they give; and a
      *     {@code notTaken} rule for each field sent that the code doesn't accept (see AcceptedNames)
      */
-    public static List<Rule> compared(final List<Comparison> comparisons, final Map<String, String> body,
+    public static List<Rule> compared(final TriedComparisons tried, final Map<String, String> body,
             final String where) {
         final List<Rule> rules = new ArrayList<>();
-        ComparedPaths.byKeyword(comparisons, body).forEach((path, byKeyword) -> byKeyword.forEach((keyword, values)
+        ComparedPaths.byKeyword(tried, body).forEach((path, byKeyword) -> byKeyword.forEach((keyword, values)
                 -> rules.add(Rule.builder().path(path).keyword(keyword).values(values).evidence(Evidence.COMPARISON)
                         .where(where).build())));
-        AcceptedNames.refused(comparisons, body).forEach(path -> rules.add(Rule.builder()
+        AcceptedNames.refused(tried.getComparisons(), body).forEach(path -> rules.add(Rule.builder()
                 .path(path)
                 .keyword(CreateRules.NOT_TAKEN)
                 .values(Collections.singleton(body.get(path)))

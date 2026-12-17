@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Comparison;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Outcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.TriedComparisons;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import java.util.Arrays;
 import java.util.Collections;
@@ -32,32 +33,32 @@ class ReadRulesTest {
         final Map<String, String> body = new LinkedHashMap<>();
         body.put("loan.type", "m-1");
         body.put("charge.type", "m-2");
-        assertThat(ReadRules.compared(List.of(equalsOf(null, "m-1", "LOAN"), equalsOf(null, "m-2", "FEE")), body,
-                "r-1")).containsExactly(examplesOf("loan.type", "LOAN"), examplesOf("charge.type", "FEE"));
+        assertThat(compared(List.of(equalsOf(null, "m-1", "LOAN"), equalsOf(null, "m-2", "FEE")), body))
+                .containsExactly(examplesOf("loan.type", "LOAN"), examplesOf("charge.type", "FEE"));
     }
 
     @Test
     void findsAFieldByItsGetterOnlyWhenOneFieldHasThatName() {
         final Map<String, String> body = Map.of("loan.rank", "1", "code", "1");
-        assertThat(ReadRules.compared(List.of(equalsOf("getRank", "1", "2")), body, "r-1"))
+        assertThat(compared(List.of(equalsOf("getRank", "1", "2")), body))
                 .containsExactly(examplesOf("loan.rank", "2"));
     }
 
     @Test
     void findsNoFieldByAGetterTwoFieldsAreNamedAs() {
         final Map<String, String> body = Map.of("loan.rank", "1", "fee.rank", "1");
-        assertThat(ReadRules.compared(List.of(equalsOf("getRank", "1", "2")), body, "r-1")).isEmpty();
+        assertThat(compared(List.of(equalsOf("getRank", "1", "2")), body)).isEmpty();
     }
 
     @Test
     void readsAClosedSetWholeAndOtherComparisonsAsValuesToTry() {
         final Map<String, String> body = Map.of("code", "m-1", "active", "true", "count", "m-3", "frequency", "m-4");
-        assertThat(ReadRules.compared(List.of(
+        assertThat(compared(List.of(
                 new Comparison("valueOf", null, List.of("m-4"), List.of("DAILY", "WEEKLY"), Outcome.NONE),
                 new Comparison("contains", null, List.of("m-1"), List.of("A", "m-1"), Outcome.NONE),
                 new Comparison("branch", "isActive", List.of("true"), Collections.emptyList(), Outcome.NONE),
                 new Comparison("ints", null, Arrays.asList("m-3", "10"), Collections.emptyList(),
-                        Outcome.NONE)), body, "r-1"))
+                        Outcome.NONE)), body))
                 .extracting(Rule::getPath, Rule::getKeyword, Rule::getValues).containsExactly(
                         tuple("frequency", "enum", List.of("DAILY", "WEEKLY")),
                         tuple("code", "examples", List.of("A", "m-1")),
@@ -97,9 +98,13 @@ class ReadRulesTest {
     void readsAFieldTheCodeDoesNotTakeAsNotTaken() {
         final Map<String, String> body = Map.of("name", "a3k9", "legacyFee", "7");
         final List<String> taken = List.of("name", "frequency");
-        assertThat(ReadRules.compared(List.of(new Comparison("contains", null, List.of("name"), taken, Outcome.NONE),
-                new Comparison("contains", null, List.of("legacyFee"), taken, Outcome.NONE)), body, "r-1"))
+        assertThat(compared(List.of(new Comparison("contains", null, List.of("name"), taken, Outcome.NONE),
+                new Comparison("contains", null, List.of("legacyFee"), taken, Outcome.NONE)), body))
                 .extracting(Rule::getPath, Rule::getKeyword)
                 .containsExactly(tuple("legacyFee", CreateRules.NOT_TAKEN));
+    }
+
+    private static List<Rule> compared(final List<Comparison> comparisons, final Map<String, String> body) {
+        return ReadRules.compared(TriedComparisons.of(comparisons), body, "r-1");
     }
 }

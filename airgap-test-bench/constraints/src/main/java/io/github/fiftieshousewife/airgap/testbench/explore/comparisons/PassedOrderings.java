@@ -6,29 +6,26 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-// The values a field's orderings in one try offer: code that stops at the first check its value fails, as a date
-// checked against today and then against a client's activation is, failed only the last ordering it made of the
-// field and passed each before it. So the values past the last one (see OrderedSides) are offered, of those on the
-// side the value sent was of each ordering before it. Where none is, as code that checks every rule before it throws
-// may have failed an earlier ordering and passed the last, the values past each ordering are offered
+// The values a field's orderings in one try offer: those past each ordering the try didn't pass (see OrderedSides),
+// of those on the side the value sent was of each ordering it did pass, so a value that clears one check keeps
+// clearing those the try got past. Where none is, the values past each ordering not passed. An ordering passed gives
+// none of its own
 final class PassedOrderings {
 
     private PassedOrderings() {
     }
 
-    static List<String> offered(final List<Comparison> orderings, final String sent) {
-        final List<Comparison> passed = orderings.subList(0, orderings.size() - 1);
-        final List<String> offered = OrderedSides.of(orderings.get(orderings.size() - 1), sent).stream()
-                .filter(value -> passed.stream().allMatch(ordering -> sameSide(ordering, sent, value)))
-                .collect(Collectors.toList());
-        return offered.isEmpty() ? pastEach(orderings, sent) : offered;
-    }
-
-    private static List<String> pastEach(final List<Comparison> orderings, final String sent) {
-        return orderings.stream()
+    static List<String> offered(final List<Comparison> orderings, final TriedComparisons tried, final String sent) {
+        final List<Comparison> passed = orderings.stream().filter(tried::isPassed).collect(Collectors.toList());
+        final List<String> pastEach = orderings.stream()
+                .filter(ordering -> !tried.isPassed(ordering))
                 .flatMap(ordering -> OrderedSides.of(ordering, sent).stream())
                 .distinct()
                 .collect(Collectors.toList());
+        final List<String> offered = pastEach.stream()
+                .filter(value -> passed.stream().allMatch(ordering -> sameSide(ordering, sent, value)))
+                .collect(Collectors.toList());
+        return offered.isEmpty() ? pastEach : offered;
     }
 
     // Whether the value is on the side of each other value the ordering compared that the value sent was on

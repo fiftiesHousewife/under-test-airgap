@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -48,5 +49,26 @@ class ComparedFirstTest {
     void takesOnlyTheComparisonsWhenTheTryMetNoException() throws IOException {
         assertThat(compared().apply(null, Set.of("code"))).extracting(Rule::getValues)
                 .containsExactly(List.of("LOAN"));
+    }
+
+    @Test
+    void givesNoValueFromACheckAnEarlierTryOfTheCreateGotPastTheSameWay() throws IOException {
+        final ServerFaults faults = new ServerFaults(folder.toFile());
+        final ComparedFirst compared = new ComparedFirst((ignored, ignoredNames) -> Map.of(), faults,
+                new ComparisonRecords(folder.toFile()));
+        tried(faults.nextId(Map.of("code", "m-1")), "a.B.c:1", "a.B.saved:9");
+        compared.apply(null, Set.of("code"));
+        tried(faults.nextId(Map.of("code", "m-1")), "a.B.c:1", "a.B.other:5");
+        assertThat(compared.apply(null, Set.of("code"))).extracting(Rule::getValues)
+                .containsExactly(List.of("a.B.other:5"));
+    }
+
+    private void tried(final String id, final String... places) throws IOException {
+        for (final String place : places) {
+            Files.write(new File(folder.toFile(), "calls-comparisons.jsonl").toPath(), String.format(Locale.ROOT,
+                    "{\"id\": \"%s\", \"at\": \"%s\", \"kind\": \"equals\", \"values\": [\"m-1\", \"%s\"],"
+                            + " \"outcome\": \"false\"}%n", id, place, place).getBytes(StandardCharsets.UTF_8),
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        }
     }
 }
