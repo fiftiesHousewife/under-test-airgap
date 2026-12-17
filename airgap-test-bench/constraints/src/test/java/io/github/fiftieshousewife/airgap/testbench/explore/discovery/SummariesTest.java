@@ -1,0 +1,43 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class SummariesTest {
+
+    private static List<String> rulesOf(final String type) throws IOException {
+        final Summaries summaries = new Summaries(new ClassFiles(FixtureMethods::classFile),
+                new ErrorSites(Collections.singleton(FixtureMethods.FIXTURE + "TermError")));
+        final PathRules rules = new PathRules(type);
+        return summaries.of(FixtureMethods.FIXTURE + type, FixtureMethods.method(type, "validate")).getPaths()
+                .stream().map(rules::of).filter(Optional::isPresent).map(Optional::get).map(SummariesTest::shown)
+                .distinct().collect(Collectors.toList());
+    }
+
+    private static String shown(final Rule rule) {
+        return String.format(Locale.ROOT, "%s %s %s", rule.getPath(), rule.getKeyword(), rule.getValues());
+    }
+
+    @Test
+    @DisplayName("A builder's checks are read as rules on the fields each chain of calls was given")
+    void liftsABuildersChecksToTheFieldsItWasGiven() throws IOException {
+        assertThat(rulesOf("BuiltValidator")).containsExactlyInAnyOrder("loanType required []",
+                "loanType minimum [1]", "loanType maximum [4]", "principal required []");
+    }
+
+    @Test
+    @DisplayName("A check of the entry's own parameter, which no call passed a body field, is no rule on the body")
+    void readsNoRuleFromAnEntrysParameter() throws IOException {
+        assertThat(rulesOf("TermValidator")).isEmpty();
+    }
+}

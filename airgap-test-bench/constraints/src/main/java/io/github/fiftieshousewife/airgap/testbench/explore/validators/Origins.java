@@ -86,7 +86,7 @@ public final class Origins {
         }
         return made.getOpcode() == Opcodes.ANEWARRAY ? Origin.builder().array(made).build()
                 : WrittenConstants.of(made).map(text -> Origin.builder().constant(text).build())
-                        .orElseGet(Origin::checked);
+                        .orElseGet(() -> OwnFields.of(this, made, method));
     }
 
     private Origin loaded(final VarInsnNode load, final int steps) {
@@ -113,12 +113,14 @@ public final class Origins {
                 .orElseGet(() -> onStack(call, arguments, steps).through(call.name));
     }
 
-    // The name a call reads its value by: a getter's property, or the text it is passed first
+    // The name a call reads its value by: a getter's property, a JDK class's such as isEmpty left out, or the text it
+    // is passed first
     private Optional<String> readBy(final MethodInsnNode call, final int arguments) {
         final Matcher getter = GETTER.matcher(call.name);
         if (arguments == 0) {
-            return getter.matches() ? Optional.of(getter.group(1).substring(0, 1).toLowerCase(Locale.ROOT)
-                    + getter.group(1).substring(1)) : Optional.empty();
+            final String named = getter.matches() && !call.owner.startsWith("java/") ? getter.group(1) : "";
+            return named.isEmpty() ? Optional.empty()
+                    : Optional.of(named.substring(0, 1).toLowerCase(Locale.ROOT) + named.substring(1));
         }
         return source(call, arguments - 1).filter(LdcInsnNode.class::isInstance)
                 .map(written -> ((LdcInsnNode) written).cst).filter(String.class::isInstance).map(String.class::cast);

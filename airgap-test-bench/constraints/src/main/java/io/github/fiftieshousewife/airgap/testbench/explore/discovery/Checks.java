@@ -84,4 +84,8 @@ public final class Checks {
         positions.put(Opcodes.IFNONNULL, 1);
         return positions;
     }
+
+    Origins valueOrigins() {
+        return origins;
+    }
 }
