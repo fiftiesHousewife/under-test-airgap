@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -14,6 +16,7 @@ import java.util.stream.IntStream;
  */
 public final class Reach {
 
+    static final int MOST_PATHS = 64;
     private final ControlFlow flow;
 
     /** @param flow the method's control flow */
@@ -33,19 +36,49 @@ public final class Reach {
         while (!next.isEmpty()) {
             final int each = next.poll();
             if (seen.add(each)) {
-                direct(each, found, next);
+                direct(each).forEach(way -> {
+                    found.add(way);
+                    next.add(way.getBranch());
+                });
             }
         }
         return found;
     }
 
+    /**
+     * @param at an instruction's index
+     * @return each way to it: the branches one path passes, nearest first, all of whose sides it takes. A branch
+     *     passed twice, round a loop, ends a path, and at most 64 are kept
+     */
+    public List<List<Dependence>> paths(final int at) {
+        final List<List<Dependence>> paths = new ArrayList<>();
+        extend(at, Collections.emptyList(), paths);
+        return paths;
+    }
+
+    private void extend(final int at, final List<Dependence> path, final List<List<Dependence>> paths) {
+        final List<Dependence> ways = direct(at).stream()
+                .filter(way -> path.stream().noneMatch(on -> on.getBranch() == way.getBranch()))
+                .collect(Collectors.toList());
+        if (ways.isEmpty() && paths.size() < MOST_PATHS) {
+            paths.add(path);
+        }
+        for (final Dependence way : ways) {
+            if (paths.size() >= MOST_PATHS) {
+                return;
+            }
+            final List<Dependence> longer = new ArrayList<>(path);
+            longer.add(way);
+            extend(way.getBranch(), longer, paths);
+        }
+    }
+
     // B depends on branch A by its side S when B is S or every path from S passes B, and some path from A avoids B
-    private void direct(final int at, final Set<Dependence> found, final Deque<Integer> next) {
-        IntStream.range(0, flow.size()).filter(branch -> flow.successorsOf(branch).size() > 1 && !passes(at, branch))
-                .forEach(branch -> sidesTo(at, branch).forEach(side -> {
-                    found.add(new Dependence(branch, side));
-                    next.add(branch);
-                }));
+    private List<Dependence> direct(final int at) {
+        return IntStream.range(0, flow.size())
+                .filter(branch -> flow.successorsOf(branch).size() > 1 && !passes(at, branch)).boxed()
+                .flatMap(branch -> sidesTo(at, branch).stream().map(side -> new Dependence(branch, side)))
+                .collect(Collectors.toList());
     }
 
     private List<Integer> sidesTo(final int at, final int branch) {

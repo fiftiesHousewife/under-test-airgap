@@ -57,17 +57,13 @@ public final class Origins {
         }
     }
 
-    /**
-     * @param at an instruction of the method
-     * @param fromTop a place on the stack as it runs, 0 its top
-     * @return where the value there came from
-     */
+    /** @return where the value {@code fromTop} places down the stack as {@code at} runs came from, 0 its top */
     public Origin onStack(final AbstractInsnNode at, final int fromTop) {
         return onStack(at, fromTop, 0);
     }
 
-    // The instruction that put the value at that place there, if one did
-    Optional<AbstractInsnNode> source(final AbstractInsnNode at, final int fromTop) {
+    /** @return the instruction that put the value {@code fromTop} places down the stack as {@code at} runs, if any */
+    public Optional<AbstractInsnNode> source(final AbstractInsnNode at, final int fromTop) {
         final Frame<SourceValue> frame = frameAt(at);
         return frame == null || frame.getStackSize() <= fromTop ? Optional.empty()
                 : frame.getStack(frame.getStackSize() - 1 - fromTop).insns.stream().findFirst();

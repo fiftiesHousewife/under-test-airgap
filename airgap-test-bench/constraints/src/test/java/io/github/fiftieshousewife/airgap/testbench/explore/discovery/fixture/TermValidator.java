@@ -34,4 +34,21 @@ public final class TermValidator {
             throw new IllegalArgumentException("termFrequency");
         }
     }
+
+    public void described(final Map<String, String> body) {
+        if (!body.containsKey("locale")) {
+            throw new IllegalArgumentException("locale");
+        }
+        if (body.get("name").length() > 100) {
+            throw new IllegalArgumentException("name");
+        }
+    }
+
+    public void byType(final Map<String, Integer> body) {
+        if (body.get("rateType") == 2) {
+            if (body.get("minRate") < 5) {
+                throw new IllegalArgumentException("minRate");
+            }
+        }
+    }
 }
