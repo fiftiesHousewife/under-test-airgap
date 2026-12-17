@@ -22,12 +22,13 @@ import org.objectweb.asm.tree.analysis.Frame;
 import org.objectweb.asm.tree.analysis.SourceInterpreter;
 import org.objectweb.asm.tree.analysis.SourceValue;
 
-// Where each value on one method's stack came from (see Origin), from ASM's analysis of the instructions that made it:
-// a local followed back to what was stored in it, a copy or cast to what it copied, a parse or a list made of an array
-// to what it was given, and any other call on a value to that value. A getter, or a call passed a text first, such as
-// get("name"), reads a value by that name, unless it also takes a value read by a name, as a lookup does. A method that
-// can't be analysed gives only checked values
-final class Origins {
+/**
+ * Where each value on one method's stack came from (see {@link Origin}), from ASM's analysis of the instructions that
+ * made it: a local followed back to what was stored in it, a copy or cast to what it copied, a parse or a list of an
+ * array to what it was given, any other call on a value to that value. A getter, or a call passed a text first, such
+ * as get("name"), reads a value by that name, unless it also takes a value read by a name, as a lookup does.
+ */
+public final class Origins {
 
     private static final int MOST_STEPS = 12;
     private static final List<String> PASSED_ON = Arrays.asList("valueOf", "parseInt", "parseLong", "parseDouble",
@@ -37,7 +38,11 @@ final class Origins {
     private final List<Frame<SourceValue>> frames = new ArrayList<>();
     private final Map<Integer, Integer> parameters = new HashMap<>();
 
-    Origins(final String owner, final MethodNode method) {
+    /**
+     * @param owner the internal name of the method's class
+     * @param method the method, with its code
+     */
+    public Origins(final String owner, final MethodNode method) {
         this.method = method;
         try {
             frames.addAll(Arrays.asList(new Analyzer<>(new SourceInterpreter()).analyze(owner, method)));
@@ -52,8 +57,12 @@ final class Origins {
         }
     }
 
-    // The value at a place on the stack as the instruction runs, 0 its top
-    Origin onStack(final AbstractInsnNode at, final int fromTop) {
+    /**
+     * @param at an instruction of the method
+     * @param fromTop a place on the stack as it runs, 0 its top
+     * @return where the value there came from
+     */
+    public Origin onStack(final AbstractInsnNode at, final int fromTop) {
         return onStack(at, fromTop, 0);
     }
 

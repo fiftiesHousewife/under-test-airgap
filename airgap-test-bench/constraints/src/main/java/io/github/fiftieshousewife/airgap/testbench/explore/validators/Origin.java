@@ -7,13 +7,15 @@ import lombok.Builder;
 import lombok.Value;
 import org.objectweb.asm.tree.AbstractInsnNode;
 
-// Where a value a comparison or a call takes came from: a parameter of the method, by its place among them; a constant
-// written in the code; a new array, whose constants are read where it is passed; or none of these, the value checked,
-// with the name it was read by, if any (a getter's property, or the text a read such as get("name") is passed), and
-// the methods it passed through on the way, such as length
+/**
+ * Where a value a comparison or a call takes came from: a parameter of the method, by its place among them; a constant
+ * written in the code; a new array, whose constants are read where it is passed; or none of these, the value checked,
+ * with the name it was read by, if any (a getter's property, or the text a read such as get("name") is passed), and
+ * the methods it passed through on the way, such as length.
+ */
 @Value
 @Builder(toBuilder = true)
-class Origin {
+public class Origin {
 
     @Builder.Default int parameter = -1;
     String constant;

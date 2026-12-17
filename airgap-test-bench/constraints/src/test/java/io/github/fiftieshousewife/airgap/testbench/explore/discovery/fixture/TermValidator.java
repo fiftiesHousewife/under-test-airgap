@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class TermValidator {
 
@@ -25,5 +26,12 @@ public final class TermValidator {
             errors.add(new TermError("term"));
         }
         return errors;
+    }
+
+    public void readFrom(final Map<String, Object> body) {
+        final Object term = body.get("termFrequency");
+        if (term == null) {
+            throw new IllegalArgumentException("termFrequency");
+        }
     }
 }
