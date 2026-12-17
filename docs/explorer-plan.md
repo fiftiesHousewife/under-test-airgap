@@ -38,10 +38,10 @@ causes, which airgap's own JDBC driver records with the values bound to each sta
    field, so the explorer maps the field to the column it reached, and writes the
    [endpoint-to-SQL mapping](../GLOSSARY.md#endpoint-to-sql-mapping).
 4. **Run the creates.** Stage 0's [starting rows](../GLOSSARY.md#starting-rows) are the
-   [reference data](../GLOSSARY.md#reference-data) and the explorer's login. Each POST endpoint runs alone, from its
+   [reference data](../GLOSSARY.md#reference-data) and the explorer's login. Each POST endpoint runs in isolation, from its
    [stage](../GLOSSARY.md#stage)'s starting rows, through the tries in
-   [How a field's value is chosen](#how-a-fields-value-is-chosen). The next stage's starting rows come from sending
-   each create's [write sequence](../GLOSSARY.md#write-sequence) again.
+   [How a field's value is chosen](#how-a-fields-value-is-chosen). The next stage's starting rows are the stage's,
+   with the rows each create that succeeded added or changed, kept when it succeeded. No request is sent again.
 5. **Make rows with SQL only where a lookup needs one.** A [row made with SQL](../GLOSSARY.md#row-made-with-sql) is
    built from the failed lookup's conditions, from a row of the same table if there is one, and from fillers for an
    empty table. It takes a key the database generates, far below the markers, and serves only the field that asked.
@@ -87,14 +87,14 @@ Three habits in the code cause these failures:
 3. **A test for each POST endpoint.** A JUnit test factory runs the explorer's tries for each POST endpoint, one at a
    time, from its stage's starting rows, through the same code as a drive. Each endpoint writes a folder of its tries
    and its write sequence, and fails if it loses a 2xx it had.
-4. **Each POST endpoint runs alone, from its stage's starting rows.** Its [stage](../GLOSSARY.md#stage) is 0 if
+4. **Each POST endpoint runs in isolation, from its stage's starting rows.** Its [stage](../GLOSSARY.md#stage) is 0 if
    its [prerequisites](../GLOSSARY.md#prerequisite) are all in the reference data, otherwise one more than the highest
    stage of their makers, found by running it.
-   Before each create the stand-in database is put back to its stage's starting rows, from a saved copy, in 2 to 3
-   seconds. The next stage's starting rows are made by sending again each create's
-   [write sequence](../GLOSSARY.md#write-sequence): every request and SQL statement of its run that wrote rows, in
-   order, ending with its 2xx. Each key it holds is mapped to the row it now stands for. Each create's guesses stay
-   with that create.
+   Before each create the stand-in database is put back to its stage's starting rows, from a copy kept inside H2, table
+   by table: only the tables changed since the copy, and a table made since dropped, in a second or two. When a create
+   succeeds, the rows it added or changed are kept beside the copy, and H2's script of any table it made. The next
+   stage's starting rows are the stage's with each success's kept rows added. Keys aren't set back, so two successes'
+   rows never share a key. Each create's guesses stay with that create.
 5. **Results that don't depend on the order.** Tests on the small lending API run each stage's creates in several
    shuffled orders, and with every table's keys starting at 1, and require the same POST endpoints to succeed.
 6. **Learning tests.** Small tests, run against the trial application kept running, each from a stage's starting
@@ -140,7 +140,7 @@ values after the state was taken.
 | | `HeldMarkers.unheld` | The plain number moved up until no other field holds it |
 | | `ColumnFits.of` | `1` for a number column, or the value cut to the column |
 | Fitted values | `AllowedValues.fitted`, called from `SentBody.moveTo` and `FirstBodies` | Every value, rewritten to fit the field's constants and limits |
-| From a failure | `GivenValues.offered`, `ClosedSets.combined`, `OfferedValues.of`, `TypedMessages.listed`, `ExpectedValues.of`, `Rejections.mostCharacters` | A value a message lists or the code holds |
+| From a failure | `GivenValues.offered`, `ClosedSets.combined`, `OfferedValues.of`, `TypedMessages.listed`, `Rejections.mostCharacters` | A value a message lists or the code holds |
 | | `TakenValues.offers`, `TakenValues.after`, `CheckedOffers.of` | A value the code compares with, or one after it |
 | | `OtherValues.sentNext` | Each other value of a field's documented set, in turn |
 | | `FailureChanges.flipped`, `GivenValues.switchedOff` | A true-or-false value flipped |
@@ -231,7 +231,7 @@ of its own map.
 
 ### Local unless proved
 
-Once each create runs alone ([section 4](#4-stages-and-starting-rows)), most of this holds by itself: only a
+Once each create runs in isolation ([section 4](#4-stages-and-starting-rows)), most of this holds by itself: only a
 table's maker and a create's write sequence cross from one create to another. The ledger is then built only as far
 as a create's own guesses still cause a measured failure, starting with the `outcome` line in the log.
 
@@ -283,14 +283,14 @@ then. For each POST endpoint the test:
 3. Writes the endpoint's folder.
 4. Compares the endpoint's outcome with the approved one.
 
-Once a stage's tests have run, the next stage's starting rows are made from its creates' write sequences and saved.
+Once a stage's tests have run, the next stage's starting rows are made from the rows its successes kept, and saved.
 
 ### The folders
 
 ```
 <results>/
   stages/
-    stage-0/     a script per stand-in database
+    stage-0/     a script per stand-in database, for a later run; this run keeps its copies inside H2
     stage-1/
   endpoints/
     post-offices/
@@ -301,8 +301,7 @@ Once a stage's tests have run, the next stage's starting rows are made from its 
     post-offices.json      the approved outcome
 ```
 
-A later run reads the write sequences to make each stage's rows again, without exploring the endpoints that
-already succeeded. The stages' copies let one endpoint run alone: `-Pairgap.endpoint=post-offices` runs only that
+The stages' copies let one endpoint run in isolation: `-Pairgap.endpoint=post-offices` runs only that
 endpoint, from its stage's copy, as Gradle's `--tests` filter can't choose one dynamic test by its name.
 
 ### Passing and failing
@@ -374,27 +373,26 @@ test in place of the replay by hand.
 
 ### How a stage runs
 
-Each POST endpoint runs alone, from the [starting rows](../GLOSSARY.md#starting-rows) of its
+Each POST endpoint runs in isolation, from the [starting rows](../GLOSSARY.md#starting-rows) of its
 [stage](../GLOSSARY.md#stage), and the database is put back to them before the next. Its rows are
 [dependent rows](../GLOSSARY.md#dependent-row) of its prerequisites, which the creates of the stages below made.
 
-1. **Stage 0's starting rows.** The application starts. The first pass, the survey, runs as today and finds the
-   login, which may be a two-factor login found through the creates. Once the explorer is logged in, it saves a
-   copy: the [reference data](../GLOSSARY.md#reference-data), the rows of the login, and nothing the survey's
-   creates made.
+1. **Stage 0's starting rows.** The application starts. The first pass runs every create in order on one database,
+   with no put-back, and finds the login, which may be a two-factor login found through the creates. Stage 0 is the
+   databases as that pass left them: the [reference data](../GLOSSARY.md#reference-data), the rows of the login, and
+   the rows the creates that succeeded made. Only a create at the top level that failed gets an isolated run.
 2. **Find each POST endpoint's stage.** Put back stage 0's copy before each POST endpoint and run it. One that gets a
    2xx is at stage 0. One whose lookup finds no row in a table moves to one stage above that table's maker, as proved in
    [Local unless proved](#local-unless-proved). Repeat, from each stage's starting rows, until no POST endpoint moves,
    at most as many rounds as there are stages. A run shows one missing prerequisite at a time, so this loop finds them.
    The schema's foreign keys give only the first order to try.
-3. **Keep each create's write sequence.** For each create that got a 2xx, keep every request of its run that wrote
-   rows, in order, ending with the 2xx. These are its own tries that committed, the actions that moved a row's state,
-   and the creates sent again for a fresh row. Keep every SQL statement the explorer ran for it too, in its place.
-4. **Make the next stage's starting rows.** Put back the stage's copy, send again each write sequence of the stage,
-   in a fixed order, and save a copy. Each key a body holds is sent as the row it stands for now. A value that came
-   from a row carries its table and the request or statement that made it (see
-   [One maker of values](#1-one-maker-of-values)). So the key the database gave that row this time is sent. Each step
-   is checked against the status it got before.
+3. **Keep each success's rows.** When a create gets a 2xx, keep, for each table changed since the stage's copy,
+   the rows the table holds and the copy doesn't: the rows it added and the rows it changed. For a table it made,
+   keep H2's script of the table.
+4. **Make the next stage's starting rows.** Put back the stage's copy, add each success's kept rows in a fixed order
+   with checks of foreign keys off, a changed row replacing the row it was, and save a copy. No request is sent
+   again, so a create that succeeded once can't fail the second time. A kept row that clashes with one already
+   there is listed on the console.
 5. **Run each POST endpoint of the next stage** from that copy, and so on up the stages.
 
 | Case | What happens |
@@ -414,7 +412,7 @@ Built before the maker of values and provenance, which the write sequences above
 
 | Part | How it works now |
 |---|---|
-| Finding stages | Every POST endpoint runs alone from stage 0. Each still stopped runs again from each next stage's rows, until a stage adds no endpoint. No missing row is read to place an endpoint |
+| Finding stages | Every POST endpoint runs in isolation from stage 0. Each still stopped runs again from each next stage's rows, until a stage adds no endpoint. No missing row is read to place an endpoint |
 | A stage's rows | `StageRows` puts back the stage below, runs each endpoint that succeeded from it through the explorer again, in route order, with its own test's salt and no put-back between them, and saves the result. The explorer finds the rows each needs, so no key is mapped |
 | A row a stage's rows hold | Each run is told which create wrote each table there, as `MadeRows` is told of a row its own run wrote, so the explorer finds the actions on that row, and makes a fresh row by running that create again with a salt of its own |
 | The test | A container of tests per stage, made once the stage below has run. A stop below the stage an endpoint is approved at is `WAITING` and passes; a success from a later stage is a loss |
@@ -488,7 +486,7 @@ A drive's budget is set once the learning tests have measured these on the trial
 |---|---|
 | **Shuffled orders.** `CreatesOnLending` runs each stage's creates in five seeded shuffles, and in reverse | The same POST endpoints succeed in every order, and the same maker for each table |
 | **Keys that start at 1.** The small lending API runs twice: once with every table's identity starting at 1, once with each table's starting at its own hundred | The same POST endpoints succeed both times. The first run puts equal plain values in many fields and rows, as the trial application has |
-| **Each create alone.** Each create runs alone from its stage's starting rows | It ends as it does in the full run |
+| **Each create in isolation.** Each create runs in isolation from its stage's starting rows | It ends as it does in the full run |
 | **No plain strings in a body.** The body's type is `Map<String, SentValue>` | Compiles only if every value comes from `ValueMaker` |
 | **The ledger chooses.** A recorded ledger and a recorded outcome, as data | The next try is the same each time: the choice is a function of the ledger |
 | **A guess stays local.** A create that makes a fresh row, followed by a create whose field sends the old row's key | The second create sends the old key |
@@ -550,7 +548,7 @@ brackets where the class has several.
 | `creates/reading/TryReading.java` | A lookup is traced if its bound value is among the traced values, which hold examples and plain values as well as markers | Provenance in place of equality |
 | `creates/reading/MadeIn.java` | The table made is the INSERT that bound the most sent values, plain values counted; an INSERT whose JSON holds any sent value is the request's record | Provenance in place of equality |
 | `creates/reading/Clashes.java`, `TooLong.java` | A traced value equal to the value an INSERT wrote | Provenance in place of equality |
-| `creates/text/MissingIds.java`, `ColumnFits.java`, `ExpectedValues.java`, `NoneFound.java`, `PatternDates.java` | A value in a message to the field sending an equal value | Provenance in place of equality |
+| `creates/text/MissingIds.java`, `ColumnFits.java`, `NoneFound.java`, `PatternDates.java` | A value in a message to the field sending an equal value | Provenance in place of equality |
 | `endpointsql/ValueOrigins.java` | The value flow for the endpoint-to-SQL mapping, by value across the run. It already drops a value seen in two places | Kept. Outside the creates' path |
 
 ### State kept for the whole run
@@ -909,11 +907,11 @@ each one.
 |---|---|---|---|
 | 1. Saved copies and the runner | `SavedCopies`: a script of each stand-in database per stage, put back with `DROP ALL OBJECTS` and `RUNSCRIPT`, over each stand-in's H2 server. The learning tests' runner: `running.json`, the login, sending a request and reading the SQL lines it caused. The SQL record's lines carry the request's id, as `calls-requests.jsonl`'s do, so the lines a request caused are found by its id, not by its thread | A copy put back under the small lending API, kept running, gives the same responses as a fresh start | The learning test that a put-back gives the same responses as a fresh start |
 | 2. The first learning tests | The tests in [Learning tests](#6-learning-tests), each result written to a file, with a recorded fixture and a case on the small lending API for each | Each case passes against its fixture | Each result written, and read before the rules it sets are changed |
-| 3. The test for each POST endpoint, from stage 0 | `EndpointTests`, with stage 0 only: each POST endpoint run alone from stage 0's copy, its folder written, its outcome compared with the approved one. One that needs a prerequisite stage 0 lacks is listed as waiting for it. The shared sender. `running.json`'s new fields. The run's date is fixed with the salt, so two runs send the same dates | The test runs on the small lending API in `check`, with approved outcomes. Toggling a fix off makes the endpoint it helps fail | Two runs from stage 0 agree, endpoint by endpoint |
+| 3. The test for each POST endpoint, from stage 0 | `EndpointTests`, with stage 0 only: each POST endpoint run in isolation from stage 0's copy, its folder written, its outcome compared with the approved one. One that needs a prerequisite stage 0 lacks is listed as waiting for it. The shared sender. `running.json`'s new fields. The run's date is fixed with the salt, so two runs send the same dates | The test runs on the small lending API in `check`, with approved outcomes. Toggling a fix off makes the endpoint it helps fail | Two runs from stage 0 agree, endpoint by endpoint |
 | 4. The order tests | The test run in five seeded shuffles and in reverse, and the small lending API with every table's keys starting at 1, on today's code. Each holds the number of endpoints whose outcome differs as a ceiling | The tests pass at the ceilings measured | The test on the POST endpoints whose results changed in the last four drives |
 | 5. `SentValue` and `ValueMaker` | Every place in [the table of values](#where-values-are-made-now) goes through the maker, with no change to what is sent. Each value from a row carries its table and the request or statement that made it. The log's new `try` line. The login's secrets, its token and its mailed code, are no source of a value. An example borrowed by a field's name stays with its create. The counts in [Measuring the mapping](#measuring-the-mapping) come from the `try` lines' sources | Every existing test passes. The small lending API's `explore-sources.jsonl` holds the same sources as before, plus rows | The test for each POST endpoint passes against the outcomes approved before the step |
 | 6. Provenance in place of equality | The rules in [Matched by an equal value](#matched-by-an-equal-value), one class at a time. The reads every request makes, from the explorer's own request with no writes, checked by the learning test. A field name that means different tables in two creates, such as a product's id, is matched per create, not across the run. A walk on a read row starts only once a lookup ties the row to a field, and walks are bounded | The keys-at-1 ceiling is zero. A test for each class with two fields sending `1` | The test on the POST endpoints the three examples in [Why](#why) broke |
-| 7. Stages | Finding each POST endpoint's stage; each run alone from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; the test's containers for stages after stage 0. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | In two drives the same POST endpoints succeed, compared endpoint by endpoint |
+| 7. Stages | Finding each POST endpoint's stage; each run in isolation from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; the test's containers for stages after stage 0. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | In two drives the same POST endpoints succeed, compared endpoint by endpoint |
 | 8. The ledger, where still needed | The `outcome` line first. A class's own state moves onto `CreateLedger` only where it causes a failure a test shows | The ledger-choice test | Two runs of the test write the same `tries.jsonl` for each endpoint |
 | 9. Cases from recorded exchanges, and the narrowings measured | Each new case on the small lending API holds the trial application's request, response and comparisons, and an agreement case beside it. A drive keeps its successful bodies under its results. Each rule that narrows how a comparison is tied to a field is turned off in turn against the same drive | The agreement check passes for each new case | Which of the changes since the drive that reached 69 lost which successes |
 | 10. A try's changes grouped by their reader | Each reader's changes after a failure are kept as one group, with the reader, so a group can be undone alone. Where one failure leads several readers to change fields, the groups are sent one try at a time, firmest first | A case where two readers change the body after one failure, each group's result read apart | The fixed deposit product's tries after the failure that names no field |

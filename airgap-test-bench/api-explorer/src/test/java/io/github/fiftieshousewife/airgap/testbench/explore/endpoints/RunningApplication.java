@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.endpoints;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.login.RecordedLogin;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SavedCopies;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,7 +34,7 @@ public final class RunningApplication implements AutoCloseable {
     private final ExploreSettings settings;
     private final List<Operation> posts;
     private final SavedCopies copies;
-    private final AloneRuns runs;
+    private final IsolatedRuns runs;
 
     /**
      * @param file the application's {@code running.json}
@@ -51,13 +53,14 @@ public final class RunningApplication implements AutoCloseable {
                 .filter(operation -> operation.key().startsWith("POST ")).collect(Collectors.toList());
         final File stages = new File(results, "stages");
         Files.createDirectories(stages.toPath());
+        final Map<String, String> loginHeaders = RecordedLogin.headersIn(record().getParentFile());
         this.copies = SavedCopies.of(StandInDatabases.beside(record()), stages);
         if (!copies.isSaved(EndpointRun.STAGE_0)) {
             copies.save(EndpointRun.STAGE_0);
         }
-        this.runs = AloneRuns.builder().posts(posts).record(record()).today(today).copies(copies).results(results)
+        this.runs = IsolatedRuns.builder().posts(posts).record(record()).today(today).copies(copies).results(results)
                 .start(Values.texts(running, "start")).user(Values.text(running, "user", null))
-                .sender(new HttpSender(settings::getHeaders)).build();
+                .sender(new HttpSender(() -> withLogin(settings.getHeaders(), loginHeaders))).build();
     }
 
     /** @return the POST endpoints at the top level of the document, each a test */
@@ -69,7 +72,7 @@ public final class RunningApplication implements AutoCloseable {
      * @param endpoint a POST endpoint
      * @param stage the stage whose starting rows it runs from
      * @param writers the create that wrote each table's rows in those starting rows, by table
-     * @return its run alone
+     * @return its isolated run
      */
     public EndpointRun run(final Operation endpoint, final int stage, final Map<String, String> writers) {
         return runs.of(endpoint, stage, writers);
@@ -78,6 +81,13 @@ public final class RunningApplication implements AutoCloseable {
     /** @return what makes each next stage's starting rows */
     public StageRows stageRows() {
         return runs.stageRows();
+    }
+
+    // The settings' headers, and those that send the token of the login by a mailed code the loop recorded, if any
+    private static Map<String, String> withLogin(final Map<String, String> headers, final Map<String, String> login) {
+        final Map<String, String> all = new LinkedHashMap<>(headers);
+        all.putAll(login);
+        return all;
     }
 
     private File record() {

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.tabledata.TableStates;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.StatementReader;
 import java.util.Arrays;

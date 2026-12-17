@@ -12,12 +12,11 @@ import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
-// Each POST endpoint at the top level of an application a start kept running, run alone from each stage's starting
-// rows until it succeeds. Stage 0's are saved the first time the test runs into a folder of results, on a fresh
-// start, and put back in each later run into the same folder; each later stage's are made again in each run. Run by
-// hand:
-// -Pairgap.running=<loop folder>/running.json -Pairgap.results=<folder>, with -PapproveEndpoints to approve the
-// outcomes in <folder>/approved after reading them in <folder>/endpoints
+// Each POST endpoint at the top level of an application a start kept running, run in isolation from each stage's
+// starting rows until it succeeds. Stage 0's are saved the first time the test runs into a folder of results, on a
+// fresh start, and put back in each later run into the same folder; each later stage's are made again in each run. Run
+// by hand: -Pairgap.running=<loop folder>/running.json -Pairgap.results=<folder>, with -PapproveEndpoints to approve
+// the outcomes in <folder>/approved after reading them in <folder>/endpoints
 @EnabledIfSystemProperty(named = "airgap.running", matches = ".+")
 class KeptRunningEndpointsTest {
 

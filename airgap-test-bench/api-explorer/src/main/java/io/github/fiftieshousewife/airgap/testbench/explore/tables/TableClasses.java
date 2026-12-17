@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore;
+package io.github.fiftieshousewife.airgap.testbench.explore.tables;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.files.JsonLines;
@@ -15,12 +15,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-// The class of each table the application holds, by what the explorer's run did to it: reference, rows at the start
-// and written by no request; configuration, rows at the start and written by some; transactional, none at the start
-// and written; empty, neither. With the rows each held at the start and how many requests read and wrote it, in
-// <report>-tables.json beside the behaviours (schema/airgap-tables.schema.json), from the states the stand-in kept as
-// the explorer started, <report>-data-start.jsonl. Reads and writes are counted by the table's name.
-final class TableClasses {
+/**
+ * The class of each table the application holds, by what the explorer's run did to it: reference, rows at the start
+ * and written by no request; configuration, rows at the start and written by some; transactional, none at the start
+ * and written; empty, neither. With the rows each held at the start and how many requests read and wrote it, in
+ * <report>-tables.json beside the behaviours (schema/airgap-tables.schema.json), from the states the stand-in kept as
+ * the explorer started, <report>-data-start.jsonl. Reads and writes are counted by the table's name.
+ */
+public final class TableClasses {
 
     private static final Pattern STATE_PARTS = Pattern.compile("[/@]");
     private static final String RECORD_ENDING = "-sql.jsonl";
@@ -28,9 +30,11 @@ final class TableClasses {
     private TableClasses() {
     }
 
-    // record: <report>-sql.jsonl; nothing is written if the stand-in kept no states at the start
+    /**
+     * record: <report>-sql.jsonl; nothing is written if the stand-in kept no states at the start
+     */
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record the loop names")
-    static void write(final File record, final File behaviours) throws IOException {
+    public static void write(final File record, final File behaviours) throws IOException {
         final String stem = record.getPath().substring(0, record.getPath().length() - RECORD_ENDING.length());
         final List<String> start = JsonLines.texts(new File(stem + "-data-start.jsonl"), "data");
         if (start.isEmpty() || !behaviours.isFile()) {
@@ -71,8 +75,10 @@ final class TableClasses {
         return table;
     }
 
-    // 1-40,42: 41; a next identity value after the ranges, #57, isn't counted
-    static long rowsIn(final String ranges) {
+    /**
+     * 1-40,42: 41; a next identity value after the ranges, #57, isn't counted
+     */
+    public static long rowsIn(final String ranges) {
         long rows = 0;
         for (final String range : ranges.split("#", 2)[0].split(",")) {
             if (!range.isEmpty()) {

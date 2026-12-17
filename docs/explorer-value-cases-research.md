@@ -233,7 +233,7 @@ The stand-in is H2 in the real database's mode, so the explorer meets H2's error
 | Dates in order within the body: an end after a start | Message, bytecode | A week after the run's date for a field a sentence blames that holds the run's date (`explore/creates/tries/FailureChanges.java:87-100`, `explore/creates/tries/FirstBody.java:144-149`) | partial | Bookings, contracts, loans | S |
 | A date after a row's date: after the client's activation, after an accounting closure | Rows, bytecode | Every date is the run's date, later than any row made before (`explore/creates/tries/FirstBodies.java:18-20`). A date that must also be in the past isn't handled | partial | Accounting, loans | M |
 | A date within a range a message gives | Message | The middle of the range (`explore/creates/text/GivenDates.java:55-67`) | covered | All | S |
-| A value a rule expects that the error gives among its arguments | Message | `ExpectedValues` (`explore/creates/text/ExpectedValues.java:27-39`) | covered | Fineract-style errors | S |
+| A value a rule expects that the error gives among its arguments | Comparisons | the code's comparisons, through the getter a persistence library wove (`ComparedField`) | covered | Fineract-style errors, whose arguments are the values sent, not the one expected | S |
 | A count of items fixed by a message | Message | `ListCount` (`explore/creates/tries/lists/ListCount.java:21-30`) | covered | Allocations | S |
 | A count of items fixed by the code, `list.size() != 6` | Bytecode | Nothing | missing | Allocations, schedules | S |
 | (K) A sum that must match: allocations summing to 100, lines summing to a total | Bytecode, message | Nothing | missing | Orders, splits, payments | M |

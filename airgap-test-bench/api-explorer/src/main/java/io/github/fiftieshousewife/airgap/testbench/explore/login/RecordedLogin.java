@@ -2,13 +2,17 @@ package io.github.fiftieshousewife.airgap.testbench.explore.login;
 
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.AccessLevel;
@@ -39,6 +43,26 @@ public final class RecordedLogin {
         } else {
             Files.deleteIfExists(file.toPath());
         }
+    }
+
+    /**
+     * @param folder the loop's folder
+     * @return each header the recorded login's token goes in, holding the last token the application gave, as a
+     *     request sent to the application the loop kept running sends it; none if the folder holds no login
+     * @throws IOException if the login can't be read
+     */
+    public static Map<String, String> headersIn(final File folder) throws IOException {
+        final File file = new File(folder, FILE);
+        final Map<String, String> headers = new LinkedHashMap<>();
+        if (file.exists()) {
+            final Map<?, ?> login = Values.object(JsonText.parse(new String(Files.readAllBytes(file.toPath()),
+                    StandardCharsets.UTF_8)), FILE);
+            final List<String> given = Values.texts(login, "tokens_given");
+            if (!given.isEmpty()) {
+                Values.texts(login, "headers").forEach(header -> headers.put(header, given.get(given.size() - 1)));
+            }
+        }
+        return headers;
     }
 
     Map<String, Object> toMap() {

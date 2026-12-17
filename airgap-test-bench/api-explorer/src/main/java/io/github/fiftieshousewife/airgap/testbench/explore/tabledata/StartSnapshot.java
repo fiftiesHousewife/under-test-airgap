@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore;
+package io.github.fiftieshousewife.airgap.testbench.explore.tabledata;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.starting.Exerciser;
@@ -44,10 +44,12 @@ public final class StartSnapshot implements Exerciser {
         return log.isFile() ? Files.size(log.toPath()) : -1;
     }
 
-    // Takes record, a start's SQL record, <report>-sql.jsonl. Returns the log of each table's state as the data folder
-    // was made, <report>-data-start.jsonl.
+    /**
+     * Takes record, a start's SQL record, <report>-sql.jsonl. Returns the log of each table's state as the data folder
+     * was made, <report>-data-start.jsonl.
+     */
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record the loop names")
-    static File startLogOf(final File record) {
+    public static File startLogOf(final File record) {
         return new File(TableStates.stemOf(record) + "-data-start.jsonl");
     }
 }

@@ -191,7 +191,7 @@ Line counts are the survey's estimates.
 |---|---|---|
 | `TakenValues`, `GivenValues`, `ExampleOrOut`, `OtherValues`, `CheckedOffers`, `CheckedRequired` | Rules added to the model | −450 |
 | `SentBody`, `FieldStates`, `FailureChanges` | Value choice that reads the firmest rule not refuted; the 13 states become each rule's evidence | −350 |
-| `ColumnFits`, `ExpectedValues`, `NumberInputs`, `GivenDates`, `PatternDates`, `MissingIds`, `NoneFound` | Message rules at the lowest rank, or gone where the SQL shows the same | −400 |
+| `ColumnFits`, `NumberInputs`, `GivenDates`, `PatternDates`, `MissingIds`, `NoneFound` | Message rules at the lowest rank, or gone where the SQL shows the same | −400 |
 | `ComparedFirst`, `FaultCodeValues`, `FaultChecks`, `FaultNullKeys` as gates | One update of the model from each try | −200 |
 | The made-up 400 body for a server error | A rule: this value is wrong, or this field is required | −60 |
 | One of the two SQL readers | One reading per try | −600 |

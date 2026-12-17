@@ -11,9 +11,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import lombok.Builder;
-import org.junit.jupiter.api.TestReporter;
 
 // The stages of one run of the test for each POST endpoint: the stage each endpoint chosen succeeded from, and the
 // next stage's starting rows, made from the rows of the endpoints that succeeded from the stage below. An endpoint
@@ -25,7 +25,7 @@ final class Stages {
     private final List<Operation> chosen;
     private final ApprovedOutcomes outcomes;
     private final StageRows rows;
-    private final TestReporter reporter;
+    private final BiConsumer<String, String> reporter;
     private final Map<String, EndpointOutcome> succeeded = new HashMap<>();
 
     List<Operation> left() {
@@ -42,7 +42,7 @@ final class Stages {
     // below, the first by route where two wrote one table
     Map<String, String> writersBelow(final int stage) {
         final Map<String, String> writers = new TreeMap<>();
-        endpoints.stream().map(this::outcomeOf).flatMap(Optional::stream)
+        endpoints.stream().map(this::outcomeOf).filter(Optional::isPresent).map(Optional::get)
                 .filter(each -> each.getStage() < stage && !each.getTable().isEmpty())
                 .sorted(Comparator.comparing(EndpointOutcome::getEndpoint))
                 .forEach(each -> writers.putIfAbsent(each.getTable(), each.getEndpoint()));
@@ -57,11 +57,11 @@ final class Stages {
             return false;
         }
         try {
-            final List<String> failed = rows.next(stage - 1, below, writersBelow(stage - 1));
-            reporter.publishEntry("stage " + stage, String.format(Locale.ROOT,
-                    "starting rows from %d endpoints; not succeeded again: %s", below.size(), failed));
+            final List<String> failed = rows.next(stage - 1, below);
+            reporter.accept("stage " + stage, String.format(Locale.ROOT,
+                    "starting rows from %d endpoints; rows that clashed: %s", below.size(), failed));
             return true;
-        } catch (IOException | SQLException unmade) {
+        } catch (SQLException unmade) {
             throw new IllegalStateException(unmade);
         }
     }

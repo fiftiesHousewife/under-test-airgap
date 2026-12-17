@@ -1573,8 +1573,11 @@
                     "type": "object",
                     "properties": {
                       "fromPeriod": {
+                        "type": "integer"
+                      },
+                      "toPeriod": {
                         "type": "integer",
-                        "example": 0
+                        "example": 90
                       },
                       "amountRangeFrom": {
                         "type": "number",

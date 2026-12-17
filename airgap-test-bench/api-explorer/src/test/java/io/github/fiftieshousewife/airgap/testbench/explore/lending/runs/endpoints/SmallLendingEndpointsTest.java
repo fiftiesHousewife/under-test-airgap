@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.TestReporter;
 
-// Each POST endpoint at the top level of the small lending API, run alone from each stage's starting rows: an endpoint
-// fails if it loses the 2xx its approved outcome holds. -PapproveEndpoints approves this run's outcomes, after reading
-// them in airgap-test-bench/api-explorer/build/endpoints
+// Each POST endpoint at the top level of the small lending API, run in isolation from each stage's starting rows: an
+// endpoint fails if it loses the 2xx its approved outcome holds. -PapproveEndpoints approves this run's outcomes, after
+// reading them in airgap-test-bench/api-explorer/build/endpoints
 @Tag("no-sandbox")
 class SmallLendingEndpointsTest {
 

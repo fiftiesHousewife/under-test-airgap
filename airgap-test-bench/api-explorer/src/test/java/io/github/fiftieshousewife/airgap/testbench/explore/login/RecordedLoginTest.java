@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -50,5 +51,15 @@ class RecordedLoginTest {
         Files.writeString(folder.resolve(RecordedLogin.FILE), "{}");
         RecordedLogin.write(folder.toFile(), Optional.empty());
         assertThat(folder.resolve(RecordedLogin.FILE)).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("A request to the application kept running sends the last token the recorded login was given")
+    void givesTheHeadersThatSendTheLastTokenGiven() throws IOException {
+        RecordedLogin.write(folder.toFile(), Optional.of(RecordedLogin.builder()
+                .asked(sent("/api/twofactor", "")).validated(sent("/api/twofactor/validate?token=X7K2Q", ""))
+                .code("X7K2Q").headers(List.of("X-Token")).token("token").given(List.of("first", "last")).build()));
+
+        assertThat(RecordedLogin.headersIn(folder.toFile())).containsExactly(Map.entry("X-Token", "last"));
     }
 }

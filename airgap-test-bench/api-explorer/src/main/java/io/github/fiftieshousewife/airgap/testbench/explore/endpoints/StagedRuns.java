@@ -3,7 +3,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.endpoints;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.util.Map;
 
-/** The run of a POST endpoint alone from a stage's starting rows, told which create wrote each table's rows there. */
+/**
+ * The run of a POST endpoint in isolation from a stage's starting rows, told which create wrote each table's rows
+ * there.
+ */
 @FunctionalInterface
 public interface StagedRuns {
 

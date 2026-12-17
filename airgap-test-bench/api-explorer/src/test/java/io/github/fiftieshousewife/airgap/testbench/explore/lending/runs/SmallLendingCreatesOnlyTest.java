@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -55,6 +56,12 @@ class SmallLendingCreatesOnlyTest {
                 .map(line -> String.valueOf(((Map<?, ?>) JsonText.parse(line)).get("create")))
                 .collect(Collectors.toList()))
                 .contains("POST /api/loans", "POST /api/loans/{loanId}/charges");
+    }
+
+    @Test
+    @DisplayName("A create that succeeded in the first pass, in order, isn't run again in isolation from a stage")
+    void runsAloneOnlyTheCreatesThatFailed() {
+        assertThat(folder.resolve("endpoints/post-api-loans")).doesNotExist();
     }
 
     // The small lending API, explored for its creates only

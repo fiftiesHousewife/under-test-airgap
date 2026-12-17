@@ -25,13 +25,10 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.AbstractMap;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
@@ -41,18 +38,19 @@ import lombok.Builder;
 @Builder
 final class CreatesFirst implements Tries.FreshRows {
 
-    private static final Pattern CHANGES_ONE = Pattern.compile("(?:PUT|PATCH|DELETE) (/.*)/\\{([^}/]+)}");
     private final File record;
     private final RouteTable routes;
     private final Browser browser;
     private final Clock clock;
     private final List<String> start;
+    private final boolean staged;
     @Builder.Default private final Progress progress = Progress.NONE;
     private final CreateResults results = new CreateResults();
-    private final Map<String, Map<String, String>> fresh = new HashMap<>();
     private final LastMade last = new LastMade();
     private final MadeRows madeRows = new MadeRows();
     private final ParentRows parents = new ParentRows(this::newestOf);
+    private final FreshRowsByCreates fresh = FreshRowsByCreates.builder().last(last).parents(parents)
+            .resend(this::sent).again(this::ranAgain).newest(this::newestOf).build();
     private Tries tries;
     private HeaderLogin login;
     private List<Behaviour> made;
@@ -69,36 +67,26 @@ final class CreatesFirst implements Tries.FreshRows {
         final List<Operation> creates = operations().distinct().collect(Collectors.toList());
         results.expecting(creates);
         login = HeaderLogin.of(start, record.getAbsoluteFile().getParentFile(), browser::keepHeader);
-        results.ended(login.after(creates, each -> CreatesByDepth.run(each, parents, this::ran),
-                results.again(progress)), progress);
+        try (StagedCreates stages = staged ? stages() : null) {
+            results.ended(login.after(creates, each -> stages == null ? CreatesByDepth.run(each, parents, this::ran)
+                    : stages.run(each), results.again(progress)), progress);
+        }
         results.write(record.getAbsoluteFile().getParentFile()).forEach(progress::row);
         login.writeInto(record.getAbsoluteFile().getParentFile());
         login.ownPath(creates).ifPresent(path -> routes.getLogin().madeUnder(path, routes.all()));
     }
 
-    // The route's path field with a row made for it, and its parents' as the request that made it sent them, once
+    // The creates run in order, then each that failed, in isolation from a stage's starting rows (see StagedCreates)
+    private StagedCreates stages() {
+        return StagedCreates.builder().record(record).posts(operations().filter(CreatesByDepth::isCreate)
+                .collect(Collectors.toList())).today(LocalDate.now(clock)).start(start).user(browser::loggedInAs)
+                .sender(login.watching(this::sent)).progress(progress).parents(parents).inOrder(this::ran)
+                .each((create, next) -> results.ended(Collections.singletonMap(create, next), progress)).build();
+    }
+
     @Override
     public Map<String, String> rowFor(final Route route) throws IOException {
-        final Optional<Matcher> one = changesOne(route);
-        if (one.isPresent() && !fresh.containsKey(route.key())) {
-            final String create = "POST " + one.get().group(1);
-            fresh.put(route.key(), last.rowOf(create, one.get().group(2), madeBy(create, one.get().group(2))));
-        }
-        return fresh.getOrDefault(route.key(), Collections.emptyMap());
-    }
-
-    // The route's operation's collection and path field, if it updates or deletes one row, once the creates have run
-    private Optional<Matcher> changesOne(final Route route) {
-        final Matcher one = CHANGES_ONE.matcher(route.getOperation() == null ? "" : route.getOperation().key());
-        return tries != null && one.matches() ? Optional.of(one) : Optional.empty();
-    }
-
-    // The field's value in a row the create made afresh: its 2xx request sent again, else the create run again
-    private Optional<String> madeBy(final String create, final String field) throws IOException {
-        final Optional<Map.Entry<Map<String, String>, Sent>> again = last.request(create);
-        final boolean madeAgain = again.isPresent() && sent(create, again.get().getKey(), again.get().getValue())
-                .getStatus() / 100 == 2 || ranAgain(create);
-        return madeAgain ? parents.tableOf(create).flatMap(table -> newestOf(table, field)) : Optional.empty();
+        return tries == null ? Collections.emptyMap() : fresh.rowFor(route);
     }
 
     // Whether the create, run again from its first try, made a row

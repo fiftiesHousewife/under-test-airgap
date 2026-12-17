@@ -10,6 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.RouteTable;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SchemaRows;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.TableClasses;
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocuments;
 import io.github.fiftieshousewife.airgap.testbench.openapi.GivenBody;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
@@ -35,7 +36,8 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.ValueTokens.gi
  * budget spends its requests (see Budget): only to its host and port, skipping each address holding a word to avoid.
  * Each request is logged in {@code explore.jsonl} and kept as a behaviour in {@code behaviours.json} (see
  * {@link Behaviour}, RelativeDates); once approved (see {@link #approvedIn}), each start replays them. With
- * {@code createsOnly}, it runs the API document's creates (see CreatesFirst) and sends nothing else, to measure them.
+ * {@code createsOnly}, it runs the API document's creates (see CreatesFirst) and sends nothing else, to measure them:
+ * in order, then each at the top level that failed, in isolation from a stage's starting rows (see StagedCreates).
  */
 @Builder
 public final class Explorer implements Exerciser {
@@ -102,7 +104,7 @@ public final class Explorer implements Exerciser {
             throws IOException {
         final Statements statements = Statements.fromNow(record).meetingData().mapping();
         final CreatesFirst creates = CreatesFirst.builder().record(record).routes(routes).browser(browser).clock(clock)
-                .start(start).progress(progress).build();
+                .start(start).staged(createsOnly).progress(progress).build();
         final Tries tries = Tries.builder().fresh(creates).browser(browser).out(out).routes(routes)
                 .statements(statements)
                 .candidates(new Candidates(settings.getValues(), browser::cookie, statements.facts()))

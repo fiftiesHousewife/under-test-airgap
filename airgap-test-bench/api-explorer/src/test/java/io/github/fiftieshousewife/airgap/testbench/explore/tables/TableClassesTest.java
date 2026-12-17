@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore;
+package io.github.fiftieshousewife.airgap.testbench.explore.tables;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

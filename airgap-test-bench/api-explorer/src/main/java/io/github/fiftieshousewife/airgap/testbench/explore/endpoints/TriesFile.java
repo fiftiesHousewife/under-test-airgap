@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.endpoints;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
-import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
@@ -20,8 +19,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // Each request a POST endpoint's run sent, with its status and the codes the stand-in database rejected its SQL with,
@@ -35,44 +32,29 @@ final class TriesFile implements CreatesRun.Sender {
             + "airgap-endpoint-tries.schema.json";
 
     private static final int NOT_FOUND = 404;
-    private static final String REJECTED = "\"line\":\"rejected\"";
-    private static final String FAILED = "\"line\":\"failed\"";
-    private static final Set<String> REJECTIONS = new HashSet<>(Arrays.asList("rejected", "failed"));
     private static final Set<String> RUNS = new HashSet<>(Arrays.asList("rejected", "failed", "ran"));
     private static final Set<String> RESULTS = new HashSet<>(Arrays.asList("values", "rows"));
-    private static final Pattern RESULT = Pattern.compile("\\{\"line\":\"(?:values|rows)\",\"id\":\"([^\"]+)\"");
     private final CreatesRun.Sender sender;
     private final File file;
-    private final GrowingFile record;
-    private final Map<String, Integer> rejected = new HashMap<>();
+    private final NotedRecord record;
     private final Map<String, Set<Integer>> statuses = new HashMap<>();
     private int sent;
     private final Map<String, Integer> lastStatuses = new HashMap<>();
     private final Map<String, List<Integer>> lastErrors = new HashMap<>();
 
-    private TriesFile(final CreatesRun.Sender sender, final File file, final GrowingFile record) {
+    private TriesFile(final CreatesRun.Sender sender, final File file, final NotedRecord record) {
         this.sender = sender;
         this.file = file;
         this.record = record;
     }
 
-    // Noting the rejections the record holds so far, a line at a time, then reading only the lines written after
     static TriesFile of(final CreatesRun.Sender sender, final File file, final File record) throws IOException {
-        final GrowingFile growing = new GrowingFile(record);
-        final TriesFile tries = new TriesFile(sender, file, growing);
-        growing.eachGained(tries::noteBefore);
-        return tries;
+        return of(sender, file, new NotedRecord(record));
     }
 
-    // A rejection noted; a statement that ran and gave a result since, its rejection cleared, as it then passed
-    private void noteBefore(final String line) {
-        if (line.contains(REJECTED) || line.contains(FAILED)) {
-            noteRejection(Values.object(JsonText.parse(line), "the SQL record"));
-        }
-        final Matcher result = RESULT.matcher(line);
-        if (result.lookingAt()) {
-            rejected.remove(result.group(1));
-        }
+    // Noting the rejections the record gained since it was last read, then reading only the lines written after
+    static TriesFile of(final CreatesRun.Sender sender, final File file, final NotedRecord record) throws IOException {
+        return new TriesFile(sender, file, record.caughtUp());
     }
 
     @Override
@@ -119,19 +101,13 @@ final class TriesFile implements CreatesRun.Sender {
     private List<Integer> databaseErrors(final String lines) {
         final List<Map<?, ?>> read = Arrays.stream(lines.split("\n")).filter(line -> !line.trim().isEmpty())
                 .map(line -> Values.object(JsonText.parse(line), "the SQL record")).collect(Collectors.toList());
-        read.forEach(this::noteRejection);
+        read.forEach(record::noteRejection);
         final Set<String> passed = read.stream().filter(line -> RESULTS.contains(Values.text(line, "line", "")))
                 .map(line -> Values.text(line, "id", "")).collect(Collectors.toSet());
         final List<Integer> codes = read.stream().map(line -> codeIn(line, passed)).filter(code -> code != 0)
                 .distinct().collect(Collectors.toList());
-        passed.forEach(rejected::remove);
+        record.passed(passed);
         return codes;
-    }
-
-    private void noteRejection(final Map<?, ?> line) {
-        if (REJECTIONS.contains(Values.text(line, "line", ""))) {
-            rejected.put(Values.text(line, "id", ""), Values.number(line, "code", 0));
-        }
     }
 
     private int codeIn(final Map<?, ?> line, final Set<String> passed) {
@@ -140,6 +116,6 @@ final class TriesFile implements CreatesRun.Sender {
         if ("values".equals(kind)) {
             return Values.number(line, "failed", 0);
         }
-        return RUNS.contains(kind) && !passed.contains(id) ? rejected.getOrDefault(id, 0) : 0;
+        return RUNS.contains(kind) && !passed.contains(id) ? record.rejection(id) : 0;
     }
 }

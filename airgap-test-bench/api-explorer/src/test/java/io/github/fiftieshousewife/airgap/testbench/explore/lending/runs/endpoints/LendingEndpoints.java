@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.lending.runs.endpoints;
 
 import com.sun.net.httpserver.HttpServer;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.AloneRuns;
+import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.IsolatedRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.EndpointRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.StageRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.HttpSender;
@@ -33,7 +33,7 @@ final class LendingEndpoints implements AutoCloseable {
     private final LendingDatabase database;
     private final List<Operation> posts;
     private final SavedCopies copies;
-    private final AloneRuns runs;
+    private final IsolatedRuns runs;
 
     LendingEndpoints(final Path folder) throws IOException, SQLException {
         this.folder = folder;
@@ -50,7 +50,7 @@ final class LendingEndpoints implements AutoCloseable {
             throw unstarted;
         }
         final KeptHeaders kept = new KeptHeaders(Map.of(), Map.of());
-        this.runs = AloneRuns.builder().posts(posts).record(record().toFile()).today(CreatesOnLending.TODAY)
+        this.runs = IsolatedRuns.builder().posts(posts).record(record().toFile()).today(CreatesOnLending.TODAY)
                 .start(lending.start()).user(Login.SUBJECT).copies(copies).results(folder.toFile())
                 .sender(new HttpSender(kept::all)).build();
     }

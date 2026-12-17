@@ -17,13 +17,13 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestReporter;
 
 /**
- * A container of dynamic tests for each stage, and in it a test for each POST endpoint not yet succeeded: run alone
- * from the stage's starting rows, compared with its approved outcome, and approved if the build was given
+ * A container of dynamic tests for each stage, and in it a test for each POST endpoint not yet succeeded: run in
+ * isolation from the stage's starting rows, compared with its approved outcome, and approved if the build was given
  * {@code -PapproveEndpoints}. A stage's container is made only once the stage below has run, from the rows its
  * endpoints that succeeded wrote (see {@link StageRows}); the stages end once one adds no endpoint. Shared by the test
- * on the small lending API and the test on an application kept running. {@code -Pairgap.endpoints=failed} runs only
- * the endpoints whose approved outcome holds no 2xx, and {@code -Pairgap.endpoints=<folder name>,<folder name>} only
- * those named, as their folders are; the others' approved outcomes give the stages their rows.
+ * on the small lending API and the test on an application kept running. {@code -Pairgap.endpoints=failed} runs only the
+ * endpoints whose approved outcome holds no 2xx, and {@code -Pairgap.endpoints=<folder name>,<folder name>} only those
+ * named, as their folders are; the others' approved outcomes give the stages their rows.
  */
 public final class EndpointTests {
 
@@ -49,7 +49,7 @@ public final class EndpointTests {
             final StagedRuns runs, final StageRows rows) {
         final Stages stages = Stages.builder().endpoints(endpoints)
                 .chosen(endpoints.stream().filter(this::chosen).collect(Collectors.toList())).outcomes(outcomes)
-                .rows(rows).reporter(reporter).build();
+                .rows(rows).reporter(reporter::publishEntry).build();
         return Stream.concat(IntStream.iterate(0, stage -> stage + 1).mapToObj(stage -> container(stage, stages, runs))
                 .takeWhile(Optional::isPresent).map(Optional::get), Stream.of(stages).map(this::unreached));
     }

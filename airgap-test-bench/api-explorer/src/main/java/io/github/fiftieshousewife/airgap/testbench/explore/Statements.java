@@ -1,11 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.EndpointSqlMapping;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
-import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.RanStatements;
-import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
+import io.github.fiftieshousewife.airgap.testbench.explore.tabledata.TableStates;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -19,10 +20,9 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// The statements the application sent (calls-sql.jsonl): which a request made it send, and whether one no start sent
-// before, what the explorer is rewarded for; whether one was refused or failed on the stand-in, which may be why a
-// request failed; each that ran; and, once told to, the data of each table they read as they met it (see TableStates).
-// Each time it reads only what the record gained since, up to its last whole line, as the application may be writing.
+// The statements the application sent (calls-sql.jsonl): which a request caused, and whether a start sent it before;
+// whether one was blocked or failed on the stand-in; each that ran; and, once asked, the data of each table they read
+// (see TableStates). Each time it reads only the record's new whole lines, as the application may still be writing.
 final class Statements {
 
     private static final Pattern STATEMENT = Pattern.compile("\"line\":\"statement\",\"id\":\"([^\"]+)\"");

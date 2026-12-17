@@ -11,10 +11,10 @@ import lombok.Builder;
 import lombok.Value;
 
 /**
- * How one POST endpoint ended when it ran alone from its stage's starting rows, as {@code outcome.json} in its folder
- * holds it (see {@code schema/airgap-endpoint-outcome.schema.json}); and, if it got no 2xx, its last try's status and
- * database errors, the {@link StopCause} they show, and the stop's text. Only whether it succeeded, and the table it
- * wrote a row in, are compared with the approved outcome: the rest is for the person reading it.
+ * How one POST endpoint ended when it ran in isolation from its stage's starting rows, as {@code outcome.json} in its
+ * folder holds it (see {@code schema/airgap-endpoint-outcome.schema.json}); and, if it got no 2xx, its last try's
+ * status and database errors, the {@link StopCause} they show, and the stop's text. Only whether it succeeded, and the
+ * table it wrote a row in, are compared with the approved outcome: the rest is for the person reading it.
  */
 @Value
 @Builder(toBuilder = true)

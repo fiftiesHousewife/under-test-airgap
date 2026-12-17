@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.ExpectedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
@@ -17,9 +16,8 @@ import java.util.Objects;
 import java.util.Set;
 
 // What a failure's message shows of a field, as rules at a message's rank: a closed set it lists, as "must be one of
-// [A, B]" does, or a message naming the type a field takes does (see OfferedValues and TypedMessages); the value a
-// rule that names no field expected (see ExpectedValues), as a set of one; the most characters it says the field
-// takes (see Rejections); and the type it shows the field takes (see TypeRules)
+// [A, B]" does, or a message naming the type a field takes does (see OfferedValues and TypedMessages); the most
+// characters it says the field takes (see Rejections); and the type it shows the field takes (see TypeRules)
 final class MessageRules {
 
     private final List<Rule> rules = new ArrayList<>();
@@ -32,8 +30,6 @@ final class MessageRules {
     static List<Rule> of(final TryOutcome read, final Map<String, String> body, final String route) {
         final MessageRules found = new MessageRules(route);
         listed(read, body).forEach((path, values) -> found.add(path, "enum", values));
-        ExpectedValues.of(read.getText(), body)
-                .forEach((path, value) -> found.add(path, "enum", Collections.singleton(value)));
         Rejections.mostCharacters(read.getText(), body)
                 .forEach((path, most) -> found.add(path, "maxLength", Collections.singleton(String.valueOf(most))));
         found.rules.addAll(TypeRules.of(read, body, route));

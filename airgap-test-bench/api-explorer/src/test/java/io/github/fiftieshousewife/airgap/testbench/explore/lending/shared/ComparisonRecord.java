@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.lending.shared;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +43,25 @@ public final class ComparisonRecord {
     public boolean isAfter(final String read, final LocalDate day, final LocalDate other) throws IOException {
         write(compared("isAfter", read, List.of(day.toString(), other.toString())));
         return day.isAfter(other);
+    }
+
+    // Whether the number read by the getter equals the other, as Integer's equals is, recorded as plain numbers
+    public boolean equalTo(final String read, final Object value, final String other) throws IOException {
+        final BigDecimal number = number(value);
+        write(compared("equals", read, List.of(number.toPlainString(), other)));
+        return number.compareTo(new BigDecimal(other)) == 0;
+    }
+
+    // Whether the number read by the getter is greater than the other, as two ints compared are, recorded
+    public boolean greater(final String read, final Object value, final Object other) throws IOException {
+        final BigDecimal number = number(value);
+        final BigDecimal than = number(other);
+        write(compared("ints", read, List.of(number.toPlainString(), than.toPlainString())));
+        return number.compareTo(than) > 0;
+    }
+
+    private static BigDecimal number(final Object value) {
+        return new BigDecimal(String.valueOf(value)).stripTrailingZeros();
     }
 
     private static Map<String, Object> compared(final String kind, final String read, final List<String> values) {

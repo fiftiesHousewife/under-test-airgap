@@ -16,11 +16,11 @@ import java.util.Map;
 import lombok.Builder;
 
 /**
- * One POST endpoint run alone from its stage's starting rows, through the explorer's own create code: every stand-in
- * database put back to the stage's saved copy, the endpoint's tries run with a salt of its own, and its folder written
- * under the results: {@code tries.jsonl}, each request, its status and its database errors, read from the SQL record,
- * and {@code outcome.json}, how it ended and, if it got no 2xx, why.
- * {@link #STAGE_0} is the name of stage 0's copy, the starting rows every POST endpoint is first run from.
+ * One POST endpoint run in isolation from its stage's starting rows, through the explorer's own create code: every
+ * stand-in database put back to the stage's saved copy, the endpoint's tries run with a salt of its own, and its folder
+ * written under the results: {@code tries.jsonl}, each request, its status and its database errors, read from the SQL
+ * record, and {@code outcome.json}, how it ended and, if it got no 2xx, why. {@link #STAGE_0} is the name of stage 0's
+ * copy, the starting rows every POST endpoint is first run from.
  */
 @Builder
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "An endpoint's folder name, made plain")
@@ -33,6 +33,7 @@ public final class EndpointRun {
     private final File results;
     private final CreatesRun.Sender sender;
     private final File record;
+    private final NotedRecord noted;
     private final Runner runner;
     private final int stage;
     @Builder.Default
@@ -46,7 +47,7 @@ public final class EndpointRun {
     /** Runs one POST endpoint's tries, as the explorer's {@link CreatesRun} does. */
     public interface Runner {
         /**
-         * @param endpoint the POST endpoint, run alone
+         * @param endpoint the POST endpoint, run in isolation
          * @param sender what sends each of its requests
          * @param start the salt its markers are made from and the writers of the starting rows' tables
          * @return how its tries ended
@@ -67,10 +68,14 @@ public final class EndpointRun {
         Files.createDirectories(folder.toPath());
         Files.deleteIfExists(new File(folder, "tries.jsonl").toPath());
         copies.putBack(stageName(stage));
-        final TriesFile tries = TriesFile.of(sender, new File(folder, "tries.jsonl"), record);
+        final TriesFile tries = TriesFile.of(sender, new File(folder, "tries.jsonl"),
+                noted == null ? new NotedRecord(record) : noted);
         final Next next = runner.run(endpoint, tries, new RunStart(name, writers));
         final EndpointOutcome outcome = EndpointOutcome.of(endpoint.key(), next, tries).toBuilder().stage(stage)
                 .build();
+        if (outcome.hasSucceeded()) {
+            copies.keep(name, stageName(stage));
+        }
         Files.write(new File(folder, "outcome.json").toPath(),
                 JsonWriting.of(outcome.written()).getBytes(StandardCharsets.UTF_8));
         return outcome;
