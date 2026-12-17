@@ -105,7 +105,7 @@ class ComparedPathsTest {
                         Collections.emptyList(), new Outcome(FUTURE, null, "false")),
                 new Comparison("isAfter", "submittedOnDate", List.of("2011-03-04", "2011-03-01"),
                         Collections.emptyList(), new Outcome("Accounts.validate:58", null, "true"))),
-                Set.of(FUTURE)),
+                Set.of(FUTURE), new PlacedFields()),
                 Map.of("submittedOnDate", "2011-03-01")))
                 .isEqualTo(Map.of("submittedOnDate", Map.of("examples", List.of("2011-03-05"))));
     }
@@ -127,7 +127,7 @@ class ComparedPathsTest {
     void givesNothingForAComparisonAtAPlacePassed() {
         assertThat(ComparedPaths.byKeyword(new TriedComparisons(List.of(
                 new Comparison("equals", null, List.of("LOAN", "SAVINGS"), Collections.emptyList(),
-                        new Outcome(FUTURE, null, "false"))), Set.of(FUTURE)),
+                        new Outcome(FUTURE, null, "false"))), Set.of(FUTURE), new PlacedFields()),
                 Map.of("type", "LOAN"))).isEmpty();
     }
 

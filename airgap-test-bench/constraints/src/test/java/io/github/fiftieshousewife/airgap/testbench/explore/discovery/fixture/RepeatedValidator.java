@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.Map;
 import java.util.Objects;
 
+@SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Compared as an application's validator does")
 public final class RepeatedValidator {
 
     public void repeated(final Map<String, String> body) {

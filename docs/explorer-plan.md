@@ -1168,6 +1168,14 @@ its tests with it, their cases kept as cases of the map.
 | Standing instruction | The check of the transfer type against the account types is tied to both account types, and its outcome gives the side that passes. The types should move off 1, to fail next on the dates and locale (step 22) |
 | Refund by transfer | Its ids are no longer 3 to 7 chosen to stay unique |
 
+**Where it stands.** The comparisons' half is built and tested offline. `PlacedFields` learns, for each create, the
+field each place compares from the tries tied to one field by value, and `ComparedPaths` ties a comparison at a
+learned place to that field whatever it holds then, a small number or a value two fields share. A place two fields
+reached, a shared helper, is learned as shared: it ties no field by place, and its comparisons are tied by value
+alone, as before. Left: the SQL's half (a statement's caller and placeholder tied to a field, so
+`Lookup.avoiding`, `HeldMarkers.unheld`, `SharedExamples` and the any-row fallback can go), `SMALL_NUMBER`, kept for
+places no try tied, and the lending cases.
+
 #### Step 17. Rows made with SQL
 
 **Changes.**

@@ -20,7 +20,6 @@ final class StaleAgent {
     private StaleAgent() {
     }
 
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop folder the person running it names")
     static void refuseIfBuiltSince(final File loop) throws IOException {
         final File run = new File(loop, RUN_FILE);
         if (!run.isFile()) {

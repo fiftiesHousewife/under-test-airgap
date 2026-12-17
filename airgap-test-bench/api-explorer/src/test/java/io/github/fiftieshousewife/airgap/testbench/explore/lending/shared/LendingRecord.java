@@ -36,7 +36,6 @@ public final class LendingRecord {
     }
 
     // Where the code's comparisons on the request being served are written
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP", justification = "The record every create writes its comparisons to")
     public ComparisonRecord comparisons() {
         return compared;
     }

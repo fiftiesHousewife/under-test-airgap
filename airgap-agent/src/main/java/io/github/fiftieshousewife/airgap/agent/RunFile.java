@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
@@ -64,6 +65,7 @@ public final class RunFile {
     }
 
     // When the jar was last written, so a run on an application started before the agent was built again can be told
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The jar this class was loaded from")
     private static String built(final String jar) {
         return jar == null ? null : Instant.ofEpochMilli(new File(jar).lastModified()).toString();
     }

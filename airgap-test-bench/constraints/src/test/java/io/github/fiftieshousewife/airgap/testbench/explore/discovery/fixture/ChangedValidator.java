@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.Map;
 
 public final class ChangedValidator {
@@ -13,6 +14,7 @@ public final class ChangedValidator {
         }
     }
 
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "A command holds its body")
     public static final class Command {
 
         private final Map<String, String> body;

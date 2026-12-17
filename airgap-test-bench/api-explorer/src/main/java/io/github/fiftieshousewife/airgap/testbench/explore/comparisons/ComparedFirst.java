@@ -31,7 +31,7 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> read;
     private final ServerFaults faults;
     private final ComparisonRecords records;
-    private final Map<Set<String>, Map<String, List<Comparison>>> triesByCreate = new HashMap<>();
+    private final Map<Set<String>, CreateTries> triesByCreate = new HashMap<>();
 
     /**
      * @param read the values read from the class files, by the last part of a field's name
@@ -70,23 +70,14 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
                     body.put(path, SentDates.rewritten(value, ISO));
                 }));
         try {
-            return ReadRules.compared(tried(paths, id), body, id).stream()
+            final TriedComparisons tried = triesByCreate.computeIfAbsent(new HashSet<>(paths),
+                    ignored -> new CreateTries()).tried(id, records.of(id), body);
+            return ReadRules.compared(tried, body, id).stream()
                     .map(rule -> inPattern(rule, patterns.get(rule.getPath())))
                     .collect(Collectors.toList());
         } catch (IOException unread) {
             throw new UncheckedIOException(unread);
         }
-    }
-
-    // The try's comparisons, with the places an earlier try of the same create, told by its fields, got past
-    private TriedComparisons tried(final Set<String> paths, final String id) throws IOException {
-        final Map<String, List<Comparison>> tries = triesByCreate.computeIfAbsent(new HashSet<>(paths),
-                ignored -> new LinkedHashMap<>());
-        final List<Comparison> now = records.of(id);
-        tries.remove(id);
-        final TriedComparisons tried = new TriedComparisons(now, PassedPlaces.of(now, new ArrayList<>(tries.values())));
-        tries.put(id, now);
-        return tried;
     }
 
     private static Rule inPattern(final Rule rule, final String pattern) {

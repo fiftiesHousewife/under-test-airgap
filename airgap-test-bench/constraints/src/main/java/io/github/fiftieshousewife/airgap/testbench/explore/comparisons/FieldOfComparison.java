@@ -18,8 +18,12 @@ final class FieldOfComparison {
     private FieldOfComparison() {
     }
 
-    static Optional<String> pathOf(final Comparison comparison, final Map<String, String> body) {
-        return byValue(comparison, body).map(Optional::of).orElseGet(() -> byRead(comparison, body));
+    // The field its place was tied to on an earlier try, if the body sends it; else the field by value or by its read
+    static Optional<String> pathOf(final Comparison comparison, final TriedComparisons tried,
+            final Map<String, String> body) {
+        final Optional<String> placed = tried.getPlaces().fieldOf(comparison).filter(body::containsKey);
+        return placed.isPresent() ? placed : byValue(comparison, body).map(Optional::of)
+                .orElseGet(() -> byRead(comparison, body));
     }
 
     // The path of the one field sent one of the comparison's values. A comparison of a value read by a getter of a

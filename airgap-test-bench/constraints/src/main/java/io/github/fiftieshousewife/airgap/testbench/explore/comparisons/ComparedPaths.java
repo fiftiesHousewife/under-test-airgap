@@ -47,7 +47,7 @@ public final class ComparedPaths {
     public static Map<String, Map<String, List<String>>> byKeyword(final TriedComparisons tried,
             final Map<String, String> body) {
         final Map<String, List<Comparison>> byField = new LinkedHashMap<>();
-        tried.getComparisons().forEach(each -> FieldOfComparison.pathOf(each, body)
+        tried.getComparisons().forEach(each -> FieldOfComparison.pathOf(each, tried, body)
                 .ifPresent(field -> byField.computeIfAbsent(field, ignored -> new ArrayList<>()).add(each)));
         final Map<String, Map<String, List<String>>> values = new LinkedHashMap<>();
         byField.forEach((field, compared) -> {
