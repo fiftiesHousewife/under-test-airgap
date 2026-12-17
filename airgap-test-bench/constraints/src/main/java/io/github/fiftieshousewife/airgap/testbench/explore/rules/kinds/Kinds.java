@@ -15,14 +15,14 @@ public enum Kinds {
     REQUIRED("required"),
     TYPE("type"),
     FORMAT("format"),
-    MINIMUM("minimum"),
-    MAXIMUM("maximum"),
-    EXCLUSIVE_MINIMUM("exclusiveMinimum"),
-    EXCLUSIVE_MAXIMUM("exclusiveMaximum"),
-    MIN_LENGTH("minLength"),
-    MAX_LENGTH("maxLength"),
-    MIN_ITEMS("minItems"),
-    MAX_ITEMS("maxItems"),
+    MINIMUM("minimum", Bound.lower(Bound.Measure.NUMBER, false)),
+    MAXIMUM("maximum", Bound.upper(Bound.Measure.NUMBER, false)),
+    EXCLUSIVE_MINIMUM("exclusiveMinimum", Bound.lower(Bound.Measure.NUMBER, true)),
+    EXCLUSIVE_MAXIMUM("exclusiveMaximum", Bound.upper(Bound.Measure.NUMBER, true)),
+    MIN_LENGTH("minLength", Bound.lower(Bound.Measure.LENGTH, false)),
+    MAX_LENGTH("maxLength", Bound.upper(Bound.Measure.LENGTH, false)),
+    MIN_ITEMS("minItems", Bound.lower(Bound.Measure.ITEMS, false)),
+    MAX_ITEMS("maxItems", Bound.upper(Bound.Measure.ITEMS, false)),
     PATTERN("pattern"),
     REFERENCES("references"),
     SAME_AS("sameAs"),
@@ -35,8 +35,12 @@ public enum Kinds {
     private final Kind meaning;
 
     Kinds(final String word) {
+        this(word, new Other());
+    }
+
+    Kinds(final String word, final Kind meaning) {
         this.word = word;
-        this.meaning = new Other();
+        this.meaning = meaning;
     }
 
     /**

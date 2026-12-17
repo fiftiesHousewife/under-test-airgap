@@ -1,9 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The rules that decide a field's keyword, as the strategy for conflicts says: where a value can meet every rule the
@@ -12,9 +10,6 @@ import java.util.stream.Collectors;
 // the next source's
 final class MeetBoth {
 
-    private static final List<String> BOUNDS = Arrays.asList("minimum", "exclusiveMinimum", "minLength", "minItems",
-            "maximum", "exclusiveMaximum", "maxLength", "maxItems");
-    private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
 
     private MeetBoth() {
     }
@@ -33,11 +28,7 @@ final class MeetBoth {
             return rules.get(0).getValues().stream()
                     .anyMatch(value -> rules.stream().allMatch(rule -> rule.getValues().contains(value)));
         }
-        return BOUNDS.contains(keyword) && rules.stream().allMatch(MeetBoth::isBound);
-    }
-
-    private static boolean isBound(final Rule rule) {
-        return rule.getValues().size() == 1 && NUMBER.matcher(rule.getValues().get(0)).matches();
+        return rules.get(0).kind().canMeetAll(rules);
     }
 
     private static List<Rule> firmest(final List<Rule> live) {

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -35,5 +36,29 @@ public interface Kind {
     /** @return whether rules of this kind from two sources are compared, and a conflict kept where they differ */
     default boolean isComparedAcrossSources() {
         return true;
+    }
+
+    /**
+     * @param sameRank rules of equal rank for one field and keyword
+     * @param <T> the rules' type
+     * @return the one that stands for them all, where the kind can choose one
+     */
+    default <T extends Held> Optional<T> combined(final List<T> sameRank) {
+        return Optional.empty();
+    }
+
+    /** @param stating the rules each stating source holds @return whether one value can meet them all at once */
+    default boolean canMeetAll(final List<? extends Held> stating) {
+        return false;
+    }
+
+    /**
+     * @param one a rule
+     * @param other another for the same field and keyword
+     * @param <T> the rules' type
+     * @return which is the stricter, and a value only the looser takes, where the kind can order them
+     */
+    default <T extends Held> Optional<Order<T>> ordered(final T one, final T other) {
+        return Optional.empty();
     }
 }
