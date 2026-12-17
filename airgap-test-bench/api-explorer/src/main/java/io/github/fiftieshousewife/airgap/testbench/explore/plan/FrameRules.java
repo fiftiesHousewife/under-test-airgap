@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.discovery.ErrorSites;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.ErrorTypes;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.PathRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.Summaries;
+import io.github.fiftieshousewife.airgap.testbench.explore.discovery.ThrownTypes;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ThrownAt;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
@@ -17,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -29,15 +31,18 @@ import org.objectweb.asm.tree.MethodNode;
  * summarised with the methods it calls (see {@link Summaries}), its error sites the throws and the creation of the
  * items the failure's exception gathers (see {@link ErrorTypes}), and each path read as the rule it breaks (see
  * {@link PathRules}). Each method the try entered that holds an error site itself is read the same way, as the agent
- * kept them (see {@link EnteredRecords}). Only rules on fields the create sends are kept, a field named by the last
- * part of its path where no other field ends the same way.
+ * kept them (see {@link EnteredRecords}); after a try with no exception kept, with the items gathered by each type
+ * they create where they throw (see {@link ThrownTypes}). Only
+ * rules on fields the create sends are kept, a field named by the last part of its path where no other field ends the
+ * same way.
  */
 public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rule>> {
 
     private final ClassFiles classes;
     private final Supplier<List<String>> entered;
-    private final Map<String, ErrorSites> sites = new HashMap<>();
-    private final Map<String, Summaries> byException = new HashMap<>();
+    private final Map<String, Set<String>> byException = new HashMap<>();
+    private final Map<Set<String>, ErrorSites> sites = new HashMap<>();
+    private final Map<Set<String>, Summaries> byTypes = new HashMap<>();
 
     /** @param classes the application's class files */
     public FrameRules(final ClassFiles classes) {
@@ -71,26 +76,29 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
 
     @Override
     public List<Rule> apply(final Fault fault, final Set<String> paths) {
-        if (fault == null) {
-            return Collections.emptyList();
-        }
-        final String exception = String.valueOf(fault.getException());
-        final ErrorSites errorSites = sites.computeIfAbsent(exception,
-                named -> new ErrorSites(ErrorTypes.of(classes, named)));
-        final Summaries summaries = byException.computeIfAbsent(exception, ignored -> new Summaries(classes,
-                errorSites));
-        return Stream.concat(atFrames(fault), withSites(errorSites)).distinct()
+        final List<Map.Entry<ClassNode, MethodNode>> methods = entered.get().stream().map(classes::entered)
+                .filter(Optional::isPresent).map(Optional::get).collect(Collectors.toList());
+        final Set<String> types = fault == null ? thrownIn(methods) : typesOf(String.valueOf(fault.getException()));
+        final ErrorSites errorSites = sites.computeIfAbsent(types, ErrorSites::new);
+        final Summaries summaries = byTypes.computeIfAbsent(types, ignored -> new Summaries(classes, errorSites));
+        return Stream.concat(fault == null ? Stream.empty() : atFrames(fault), methods.stream()
+                .filter(method -> !errorSites.in(method.getValue()).isEmpty())).distinct()
                 .flatMap(method -> rules(summaries, method)).map(rule -> onPaths(rule, paths))
                 .filter(Optional::isPresent).map(Optional::get).distinct().collect(Collectors.toList());
     }
 
-    private Stream<Map.Entry<ClassNode, MethodNode>> atFrames(final Fault fault) {
-        return fault.nearFrames().stream().map(ThrownAt::of).flatMap(at -> classes.methodsAt(at).stream());
+    private Set<String> typesOf(final String exception) {
+        return byException.computeIfAbsent(exception, named -> ErrorTypes.of(classes, named));
     }
 
-    private Stream<Map.Entry<ClassNode, MethodNode>> withSites(final ErrorSites errorSites) {
-        return entered.get().stream().map(classes::entered).filter(Optional::isPresent).map(Optional::get)
-                .filter(method -> !errorSites.in(method.getValue()).isEmpty());
+    // With no exception kept, the items gathered by each type an entered method creates where it throws
+    private Set<String> thrownIn(final List<Map.Entry<ClassNode, MethodNode>> methods) {
+        return methods.stream().flatMap(method -> ThrownTypes.createdWhereThrown(method.getValue()).stream())
+                .distinct().flatMap(type -> typesOf(type).stream()).collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private Stream<Map.Entry<ClassNode, MethodNode>> atFrames(final Fault fault) {
+        return fault.nearFrames().stream().map(ThrownAt::of).flatMap(at -> classes.methodsAt(at).stream());
     }
 
     private static Stream<Rule> rules(final Summaries summaries, final Map.Entry<ClassNode, MethodNode> method) {

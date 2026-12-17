@@ -25,16 +25,18 @@ class FrameRulesTest {
     private static final String[] VALIDATED = {"loan.loanType required []", "loan.loanType minimum [1]",
         "loan.loanType maximum [4]", "principal required []"};
 
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folder the fixture classes are in")
     private static List<String> rulesAfter(final String frame, final List<String> entered)
             throws URISyntaxException {
-        final File fixtures = new File(BuiltValidator.class.getProtectionDomain().getCodeSource().getLocation()
-                .toURI());
         final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(
-                Collections.singletonList(fixtures))), () -> entered);
+                Collections.singletonList(fixtures()))), () -> entered);
         return rules.apply(new Fault("invalid", FIXTURE + "TermsInvalid", frame),
                 new LinkedHashSet<>(Arrays.asList("loan.loanType", "principal", "note"))).stream()
                 .map(FrameRulesTest::shown).collect(Collectors.toList());
+    }
+
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folder the fixture classes are in")
+    private static File fixtures() throws URISyntaxException {
+        return new File(BuiltValidator.class.getProtectionDomain().getCodeSource().getLocation().toURI());
     }
 
     private static String shown(final Rule rule) {
@@ -46,6 +48,15 @@ class FrameRulesTest {
     void readsTheRulesAtAFailuresFrame() throws URISyntaxException {
         assertThat(rulesAfter(FIXTURE + "BuiltValidator.validate:13", Collections.emptyList()))
                 .containsExactlyInAnyOrder(VALIDATED);
+    }
+
+    @Test
+    @DisplayName("After a failure with no exception, the methods the try entered that throw are read")
+    void readsTheMethodsEnteredWithNoException() throws URISyntaxException {
+        final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(Collections.singletonList(
+                fixtures()))), () -> Collections.singletonList(FIXTURE + "BuiltValidator.validate(Ljava/util/Map;)V"));
+        assertThat(rules.apply(null, new LinkedHashSet<>(Arrays.asList("loan.loanType", "principal"))).stream()
+                .map(FrameRulesTest::shown)).contains("loan.loanType maximum [4]");
     }
 
     @Test
