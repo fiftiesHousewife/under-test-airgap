@@ -2,13 +2,13 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.validators.PresenceTests;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -16,7 +16,6 @@ import java.util.stream.Stream;
 // another field holds under (see PathRules); and a rule held whichever way such a check went, held always
 final class NextChecks {
 
-    private static final Pattern PRESENCE = Pattern.compile("^(?:has|contains)(?![a-z])|(?:[eE]xists|[pP]resent)$");
 
     private NextChecks() {
     }
@@ -34,7 +33,7 @@ final class NextChecks {
     }
 
     static boolean isPresence(final Compared check) {
-        return check.getReader() != null && PRESENCE.matcher(check.getReader()).find();
+        return PresenceTests.isPresence(check.getReader());
     }
 
     // Whether the path goes on only while the field is sent: not null, or a test by its name, such as has("x"), true

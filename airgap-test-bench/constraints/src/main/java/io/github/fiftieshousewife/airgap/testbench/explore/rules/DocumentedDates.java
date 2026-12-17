@@ -4,7 +4,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -19,7 +18,8 @@ import java.util.stream.Collectors;
 // field's example a date pattern, such as {@code dd MMMM yyyy}, another's a locale, such as {@code en}, and a third's a
 // date written in that pattern, as {@code 17 December 2026}. The date must parse with them ({@code parsedWith}, its
 // values the pattern's field and the locale's), its example is a value to try, and the two are needed while the date is
-// sent. A locale is an ISO language's code, and the first pair of fields under which a date parses is the one kept
+// sent. A locale is an ISO language's code, and for each date the nearest pair of fields under which it parses is the
+// one kept, of those in its own object or one around it
 final class DocumentedDates {
 
     static final String KEYWORD = "parsedWith";
@@ -32,11 +32,25 @@ final class DocumentedDates {
     }
 
     static List<Rule> of(final Map<String, String> examples, final Rule about) {
-        return pairs(examples).stream()
-                .map(pair -> under(pair, examples, about))
-                .filter(rules -> !rules.isEmpty())
-                .findFirst()
-                .orElse(Collections.emptyList());
+        final List<List<String>> pairs = pairs(examples);
+        final List<Rule> rules = new ArrayList<>();
+        examples.forEach((path, example) -> pairs.stream()
+                .filter(pair -> encloses(pair, path) && example != null
+                        && parses(example, examples.get(pair.get(0)), examples.get(pair.get(1))))
+                .max(Comparator.comparingInt(DocumentedDates::depth))
+                .ifPresent(pair -> rules.addAll(under(pair, about.toBuilder().path(path).build(), example))));
+        return rules;
+    }
+
+    // Whether the pattern and the locale are in the date's own object or one around it: a date in one list item isn't
+    // read with the pattern another list holds
+    // How deep the pair's pattern sits: the nearest pair around a date is the deepest
+    private static int depth(final List<String> pair) {
+        return pair.get(0).length() - pair.get(0).replace(".", "").length();
+    }
+
+    private static boolean encloses(final List<String> pair, final String date) {
+        return pair.stream().allMatch(field -> date.startsWith(field.substring(0, field.lastIndexOf('.') + 1)));
     }
 
     // Each pattern field beside each locale field, a pattern spelled in letters first: only then does the locale a
@@ -51,18 +65,12 @@ final class DocumentedDates {
                 .collect(Collectors.toList());
     }
 
-    // The rules on each field whose example parses with the pair's pattern and locale; none if no example does
-    private static List<Rule> under(final List<String> pair, final Map<String, String> examples, final Rule about) {
-        final List<Rule> rules = new ArrayList<>();
-        examples.forEach((path, example) -> {
-            if (example != null && parses(example, examples.get(pair.get(0)), examples.get(pair.get(1)))) {
-                rules.add(about.toBuilder().path(path).keyword(KEYWORD).clearValues().values(pair).build());
-                rules.add(about.toBuilder().path(path).keyword("examples").clearValues().value(example).build());
-                rules.add(neededBeside(about, pair.get(0), path));
-                rules.add(neededBeside(about, pair.get(1), path));
-            }
-        });
-        return rules;
+    // The rules on a date that parses with the pair's pattern and locale, the rule it is read for holding its path
+    private static List<Rule> under(final List<String> pair, final Rule date, final String example) {
+        return Arrays.asList(date.toBuilder().keyword(KEYWORD).clearValues().values(pair).build(),
+                date.toBuilder().keyword("examples").clearValues().value(example).build(),
+                neededBeside(date, pair.get(0), date.getPath()),
+                neededBeside(date, pair.get(1), date.getPath()));
     }
 
     static Optional<Boolean> parses(final Rule rule, final String value, final Map<String, String> body) {

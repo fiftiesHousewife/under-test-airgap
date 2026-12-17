@@ -932,10 +932,12 @@ settings. Each item starts with a case on the small lending API or a unit test t
 |---|---|---|
 | A `parsedWith` rule pairs a date with the pattern and locale of another list | A date in one list is parsed with the pattern another list's items hold, and every value breaks the rule | Pair a date only with fields of the same object |
 | A bytecode rule holds a password field to `enum [false]` | No value meets both it and the field's pattern | Find the reader that wrote it, and a test of that shape |
-| H2 in the dialect can't convert `BINARY VARYING` to `INTEGER` | A create that stores a file's bytes ends in a 500 | A dialect case and rule, by the fix-a-dialect-gap skill |
-| The stand-in database lacks a column the application inserts | The insert fails with "column not found" | Find why the schema built for H2 leaves it out |
 | An enum's own test is read after any `valueOf`, an overload taking a number included | A rule would hold constant names where the field takes codes | Accept only `valueOf(String)` of the enum the test is on |
-| A `not sent` condition on a field the create has no path for always holds | The rule acts as if it had no condition | Drop the rule, or the condition, with a test |
+
+Two failures looked like airgap's but are the application's own: a file's bytes bound to a column the migrations make
+`OID` on Postgres, and an insert naming a column no migration adds. A real Postgres refuses both. A rule with a `not
+sent` condition on a field the create has no path for holds always, which is right: the explorer never sends that
+field.
 
 ### 2. Rows
 

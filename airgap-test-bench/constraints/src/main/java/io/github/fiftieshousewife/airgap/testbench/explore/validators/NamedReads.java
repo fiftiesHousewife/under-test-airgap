@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.validators;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -30,7 +31,15 @@ final class NamedReads {
         if (tested.isPresent()) {
             return tested;
         }
-        return readBy(call, arguments, steps).map(name -> Origin.builder().path(name).reader(call.name).build());
+        return readBy(call, arguments, steps).map(name -> isComputedTest(call, arguments)
+                ? Origin.builder().path(name).reader(call.name).calls(Collections.singletonList(call.name)).build()
+                : Origin.builder().path(name).reader(call.name).build());
+    }
+
+    // A test passed a field's name and other values, as isChangeInParameterNamed("password", current) is: a value
+    // computed from the field, not the field's own boolean; a test that the field is present stays a read of it
+    private static boolean isComputedTest(final MethodInsnNode call, final int arguments) {
+        return arguments > 1 && call.desc.endsWith(")Z") && !PresenceTests.isPresence(call.name);
     }
 
     // A test with no arguments, such as isOpen(), called on a value made from a field by valueOf, as an enum's
@@ -40,7 +49,7 @@ final class NamedReads {
             return Optional.empty();
         }
         final Origin receiver = origins.onStack(call, 0, steps);
-        return isParsed(receiver) ? Optional.of(receiver.through(call.name).toBuilder()
+        return isParsed(receiver, call.owner) ? Optional.of(receiver.through(call.name).toBuilder()
                 .test(call.owner + '.' + call.name + call.desc)
                 .build()) : Optional.empty();
     }
@@ -56,19 +65,26 @@ final class NamedReads {
         return false;
     }
 
-    private static boolean isParsed(final Origin value) {
+    // A field's text passed to the enum's own valueOf, not a number parsed first, as a code would be
+    private static boolean isParsed(final Origin value, final String type) {
         final List<String> calls = value.getCalls();
-        return !value.getPath().isEmpty() && !calls.isEmpty() && "valueOf".equals(calls.get(calls.size() - 1));
+        final boolean lastValueOf = !calls.isEmpty() && "valueOf".equals(calls.get(calls.size() - 1));
+        return lastValueOf && !value.getPath().isEmpty() && calls.stream().noneMatch(call -> call.startsWith("parse"))
+                && ("L" + type + ";").equals(value.getType());
     }
 
     private Optional<String> readBy(final MethodInsnNode call, final int arguments, final int steps) {
         if (arguments > 0) {
             return passedText(call, arguments);
         }
-        if (gettersOnTheBody && origins.onStack(call, 0, steps).getPath().isEmpty()) {
-            return Optional.empty();
-        }
-        return property(call);
+        return isGetterRead(origins.onStack(call, 0, steps)) ? property(call) : Optional.empty();
+    }
+
+    // A getter called on a value converted from a field, as a parsed enum, reads no other field
+    private boolean isGetterRead(final Origin receiver) {
+        final boolean converted = !receiver.getPath().isEmpty() && receiver.getCalls().stream()
+                .anyMatch(call -> "valueOf".equals(call) || call.startsWith("parse"));
+        return !converted && !(gettersOnTheBody && receiver.getPath().isEmpty());
     }
 
     private Optional<String> passedText(final MethodInsnNode call, final int arguments) {

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture;
+package io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture.enums;
 
 import java.util.Map;
 

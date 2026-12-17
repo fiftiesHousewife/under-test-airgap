@@ -75,4 +75,23 @@ class DocumentedDatesTest {
         assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT)
                 .where("POST /charges").build()).get(0).getValues()).containsExactly("dateFormat", "locale");
     }
+
+    @Test
+    @DisplayName("A date is read only with a pattern and a locale in its own object or one around it")
+    void pairsADateOnlyWithFieldsAroundIt() {
+        final Map<String, String> examples = new LinkedHashMap<>();
+        examples.put("clientArray.dateFormat", "dd MMMM yyyy");
+        examples.put("clientArray.locale", "en");
+        examples.put("clientArray.submittedOnDate", "17 December 2026");
+        examples.put("savingsArray.transactionDate", "17 December 2026");
+        examples.put("dateFormat", "dd MMMM yyyy");
+        examples.put("locale", "en");
+        examples.put("closeDate", "17 December 2026");
+        assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT)
+                .where("POST /accounts").build()).stream()
+                .filter(rule -> "parsedWith".equals(rule.getKeyword()))
+                .map(rule -> rule.getPath() + " " + rule.getValues()))
+                .containsExactly("clientArray.submittedOnDate [clientArray.dateFormat, clientArray.locale]",
+                        "savingsArray.transactionDate [dateFormat, locale]", "closeDate [dateFormat, locale]");
+    }
 }

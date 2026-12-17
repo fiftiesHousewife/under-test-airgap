@@ -16,4 +16,10 @@ class GuardedFieldsTest {
                 .contains("name required []")
                 .doesNotContain("groupId required []");
     }
+
+    @Test
+    @DisplayName("A test passed a field's name and another value is no rule on the field's own value")
+    void readsNoRuleFromATestComputedFromAField() throws IOException, AnalyzerException {
+        assertThat(PathRulesTest.rulesOf("ChangedValidator", "validate")).containsExactly("name required []");
+    }
 }

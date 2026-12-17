@@ -50,13 +50,21 @@ class SummariesTest {
     @Test
     @DisplayName("An enum's own test of which constant it is, called on a field's constant, is a rule on the field")
     void liftsAnEnumsTestOfItsOwnConstant() throws IOException {
-        assertThat(rulesOf("FrequencyValidator")).containsExactly("repaymentFrequencyType enum [DAYS, WEEKS, MONTHS]");
+        assertThat(rulesOf("enums/FrequencyValidator"))
+                .containsExactly("repaymentFrequencyType enum [DAYS, WEEKS, MONTHS]");
     }
 
     @Test
-    @DisplayName("An enum's test against a static field that isn't one of its constants, or overridden, is no rule")
+    @DisplayName("An enum's test it can't evaluate, or of a constant found from a code, is no rule")
     void readsNoRuleFromAnEnumTestItCannotEvaluate() throws IOException {
-        assertThat(List.of(rulesOf("DefaultedValidator"), rulesOf("OverriddenValidator")))
+        assertThat(List.of(rulesOf("enums/DefaultedValidator"), rulesOf("enums/OverriddenValidator"),
+                rulesOf("enums/CodedValidator")))
                 .containsOnly(List.of());
+    }
+
+    @Test
+    @DisplayName("An enum's own test is read where the field's text is changed before valueOf parses it")
+    void liftsAnEnumsTestOfTextChangedFirst() throws IOException {
+        assertThat(rulesOf("enums/UpperValidator")).containsExactly("frequency enum [DAYS]");
     }
 }

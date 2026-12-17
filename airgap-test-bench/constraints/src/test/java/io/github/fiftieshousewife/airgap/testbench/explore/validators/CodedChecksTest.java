@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // The constraints a validator class's checks put on each field, read whole from its class file: a check's meaning is
@@ -62,5 +63,11 @@ class CodedChecksTest {
         assertThat(in("TransferService")).containsOnly(
                 entry("amount", declared(false, List.of(), "minimum", "1")),
                 entry("reference", declared(false, List.of(), "maxLength", "20")));
+    }
+
+    @Test
+    @DisplayName("A getter on each item of a list read in a loop is read by its property")
+    void readsAGetterOnEachItemOfAList() throws URISyntaxException {
+        assertThat(in("BatchService")).containsOnly(entry("amount", declared(false, List.of(), "minimum", "1")));
     }
 }
