@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Held;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kind;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.List;
 import java.util.Map;
 import lombok.Builder;
@@ -15,7 +18,7 @@ import lombok.Value;
  */
 @Value
 @Builder(toBuilder = true)
-public class Rule {
+public class Rule implements Held {
 
     String path;
     String keyword;
@@ -24,6 +27,16 @@ public class Rule {
     Evidence evidence;
     String where;
     Condition when;
+
+    @Override
+    public int rank() {
+        return evidence.rank();
+    }
+
+    /** @return what the rule's keyword means */
+    public Kind kind() {
+        return Kinds.of(keyword).kind();
+    }
 
     /**
      * @param field a field's whole path
