@@ -4,7 +4,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 // Whether a body sent meets a rule, where that can be told from the value: a field sent for required (and any body
 // for a required rule holding false); a value in a closed set; a number within a bound, or text within a length; a
@@ -15,26 +14,22 @@ final class Meets {
 
     private static final String SAME_AS = "sameAs";
     private static final List<String> BETWEEN_FIELDS = Arrays.asList(SAME_AS, DocumentedDates.KEYWORD);
-    private static final List<String> NUMBERS = Arrays.asList("integer", "number");
-    private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
 
     private Meets() {
     }
 
     static Optional<Boolean> of(final Rule rule, final Map<String, String> body) {
-        final String value = body.get(rule.getPath());
-        if ("required".equals(rule.getKeyword())) {
-            return Optional.of(rule.getValues().contains("false") || value != null);
+        if (!BETWEEN_FIELDS.contains(rule.getKeyword())) {
+            return rule.kind().judged(rule, body);
         }
-        return value == null || rule.getValues().isEmpty() ? Optional.empty() : valued(rule, value, body);
+        final String value = body.get(rule.getPath());
+        return value == null || rule.getValues().isEmpty() ? Optional.empty() : betweenFields(rule, value, body);
     }
 
-    private static Optional<Boolean> valued(final Rule rule, final String value, final Map<String, String> body) {
-        if (BETWEEN_FIELDS.contains(rule.getKeyword())) {
-            return betweenFields(rule, value, body);
-        }
-        final Optional<Boolean> judged = rule.kind().judged(rule, body);
-        return judged.isPresent() ? judged : typed(rule, value);
+    // Whether a value chosen meets the rule: where the rule can't be judged from it, it does
+    static boolean valueMeets(final Rule rule, final Map<String, String> body) {
+        return BETWEEN_FIELDS.contains(rule.getKeyword()) ? of(rule, body).orElse(true)
+                : rule.kind().valueMeets(rule, body);
     }
 
     // Equal to the other field's value; or a date that parses with the pattern and locale the other fields hold
@@ -42,13 +37,5 @@ final class Meets {
             final Map<String, String> body) {
         return SAME_AS.equals(rule.getKeyword()) ? Optional.ofNullable(body.get(rule.getValues().get(0)))
                 .map(value::equals) : DocumentedDates.parses(rule, value, body);
-    }
-
-    private static Optional<Boolean> typed(final Rule rule, final String value) {
-        final String type = "type".equals(rule.getKeyword()) ? rule.getValues().get(0) : "";
-        if (NUMBERS.contains(type)) {
-            return Optional.of(NUMBER.matcher(value).matches());
-        }
-        return "string".equals(type) ? Optional.of(true) : Optional.empty();
     }
 }

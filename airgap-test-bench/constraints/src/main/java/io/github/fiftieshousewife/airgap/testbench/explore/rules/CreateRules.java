@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -26,8 +27,6 @@ import java.util.stream.Collectors;
 public final class CreateRules {
 
     public static final String NOT_TAKEN = "notTaken";
-    private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required", "not", NOT_TAKEN,
-            "references", "sameAs", "parsedWith");
     private final RuleIndex rules = new RuleIndex();
     private final Set<List<Object>> refuted = new HashSet<>();
     private final Map<List<Object>, Resolution> settled = new HashMap<>();
@@ -125,7 +124,7 @@ public final class CreateRules {
         final Map<String, Declared> byPath = new LinkedHashMap<>();
         paths.forEach(path -> {
             final Map<String, String> limits = new LinkedHashMap<>();
-            rules.keywords(path).stream().filter(keyword -> !NOT_LIMITS.contains(keyword))
+            rules.keywords(path).stream().filter(keyword -> Kinds.of(keyword).kind().isLimit())
                     .forEach(keyword -> decided(path, keyword, body)
                             .filter(rule -> !rule.getValues().isEmpty())
                             .ifPresent(rule -> limits.put(keyword, rule.getValues().get(0))));

@@ -1,7 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
-import java.util.Arrays;
-import java.util.List;
 
 // Which of two rules for one field and keyword is the stricter, and a value only the looser takes. A closed set inside
 // the other is the stricter, else the firmer source's, and the looser's first value outside it is the value; a lower
@@ -9,8 +7,6 @@ import java.util.List;
 // length; a number type stricter than text, which "x" breaks; otherwise the firmer source is held the stricter, and no
 // value is written
 final class Stricter {
-
-    private static final List<String> NUMBERS = Arrays.asList("integer", "number");
 
     private Stricter() {
     }
@@ -25,16 +21,7 @@ final class Stricter {
         final boolean otherFirmer = other.getEvidence().rank() < one.getEvidence().rank();
         final Rule stricter = otherFirmer ? other : one;
         final Rule looser = otherFirmer ? one : other;
-        return conflict(stricter, looser, breaksType(stricter, looser) ? "x" : null);
-    }
-
-    private static boolean breaksType(final Rule stricter, final Rule looser) {
-        return "type".equals(stricter.getKeyword()) && NUMBERS.contains(first(stricter))
-                && "string".equals(first(looser));
-    }
-
-    private static String first(final Rule rule) {
-        return rule.getValues().isEmpty() ? "" : rule.getValues().get(0);
+        return conflict(stricter, looser, null);
     }
 
     private static Conflict conflict(final Rule stricter, final Rule looser, final String value) {

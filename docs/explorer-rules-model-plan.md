@@ -277,9 +277,9 @@ That step also makes each create's ruleset one that is built before the first tr
 | 2. Bounds (done) | `Bound` holds what `Meets.within`, `Combined.tightest`, `MeetBoth`'s bounds and `Stricter.bounds` decide; those methods call it | `CreateRulesTest`, `ConflictsTest`, `MeetsAllTest`, which reach those classes; a new `BoundTest` |
 | 3. Closed sets (done) | `ClosedSet`, the same way, with `Conflicts.partOfTheSameSet` | As above; `ClosedSetTest` |
 | 4. Values to try and refused | `Examples`, `Refused`, `Offer`; `Candidates` reads the `Offer` | `CandidatesTest`, `CreateRulesTest`, `FieldValuesTest` |
-| 5. Types | `Typed`, `Format`; `TypeRules.plainOf` moves onto them | `TypeRulesTest`, `ConflictsTest` |
-| 6. Patterns | `Matching` | `MeetsAllTest` |
-| 7. Rules about the field | `Required` (with `Required.unheld`), `NotTaken`, `References`; `limitsByPath`, `RulesShown` and `HeldRule` read `isLimit` and the kind | `ConflictsTest`, `RulesShownTest`, the mismatches tests |
+| 5. Types (done, but for `TypeRules.plainOf`) | `Typed`, `Format`; `TypeRules.plainOf` moves onto them | `TypeRulesTest`, `ConflictsTest` |
+| 6. Patterns (done) | `Matching` | `MeetsAllTest` |
+| 7. Rules about the field (in part: the `Required` kind; `limitsByPath` and `Conflicts` read `isLimit` and `isComparedAcrossSources`) | `Required` (with `Required.unheld`), `NotTaken`, `References`; `limitsByPath`, `RulesShown` and `HeldRule` read `isLimit` and the kind | `ConflictsTest`, `RulesShownTest`, the mismatches tests |
 | 8. `sameAs` | `SameAs` kind; `CreateRules.candidates` reads `Offer.exact` | `SameAsTest`, `CreateRulesTest` |
 | 9. The builder | `RuleOf`; the readers write through it or through `Kinds` | Each reader's tests; `KindsTest` now finds no keyword literal outside `Kinds` |
 | 10. Old classes go | `Meets`, `Combined`, `Stricter` and `Required`, by now one-line calls, are removed. They have no tests of their own | The tests above, unchanged |

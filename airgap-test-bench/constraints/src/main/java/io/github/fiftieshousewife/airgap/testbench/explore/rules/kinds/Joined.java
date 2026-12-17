@@ -3,11 +3,37 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-// Values to try, or values refused: rules of equal rank are joined, each value once, in the order first held
+// Values to try, or values refused: rules of equal rank are joined, each value once, in the order first held. A value
+// chosen meets values refused only if none of them is it; values to try judge nothing
 final class Joined implements Kind {
+
+    private final boolean refusing;
+
+    private Joined(final boolean refusing) {
+        this.refusing = refusing;
+    }
+
+    static Joined toTry() {
+        return new Joined(false);
+    }
+
+    static Joined refused() {
+        return new Joined(true);
+    }
+
+    @Override
+    public boolean valueMeets(final Held rule, final Map<String, String> body) {
+        return !refusing || !rule.getValues().contains(body.get(rule.getPath()));
+    }
+
+    @Override
+    public boolean isComparedAcrossSources() {
+        return refusing;
+    }
 
     @Override
     public <T extends Held> Optional<Combination<T>> combined(final List<T> sameRank) {

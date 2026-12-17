@@ -8,9 +8,20 @@ class TestHeld implements Held {
 
     String path;
     List<String> values;
+    int ranked;
+
+    TestHeld(final String path, final List<String> values) {
+        this(path, values, 0);
+    }
+
+    TestHeld(final String path, final List<String> values, final int ranked) {
+        this.path = path;
+        this.values = values;
+        this.ranked = ranked;
+    }
 
     @Override
     public int rank() {
-        return 0;
+        return ranked;
     }
 }

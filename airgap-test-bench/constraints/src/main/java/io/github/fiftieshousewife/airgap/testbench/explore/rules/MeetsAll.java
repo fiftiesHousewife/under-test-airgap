@@ -1,21 +1,15 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 
 // Whether a value meets every rule a create's model decides for its field, the body holding it: not one of the values
 // refused, inside the closed set, bounds and lengths, of the type, and matching the pattern. A rule about the field
 // rather than its value, such as one that it is required or which table it refers to, is met by any value, as is a
 // rule that can't be judged from the value alone. A rule under a condition is judged only while the body meets it
 public final class MeetsAll {
-
-    private static final List<String> ABOUT_THE_FIELD = Arrays.asList("examples", "required", CreateRules.NOT_TAKEN,
-            "references");
 
     private final CreateRules model;
 
@@ -61,24 +55,6 @@ public final class MeetsAll {
      *     for one that can't be judged from the value alone
      */
     public static boolean meets(final Rule rule, final Map<String, String> body) {
-        final String value = body.get(rule.getPath());
-        if (ABOUT_THE_FIELD.contains(rule.getKeyword()) || value == null) {
-            return true;
-        }
-        if ("not".equals(rule.getKeyword())) {
-            return !rule.getValues().contains(value);
-        }
-        if ("pattern".equals(rule.getKeyword())) {
-            return matches(rule, value);
-        }
-        return Meets.of(rule, body).orElse(true);
-    }
-
-    private static boolean matches(final Rule rule, final String value) {
-        try {
-            return rule.getValues().isEmpty() || Pattern.compile(rule.getValues().get(0)).matcher(value).find();
-        } catch (PatternSyntaxException unreadable) {
-            return true;
-        }
+        return body.get(rule.getPath()) == null || Meets.valueMeets(rule, body);
     }
 }

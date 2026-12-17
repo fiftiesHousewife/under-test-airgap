@@ -57,7 +57,7 @@ final class Conflicts {
     private static Map<List<String>, List<Rule>> bySubject(final List<Rule> rules) {
         final Map<List<String>, List<Rule>> grouped = new LinkedHashMap<>();
         rules.stream()
-                .filter(rule -> !"required".equals(rule.getKeyword()) && !"examples".equals(rule.getKeyword()))
+                .filter(rule -> rule.kind().isComparedAcrossSources())
                 .forEach(rule -> grouped.computeIfAbsent(Arrays.asList(rule.getPath(), rule.getKeyword()),
                         ignored -> new ArrayList<>()).add(rule));
         return grouped;
