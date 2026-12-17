@@ -20,7 +20,8 @@ import java.util.stream.Collectors;
  * isn't needed. A check failing where two fields differ makes the
  * first {@code sameAs} the second. A failure where an enum's own test of the field's constant is false holds the
  * field to the constants it is true for. A field needed only past a test of another field that can't be read as a
- * condition isn't needed.
+ * condition isn't needed, and one not taken past a test of the application's own state, such as a row a repository
+ * read, may be taken.
  */
 public final class PathRules {
 
@@ -48,7 +49,8 @@ public final class PathRules {
         final boolean nearest = !path.isEmpty() && Compared.of(path.get(0)).isPresent();
         final Optional<Rule> broken = onTheBody.isEmpty() ? Optional.empty()
                 : met(onTheBody.get(0), when.filter(ignored -> nearest)).filter(rule -> !isGuarded(rule, onTheBody))
-                .filter(rule -> !NextChecks.isNeededPastAnUnreadTest(rule, onTheBody));
+                .filter(rule -> !NextChecks.isNeededPastAnUnreadTest(rule, onTheBody))
+                .filter(rule -> !NextChecks.isLeftOutPastATestOfState(rule, path));
         return broken.map(rule -> when.map(condition -> rule.toBuilder().when(condition).build()).orElse(rule));
     }
 

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.PresenceTests;
 import java.util.Arrays;
@@ -41,6 +42,15 @@ final class NextChecks {
     static boolean isNeededPastAnUnreadTest(final Rule rule, final List<Compared> onTheBody) {
         return "required".equals(rule.getKeyword()) && onTheBody.size() > 1 && isUnreadTest(onTheBody.get(1),
                 onTheBody.get(0));
+    }
+
+    // Whether a field left out only past a test of the application's own state, such as a row a repository read,
+    // isn't taken: that test may go the other way, and the field be needed. A field sent where it isn't wanted is
+    // refused with a message, so a required rule past such a test is kept
+    static boolean isLeftOutPastATestOfState(final Rule rule, final List<Check> path) {
+        return CreateRules.NOT_TAKEN.equals(rule.getKeyword()) && path.stream()
+                .skip(1)
+                .anyMatch(Check::isOfState);
     }
 
     private static boolean isUnreadTest(final Compared next, final Compared nearest) {

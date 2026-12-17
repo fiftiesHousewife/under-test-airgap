@@ -20,6 +20,18 @@ public class Check {
         return isTraced(left) || isTraced(right);
     }
 
+    /**
+     * @return whether one side is a field of an object through calls, such as a row a repository field read, and
+     *     neither a field of the body: a condition on the application's own state, which can't be read
+     */
+    public boolean isOfState() {
+        return (isState(left) || isState(right)) && left.getPath().isEmpty() && right.getPath().isEmpty();
+    }
+
+    private static boolean isState(final Origin value) {
+        return value.getField() != null && !value.getCalls().isEmpty();
+    }
+
     private static boolean isTraced(final Origin value) {
         return value.getParameter() >= 0 || value.getField() != null || !value.getPath().isEmpty();
     }

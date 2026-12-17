@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.Explorer;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreateResults;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.RecordedLogin;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSettings;
+import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
@@ -24,16 +25,19 @@ import java.util.Map;
 
 /**
  * Runs the creates the person names again, each from its first try, against the application the test bench keeps
- * running, as a creates-only run runs them: in minutes, with no new start. Its log, its sources, how each create ended
- * and the console's lines go to {@code live/} in the loop's folder, and the drive's own results and login are kept.
- * Run as {@code CreatesLive <project folder> <loop folder> <method> <path ending> [<method> <path ending> ...]}, such
- * as {@code POST /loans}.
+ * running, as a creates-only run runs them: in seconds, with no new start. The run writes where a drive writes, beside
+ * the record and the agent's report; once it ends, what it wrote (its log, its sources, how each create ended and the
+ * rest) is moved to {@code live/} in the loop's folder, with the console's lines, and the drive's own files are put
+ * back. Run as {@code CreatesLive <project folder> <loop folder> <method> <path ending> [<method> <path ending> ...]},
+ * such as {@code POST /loans}.
  */
 public final class CreatesLive {
 
     static final String FOLDER = "live";
     private static final String CONSOLE = "console.txt";
-    private static final List<String> KEPT = Arrays.asList(CreateResults.FILE, RecordedLogin.FILE, "calls-tables.json");
+    private static final List<String> KEPT = Arrays.asList(Explorer.LOG, SourcesLog.FILE, Explorer.BEHAVIOURS,
+            CreateResults.FILE, RecordedLogin.FILE, "calls-tables.json", "prerequisite-map.json",
+            "endpoint-sql-mapping.json", "value-mismatches.jsonl", "api-document.json");
 
     private CreatesLive() {
     }
@@ -51,7 +55,7 @@ public final class CreatesLive {
         final Explorer explorer = explorer(project, loop,
                 naming(project, loop, Arrays.asList(arguments).subList(2, arguments.length)));
         emptied(live);
-        final KeptFiles drive = KeptFiles.of(loop, KEPT);
+        final KeptFiles drive = KeptFiles.of(loop, KEPT, live);
         try {
             explorer.run();
         } finally {
@@ -68,7 +72,7 @@ public final class CreatesLive {
         return Explorer.builder().settings(settings)
                 .record(new File(Values.text(running, "record", "")))
                 .routes(new File(loop, "calls-routes.jsonl"))
-                .log(new File(live, Explorer.LOG))
+                .log(new File(loop, Explorer.LOG))
                 .project(project)
                 .start(Values.texts(running, "start"))
                 .progress(new Steps(line -> append(new File(live, CONSOLE), line)))

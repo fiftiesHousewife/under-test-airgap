@@ -14,7 +14,8 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 // A callee's checks put in its caller's terms at one call site: a parameter becomes the value the site gives it, and a
 // field of the object called on becomes the value a call along the receiver chain set it from, each builder method
-// that returns its own object passing on to its receiver. A value the site or the chain doesn't show is checked
+// that returns its own object passing on to its receiver. A value the site or the chain doesn't show is checked; a
+// field of another object keeps its name and the calls made on it, so a test of it is still one of that object's state
 final class Lifting {
 
     private static final int MOST_STEPS = 12;
@@ -45,7 +46,7 @@ final class Lifting {
         }
         if (origin.getField() != null) {
             return fieldOf(site, origin.getField()).map(value -> passed(value, origin))
-                    .orElseGet(() -> Origin.builder().build());
+                    .orElseGet(() -> unplaced(origin));
         }
         return origin;
     }
@@ -77,6 +78,10 @@ final class Lifting {
         final List<String> calls = new ArrayList<>(value.getCalls());
         calls.addAll(through.getCalls());
         return value.toBuilder().calls(calls).build();
+    }
+
+    private static Origin unplaced(final Origin origin) {
+        return Origin.builder().field(origin.getField()).calls(origin.getCalls()).build();
     }
 
     private static boolean isThis(final AbstractInsnNode loaded) {

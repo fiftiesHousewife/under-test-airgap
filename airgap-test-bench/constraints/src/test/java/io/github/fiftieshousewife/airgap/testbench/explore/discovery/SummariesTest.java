@@ -86,4 +86,22 @@ class SummariesTest {
         assertThat(rulesOf("enums/KindValidator", "validate"))
                 .containsExactly("groupId required [] when kind in [GROUP]");
     }
+
+    @Test
+    @DisplayName("A field not taken under a test of a row the application read, past a test of another field, may be")
+    void readsNoRuleUnderATestOfARowRead() throws IOException {
+        assertThat(rulesOf("paths/FloatingValidator", "validate")).noneMatch(rule -> rule.startsWith("rate"));
+    }
+
+    @Test
+    @DisplayName("A field not taken past a test of the entry's own parameter, not of a row read, is still not taken")
+    void readsAFieldNotTakenPastATestOfAParameter() throws IOException {
+        assertThat(rulesOf("paths/FloatingValidator", "exclusive")).contains("b notTaken [] when a sent");
+    }
+
+    @Test
+    @DisplayName("The test of a row a called method read is kept where the call shows no value for it, as unread")
+    void readsNoRuleUnderATestOfARowReadInACalledMethod() throws IOException {
+        assertThat(rulesOf("paths/FloatingService", "submit")).noneMatch(rule -> rule.startsWith("rate"));
+    }
 }

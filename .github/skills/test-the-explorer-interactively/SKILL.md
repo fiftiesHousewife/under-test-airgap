@@ -101,10 +101,14 @@ Each create named runs as a creates-only run runs it, from its first try, logged
 got, together with each create whose path its own is under (`POST /loans` for `POST /loans/{loanId}/charges`), which
 makes its parent rows. A path ending matches every create that ends with it: name more of the path to pick one.
 
-- Its log, how each create ended and the console's lines go to `live/` in the loop's folder.
-- The drive's own `explore-results.jsonl`, `explore-login.json` and `calls-tables.json` are kept.
-- Its sources are added to the loop's `explore-sources.jsonl`; its stage copies in `stages/`, its tries in
-  `endpoints/` and its server faults, numbered from `run1`, are written over the drive's.
+- It writes where a drive writes, beside the agent's report, so its server faults are read. Once it ends, what it
+  wrote (`explore.jsonl`, `explore-sources.jsonl`, `explore-results.jsonl` and the maps) goes to `live/` in the loop's
+  folder, with the console's lines in `console.txt`, and the drive's own files are put back. They are copied to
+  `live/drive/` first, so a run stopped part way loses none: a run won't start while that folder is there, and putting
+  them back is moving them to the loop's folder and removing it. Replay a live try with
+  `live/` as the loop folder's log by copying it back, or read it there.
+- Its stage copies in `stages/`, its tries in `endpoints/` and its server faults, numbered from `run1`, are written
+  over the drive's.
 - The application's database keeps the rows each run makes, so a create run twice may meet its own earlier row.
 - Creates that weren't named don't run, so one whose rows are put in a state through another create's API may fail
   live and succeed in a drive.
