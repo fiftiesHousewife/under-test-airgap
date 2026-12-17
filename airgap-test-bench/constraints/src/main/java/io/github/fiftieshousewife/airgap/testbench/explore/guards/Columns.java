@@ -12,10 +12,12 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 
-// The table an entity is kept in, and the column each of its fields is kept in, as its JPA Table and Column
-// annotations name them, javax's or jakarta's. A name not given is left out, rather than guessed from the class's or
-// field's name.
-final class Columns {
+/**
+ * The table an entity is kept in, and the column each of its fields is kept in, as its JPA Table and Column
+ * annotations name them, javax's or jakarta's. A name not given is left out, rather than guessed from the class's or
+ * field's name.
+ */
+public final class Columns {
 
     private static final Set<String> COLUMNS = Collections.unmodifiableSet(new HashSet<>(
             Arrays.asList("Ljakarta/persistence/Column;", "Ljavax/persistence/Column;")));
@@ -25,13 +27,21 @@ final class Columns {
     private Columns() {
     }
 
-    // The table its JPA Table annotation names; null if none names one
-    static String table(final ClassNode entity) {
+    /**
+     * @param entity an entity's class
+     * @return the table its JPA Table annotation names; null if none names one
+     */
+    public static String table(final ClassNode entity) {
         return entity.visibleAnnotations == null ? null : entity.visibleAnnotations.stream()
                 .filter(each -> TABLES.contains(each.desc)).findFirst().flatMap(Columns::name).orElse(null);
     }
 
-    static Map<String, String> of(final ClassNode entity, final Set<String> fields) {
+    /**
+     * @param entity an entity's class
+     * @param fields names of fields it declares
+     * @return the column each of them is kept in, of those whose JPA Column annotation names one
+     */
+    public static Map<String, String> of(final ClassNode entity, final Set<String> fields) {
         final Map<String, String> columns = new LinkedHashMap<>();
         for (final FieldNode field : entity.fields) {
             if (fields.contains(field.name) && field.visibleAnnotations != null) {

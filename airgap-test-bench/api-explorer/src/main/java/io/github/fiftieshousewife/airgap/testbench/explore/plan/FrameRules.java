@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.plan;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.EnteredRecords;
+import io.github.fiftieshousewife.airgap.testbench.explore.discovery.EntityLookups;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.ErrorSites;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.ErrorTypes;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.PathRules;
@@ -47,6 +48,7 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
     private final Map<Set<String>, ErrorSites> sites = new HashMap<>();
     private final Map<Set<String>, Summaries> byTypes = new HashMap<>();
     private final Map<String, List<Rule>> placesByMethod = new HashMap<>();
+    private final EntityLookups lookups;
 
     /** @param classes the application's class files */
     public FrameRules(final ClassFiles classes) {
@@ -61,6 +63,7 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
     public FrameRules(final ClassFiles classes, final Supplier<List<String>> entered) {
         this.classes = classes;
         this.entered = entered;
+        this.lookups = new EntityLookups(classes);
     }
 
     /**
@@ -94,14 +97,15 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
                 .filter(Optional::isPresent).map(Optional::get).distinct().collect(Collectors.toList());
     }
 
-    // The rules on constants taken by place a method holds, read once for each method
+    // The rules on constants taken by place a method holds, and on the tables it looks rows up in (see LookupRules),
+    // read once for each method
     private List<Rule> placesIn(final Map.Entry<ClassNode, MethodNode> method) {
         if (placesByMethod.size() > MOST_METHODS) {
             placesByMethod.clear();
         }
         return placesByMethod.computeIfAbsent(String.format(Locale.ROOT, "%s.%s%s", method.getKey().name,
-                method.getValue().name, method.getValue().desc), ignored -> PlacesRead.of(classes, method)
-                .collect(Collectors.toList()));
+                method.getValue().name, method.getValue().desc), ignored -> Stream.concat(PlacesRead.of(classes,
+                method), LookupRules.of(lookups, method)).collect(Collectors.toList()));
     }
 
     private Set<String> typesOf(final String exception) {

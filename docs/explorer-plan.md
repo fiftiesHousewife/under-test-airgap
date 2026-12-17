@@ -954,6 +954,19 @@ lending API is a loan naming a client and a group the client isn't in.
 | "The given id must not be null": a reference id left out | To be traced on the running application first |
 | A missing row the application doesn't check for, which ends in a 500 | The row made first; the 500 also gets a generated test expected to fail |
 
+Foreign keys come first, in three steps, each tried live on the trial application with `CreatesLive`:
+
+1. **An id field filled from its table.** `EntityLookups` reads, from the methods a try entered, each body field
+   passed as the id to a repository's lookup, directly or through methods passing it on, and the table the
+   repository's entity is kept in. Each gives a `references` rule from the bytecode, and the next try sends a row of
+   that table, or asks for one to be made, as a lookup that found nothing does now. On the trial application's loan,
+   one method looks up the product, client, group, fund, officer and purpose, so one try finds what three found one
+   at a time.
+2. **Rows related as their keys say.** Two ids the body sends that a join table relates, as a client and a group
+   through the group's members, are taken from one row of that table, or made into one.
+3. **Rows that point back.** A row made with SQL gets a row in each table whose key points at it once per row, as a
+   loan product's configurable attributes; and a row is made through its create where one exists.
+
 ### 3. One class for each kind of rule
 
 Steps 2 to 11 of [the plan for one class for each kind of rule](explorer-rules-model-plan.md#the-steps). Step 1, the

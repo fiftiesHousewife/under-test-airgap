@@ -19,9 +19,13 @@ final class PlacesRead {
     private PlacesRead() {
     }
 
+    // Where a rule a method holds was read, as class.method
+    static String where(final Map.Entry<ClassNode, MethodNode> method) {
+        return String.format(Locale.ROOT, "%s.%s", method.getKey().name.replace('/', '.'), method.getValue().name);
+    }
+
     static Stream<Rule> of(final ClassFiles classes, final Map.Entry<ClassNode, MethodNode> method) {
-        final String where = String.format(Locale.ROOT, "%s.%s", method.getKey().name.replace('/', '.'),
-                method.getValue().name);
+        final String where = where(method);
         return EnumReads.byPlace(method.getKey().name, method.getValue()).entrySet().stream()
                 .flatMap(read -> EnumConstants.places(classes, read.getValue())
                         .map(places -> Stream.of(Rule.builder()

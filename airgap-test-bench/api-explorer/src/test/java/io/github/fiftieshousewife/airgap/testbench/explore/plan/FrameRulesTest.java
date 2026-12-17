@@ -116,4 +116,17 @@ class FrameRulesTest {
         assertThat(rules.apply(null, new LinkedHashSet<>(Arrays.asList("entity", "kind", "mode", "status")))
                 .stream().map(FrameRulesTest::shown)).containsExactly("entity enum [0, 1]");
     }
+
+    @Test
+    @DisplayName("Each field a method entered looks a row up by refers to the row's table and key column")
+    void readsTheTablesAnEnteredMethodLooksRowsUpIn() throws URISyntaxException {
+        final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(Collections.singletonList(
+                fixtures()))), () -> Collections.singletonList(FIXTURE
+                + "lookups.LoanAssembler.assemble(Ljava/util/Map;)J"));
+        assertThat(rules.apply(null, new LinkedHashSet<>(Arrays.asList("productId", "clientId", "officeId"))).stream()
+                .filter(rule -> "references".equals(rule.getKeyword()))
+                .map(FrameRulesTest::shown))
+                .containsExactlyInAnyOrder("productId references [m_product.id]",
+                        "clientId references [m_client.client_id]");
+    }
 }
