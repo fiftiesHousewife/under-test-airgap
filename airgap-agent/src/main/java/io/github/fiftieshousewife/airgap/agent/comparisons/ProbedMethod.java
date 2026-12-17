@@ -63,7 +63,7 @@ final class ProbedMethod extends MethodVisitor {
     @Override
     public void visitJumpInsn(final int opcode, final Label label) {
         if (opcode >= Opcodes.IF_ICMPEQ && opcode <= Opcodes.IF_ICMPLE) {
-            probe(Opcodes.DUP2, "ints", Probe.INTS);
+            probe(Opcodes.DUP2, opcode <= Opcodes.IF_ICMPNE ? "ints" : "intOrder", Probe.INTS);
         } else if (isBranchOnABoolean(opcode)) {
             probe(Opcodes.DUP, "branch", Probe.BRANCH);
         }

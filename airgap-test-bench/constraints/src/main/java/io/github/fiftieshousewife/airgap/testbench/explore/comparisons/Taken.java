@@ -10,11 +10,14 @@ import java.util.stream.Collectors;
 // The values a comparison shows its field takes: the items or constants it was looked for among, the value sent too
 // where it was found there, as the code knows it; each place of an array read at it; the other value of a boolean
 // branched on; a value past the one it was ordered with (OrderedSides); else the values it was compared with but the
-// one sent. Nothing from a list's size compared with a number, which is a count of items, not a value
+// one sent (see FoundAmong for when the value sent counts too). Nothing from a list's size compared with a number,
+// which is a count of items, not a value, nor from two whole numbers ordered, which is a bound, as a check that an id
+// is above zero is
 final class Taken {
 
     private static final int MOST_PLACES = 50;
     private static final List<String> CLOSING = Arrays.asList("valueOf", "index", "branch");
+    private static final String BOUND = "intOrder";
 
     private Taken() {
     }
@@ -48,6 +51,17 @@ final class Taken {
         return "index".equals(comparison.getKind()) ? places(comparison.getValues()) : of(comparison, sent);
     }
 
+    // Whether the code found the value sent equal to the other it compared it with, in a comparison that can give
+    // values to try
+    static boolean foundEqual(final Comparison comparison, final String sent) {
+        return givesValues(comparison) && sent != null && comparison.getValues().size() > 1
+                && comparison.getValues().stream().allMatch(sent::equals);
+    }
+
+    private static boolean givesValues(final Comparison comparison) {
+        return !closes(comparison) && !isCountOrBound(comparison);
+    }
+
     private static List<String> candidates(final Comparison comparison) {
         if (!comparison.getAmong().isEmpty()) {
             return comparison.getAmong();
@@ -58,7 +72,11 @@ final class Taken {
         if ("branch".equals(comparison.getKind())) {
             return Collections.singletonList(String.valueOf(!Boolean.parseBoolean(comparison.getValues().get(0))));
         }
-        return "size".equals(comparison.getRead()) ? Collections.emptyList() : comparison.getValues();
+        return isCountOrBound(comparison) ? Collections.emptyList() : comparison.getValues();
+    }
+
+    private static boolean isCountOrBound(final Comparison comparison) {
+        return "size".equals(comparison.getRead()) || BOUND.equals(comparison.getKind());
     }
 
     private static List<String> places(final List<String> values) {

@@ -52,11 +52,11 @@ public final class ComparisonRecord {
         return number.compareTo(new BigDecimal(other)) == 0;
     }
 
-    // Whether the number read by the getter is greater than the other, as two ints compared are, recorded
+    // Whether the number read by the getter is greater than the other, as two ints ordered are, recorded
     public boolean greater(final String read, final Object value, final Object other) throws IOException {
         final BigDecimal number = number(value);
         final BigDecimal than = number(other);
-        write(compared("ints", read, List.of(number.toPlainString(), than.toPlainString())));
+        write(compared("intOrder", read, List.of(number.toPlainString(), than.toPlainString())));
         return number.compareTo(than) > 0;
     }
 

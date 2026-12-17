@@ -7,8 +7,8 @@ import java.util.Date;
 import java.util.List;
 
 // An entity that checks itself as an application's does, each check kept as a comparison once its class is rewritten:
-// its own field compared with text, a list's size with a number, a branch on a getter, an enum's constants by name
-// and by place
+// its own field compared with text, a list's size with a number, a number ordered with a bound, a branch on a getter,
+// an enum's constants by name and by place
 public final class Product {
 
     private static final LocalDate OPENED = LocalDate.of(2026, 1, 1);
@@ -50,6 +50,10 @@ public final class Product {
             return "amount";
         }
         return code.compareToIgnoreCase("M") < 0 ? "code" : "";
+    }
+
+    public String counted(final int count) {
+        return count < 1 ? "count" : "";
     }
 
     public boolean isActive() {

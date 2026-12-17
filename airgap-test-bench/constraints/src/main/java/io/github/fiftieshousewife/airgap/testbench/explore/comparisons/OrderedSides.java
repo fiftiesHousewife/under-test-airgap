@@ -82,7 +82,7 @@ final class OrderedSides {
         return value != null && NUMBER.matcher(value).matches();
     }
 
-    private static Optional<LocalDate> day(final String text) {
+    static Optional<LocalDate> day(final String text) {
         if (text == null || text.length() < DAY_LENGTH) {
             return Optional.empty();
         }

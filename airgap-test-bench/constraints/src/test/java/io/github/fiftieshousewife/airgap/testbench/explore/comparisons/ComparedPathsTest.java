@@ -63,4 +63,64 @@ class ComparedPathsTest {
                 .containsExactly(Map.entry("datatableName",
                         Map.of("pattern", List.of("^[a-zA-Z][a-zA-Z0-9_]{0,48}$"))));
     }
+
+    @Test
+    @DisplayName("A lookup of an enum's constants by name that stops at the one sent keeps it beside the others")
+    void keepsTheValueSentWhereTheCodeFoundItEqualToOneOfItsConstants() {
+        assertThat(ComparedPaths.byKeyword(List.of(
+                new Comparison("equals", null, List.of("invalid", "individual"), Collections.emptyList()),
+                new Comparison("equals", null, List.of("individual", "individual"), Collections.emptyList())),
+                Map.of("loanType", "individual")))
+                .isEqualTo(Map.of("loanType", Map.of("examples", List.of("invalid", "individual"))));
+    }
+
+    @Test
+    @DisplayName("A value sent found equal only to itself, as a name to a row's own, gives no value to try")
+    void givesNothingForAValueFoundEqualOnlyToItself() {
+        assertThat(ComparedPaths.byKeyword(List.of(
+                new Comparison("equals", "getName", List.of("a3k9x", "a3k9x"), Collections.emptyList())),
+                Map.of("name", "a3k9x"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two whole numbers ordered, as an id checked to be above zero, are a bound and give no value to try")
+    void givesNothingForTwoWholeNumbersOrdered() {
+        assertThat(ComparedPaths.byKeyword(List.of(
+                new Comparison("intOrder", null, List.of("6268439", "1"), Collections.emptyList())),
+                Map.of("productId", "6268439"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Of a date's orderings in a try only the last failed: a value past it keeps the earlier ones' side")
+    void offersOnlyValuesPastTheLastOrderingThatKeepTheSideOfEachEarlierOne() {
+        assertThat(ComparedPaths.byKeyword(List.of(
+                new Comparison("isAfter", "submittedOnDate", List.of("2011-03-01", "2026-12-17"),
+                        Collections.emptyList()),
+                new Comparison("isAfter", "submittedOnDate", List.of("2011-03-04", "2011-03-01"),
+                        Collections.emptyList())),
+                Map.of("submittedOnDate", "2011-03-01")))
+                .isEqualTo(Map.of("submittedOnDate", Map.of("examples", List.of("2011-03-05"))));
+    }
+
+    @Test
+    @DisplayName("Where no value past a date's last ordering keeps the earlier ones' side, values past each follow")
+    void offersValuesPastEachOrderingWhereTheLastOneSeemsToHavePassed() {
+        assertThat(ComparedPaths.byKeyword(List.of(
+                new Comparison("isAfter", "submittedOnDate", List.of("2026-12-19", "2026-12-17"),
+                        Collections.emptyList()),
+                new Comparison("isAfter", "submittedOnDate", List.of("2011-03-04", "2026-12-19"),
+                        Collections.emptyList())),
+                Map.of("submittedOnDate", "2026-12-19")))
+                .isEqualTo(Map.of("submittedOnDate", Map.of("examples", List.of("2026-12-16", "2011-03-03"))));
+    }
+
+    @Test
+    @DisplayName("A value found equal beside a comparison of another read, as a duplicate's check, isn't kept")
+    void keepsNoValueFoundEqualBesideAComparisonOfAnotherRead() {
+        assertThat(ComparedPaths.byKeyword(List.of(
+                new Comparison("equals", "getName", List.of("admin", "a3k9x"), Collections.emptyList()),
+                new Comparison("equals", null, List.of("a3k9x", "a3k9x"), Collections.emptyList())),
+                Map.of("name", "a3k9x")))
+                .isEqualTo(Map.of("name", Map.of("examples", List.of("admin"))));
+    }
 }
