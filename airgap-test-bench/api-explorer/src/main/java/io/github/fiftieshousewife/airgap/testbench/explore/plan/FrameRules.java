@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.plan;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.EnteredRecords;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.ErrorSites;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.ErrorTypes;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.PathRules;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.objectweb.asm.tree.ClassNode;
@@ -26,17 +28,30 @@ import org.objectweb.asm.tree.MethodNode;
  * The rules a create's code holds, read from the bytecode at a failed try's nearest frames: each method there
  * summarised with the methods it calls (see {@link Summaries}), its error sites the throws and the creation of the
  * items the failure's exception gathers (see {@link ErrorTypes}), and each path read as the rule it breaks (see
- * {@link PathRules}). Only rules on fields the create sends are kept, a field named by the last part of its path where
- * no other field ends the same way.
+ * {@link PathRules}). Each method the try entered that holds an error site itself is read the same way, as the agent
+ * kept them (see {@link EnteredRecords}). Only rules on fields the create sends are kept, a field named by the last
+ * part of its path where no other field ends the same way.
  */
 public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rule>> {
 
     private final ClassFiles classes;
+    private final Supplier<List<String>> entered;
+    private final Map<String, ErrorSites> sites = new HashMap<>();
     private final Map<String, Summaries> byException = new HashMap<>();
 
     /** @param classes the application's class files */
     public FrameRules(final ClassFiles classes) {
+        this(classes, Collections::emptyList);
+    }
+
+    /**
+     * @param classes the application's class files
+     * @param entered the methods the failed try entered, as the agent keeps them; each that holds an error site is
+     *     read beside the frames
+     */
+    public FrameRules(final ClassFiles classes, final Supplier<List<String>> entered) {
         this.classes = classes;
+        this.entered = entered;
     }
 
     /**
@@ -59,11 +74,23 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
         if (fault == null) {
             return Collections.emptyList();
         }
-        final Summaries summaries = byException.computeIfAbsent(String.valueOf(fault.getException()),
-                exception -> new Summaries(classes, new ErrorSites(ErrorTypes.of(classes, exception))));
-        return fault.nearFrames().stream().map(ThrownAt::of).flatMap(at -> classes.methodsAt(at).stream())
+        final String exception = String.valueOf(fault.getException());
+        final ErrorSites errorSites = sites.computeIfAbsent(exception,
+                named -> new ErrorSites(ErrorTypes.of(classes, named)));
+        final Summaries summaries = byException.computeIfAbsent(exception, ignored -> new Summaries(classes,
+                errorSites));
+        return Stream.concat(atFrames(fault), withSites(errorSites)).distinct()
                 .flatMap(method -> rules(summaries, method)).map(rule -> onPaths(rule, paths))
                 .filter(Optional::isPresent).map(Optional::get).distinct().collect(Collectors.toList());
+    }
+
+    private Stream<Map.Entry<ClassNode, MethodNode>> atFrames(final Fault fault) {
+        return fault.nearFrames().stream().map(ThrownAt::of).flatMap(at -> classes.methodsAt(at).stream());
+    }
+
+    private Stream<Map.Entry<ClassNode, MethodNode>> withSites(final ErrorSites errorSites) {
+        return entered.get().stream().map(classes::entered).filter(Optional::isPresent).map(Optional::get)
+                .filter(method -> !errorSites.in(method.getValue()).isEmpty());
     }
 
     private static Stream<Rule> rules(final Summaries summaries, final Map.Entry<ClassNode, MethodNode> method) {

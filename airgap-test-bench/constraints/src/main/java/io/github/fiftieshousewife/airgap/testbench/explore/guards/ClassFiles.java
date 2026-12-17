@@ -55,6 +55,20 @@ public final class ClassFiles {
     }
 
     /**
+     * @param entered a method as the agent keeps it entered, {@code a.b.C.name(descriptor)}
+     * @return the method, with its class, if the class is on the class path and holds it
+     */
+    public Optional<Map.Entry<ClassNode, MethodNode>> entered(final String entered) {
+        final int open = entered.indexOf('(');
+        final int dot = entered.lastIndexOf('.', open);
+        final String name = entered.substring(dot + 1, open);
+        final String descriptor = entered.substring(open);
+        return node(entered.substring(0, dot).replace('.', '/') + ".class").flatMap(found -> found.methods.stream()
+                .filter(method -> method.name.equals(name) && method.desc.equals(descriptor)).findFirst()
+                .map(method -> new AbstractMap.SimpleEntry<>(found, method)));
+    }
+
+    /**
      * @param call a call an application's method makes
      * @param text the text looked for
      * @param depth how many calls further down to look, through the application's own classes

@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.classpath.ProgramCommand;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.faults.FaultChecks;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedFirst;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparisonRecords;
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.EnteredRecords;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.faults.FaultCodeValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.faults.FaultNullKeys;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
@@ -119,7 +120,8 @@ public final class CreatesRun {
                 .nullKeys(new FaultNullKeys(classPath())).codeChecks(new FaultChecks(classPath()))
                 .codeValues(FrameRules.after(new ComparedFirst(FaultCodeValues.of(classPath(), record), faults,
                         new ComparisonRecords(record.getParentFile())),
-                        new FrameRules(new ClassFiles(files))))
+                        new FrameRules(new ClassFiles(files), new EnteredRecords(record.getParentFile())
+                                .ofEach(faults::lastId))))
                 .declared(new BodyConstraints(files)).build();
     }
 

@@ -22,13 +22,16 @@ import org.junit.jupiter.api.Test;
 class FrameRulesTest {
 
     private static final String FIXTURE = "io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture.";
+    private static final String[] VALIDATED = {"loan.loanType required []", "loan.loanType minimum [1]",
+        "loan.loanType maximum [4]", "principal required []"};
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folder the fixture classes are in")
-    private static List<String> rulesAfter(final String frame) throws URISyntaxException {
+    private static List<String> rulesAfter(final String frame, final List<String> entered)
+            throws URISyntaxException {
         final File fixtures = new File(BuiltValidator.class.getProtectionDomain().getCodeSource().getLocation()
                 .toURI());
         final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(
-                Collections.singletonList(fixtures))));
+                Collections.singletonList(fixtures))), () -> entered);
         return rules.apply(new Fault("invalid", FIXTURE + "TermsInvalid", frame),
                 new LinkedHashSet<>(Arrays.asList("loan.loanType", "principal", "note"))).stream()
                 .map(FrameRulesTest::shown).collect(Collectors.toList());
@@ -41,8 +44,15 @@ class FrameRulesTest {
     @Test
     @DisplayName("After a failure, the rules at its frame are read for the fields the create sends, by their last part")
     void readsTheRulesAtAFailuresFrame() throws URISyntaxException {
-        assertThat(rulesAfter(FIXTURE + "BuiltValidator.validate:13")).containsExactlyInAnyOrder(
-                "loan.loanType required []", "loan.loanType minimum [1]", "loan.loanType maximum [4]",
-                "principal required []");
+        assertThat(rulesAfter(FIXTURE + "BuiltValidator.validate:13", Collections.emptyList()))
+                .containsExactlyInAnyOrder(VALIDATED);
+    }
+
+    @Test
+    @DisplayName("A method the failed try entered that holds an error site is read, though no frame is in it")
+    void readsTheRulesInAMethodEntered() throws URISyntaxException {
+        assertThat(rulesAfter("a.Elsewhere.handle:1",
+                Collections.singletonList(FIXTURE + "BuiltValidator.validate(Ljava/util/Map;)V")))
+                .containsExactlyInAnyOrder(VALIDATED);
     }
 }
