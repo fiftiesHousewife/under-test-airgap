@@ -11,7 +11,6 @@ import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
 import io.github.fiftieshousewife.airgap.testbench.servers.Login;
 import io.github.fiftieshousewife.airgap.testbench.web.HttpBodies;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
-import java.io.File;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -38,9 +37,9 @@ final class Browser {
 
     // login: its headers sent with every request before the settings' own, which replace one of the same name.
     // Each request is sent with an id, under which the agent keeps the exceptions it meets (see ServerFaults)
-    Browser(final ExploreSettings settings, final Login login, final File folder) throws IOException {
+    Browser(final ExploreSettings settings, final Login login, final ServerFaults faults) {
         this.settings = settings;
-        this.faults = new ServerFaults(folder);
+        this.faults = faults;
         this.headers = new KeptHeaders(login.getHeaders(), settings.getHeaders());
         this.user = login.getUser();
     }

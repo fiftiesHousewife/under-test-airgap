@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ComparedFieldTest {
 
     private static Comparison equalsOf(final String read, final String value) {
-        return new Comparison("equals", read, Arrays.asList(value, "wanted"), Collections.emptyList());
+        return new Comparison("equals", read, Arrays.asList(value, "wanted"), Collections.emptyList(), Outcome.NONE);
     }
 
     @Test
@@ -48,7 +48,7 @@ class ComparedFieldTest {
         body.put("loan.type", "m-1");
         body.put("charge.type", "m-2");
         assertThat(ComparedValues.of(List.of(equalsOf(null, "m-1"), new Comparison("equals", null,
-                Arrays.asList("m-2", "fee"), Collections.emptyList())), body, Set.of("type")))
+                Arrays.asList("m-2", "fee"), Collections.emptyList(), Outcome.NONE)), body, Set.of("type")))
                 .containsExactly(Map.entry("type", List.of("wanted", "fee")));
     }
 

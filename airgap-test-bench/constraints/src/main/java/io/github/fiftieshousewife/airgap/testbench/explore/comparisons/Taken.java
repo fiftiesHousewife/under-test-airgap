@@ -12,12 +12,12 @@ import java.util.stream.Collectors;
 // branched on; a value past the one it was ordered with (OrderedSides); else the values it was compared with but the
 // one sent (see FoundAmong for when the value sent counts too). Nothing from a list's size compared with a number,
 // which is a count of items, not a value, nor from two whole numbers ordered, which is a bound, as a check that an id
-// is above zero is
+// is above zero is, nor from a number against zero or a null check, which show nothing of the value sent
 final class Taken {
 
     private static final int MOST_PLACES = 50;
     private static final List<String> CLOSING = Arrays.asList("valueOf", "index", "branch");
-    private static final String BOUND = "intOrder";
+    private static final List<String> NO_VALUES = Arrays.asList("intOrder", "zero", "null");
 
     private Taken() {
     }
@@ -76,7 +76,7 @@ final class Taken {
     }
 
     private static boolean isCountOrBound(final Comparison comparison) {
-        return "size".equals(comparison.getRead()) || BOUND.equals(comparison.getKind());
+        return "size".equals(comparison.getRead()) || NO_VALUES.contains(comparison.getKind());
     }
 
     private static List<String> places(final List<String> values) {

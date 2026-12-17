@@ -50,13 +50,18 @@ public final class ComparisonRecords {
     }
 
     private static Comparison read(final Map<?, ?> compared) {
-        final Object read = compared.get("read");
-        return new Comparison(String.valueOf(compared.get("kind")), read == null ? null : String.valueOf(read),
-                texts(compared.get("values")), texts(compared.get("among")));
+        return new Comparison(String.valueOf(compared.get("kind")), text(compared.get("read")),
+                texts(compared.get("values")), texts(compared.get("among")),
+                new Outcome(text(compared.get("at")), text(compared.get("relation")), text(compared.get("outcome"))));
+    }
+
+    private static String text(final Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 
     private static List<String> texts(final Object listed) {
-        return listed instanceof List ? ((List<?>) listed).stream().map(each -> each == null ? null
-                : String.valueOf(each)).collect(Collectors.toList()) : Collections.emptyList();
+        return listed instanceof List
+                ? ((List<?>) listed).stream().map(ComparisonRecords::text).collect(Collectors.toList())
+                : Collections.emptyList();
     }
 }

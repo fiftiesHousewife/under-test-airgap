@@ -83,10 +83,10 @@ final class CreatesFirst implements Tries.FreshRows {
 
     // The creates run in order, then each that failed, in isolation from a stage's starting rows (see StagedCreates)
     private StagedCreates stages() {
-        return StagedCreates.builder().record(record)
+        return StagedCreates.builder().record(record).today(LocalDate.now(clock)).start(start)
                 .posts(operations().filter(CreatesByDepth::isCreate).filter(this::isRun).collect(Collectors.toList()))
-                .today(LocalDate.now(clock)).start(start).user(browser::loggedInAs)
-                .sender(login.watching(this::sent)).progress(progress).parents(parents).inOrder(this::ran)
+                .user(browser::loggedInAs).runNames(browser.serverFaults()::nextRun).sender(login.watching(this::sent))
+                .progress(progress).parents(parents).inOrder(this::ran)
                 .each((create, next) -> results.ended(Collections.singletonMap(create, next), progress)).build();
     }
 

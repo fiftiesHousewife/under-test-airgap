@@ -12,31 +12,35 @@ class TakenTest {
 
     @Test
     void takesTheItemsLookedAmongOverTheValuesCompared() {
-        assertThat(Taken.of(new Comparison("contains", null, Arrays.asList("AB12", "x"), Arrays.asList("LOAN", "AB12")),
+        assertThat(Taken.of(new Comparison("contains", null, Arrays.asList("AB12", "x"), Arrays.asList("LOAN", "AB12"),
+                Outcome.NONE),
                 "AB12")).containsExactly("LOAN", "AB12");
     }
 
     @Test
     void takesNotTheValueSentWhereTheItemsLookedAmongLackIt() {
-        assertThat(Taken.of(new Comparison("contains", null, Arrays.asList("AB12", "x"), Arrays.asList("LOAN", "x")),
+        assertThat(Taken.of(new Comparison("contains", null, Arrays.asList("AB12", "x"), Arrays.asList("LOAN", "x"),
+                Outcome.NONE),
                 "AB12")).containsExactly("LOAN", "x");
     }
 
     @Test
     void takesEachPlaceOfAnArrayUpToFifty() {
-        assertThat(Taken.of(new Comparison("index", null, Arrays.asList("7", "400"), Collections.emptyList()), "7"))
+        assertThat(Taken.of(new Comparison("index", null, Arrays.asList("7", "400"), Collections.emptyList(),
+                Outcome.NONE), "7"))
                 .hasSize(49).startsWith("0", "1").doesNotContain("7", "50");
     }
 
     @Test
     void takesNoNullAndNotTheValueSent() {
         assertThat(Taken.of(new Comparison("equals", null, Arrays.asList(null, "sent", "other"),
-                Collections.emptyList()), "sent")).containsExactly("other");
+                Collections.emptyList(), Outcome.NONE), "sent")).containsExactly("other");
     }
 
     @Test
     void takesNothingFromAnArrayReadWithNoLength() {
-        assertThat(Taken.of(new Comparison("index", null, Collections.singletonList("3"), Collections.emptyList()),
+        assertThat(Taken.of(new Comparison("index", null, Collections.singletonList("3"), Collections.emptyList(),
+                Outcome.NONE),
                 "3")).isEmpty();
     }
 }

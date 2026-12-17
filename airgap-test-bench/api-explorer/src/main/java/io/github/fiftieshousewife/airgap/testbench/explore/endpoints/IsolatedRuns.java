@@ -16,7 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import lombok.Builder;
@@ -38,7 +38,7 @@ public final class IsolatedRuns {
     private final File results;
     private final CreatesRun.Sender sender;
     private final BiConsumer<String, Next> ended;
-    private final IntSupplier nextRun;
+    private final Supplier<String> nextRun;
     private final AtomicReference<NotedRecord> sharedRecord = new AtomicReference<>();
 
     /**
@@ -96,7 +96,6 @@ public final class IsolatedRuns {
             final String salt) throws IOException {
         return CreatesRun.builder().creates(Collections.singletonList(endpoint)).others(posts).record(record)
                 .today(today).salt(salt).sender(sending).start(start).user(user)
-                .faults(new ServerFaults(record.getParentFile(),
-                        String.format(Locale.ROOT, "run%d", nextRun.getAsInt())));
+                .faults(new ServerFaults(record.getParentFile(), nextRun.get()));
     }
 }

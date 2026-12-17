@@ -15,7 +15,7 @@ import java.util.Map;
 
 // The comparisons the small lending API's code makes on a request's values, written beside its SQL record as the
 // agent writes an application's: by the id of the request being served, with where the comparison is, what compared,
-// the getter the value was read by, the value and the items it was looked for among
+// the getter the value was read by, the value, the items it was looked for among and the outcome
 public final class ComparisonRecord {
 
     private final Path file;
@@ -35,29 +35,30 @@ public final class ComparisonRecord {
         final String text = String.valueOf(value);
         final Map<String, Object> compared = compared("contains", read, List.of(text));
         compared.put("among", items);
-        write(compared);
-        return items.contains(text);
+        return written(compared, items.contains(text));
     }
 
     // Whether the day read by the getter is after the other, as LocalDate's isAfter is, recorded as ISO text
     public boolean isAfter(final String read, final LocalDate day, final LocalDate other) throws IOException {
-        write(compared("isAfter", read, List.of(day.toString(), other.toString())));
-        return day.isAfter(other);
+        return written(compared("isAfter", read, List.of(day.toString(), other.toString())), day.isAfter(other));
     }
 
     // Whether the number read by the getter equals the other, as Integer's equals is, recorded as plain numbers
     public boolean equalTo(final String read, final Object value, final String other) throws IOException {
         final BigDecimal number = number(value);
-        write(compared("equals", read, List.of(number.toPlainString(), other)));
-        return number.compareTo(new BigDecimal(other)) == 0;
+        return written(compared("equals", read, List.of(number.toPlainString(), other)),
+                number.compareTo(new BigDecimal(other)) == 0);
     }
 
-    // Whether the number read by the getter is greater than the other, as two ints ordered are, recorded
+    // Whether the number read by the getter is greater than the other, as a jump on two ints ordered is, recorded
+    // with the relation it tests
     public boolean greater(final String read, final Object value, final Object other) throws IOException {
         final BigDecimal number = number(value);
         final BigDecimal than = number(other);
-        write(compared("intOrder", read, List.of(number.toPlainString(), than.toPlainString())));
-        return number.compareTo(than) > 0;
+        final Map<String, Object> compared = compared("intOrder", read,
+                List.of(number.toPlainString(), than.toPlainString()));
+        compared.put("relation", "gt");
+        return written(compared, number.compareTo(than) > 0);
     }
 
     private static BigDecimal number(final Object value) {
@@ -72,7 +73,8 @@ public final class ComparisonRecord {
         return compared;
     }
 
-    private void write(final Map<String, Object> compared) throws IOException {
+    // The comparison written with its outcome, which it returns
+    private boolean written(final Map<String, Object> compared, final boolean outcome) throws IOException {
         if (request != null) {
             final StackTraceElement caller = new Throwable().getStackTrace()[2];
             final Map<String, Object> line = new LinkedHashMap<>();
@@ -80,8 +82,10 @@ public final class ComparisonRecord {
             line.put("at", String.format(Locale.ROOT, "%s.%s:%d", caller.getClassName(), caller.getMethodName(),
                     caller.getLineNumber()));
             line.putAll(compared);
+            line.put("outcome", String.valueOf(outcome));
             Files.write(file, (JsonWriting.of(line) + "\n").getBytes(StandardCharsets.UTF_8),
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         }
+        return outcome;
     }
 }

@@ -15,6 +15,7 @@ final class ProbedMethod extends MethodVisitor {
     private static final String PROBES = Type.getInternalName(Comparisons.class);
     private static final String ENTERED = Type.getInternalName(Entered.class);
     private static final int PROBE_STACK = 3;
+    private static final int NOT_COMPARING = -1;
     private final String method;
     private final String descriptor;
     private final Reads reads = new Reads();
@@ -45,12 +46,22 @@ final class ProbedMethod extends MethodVisitor {
             final boolean isInterface) {
         final boolean compares = opcode == Opcodes.INVOKESTATIC ? CompareCalls.comparesStatic(owner, name)
                 : CompareCalls.compares(name, descriptor);
+        final int place = compares ? place(name, null) : NOT_COMPARING;
         if (compares) {
-            probe(Opcodes.DUP2, name, Probe.OBJECTS);
+            probe(Opcodes.DUP2, place, Probe.OBJECTS);
         }
         super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
-        final boolean read = descriptor.startsWith("()") && !descriptor.endsWith("V");
-        reads.read(read ? name : null, descriptor.endsWith(")Z"));
+        called(place, name, descriptor);
+    }
+
+    // After a call: what it read, if it was a getter; and for a comparing call, a probe of its result
+    private void called(final int place, final String name, final String descriptor) {
+        final boolean isGetter = descriptor.startsWith("()") && !descriptor.endsWith("V");
+        reads.read(isGetter ? name : null, descriptor.endsWith(")Z"));
+        if (place != NOT_COMPARING) {
+            probe(Opcodes.DUP, place, Probe.after(descriptor));
+            reads.compared();
+        }
     }
 
     @Override
@@ -62,10 +73,9 @@ final class ProbedMethod extends MethodVisitor {
 
     @Override
     public void visitJumpInsn(final int opcode, final Label label) {
-        if (opcode >= Opcodes.IF_ICMPEQ && opcode <= Opcodes.IF_ICMPLE) {
-            probe(Opcodes.DUP2, opcode <= Opcodes.IF_ICMPNE ? "ints" : "intOrder", Probe.INTS);
-        } else if (isBranchOnABoolean(opcode)) {
-            probe(Opcodes.DUP, "branch", Probe.BRANCH);
+        final Jumps jump = Jumps.of(opcode, reads.lastIsBoolean());
+        if (jump != null && !reads.lastIsCompared()) {
+            probe(jump.copy(), place(jump.kind(opcode), Relations.of(opcode)), jump.probe());
         }
         super.visitJumpInsn(opcode, label);
         reads.other();
@@ -74,7 +84,7 @@ final class ProbedMethod extends MethodVisitor {
     @Override
     public void visitInsn(final int opcode) {
         if (opcode == Opcodes.AALOAD) {
-            probe(Opcodes.DUP2, "index", Probe.INDEX);
+            probe(Opcodes.DUP2, place("index", null), Probe.INDEX);
         }
         super.visitInsn(opcode);
         if (!Constants.isConstant(opcode)) {
@@ -108,13 +118,13 @@ final class ProbedMethod extends MethodVisitor {
         super.visitMaxs(maxStack + PROBE_STACK, maxLocals);
     }
 
-    private boolean isBranchOnABoolean(final int opcode) {
-        return (opcode == Opcodes.IFEQ || opcode == Opcodes.IFNE) && reads.lastIsBoolean();
+    private int place(final String kind, final String relation) {
+        return Places.add(new Place(method + ":" + line, new Compares(kind, relation), reads.name()));
     }
 
-    private void probe(final int copy, final String kind, final Probe probe) {
+    private void probe(final int copy, final int place, final Probe probe) {
         super.visitInsn(copy);
-        super.visitLdcInsn(Places.add(new Place(method + ":" + line, kind, reads.name())));
+        super.visitLdcInsn(place);
         super.visitMethodInsn(Opcodes.INVOKESTATIC, PROBES, probe.getMethod(), probe.getDescriptor(), false);
     }
 }

@@ -19,7 +19,6 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -59,7 +58,7 @@ public final class RunningApplication implements AutoCloseable {
         if (!copies.isSaved(EndpointRun.STAGE_0)) {
             copies.save(EndpointRun.STAGE_0);
         }
-        this.runs = IsolatedRuns.builder().nextRun(new AtomicInteger()::incrementAndGet)
+        this.runs = IsolatedRuns.builder().nextRun(new NumberedRuns())
                 .posts(posts).record(record()).today(today).copies(copies).results(results)
                 .start(Values.texts(running, "start")).user(Values.text(running, "user", null))
                 .sender(new HttpSender(() -> withLogin(settings.getHeaders(), loginHeaders))).build();

@@ -67,6 +67,7 @@ public final class CreatesLive {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The record running.json in the loop names")
     private static Explorer explorer(final File project, final File loop, final ExploreSettings settings)
             throws IOException {
+        StaleAgent.refuseIfBuiltSince(loop);
         final Map<?, ?> running = running(loop);
         final File live = new File(loop, FOLDER);
         return Explorer.builder().settings(settings)

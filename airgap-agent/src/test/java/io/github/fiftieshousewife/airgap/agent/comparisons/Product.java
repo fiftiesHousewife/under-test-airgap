@@ -8,7 +8,7 @@ import java.util.List;
 
 // An entity that checks itself as an application's does, each check kept as a comparison once its class is rewritten:
 // its own field compared with text, a list's size with a number, a number ordered with a bound, a branch on a getter,
-// an enum's constants by name and by place
+// an enum's constants by name and by place, a remainder against zero, and a null check
 public final class Product {
 
     private static final LocalDate OPENED = LocalDate.of(2026, 1, 1);
@@ -54,6 +54,18 @@ public final class Product {
 
     public String counted(final int count) {
         return count < 1 ? "count" : "";
+    }
+
+    public String multiple(final int period, final int term) {
+        return period % term == 0 ? "" : "multiple";
+    }
+
+    public String required(final String clientId) {
+        return clientId == null ? "client" : "";
+    }
+
+    public String typed(final String entity) {
+        return kind(entity);
     }
 
     public boolean isActive() {

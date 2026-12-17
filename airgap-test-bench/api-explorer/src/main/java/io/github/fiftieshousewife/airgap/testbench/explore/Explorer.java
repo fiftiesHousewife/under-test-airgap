@@ -10,6 +10,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSetting
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.RouteTable;
+import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.DriveStamp;
+import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SchemaRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.TableClasses;
@@ -68,10 +70,10 @@ public final class Explorer implements Exerciser {
 
     @Override
     public void run() throws IOException, InterruptedException {
-        final Browser browser = new Browser(settings, login, log.getAbsoluteFile().getParentFile());
+        final Browser browser = new Browser(settings, login, new ServerFaults(folder(), DriveStamp.of(clock)));
         browser.awaitAnswer(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
         browser.logIn(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
-        final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);
+        final File behaviours = new File(folder(), Behaviours.FILE);
         final RelativeDates dates = new RelativeDates(clock);
         final List<Operation> operations = operations(browser);
         SchemaRows.of(record).forEach(progress::row);
@@ -88,12 +90,15 @@ public final class Explorer implements Exerciser {
         }
     }
 
+    private File folder() {
+        return log.getAbsoluteFile().getParentFile();
+    }
+
     // The operations the application's API document describes, told to the console; none if it has none
     private List<Operation> operations(final Browser browser) throws IOException {
         final List<Operation> operations = GivenBody.applied(ApiDocuments.builder().named(settings.getOpenapi())
                 .project(project).onClassPath(documents).base(settings.getBase()).fetch(browser::text)
-                .keptAs(new File(log.getAbsoluteFile().getParentFile(), "api-document.json")).build()
-                .operations(), settings.getBodies());
+                .keptAs(new File(folder(), "api-document.json")).build().operations(), settings.getBodies());
         if (!operations.isEmpty()) {
             progress.row("explore: " + operations.size() + " operations in the API document");
         }
@@ -121,23 +126,18 @@ public final class Explorer implements Exerciser {
         return sent;
     }
 
-    // The sign-in the settings hold, sent again as the first behaviour: the explorer signed in before anything, so a
-    // test of any later behaviour signs in first too (see Setups)
+    // The sign-in the settings hold, the first behaviour, so a test of any later one signs in first too (see Setups)
     private List<Behaviour> signedIn(final Tries tries) throws IOException {
-        final List<Behaviour> sent = new ArrayList<>();
         final Optional<Route> login = Requests.login(settings);
-        if (login.isPresent()) {
-            sent.add(tries.sent(login.get(), settings.getValues()));
-        }
-        return sent;
+        return new ArrayList<>(login.isPresent()
+                ? Collections.singletonList(tries.sent(login.get(), settings.getValues())) : Collections.emptyList());
     }
 
     // Sums up the run in the log, writes the maps beside it (see Prerequisites), and shows the first rows to make
     private void ended(final ExploreLog out, final RouteTable routes, final Statements statements) throws IOException {
         out.summary(routes.all(), statements.count());
-        Prerequisites.written(statements, log.getAbsoluteFile().getParentFile(), record).forEach(progress::row);
-        ValueMismatches.written(log, new File(log.getAbsoluteFile().getParentFile(), SourcesLog.FILE))
-                .forEach(progress::row);
+        Prerequisites.written(statements, folder(), record).forEach(progress::row);
+        ValueMismatches.written(log, new File(folder(), SourcesLog.FILE)).forEach(progress::row);
     }
 
     // Whether another request may be sent: not once the login is lost or every route is spent (see Budget); else the

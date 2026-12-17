@@ -8,11 +8,22 @@ final class Reads {
     private String last;
     private String before;
     private boolean booleanLast;
+    private boolean comparedLast;
 
     void read(final String name, final boolean isBoolean) {
         before = last;
         last = name;
         booleanLast = name != null && isBoolean;
+        comparedLast = false;
+    }
+
+    // The last instruction was a comparing call, whose outcome its own probe keeps, so a jump on it needs none
+    void compared() {
+        comparedLast = true;
+    }
+
+    boolean lastIsCompared() {
+        return comparedLast;
     }
 
     void other() {

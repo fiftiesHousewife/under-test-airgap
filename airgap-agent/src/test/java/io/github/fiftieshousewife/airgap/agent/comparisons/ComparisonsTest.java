@@ -26,6 +26,10 @@ import org.junit.jupiter.api.io.TempDir;
 // value was read by and the values compared; nothing outside a request; and at most three from one place
 class ComparisonsTest {
 
+    static {
+        ServedRequests.whenEnded(Comparisons::ended);
+    }
+
     @TempDir
     Path folder;
 

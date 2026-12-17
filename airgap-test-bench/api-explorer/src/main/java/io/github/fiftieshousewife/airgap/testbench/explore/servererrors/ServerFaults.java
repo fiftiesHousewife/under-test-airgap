@@ -72,6 +72,11 @@ public final class ServerFaults {
         return tablesMadeWithSql;
     }
 
+    /** @return the prefix of a run inside this one, as an isolated run of one create, whose ids follow it */
+    public String nextRun() {
+        return ids.nextRun();
+    }
+
     /** @return the id the next request is sent with */
     public String nextId() {
         return ids.next();

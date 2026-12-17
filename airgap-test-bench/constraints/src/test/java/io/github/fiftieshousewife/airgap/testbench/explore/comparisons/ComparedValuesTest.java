@@ -21,18 +21,13 @@ class ComparedValuesTest {
 
     @Test
     void givesEachFieldTheValuesTheCodeComparedItWith() {
-        final Map<String, String> body = new LinkedHashMap<>();
-        body.put("transactionProcessingStrategyCode", "standard-strategy");
-        body.put("active", "false");
-        body.put("entityId", "8803199");
-        body.put("type", "AB12");
-        body.put("rules[0].order", "1");
         assertThat(ComparedValues.of(Arrays.asList(
                 compared("equals", "strategyCode", "standard-strategy", "advanced-payment-allocation-strategy"),
                 compared("branch", "isActive", "false"),
-                new Comparison("index", "values", Arrays.asList("8803199", "2"), Collections.emptyList()),
-                new Comparison("valueOf", null, Arrays.asList(null, "AB12"), Arrays.asList("LOAN", "CLIENT")),
-                compared("ints", "size", "1", "12")), body, NAMES))
+                new Comparison("index", "values", Arrays.asList("8803199", "2"), Collections.emptyList(), Outcome.NONE),
+                new Comparison("valueOf", null, Arrays.asList(null, "AB12"), Arrays.asList("LOAN", "CLIENT"),
+                        Outcome.NONE),
+                compared("ints", "size", "1", "12")), body(), NAMES))
                 .containsExactly(
                         Map.entry("transactionProcessingStrategyCode",
                                 List.of("advanced-payment-allocation-strategy")),
@@ -41,7 +36,17 @@ class ComparedValuesTest {
                         Map.entry("type", List.of("LOAN", "CLIENT")));
     }
 
+    private static Map<String, String> body() {
+        final Map<String, String> body = new LinkedHashMap<>();
+        body.put("transactionProcessingStrategyCode", "standard-strategy");
+        body.put("active", "false");
+        body.put("entityId", "8803199");
+        body.put("type", "AB12");
+        body.put("rules[0].order", "1");
+        return body;
+    }
+
     private static Comparison compared(final String kind, final String read, final String... values) {
-        return new Comparison(kind, read, Arrays.asList(values), Collections.emptyList());
+        return new Comparison(kind, read, Arrays.asList(values), Collections.emptyList(), Outcome.NONE);
     }
 }

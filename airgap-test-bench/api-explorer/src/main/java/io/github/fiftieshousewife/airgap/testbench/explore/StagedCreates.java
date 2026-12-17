@@ -19,7 +19,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -45,7 +44,7 @@ final class StagedCreates implements AutoCloseable {
     private final ParentRows parents;
     private final CreatesByDepth.Runner inOrder;
     private final BiConsumer<String, Next> each;
-    private final AtomicInteger isolatedRuns = new AtomicInteger();
+    private final Supplier<String> runNames;
     private SavedCopies copies;
 
     Map<String, Next> run(final List<Operation> creates) throws IOException {
@@ -79,7 +78,7 @@ final class StagedCreates implements AutoCloseable {
             throws IOException, SQLException {
         final IsolatedRuns runs = IsolatedRuns.builder().posts(posts).record(record).today(today).start(start)
                 .user(user.get()).copies(saved()).results(folder()).sender(sender)
-                .nextRun(isolatedRuns::incrementAndGet)
+                .nextRun(runNames)
                 .ended((create, next) -> {
                     if (!succeeded(ended.get(create))) {
                         ended.put(create, next);

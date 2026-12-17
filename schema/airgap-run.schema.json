@@ -25,6 +25,16 @@
       "type": "array",
       "items": {"type": "string", "minLength": 1},
       "description": "Every entry the settings allow, from the settings file and the command line, in lower case. Not the entries a test allows for itself with @AllowCalls."
+    },
+    "agent_jar": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The agent's own jar, as an absolute path. Left out when the agent wasn't loaded from a jar."
+    },
+    "agent_built": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the agent's jar was last written, as ISO text. A run against an application kept running refuses to start when the jar has been written since, as the application then runs an older agent than the one built."
     }
   }
 }

@@ -1075,6 +1075,15 @@ every later step.**
 
 **Retires** nothing yet: `intOrder` is now measured, not removed.
 
+**Where it stands.** Built and tested offline: the relations and outcomes, the probes after comparing calls and for
+null checks and jumps on one number, the jump after a comparing call left unprobed as the call's own line holds its
+outcome, `Outcome` on each `Comparison`, the small lending API's outcomes, `calls-run.json`'s `agent_jar` and
+`agent_built` with `CreatesLive` refusing a jar written since, and each drive's request ids stamped with the time it
+began (`d<time in base 36>-<n>`, and `-run<n>-<n>` for an isolated run). The explorer gives the two new kinds no
+values to try, so its behaviour is unchanged. Left: the restart of the trial application and the baseline run, which
+a person starts; and the probes' cost, measured on that run. The rewriting's tests run on JDK 25 only, as no test
+with the agent attached covers comparisons yet.
+
 #### Step 15. Outcomes used
 
 **Changes.**

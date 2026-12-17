@@ -41,7 +41,7 @@ class AcceptedNamesTest {
         final Map<String, String> body = Map.of("name", "a3k9", "type", "name");
 
         assertThat(AcceptedNames.refused(List.of(new Comparison("contains", null, List.of("name"),
-                List.of("name", "code"))), body)).isEmpty();
+                List.of("name", "code"), Outcome.NONE)), body)).isEmpty();
     }
 
     @Test
@@ -51,7 +51,8 @@ class AcceptedNamesTest {
                 .collect(Collectors.toList());
         fifty.addAll(List.of("name", "frequency"));
 
-        assertThat(AcceptedNames.refused(List.of(new Comparison("contains", null, List.of("name"), fifty)),
+        assertThat(AcceptedNames.refused(List.of(new Comparison("contains", null, List.of("name"), fifty,
+                Outcome.NONE)),
                 Map.of("name", "a3k9", "frequency", "MONTHLY", "legacyFee", "7"))).isEmpty();
     }
 
@@ -65,12 +66,12 @@ class AcceptedNamesTest {
     @DisplayName("A comparison with no set refuses none")
     void refusesNoneWithNoSet() {
         assertThat(AcceptedNames.refused(List.of(new Comparison("equals", null, List.of("name"),
-                Collections.emptyList())), Map.of("name", "a3k9", "frequency", "MONTHLY"))).isEmpty();
+                Collections.emptyList(), Outcome.NONE)), Map.of("name", "a3k9", "frequency", "MONTHLY"))).isEmpty();
     }
 
     private static List<Comparison> lookedUp(final List<String> supported, final String... names) {
         return Stream.of(names)
-                .map(name -> new Comparison("contains", null, List.of(name), supported))
+                .map(name -> new Comparison("contains", null, List.of(name), supported, Outcome.NONE))
                 .collect(Collectors.toList());
     }
 }

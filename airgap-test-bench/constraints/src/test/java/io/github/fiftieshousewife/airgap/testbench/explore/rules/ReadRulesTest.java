@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Comparison;
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Outcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import java.util.Arrays;
 import java.util.Collections;
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class ReadRulesTest {
 
     private static Comparison equalsOf(final String read, final String sent, final String wanted) {
-        return new Comparison("equals", read, Arrays.asList(sent, wanted), Collections.emptyList());
+        return new Comparison("equals", read, Arrays.asList(sent, wanted), Collections.emptyList(), Outcome.NONE);
     }
 
     private static Rule examplesOf(final String path, final String... values) {
@@ -52,10 +53,11 @@ class ReadRulesTest {
     void readsAClosedSetWholeAndOtherComparisonsAsValuesToTry() {
         final Map<String, String> body = Map.of("code", "m-1", "active", "true", "count", "m-3", "frequency", "m-4");
         assertThat(ReadRules.compared(List.of(
-                new Comparison("valueOf", null, List.of("m-4"), List.of("DAILY", "WEEKLY")),
-                new Comparison("contains", null, List.of("m-1"), List.of("A", "m-1")),
-                new Comparison("branch", "isActive", List.of("true"), Collections.emptyList()),
-                new Comparison("ints", null, Arrays.asList("m-3", "10"), Collections.emptyList())), body, "r-1"))
+                new Comparison("valueOf", null, List.of("m-4"), List.of("DAILY", "WEEKLY"), Outcome.NONE),
+                new Comparison("contains", null, List.of("m-1"), List.of("A", "m-1"), Outcome.NONE),
+                new Comparison("branch", "isActive", List.of("true"), Collections.emptyList(), Outcome.NONE),
+                new Comparison("ints", null, Arrays.asList("m-3", "10"), Collections.emptyList(),
+                        Outcome.NONE)), body, "r-1"))
                 .extracting(Rule::getPath, Rule::getKeyword, Rule::getValues).containsExactly(
                         tuple("frequency", "enum", List.of("DAILY", "WEEKLY")),
                         tuple("code", "examples", List.of("A", "m-1")),
@@ -95,8 +97,8 @@ class ReadRulesTest {
     void readsAFieldTheCodeDoesNotTakeAsNotTaken() {
         final Map<String, String> body = Map.of("name", "a3k9", "legacyFee", "7");
         final List<String> taken = List.of("name", "frequency");
-        assertThat(ReadRules.compared(List.of(new Comparison("contains", null, List.of("name"), taken),
-                new Comparison("contains", null, List.of("legacyFee"), taken)), body, "r-1"))
+        assertThat(ReadRules.compared(List.of(new Comparison("contains", null, List.of("name"), taken, Outcome.NONE),
+                new Comparison("contains", null, List.of("legacyFee"), taken, Outcome.NONE)), body, "r-1"))
                 .extracting(Rule::getPath, Rule::getKeyword)
                 .containsExactly(tuple("legacyFee", CreateRules.NOT_TAKEN));
     }

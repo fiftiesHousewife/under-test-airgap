@@ -64,6 +64,7 @@ public final class AgentStart {
         Comparisons.open(settings.getReport(), settings.getRun());
         Entered.open(settings.getReport(), settings.getRun());
         ServedRequests.whenEnded(Entered::ended);
+        ServedRequests.whenEnded(Comparisons::ended);
         JdbcRedirects.open(settings.getReport(), settings.getRun(), settings.getProjectFolders().get(0));
         StandInServers.open(settings.getReport(), settings.getRun());
         SqlRecord.open(settings);
