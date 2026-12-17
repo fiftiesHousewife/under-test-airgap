@@ -919,6 +919,78 @@ each one.
 | 12. Values tried and failed ruled out | The part of [the simplification plan's](explorer-simplification-plan.md#the-steps) step 5 that refutes the value sent: a value sent to a field and compared again at the same place in a failing try leaves the field's values to try, and the once-only offered state goes | The same case: `fromPeriod` is offered 1 after 90 fails the start check | The fixed and recurring deposit products |
 | 13. The parameter name a value was read by | The agent records, with each value a JSON reader of the application returns, the parameter name it was asked for, so a comparison on that value is tied to its field whatever other fields hold. A first for the agent's comparison hooks, on the readers the trial application and the frameworks it uses have | A lending create reading its body with a named reader, two fields sent one value | The ties lost to the narrowings in step 9 come back |
 
+## What the last creates-only drive left, in the order it is worked
+
+The last creates-only drive on the trial application ended with 67 POST endpoints succeeding, 36 failing and 43 not
+sent. Each failure's last message and the exception behind it put it in one of the groups below. The groups are
+worked in this order: airgap's own bugs, rows, one class for each kind of rule, the rules still missing, then the
+settings. Each item starts with a case on the small lending API or a unit test that fails.
+
+### 1. airgap's own bugs
+
+| Bug | What it does | Fix |
+|---|---|---|
+| A `parsedWith` rule pairs a date with the pattern and locale of another list | A date in one list is parsed with the pattern another list's items hold, and every value breaks the rule | Pair a date only with fields of the same object |
+| A bytecode rule holds a password field to `enum [false]` | No value meets both it and the field's pattern | Find the reader that wrote it, and a test of that shape |
+| H2 in the dialect can't convert `BINARY VARYING` to `INTEGER` | A create that stores a file's bytes ends in a 500 | A dialect case and rule, by the fix-a-dialect-gap skill |
+| The stand-in database lacks a column the application inserts | The insert fails with "column not found" | Find why the schema built for H2 leaves it out |
+| An enum's own test is read after any `valueOf`, an overload taking a number included | A rule would hold constant names where the field takes codes | Accept only `valueOf(String)` of the enum the test is on |
+| A `not sent` condition on a field the create has no path for always holds | The rule acts as if it had no condition | Drop the rule, or the condition, with a test |
+
+### 2. Rows
+
+14 failures, and about 30 of the endpoints not sent, which wait on creates in this group. The first case on the small
+lending API is a loan naming a client and a group the client isn't in.
+
+| What fails | The general rule |
+|---|---|
+| An account names a product of the kind it needs. That product's create fails, so the API document's example id is sent | An id is filled from a row of the kind the create needs, made by the create that makes that kind; never from a document's example |
+| An id names a row no create made, such as a ledger account | An id field is filled from a row its table holds |
+| Two rows the body names must be related, as a client in the group a loan names | Rows named together are related as their foreign keys say, and are made so |
+| A row made with SQL lacks the rows the application makes beside it, as a loan with no group | A row is made through the API wherever an API makes it, and with SQL only otherwise |
+| A row in the wrong state: a client with no email address; an entry dated before a closing an earlier create made | A row is chosen by the columns the request reads from it, and a date falls after the dates the run's own rows hold |
+| "The given id must not be null": a reference id left out | To be traced on the running application first |
+| A missing row the application doesn't check for, which ends in a 500 | The row made first; the 500 also gets a generated test expected to fail |
+
+### 3. One class for each kind of rule
+
+Steps 2 to 11 of [the plan for one class for each kind of rule](explorer-rules-model-plan.md#the-steps). Step 1, the
+registry of kinds, is done. The kinds the missing rules below bring are added as classes, not as keyword strings.
+
+### 4. The rules still missing
+
+10 failures.
+
+| Rule | Where it is read from |
+|---|---|
+| A date parsed with a pattern and a locale other fields hold | The bytecode. The application passes the field's name to its helpers as an argument, so a name passed in has to be traced through the call. The API document's examples already give the rule where they show it |
+| A date no later than today, or the business date | The bytecode's comparison with the clock or a business-date helper |
+| A value that depends on other fields' values, as a transfer type that must fit the two account types | The bytecode's branches on the other fields' values |
+| A value that must fit a row another field names, as a data table that must belong to the entity sent | The SQL the request ran, and the row's columns |
+| A message's closed set narrower than the comparisons' set wins | The ranking in the model: a narrower set from any source is kept beside the wider one, and the value meets both |
+| A field a message names is tied to its nested path, as `currency` to `amount.currency` | The create's paths, by their last part |
+| At least one item in a list, from "cannot be empty" | The message; the explorer also makes the item |
+| A rule the value chooser broke, as an index into an enum's constants | The chooser, with a test of a field held to places |
+
+Left from the work on reading rules before the first try:
+
+- an `int` local used as an index, which `ValueSources` doesn't trace;
+- an enum's places read in domain methods, not only in the methods each try entered;
+- a `@Pattern` checked with `matches()`, which anchors it;
+- rules held in configuration and policy rows;
+- route variants for a switch on a query field, once the POST endpoints are stable.
+
+### 5. Settings the code branches on
+
+3 failures: a feature that is turned off, a service with no configuration, and a two-factor token. They are for
+[the plan for the settings an application's code switches on](application-switches-plan.md).
+
+### 6. Application faults and routes that don't respond
+
+- A 500 where a 400 belongs, as an unchecked index, an `Optional.get` on a missing row, or a date the application
+  parses without checking, gets a generated test expected to fail.
+- A route that responds 404 to every request is listed once and not tried again.
+
 ## Work carried over from the earlier plans
 
 The open items the stages, the maker of values and the ledger don't cover. Each starts with a case on the small

@@ -168,7 +168,7 @@ become `items`, which the writer reads from the field's type.
 | `required` when another field is sent | `"dependentRequired": {"clientId": ["repeatPassword"]}` |
 | `notTaken` when another field is sent | `"dependentSchemas": {"clientId": {"not": {"required": ["staffId"]}}}` |
 | Any rule when another field holds certain values | `allOf` of `if` / `then`, as below |
-| At least one of several fields | `"anyOf": [{"required": ["a"]}, {"required": ["b"]}]`. The model has no such rule yet: it is a new kind, `oneOfSent`, written here first |
+| At least one of two fields | `"anyOf": [{"required": ["a"]}, {"required": ["b"]}]`, from `required` on `b` when `a` is not sent, as the model now holds it |
 
 Each rule's evidence and where go beside its keyword as annotations, `x-evidence` and `x-where`. JSON Schema
 2020-12 collects an unknown keyword as an annotation, and the `x-` prefix is OpenAPI's for its extensions, which the
@@ -271,7 +271,7 @@ Each step is one commit, small enough to review alone, and keeps every existing 
 
 | Step | What changes | What proves it |
 |---|---|---|
-| 1. The registry | `Held`, `Kind` with its defaults, `Kinds` with every keyword mapped to `Other`; `Rule` implements `Held` and gains `kind()`. The model doesn't call them yet | `KindsTest`: each keyword in the rules line's schema description and each string literal the readers write has a constant |
+| 1. The registry (done) | `Held`, `Kind` with its defaults, `Kinds` with every keyword mapped to `Other`; `Rule` implements `Held` and gains `kind()`. The model doesn't call them yet | `KindsTest`: each keyword in the rules line's schema description and each string literal the readers write has a constant |
 | 2. Bounds | `Bound` holds what `Meets.within`, `Combined.tightest`, `MeetBoth`'s bounds and `Stricter.bounds` decide; those methods call it | `CreateRulesTest`, `ConflictsTest`, `MeetsAllTest`, which reach those classes; a new `BoundTest` |
 | 3. Closed sets | `ClosedSet`, the same way, with `Conflicts.partOfTheSameSet` | As above; `ClosedSetTest` |
 | 4. Values to try and refused | `Examples`, `Refused`, `Offer`; `Candidates` reads the `Offer` | `CandidatesTest`, `CreateRulesTest`, `FieldValuesTest` |
@@ -284,6 +284,10 @@ Each step is one commit, small enough to review alone, and keeps every existing 
 | 11. The schema | `RulesSchema` writes the `schema` line; the two schema files; the second-opinion test | `RulesSchemaTest` per row of the mapping table; the second-opinion test; the repo checks validate the new line against its schema |
 
 Until step 10, each old class stays and calls the kind, so the tests that reach it run unchanged against the new code.
+
+The rules still missing, listed in [the explorer plan](explorer-plan.md#4-the-rules-still-missing), bring new kinds:
+a date no later than today, and a value that depends on other fields' values. Each is added as a class once step 9
+is done, not as a keyword string before it.
 
 ## Risks
 
