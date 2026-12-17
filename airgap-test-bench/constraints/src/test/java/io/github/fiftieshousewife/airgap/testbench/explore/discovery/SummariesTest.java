@@ -9,14 +9,17 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class SummariesTest {
 
+    private static final Pattern CONDITION = Pattern.compile(" when .*");
+
     private static List<String> rulesOf(final String type) throws IOException {
-        return rulesOf(type, "validate").stream().map(rule -> rule.replaceFirst(" when .*", "")).distinct()
+        return rulesOf(type, "validate").stream().map(rule -> CONDITION.matcher(rule).replaceFirst("")).distinct()
                 .collect(Collectors.toList());
     }
 

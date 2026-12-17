@@ -17,6 +17,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -32,8 +33,8 @@ class RowsToReachTest {
                 .value("3458087").build()).build();
 
         assertThat(ReferencedRows.referenced(model(), read, ReferencedRows.notFromRows(body(), sources())).stream()
-                .map(lookup -> String.format("%s.%s %s %s", lookup.getTable(), lookup.getColumn(), lookup.getValue(),
-                        lookup.isFound()))
+                .map(lookup -> String.format(Locale.ROOT, "%s.%s %s %s", lookup.getTable(), lookup.getColumn(),
+                        lookup.getValue(), lookup.isFound()))
                 .collect(Collectors.toList()))
                 .containsExactly("m_product_loan.id 7586039 false");
     }
@@ -66,7 +67,7 @@ class RowsToReachTest {
     void asksForTheJoinTablesRowRelatingTwoIdsSent() {
         assertAll(
                 () -> assertThat(RelatedRows.of(model(), joinRead(403), body())).singleElement()
-                        .satisfies(lookup -> assertThat(String.format("%s.%s %s %s", lookup.getTable(),
+                        .satisfies(lookup -> assertThat(String.format(Locale.ROOT, "%s.%s %s %s", lookup.getTable(),
                                 lookup.getColumn(), lookup.getValue(), lookup.getConditions().getOwn()))
                                 .isEqualTo("m_group_client.group_id 3458087 {client_id=1}")),
                 () -> assertThat(RelatedRows.of(model(), joinRead(500), body())).isEmpty(),

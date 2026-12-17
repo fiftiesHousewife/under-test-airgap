@@ -22,12 +22,14 @@ class KindsTest {
     private static final Pattern DESCRIPTION = Pattern.compile("\"What the rule is about: ([^\"]*) and the like\\.\"");
     private static final Pattern KEYWORD_WRITTEN = Pattern.compile(
             "keyword\\(\"(\\w+)\"\\)|(?:KEYWORD|NOT_TAKEN|SAME_AS) = \"(\\w+)\"");
+    private static final Pattern ASIDE = Pattern.compile(" \\([^)]*\\)");
+    private static final Pattern LIST = Pattern.compile(", ");
 
     private static List<String> described() throws IOException {
         final String schema = new String(Files.readAllBytes(TEST_BENCH.resolve(
                 "../schema/airgap-explore-sources.schema.json")), StandardCharsets.UTF_8);
         final Matcher found = DESCRIPTION.matcher(schema);
-        return found.find() ? Stream.of(found.group(1).replaceAll(" \\([^)]*\\)", "").split(", "))
+        return found.find() ? LIST.splitAsStream(ASIDE.matcher(found.group(1)).replaceAll(""))
                 .collect(Collectors.toList()) : List.of();
     }
 
