@@ -31,7 +31,14 @@ final class Lifting {
                 lift(check.getRight(), site))).collect(Collectors.toList());
     }
 
+    // The value, and the value an equality compared it with, each in the caller's terms
     private Origin lift(final Origin origin, final CallSite site) {
+        final Origin lifted = liftedValue(origin, site);
+        return origin.getAgainst() == null ? lifted
+                : lifted.toBuilder().against(lift(origin.getAgainst(), site)).build();
+    }
+
+    private Origin liftedValue(final Origin origin, final CallSite site) {
         if (origin.getParameter() >= 0) {
             return site.argument(origins, origin.getParameter()).map(value -> passed(value, origin))
                     .orElseGet(() -> Origin.builder().build());

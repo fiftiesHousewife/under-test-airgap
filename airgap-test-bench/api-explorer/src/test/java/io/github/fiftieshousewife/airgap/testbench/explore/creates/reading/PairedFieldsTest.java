@@ -33,10 +33,19 @@ class PairedFieldsTest {
             .when(Condition.sent("repaymentEvery"))
             .build();
 
+    private static final Rule TEAM_NOT_BESIDE_CLIENT = NOT_BESIDE_TEAM.toBuilder()
+            .path("teamId")
+            .when(Condition.sent("clientId"))
+            .build();
+
     private static TryOutcome after(final Field... sent) {
+        return after(List.of(NOT_BESIDE_TEAM, ZONE_BESIDE_REPAYMENT), sent);
+    }
+
+    private static TryOutcome after(final List<Rule> rules, final Field... sent) {
         final CreateTries tries = tries(fields(sent));
-        return new TriedRules(tries.model(), "POST /sms", (ignored, ignoredPaths) -> List.of(NOT_BESIDE_TEAM,
-                ZONE_BESIDE_REPAYMENT)).added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries);
+        return new TriedRules(tries.model(), "POST /sms", (ignored, ignoredPaths) -> rules)
+                .added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries);
     }
 
     @Test
@@ -65,5 +74,21 @@ class PairedFieldsTest {
     void leavesAFieldOptionalWithoutTheOneThatNeedsIt() {
         assertThat(after(field("message", "string", "a3k9"), field("timeZone", "string", null)).getRequired())
                 .doesNotContain("timeZone");
+    }
+
+    @Test
+    @DisplayName("Of two fields that can't go together, each held not taken beside the other, only one is left out")
+    void leavesOutOneOfTwoFieldsThatCantGoTogether() {
+        assertThat(after(List.of(NOT_BESIDE_TEAM, TEAM_NOT_BESIDE_CLIENT), field("clientId", "integer", "1"),
+                field("teamId", "integer", "1")).getNotTaken()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("In a chain, a field left out only while one that is itself left out is sent goes back in")
+    void keepsAFieldWhoseBlockerIsLeftOut() {
+        final Rule teamBesideZone = TEAM_NOT_BESIDE_CLIENT.toBuilder().when(Condition.sent("timeZone")).build();
+        assertThat(after(List.of(NOT_BESIDE_TEAM, teamBesideZone), field("clientId", "integer", "1"),
+                field("teamId", "integer", "1"), field("timeZone", "string", "UTC")).getNotTaken())
+                .containsExactly("teamId");
     }
 }

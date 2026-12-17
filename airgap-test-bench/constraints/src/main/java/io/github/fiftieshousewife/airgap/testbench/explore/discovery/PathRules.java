@@ -17,7 +17,8 @@ import java.util.stream.Collectors;
  * what the body must meet instead, such as {@code minimum 1} where {@code type < 1} throws; checks of anything else,
  * such as a builder's own setting, are passed over. Where the next check of a field tests another for a value, the
  * rule holds only when that field is sent it, or, where it tests only that the other is sent, whenever it is. A field
- * whose sending fails while another is sent isn't taken beside it.
+ * whose sending fails while another is sent isn't taken beside it. A check failing where two fields differ makes the
+ * first {@code sameAs} the second.
  */
 public final class PathRules {
 
@@ -37,6 +38,10 @@ public final class PathRules {
     public Optional<Rule> of(final List<Check> path) {
         final List<Compared> onTheBody = path.stream().map(Compared::of).filter(Optional::isPresent)
                 .map(Optional::get).collect(Collectors.toList());
+        final Optional<Rule> same = Equalities.rule(path, onTheBody, where);
+        if (same.isPresent()) {
+            return same;
+        }
         final Optional<Condition> when = onTheBody.size() > 1 ? condition(onTheBody.get(1))
                 .filter(condition -> !condition.getPath().equals(onTheBody.get(0).getPath())) : Optional.empty();
         final boolean nearest = !path.isEmpty() && Compared.of(path.get(0)).isPresent();
@@ -46,7 +51,7 @@ public final class PathRules {
     }
 
     // The next check, where it tests a field for a value or for being sent: a rule on another field holds only then
-    private static Optional<Condition> condition(final Compared check) {
+    static Optional<Condition> condition(final Compared check) {
         if (isValueSent(check)) {
             return Optional.of(new Condition(check.getPath(), Collections.singletonList(check.getConstant())));
         }
@@ -116,7 +121,7 @@ public final class PathRules {
         return present && "!=".equals(check.getOperator()) && check.getCalls().isEmpty();
     }
 
-        private static boolean isValueSent(final Compared check) {
+    private static boolean isValueSent(final Compared check) {
         return "==".equals(check.getOperator()) && check.getCalls().isEmpty() && !isTest(check);
     }
 

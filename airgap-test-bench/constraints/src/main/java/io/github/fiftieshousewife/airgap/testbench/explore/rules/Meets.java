@@ -9,9 +9,11 @@ import java.util.regex.Pattern;
 
 // Whether a body sent meets a rule, where that can be told from the value: a field sent for required (and any body
 // for a required rule holding false); a value in a closed set; a number within a bound, or text within a length; a
-// number for a number type. Empty where it can't be told, as for a pattern or a field not sent
+// number for a number type; the other field's value for one that must equal it. Empty where it can't be told, as for a
+// pattern or a field not sent
 final class Meets {
 
+    private static final String SAME_AS = "sameAs";
     private static final List<String> LOWER = Arrays.asList("minimum", "minLength");
     private static final List<String> UPPER = Arrays.asList("maximum", "maxLength");
     private static final List<String> NUMBERS = Arrays.asList("integer", "number");
@@ -25,10 +27,13 @@ final class Meets {
         if ("required".equals(rule.getKeyword())) {
             return Optional.of(rule.getValues().contains("false") || value != null);
         }
-        return value == null || rule.getValues().isEmpty() ? Optional.empty() : valued(rule, value);
+        return value == null || rule.getValues().isEmpty() ? Optional.empty() : valued(rule, value, body);
     }
 
-    private static Optional<Boolean> valued(final Rule rule, final String value) {
+    private static Optional<Boolean> valued(final Rule rule, final String value, final Map<String, String> body) {
+        if (SAME_AS.equals(rule.getKeyword())) {
+            return Optional.ofNullable(body.get(rule.getValues().get(0))).map(value::equals);
+        }
         if ("enum".equals(rule.getKeyword())) {
             return Optional.of(rule.getValues().contains(value));
         }

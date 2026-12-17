@@ -9,10 +9,8 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -22,9 +20,9 @@ import java.util.stream.Collectors;
  * row is never dated before a row made earlier in the run. Each other field with an example is sent it, true-or-false
  * fields too, as an example is the value most likely to be accepted. A text, number, email or UUID field with no
  * example, or whose example another field shares, is sent its marker, written as its format holds it, so the SQL
- * shows the column its value reaches or is looked up by.
- * A field whose Java type a marker can't hold, such as a currency or a locale, is sent its type's plain value (see
- * JavaTypes). A list or an object with no example is left out until a failure names it.
+ * shows the column its value reaches or is looked up by. A field whose Java type a marker can't hold, such as a
+ * currency, is sent its type's plain value (see JavaTypes). A list or an object with no example is left out until a
+ * failure names it. A field held equal to another is sent the other's value.
  */
 public final class FirstBodies {
 
@@ -54,7 +52,7 @@ public final class FirstBodies {
      * @return its first try
      */
     public FirstBody of(final String create, final Collection<Field> fields, final CreateRules model) {
-        final Set<String> shared = shared(fields);
+        final Set<String> shared = Field.sharedExamples(fields);
         final Map<String, Integer> asked = new HashMap<>();
         final FirstBody first = new FirstBody(
                 (name, type) -> markers.forField(String.join(" ", create, name, salt)
@@ -68,6 +66,12 @@ public final class FirstBodies {
                 marked(first, create, field);
             }
         }
+        return settled(first, fields);
+    }
+
+    // Each field held equal to another sent the other's value; the fields with a format and the values sent kept
+    private static FirstBody settled(final FirstBody first, final Collection<Field> fields) {
+        first.rules().equalled(first.values()).forEach(first::example);
         first.inSentPattern(fields.stream().filter(field -> field.getLimits().containsKey("format"))
                 .map(Field::getName).collect(Collectors.toSet()));
         first.values().forEach((name, value) -> first.rules().sent(name, value));
@@ -130,15 +134,7 @@ public final class FirstBodies {
         }
     }
 
-    // The examples two fields or more give
-    private static Set<String> shared(final Collection<Field> fields) {
-        final Set<String> seen = new HashSet<>();
-        return fields.stream().map(Field::getExample).filter(Objects::nonNull).filter(example -> !seen.add(example))
-                .collect(Collectors.toSet());
-    }
-
-    // Nothing the first time a field asks for a fresh marker, so it keeps the one it always had; a count after that, so
-    // each later marker differs
+    // Nothing the first time a field asks for a fresh marker; after that a count, so each later marker differs
     private static String again(final int asked) {
         return asked == 1 ? "" : " " + asked;
     }

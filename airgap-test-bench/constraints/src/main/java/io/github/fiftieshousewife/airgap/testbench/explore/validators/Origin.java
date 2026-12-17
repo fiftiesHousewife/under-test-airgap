@@ -14,7 +14,8 @@ import org.objectweb.asm.tree.AbstractInsnNode;
  * with the name it was read by, if any (a getter's property, or the text a read such as get("name") is passed) and
  * the method that read it, and
  * the methods it passed through on the way, such as length. Its type is the Java type, as a descriptor, that the
- * nearest call, field or parameter giving the value declares for it; none where nothing declares one.
+ * nearest call, field or parameter giving the value declares for it; none where nothing declares one. A value
+ * passed through an equality, such as equals, holds the value it was found equal to or not.
  */
 @Value
 @Builder(toBuilder = true)
@@ -28,6 +29,7 @@ public class Origin {
     String reader;
     String type;
     @Builder.Default List<String> calls = Collections.emptyList();
+    Origin against;
 
     static Origin checked() {
         return builder().build();

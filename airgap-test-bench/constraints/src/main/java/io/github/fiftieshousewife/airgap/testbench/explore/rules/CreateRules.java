@@ -27,14 +27,14 @@ public final class CreateRules {
 
     public static final String NOT_TAKEN = "notTaken";
     private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required", "not", NOT_TAKEN,
-            "references");
+            "references", "sameAs");
     private final RuleIndex rules = new RuleIndex();
     private final Set<List<Object>> refuted = new HashSet<>();
     private final Map<List<Object>, Resolution> settled = new HashMap<>();
 
     /** @param read rules read from one source, each joined to the rule its source read before, if any */
     public void add(final Collection<Rule> read) {
-        read.forEach(rules::join);
+        read.stream().filter(rule -> SameAsHeld.isNew(rule, rules)).forEach(rules::join);
     }
 
     /** @param rule a rule a failure contradicted */
@@ -45,13 +45,13 @@ public final class CreateRules {
     /**
      * @param path a field's whole path
      * @param body the body being chosen, for rules that hold only under a condition
-     * @return the values to send the field: its closed set, then its values to try, each once, leaving out each
-     *     value refused, and the value the body holds when a closed set the code showed leaves it out; the value next
-     *     to the one held when the code refuses it and nothing else is left
+     * @return the values to send the field: the other field's value where it must equal one, then its closed set and
+     *     its values to try, leaving out each value refused (see Candidates)
      */
     public List<String> candidates(final String path, final Map<String, String> body) {
-        return new Candidates(decided(path, "enum", body), decided(path, "not", body))
-                .with(decided(path, "examples", body), body.get(path));
+        return SameAsHeld.first(decided(path, SameAsHeld.KEYWORD, body), body, new Candidates(
+                decided(path, "enum", body), decided(path, "not", body))
+                .with(decided(path, "examples", body), body.get(path)));
     }
 
     /**

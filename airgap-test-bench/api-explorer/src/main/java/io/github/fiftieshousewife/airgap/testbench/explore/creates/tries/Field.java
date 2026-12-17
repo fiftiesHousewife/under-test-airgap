@@ -3,9 +3,13 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Value;
 
@@ -54,5 +58,18 @@ public class Field {
         described.put("limits", limits);
         described.put("required", required);
         return described;
+    }
+
+    /**
+     * @param fields a body's fields
+     * @return the examples two fields or more give
+     */
+    public static Set<String> sharedExamples(final Collection<Field> fields) {
+        final Set<String> seen = new HashSet<>();
+        return fields.stream()
+                .map(Field::getExample)
+                .filter(Objects::nonNull)
+                .filter(example -> !seen.add(example))
+                .collect(Collectors.toSet());
     }
 }

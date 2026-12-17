@@ -98,4 +98,21 @@ class TakenValuesNamedTest {
         assertThat(takenFrom(fields, lookedUp).offers(Map.of("locale", "en"), TryOutcome.builder().build()))
                 .doesNotContainKey("locale");
     }
+
+    @Test
+    @DisplayName("A field that must equal another is offered the other field's value")
+    void offersAFieldTheValueOfTheFieldItMustEqual() {
+        final Map<String, Field> fields = fieldsOf(field("password", "string", null),
+                field("repeatPassword", "string", null));
+        final Rule same = Rule.builder()
+                .path("repeatPassword")
+                .keyword("sameAs")
+                .values(List.of("password"))
+                .evidence(Evidence.BYTECODE)
+                .where("a.Users.changePassword")
+                .build();
+
+        assertThat(takenFrom(fields, same).offers(Map.of("password", "agk2xp", "repeatPassword", "agq9ws"),
+                TryOutcome.builder().build())).containsEntry("repeatPassword", "agk2xp");
+    }
 }

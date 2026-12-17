@@ -34,10 +34,7 @@ public final class Origins {
     private final List<Frame<SourceValue>> frames = new ArrayList<>();
     private final Map<Integer, Integer> parameters = new HashMap<>();
 
-    /**
-     * @param owner the internal name of the method's class
-     * @param method the method, with its code
-     */
+    /** @param owner the internal name of {@code method}'s class */
     public Origins(final String owner, final MethodNode method) {
         this(owner, method, false);
     }
@@ -72,7 +69,6 @@ public final class Origins {
     public Origin onStack(final AbstractInsnNode at, final int fromTop) {
         return onStack(at, fromTop, 0);
     }
-
     /** @return the instruction that put the value {@code fromTop} places down the stack as {@code at} runs, if any */
     public Optional<AbstractInsnNode> source(final AbstractInsnNode at, final int fromTop) {
         final Frame<SourceValue> frame = frameAt(at);
@@ -128,6 +124,10 @@ public final class Origins {
     }
 
     private Origin called(final MethodInsnNode call, final int steps) {
+        return EqualityCalls.is(call) ? EqualityCalls.of(this, call, steps) : invoked(call, steps);
+    }
+
+    private Origin invoked(final MethodInsnNode call, final int steps) {
         final int arguments = Type.getArgumentTypes(call.desc).length;
         if (call.getOpcode() == Opcodes.INVOKESTATIC) {
             return arguments > 0 && PASSED_ON.contains(call.name)

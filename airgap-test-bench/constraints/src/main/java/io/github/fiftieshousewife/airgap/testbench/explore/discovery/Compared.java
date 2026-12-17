@@ -48,6 +48,12 @@ class Compared {
                 constant);
     }
 
+    // The path of a field read from the body and compared as it was read, through no other call but unboxing
+    static Optional<String> pathOf(final Origin value) {
+        return isField(value) && value.getConstant() == null ? Optional.of(of(value, "", "")).filter(read -> read
+                .getCalls().isEmpty()).map(Compared::getPath) : Optional.empty();
+    }
+
     // A value read from the body by a name, or a getter called on the entry's own parameter, which the body was
     // read into
     private static boolean isField(final Origin origin) {

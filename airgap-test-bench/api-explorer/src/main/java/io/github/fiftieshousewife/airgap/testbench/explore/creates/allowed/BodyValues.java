@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -128,5 +129,17 @@ public final class BodyValues {
     public void send(final String field, final String value, final Map<String, String> body) {
         body.put(field, value);
         values.sent(field, value);
+    }
+
+    /**
+     * @param body the body being chosen
+     * @return for each field held equal to another the body sends, the other field's value
+     */
+    public Map<String, String> equalled(final Map<String, String> body) {
+        final Map<String, String> equal = new LinkedHashMap<>();
+        body.keySet().forEach(field -> model().decided(field, "sameAs", body)
+                .map(rule -> body.get(rule.getValues().get(0)))
+                .ifPresent(value -> equal.put(field, value)));
+        return equal;
     }
 }

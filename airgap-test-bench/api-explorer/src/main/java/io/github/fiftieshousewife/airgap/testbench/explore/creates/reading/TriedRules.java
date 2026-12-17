@@ -93,7 +93,7 @@ public final class TriedRules {
                 .clearRequired()
                 .required(required(read, tries.paths(), body))
                 .clearNotTaken()
-                .notTaken(notTaken(body))
+                .notTaken(LeftOut.of(model, body))
                 .clearColumnConstraints()
                 .build();
     }
@@ -132,12 +132,6 @@ public final class TriedRules {
         return all;
     }
 
-    // The fields sent that the model holds the application doesn't take
-    private Set<String> notTaken(final Map<String, String> body) {
-        return body.keySet().stream()
-                .filter(path -> model.decided(path, CreateRules.NOT_TAKEN, body).isPresent())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-    }
 
     private Rule about(final String path, final Evidence evidence) {
         return Rule.builder()

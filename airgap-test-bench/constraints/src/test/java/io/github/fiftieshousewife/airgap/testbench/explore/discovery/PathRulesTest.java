@@ -17,8 +17,12 @@ import org.objectweb.asm.tree.analysis.AnalyzerException;
 class PathRulesTest {
 
     private static List<String> rulesOf(final String name) throws IOException, AnalyzerException {
-        final MethodNode method = FixtureMethods.method("TermValidator", name);
-        final String owner = FixtureMethods.FIXTURE + "TermValidator";
+        return rulesOf("TermValidator", name);
+    }
+
+    static List<String> rulesOf(final String validator, final String name) throws IOException, AnalyzerException {
+        final MethodNode method = FixtureMethods.method(validator, name);
+        final String owner = FixtureMethods.FIXTURE + validator;
         final List<Integer> sites = new ErrorSites(Collections.emptySet()).in(method);
         final MethodPaths paths = new MethodPaths(owner, method, sites);
         final PathRules rules = new PathRules(name);

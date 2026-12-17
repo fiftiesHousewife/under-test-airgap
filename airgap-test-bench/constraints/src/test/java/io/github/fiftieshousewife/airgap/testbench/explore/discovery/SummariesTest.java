@@ -40,4 +40,10 @@ class SummariesTest {
     void readsNoRuleFromAnEntrysParameter() throws IOException {
         assertThat(rulesOf("TermValidator")).isEmpty();
     }
+
+    @Test
+    @DisplayName("An equality checked in a called method is read on the two fields the call was given")
+    void liftsAnEqualityInACalledMethod() throws IOException {
+        assertThat(rulesOf("MatchedValidator")).contains("repeatPin sameAs [pin]");
+    }
 }
