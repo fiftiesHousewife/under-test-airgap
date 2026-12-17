@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.flow.ControlFlow;
+import io.github.fiftieshousewife.airgap.testbench.explore.flow.Reach;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origin;
 import java.io.IOException;
 import java.util.Collections;

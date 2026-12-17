@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
+package io.github.fiftieshousewife.airgap.testbench.explore.flow;
 
 import lombok.Value;
 

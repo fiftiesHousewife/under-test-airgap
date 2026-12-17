@@ -27,8 +27,6 @@ import org.objectweb.asm.tree.analysis.SourceValue;
 public final class Origins {
 
     private static final int MOST_STEPS = 12;
-    private static final List<String> PASSED_ON = Arrays.asList("valueOf", "parseInt", "parseLong", "parseDouble",
-            "asList");
     private final MethodNode method;
     private final NamedReads reads;
     private final List<Frame<SourceValue>> frames = new ArrayList<>();
@@ -130,8 +128,8 @@ public final class Origins {
     private Origin invoked(final MethodInsnNode call, final int steps) {
         final int arguments = Type.getArgumentTypes(call.desc).length;
         if (call.getOpcode() == Opcodes.INVOKESTATIC) {
-            return arguments > 0 && PASSED_ON.contains(call.name)
-                    ? onStack(call, arguments - 1, steps).through(call.name) : Origin.checked();
+            return StaticCalls.passesOn(call, arguments)
+                    ? StaticCalls.passedOn(call, onStack(call, arguments - 1, steps)) : Origin.checked();
         }
         if (reads.isLookupBy(call, arguments, steps)) {
             return Origin.checked();

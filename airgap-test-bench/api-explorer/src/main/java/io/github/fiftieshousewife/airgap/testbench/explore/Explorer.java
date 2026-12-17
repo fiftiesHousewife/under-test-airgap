@@ -106,7 +106,7 @@ public final class Explorer implements Exerciser {
             throws IOException {
         final Statements statements = Statements.fromNow(record).meetingData().mapping();
         final CreatesFirst creates = CreatesFirst.builder().record(record).routes(routes).browser(browser).clock(clock)
-                .start(start).staged(createsOnly).progress(progress).build();
+                .start(start).staged(createsOnly).progress(progress).sends(settings::sends).build();
         final Tries tries = Tries.builder().fresh(creates).browser(browser).out(out).routes(routes)
                 .statements(statements)
                 .candidates(new Candidates(settings.getValues(), browser::cookie, statements.facts()))

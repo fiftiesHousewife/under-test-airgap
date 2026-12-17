@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.validators;
 
 import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -65,11 +64,10 @@ final class NamedReads {
         return false;
     }
 
-    // A field's text passed to the enum's own valueOf, not a number parsed first, as a code would be
+    // A field's text converted to the enum by its own valueOf or factory, not a number parsed first, as a code would be
     private static boolean isParsed(final Origin value, final String type) {
-        final List<String> calls = value.getCalls();
-        final boolean lastValueOf = !calls.isEmpty() && "valueOf".equals(calls.get(calls.size() - 1));
-        return lastValueOf && !value.getPath().isEmpty() && calls.stream().noneMatch(call -> call.startsWith("parse"))
+        return value.isJustConverted() && !value.getPath().isEmpty()
+                && value.getCalls().stream().noneMatch(call -> call.startsWith("parse"))
                 && ("L" + type + ";").equals(value.getType());
     }
 
@@ -82,8 +80,7 @@ final class NamedReads {
 
     // A getter called on a value converted from a field, as a parsed enum, reads no other field
     private boolean isGetterRead(final Origin receiver) {
-        final boolean converted = !receiver.getPath().isEmpty() && receiver.getCalls().stream()
-                .anyMatch(call -> "valueOf".equals(call) || call.startsWith("parse"));
+        final boolean converted = !receiver.getPath().isEmpty() && receiver.isConverted();
         return !converted && !(gettersOnTheBody && receiver.getPath().isEmpty());
     }
 

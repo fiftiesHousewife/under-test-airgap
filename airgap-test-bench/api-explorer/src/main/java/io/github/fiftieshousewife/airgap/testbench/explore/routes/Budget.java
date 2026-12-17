@@ -5,7 +5,6 @@ import io.github.fiftieshousewife.airgap.testbench.web.Urls;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -39,7 +38,7 @@ public final class Budget {
     private final Set<String> progressing = new HashSet<>();
     private final Set<String> wokenFor = new HashSet<>();
     private final Set<String> byCreates = new HashSet<>();
-    private final List<String> targets;
+    private final ExploreSettings settings;
     private SqlFacts facts = SqlFacts.NONE;
     private Predicate<String> chopping = ignoredKey -> false;
 
@@ -47,7 +46,7 @@ public final class Budget {
         this.patience = settings.getPatiencePerRoute();
         this.mostTries = settings.isFoundation() ? MOST_FOUNDATION_TRIES : MOST_TRIES;
         this.all = all;
-        this.targets = settings.getRoutes();
+        this.settings = settings;
     }
 
     // Notes a try: progress if it found something
@@ -139,12 +138,6 @@ public final class Budget {
     private boolean isSpentForGood(final Route route) {
         final int most = mostTries * (chopping.test(route.key()) ? 2 : 1);
         return route.getBounces() >= MOST_BOUNCES || route.getTries() >= most || Words.destroyedOnce(route)
-                || !isSent(Urls.shown(route.key()));
-    }
-
-    // Whether the route is sent at all: each is, unless the settings name the routes to send, as METHOD /path-ending
-    private boolean isSent(final String endpoint) {
-        return targets.isEmpty() || targets.stream().map(target -> target.split(" ", 2)).anyMatch(target ->
-                target.length == 2 && endpoint.startsWith(target[0] + " ") && endpoint.endsWith(target[1]));
+                || !settings.sends(Urls.shown(route.key()));
     }
 }

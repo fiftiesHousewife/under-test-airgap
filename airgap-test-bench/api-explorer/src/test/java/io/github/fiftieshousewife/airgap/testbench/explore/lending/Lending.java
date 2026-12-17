@@ -16,8 +16,9 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// A lending application's rules over three tables: a loan needs a client and a product that exist, is found by its id
-// or by the external id it was given, and is deleted by its id. Each request runs the statements a real one would
+// A lending application's rules over three tables: a loan needs a client and a product that exist, and a client in
+// the group it names, if it names one; it is found by its id or by the external id it was given, and is deleted by its
+// id. Each request runs the statements a real one would
 public final class Lending {
 
     private static final Pattern NUMBER = Pattern.compile("\\d+");
@@ -46,10 +47,11 @@ public final class Lending {
         if (found("SELECT id FROM m_client WHERE id = ?", "m_client", client).isEmpty()) {
             return Response.missing("Client", client);
         }
-        if (found("SELECT id FROM m_product_loan WHERE id = ?", "m_product_loan", product).isEmpty()) {
-            return Response.missing("Loan product", product);
-        }
-        return Response.ok(insert("m_loan", "INSERT INTO m_loan (client_id, product_id, external_id) VALUES (?, ?, ?)",
+        final Optional<Response> outside = found("SELECT id FROM m_product_loan WHERE id = ?", "m_product_loan",
+                product).isEmpty() ? Optional.of(Response.missing("Loan product", product))
+                : new GroupMembers(this).broken(body, client);
+        return outside.isPresent() ? outside.get() : Response.ok(insert("m_loan",
+                "INSERT INTO m_loan (client_id, product_id, external_id) VALUES (?, ?, ?)",
                 loanRow(client, product, body.get("externalId"))));
     }
 
@@ -118,7 +120,7 @@ public final class Lending {
         }
     }
 
-    private List<Map<String, Object>> found(final String sql, final String table, final Object value)
+    List<Map<String, Object>> found(final String sql, final String table, final Object value)
             throws IOException {
         try {
             final List<Map<String, Object>> rows = tables.found(table, LendingRecord.lookedUpBy(sql), value);

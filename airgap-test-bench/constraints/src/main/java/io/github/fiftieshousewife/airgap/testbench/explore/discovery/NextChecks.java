@@ -23,6 +23,9 @@ final class NextChecks {
     // The next check, where it tests a field for a value, for being sent or for being left out: a rule on another field
     // holds only then
     static Optional<Condition> condition(final Compared check) {
+        if (isEnumTest(check)) {
+            return Optional.of(new Condition(check.getPath(), check.getTrueFor()));
+        }
         if (isValueSent(check)) {
             return Optional.of(new Condition(check.getPath(), Collections.singletonList(check.getConstant())));
         }
@@ -30,6 +33,24 @@ final class NextChecks {
             return Optional.of(Condition.notSent(check.getPath()));
         }
         return isSent(check) ? Optional.of(Condition.sent(check.getPath())) : Optional.empty();
+    }
+
+    // Whether a required field is needed only past a test of another field, through a call, that can't be read as a
+    // condition, such as an enum's own test whose constants aren't known: it is needed only under that unknown
+    // condition, so not kept
+    static boolean isNeededPastAnUnreadTest(final Rule rule, final List<Compared> onTheBody) {
+        return "required".equals(rule.getKeyword()) && onTheBody.size() > 1 && isUnreadTest(onTheBody.get(1),
+                onTheBody.get(0));
+    }
+
+    private static boolean isUnreadTest(final Compared next, final Compared nearest) {
+        return !next.getPath().equals(nearest.getPath()) && !next.getCalls().isEmpty() && !condition(next).isPresent();
+    }
+
+    // An enum's own test of the field's constant, true for the constants read, on the side that holds while it is true
+    private static boolean isEnumTest(final Compared check) {
+        return check.getTrueFor() != null && !check.getTrueFor().isEmpty() && "!=".equals(check.getOperator())
+                && "false".equals(check.getConstant());
     }
 
     static boolean isPresence(final Compared check) {

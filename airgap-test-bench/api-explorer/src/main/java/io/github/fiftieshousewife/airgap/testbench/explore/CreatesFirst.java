@@ -5,11 +5,12 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreateResults
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatedRoutes;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesByDepth;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesRun;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.MadeRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.LastMade;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.ParentRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.MadeRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.NamedCreates;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.HeaderLogin;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
@@ -18,6 +19,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.NewestRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
+import io.github.fiftieshousewife.airgap.testbench.web.Urls;
 import java.io.File;
 import java.io.IOException;
 import java.sql.SQLException;
@@ -29,12 +31,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 
 // The document's creates, first by depth (see CreatesByDepth) and tables (see CreatesRun), those denied again after a
 // login (see HeaderLogin); a route changing one row gets a row made afresh by its create. With a stand-in database.
+// Run alone, to measure them, only the creates the settings name run, if they name any, with their parents'.
 @Builder
 final class CreatesFirst implements Tries.FreshRows {
 
@@ -45,6 +49,7 @@ final class CreatesFirst implements Tries.FreshRows {
     private final List<String> start;
     private final boolean staged;
     @Builder.Default private final Progress progress = Progress.NONE;
+    @Builder.Default private final Predicate<String> sends = Objects::nonNull;
     private final CreateResults results = new CreateResults();
     private final LastMade last = new LastMade();
     private final MadeRows madeRows = new MadeRows();
@@ -64,7 +69,7 @@ final class CreatesFirst implements Tries.FreshRows {
         }
         this.tries = sending;
         this.made = kept;
-        final List<Operation> creates = operations().distinct().collect(Collectors.toList());
+        final List<Operation> creates = operations().filter(this::isRun).distinct().collect(Collectors.toList());
         results.expecting(creates);
         login = HeaderLogin.of(start, record.getAbsoluteFile().getParentFile(), browser::keepHeader);
         try (StagedCreates stages = staged ? stages() : null) {
@@ -78,8 +83,9 @@ final class CreatesFirst implements Tries.FreshRows {
 
     // The creates run in order, then each that failed, in isolation from a stage's starting rows (see StagedCreates)
     private StagedCreates stages() {
-        return StagedCreates.builder().record(record).posts(operations().filter(CreatesByDepth::isCreate)
-                .collect(Collectors.toList())).today(LocalDate.now(clock)).start(start).user(browser::loggedInAs)
+        return StagedCreates.builder().record(record)
+                .posts(operations().filter(CreatesByDepth::isCreate).filter(this::isRun).collect(Collectors.toList()))
+                .today(LocalDate.now(clock)).start(start).user(browser::loggedInAs)
                 .sender(login.watching(this::sent)).progress(progress).parents(parents).inOrder(this::ran)
                 .each((create, next) -> results.ended(Collections.singletonMap(create, next), progress)).build();
     }
@@ -95,6 +101,12 @@ final class CreatesFirst implements Tries.FreshRows {
                 .collect(Collectors.toList());
         return !operation.isEmpty() && Optional.ofNullable(ran(operation).get(create))
                 .filter(next -> next.getStep() == Next.Step.SUCCEEDED).isPresent();
+    }
+
+    // Run alone, the creates are those the settings name (see NamedCreates); else every one, for the routes named
+    private boolean isRun(final Operation create) {
+        return !staged || operations().map(each -> Urls.shown(each.key())).filter(sends)
+                .anyMatch(named -> NamedCreates.isUnder(named, Urls.shown(create.key())));
     }
 
     private Stream<Operation> operations() {

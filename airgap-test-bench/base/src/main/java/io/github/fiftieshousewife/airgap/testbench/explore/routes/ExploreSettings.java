@@ -96,6 +96,16 @@ public final class ExploreSettings {
         }
     }
 
+    /**
+     * @param endpoint a route's method and path, as {@code POST /api/v1/loans}, its variables in braces
+     * @return whether the route is sent: each is, unless the settings name the routes to send, as a method and a path
+     *     the route's ends with
+     */
+    public boolean sends(final String endpoint) {
+        return routes.isEmpty() || routes.stream().map(target -> target.split(" ", 2)).anyMatch(target ->
+                target.length == 2 && endpoint.startsWith(target[0] + " ") && endpoint.endsWith(target[1]));
+    }
+
     // The most requests the explorer may send while it knows that many routes
     public int mostRequests(final int routes) {
         return requestsPerRoute * routes;

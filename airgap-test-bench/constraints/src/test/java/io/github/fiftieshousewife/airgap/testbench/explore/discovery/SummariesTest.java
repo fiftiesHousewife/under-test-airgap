@@ -16,16 +16,22 @@ import org.junit.jupiter.api.Test;
 class SummariesTest {
 
     private static List<String> rulesOf(final String type) throws IOException {
+        return rulesOf(type, "validate").stream().map(rule -> rule.replaceFirst(" when .*", "")).distinct()
+                .collect(Collectors.toList());
+    }
+
+    private static List<String> rulesOf(final String type, final String method) throws IOException {
         final Summaries summaries = new Summaries(new ClassFiles(FixtureMethods::classFile),
                 new ErrorSites(Collections.singleton(FixtureMethods.FIXTURE + "TermError")));
         final PathRules rules = new PathRules(type);
-        return summaries.of(FixtureMethods.FIXTURE + type, FixtureMethods.method(type, "validate")).getPaths()
+        return summaries.of(FixtureMethods.FIXTURE + type, FixtureMethods.method(type, method)).getPaths()
                 .stream().map(rules::of).filter(Optional::isPresent).map(Optional::get).map(SummariesTest::shown)
                 .distinct().collect(Collectors.toList());
     }
 
     private static String shown(final Rule rule) {
-        return String.format(Locale.ROOT, "%s %s %s", rule.getPath(), rule.getKeyword(), rule.getValues());
+        return String.format(Locale.ROOT, "%s %s %s%s", rule.getPath(), rule.getKeyword(), rule.getValues(),
+                rule.getWhen() == null ? "" : " when " + rule.getWhen().shown());
     }
 
     @Test
@@ -66,5 +72,18 @@ class SummariesTest {
     @DisplayName("An enum's own test is read where the field's text is changed before valueOf parses it")
     void liftsAnEnumsTestOfTextChangedFirst() throws IOException {
         assertThat(rulesOf("enums/UpperValidator")).containsExactly("frequency enum [DAYS]");
+    }
+
+    @Test
+    @DisplayName("A test of an enum got from the parsed enum is no test of the field")
+    void readsNoTestOfAnEnumGotFromTheField() throws IOException {
+        assertThat(rulesOf("enums/KindValidator", "derived")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A field needed past an enum's own test, whose constants are read, is needed while the test is true")
+    void readsAnEnumsTestAsTheCondition() throws IOException {
+        assertThat(rulesOf("enums/KindValidator", "validate"))
+                .containsExactly("groupId required [] when kind in [GROUP]");
     }
 }

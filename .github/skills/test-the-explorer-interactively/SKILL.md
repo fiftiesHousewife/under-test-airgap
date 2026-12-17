@@ -87,6 +87,28 @@ Each drive, in this order:
 6. Delete `running.json` to stop the application before the next drive. Its database keeps every row this drive made,
    and a create sent again meets its own earlier row ("already exists"), so every drive starts the application afresh.
 
+## Sending some creates again, live
+
+To see what a change to the explorer does to a few creates, run them again against the application the drive kept
+running, in seconds, with no new drive:
+
+```
+java -cp <airgap-gradle-plugin jar> io.github.fiftieshousewife.airgap.testbench.explore.replay.CreatesLive \
+    <project folder> <loop folder> POST /loans [<method> <path ending> ...]
+```
+
+Each create named runs as a creates-only run runs it, from its first try, logged in with the token the drive's login
+got, together with each create whose path its own is under (`POST /loans` for `POST /loans/{loanId}/charges`), which
+makes its parent rows. A path ending matches every create that ends with it: name more of the path to pick one.
+
+- Its log, how each create ended and the console's lines go to `live/` in the loop's folder.
+- The drive's own `explore-results.jsonl`, `explore-login.json` and `calls-tables.json` are kept.
+- Its sources are added to the loop's `explore-sources.jsonl`; its stage copies in `stages/`, its tries in
+  `endpoints/` and its server faults, numbered from `run1`, are written over the drive's.
+- The application's database keeps the rows each run makes, so a create run twice may meet its own earlier row.
+- Creates that weren't named don't run, so one whose rows are put in a state through another create's API may fail
+  live and succeed in a drive.
+
 ## Replaying one try
 
 1. **List the routes that never got a 2xx** from the last run's `explore.jsonl`, with the status and error each try
@@ -112,14 +134,15 @@ Each drive, in this order:
 
    ```
    java -cp <airgap-gradle-plugin jar> io.github.fiftieshousewife.airgap.testbench.explore.replay.ReplayTry \
-       <project folder> <loop folder> <request id> [<field path>=<value> ...]
+       <project folder> <loop folder> <request id> [<field path>=<value> | -<field path> ...]
    ```
 
    Each replay is a line of `replays.jsonl` in the loop's folder: its status, its response, and `compared`, the
    values the code compared each field with in that request (from `calls-comparisons.jsonl`, kept when the settings
    list the application's packages). A replay that gets the same response shows the application behaves as the run
    showed, so the cause is in what the explorer chose to send; one with a value changed shows whether that value
-   clears the rule, without a drive. Don't write a script of your own to replay: a replay the command can't send is
+   clears the rule, without a drive. `-<field path>` leaves the field out, to see whether an optional field the
+   explorer sent is what breaks a rule. Don't write a script of your own to replay: a replay the command can't send is
    a gap in the command. Read the stand-in databases' rows through the H2 servers in `calls-h2-servers.jsonl`.
 
 ## Recreating a failure on the small lending API

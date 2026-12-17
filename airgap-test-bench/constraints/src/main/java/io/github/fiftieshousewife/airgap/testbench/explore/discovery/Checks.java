@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.flow.Dependence;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origin;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origins;
 import java.util.HashMap;

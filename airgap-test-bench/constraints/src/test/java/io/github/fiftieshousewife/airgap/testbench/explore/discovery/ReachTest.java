@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.flow.ControlFlow;
+import io.github.fiftieshousewife.airgap.testbench.explore.flow.Reach;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;

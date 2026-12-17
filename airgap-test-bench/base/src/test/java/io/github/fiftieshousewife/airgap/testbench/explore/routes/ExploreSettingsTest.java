@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.settings.SchemaKeys;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.util.Collections;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // The explorer explores only an application on this machine; with no settings it doesn't explore, and what it
@@ -45,5 +46,16 @@ class ExploreSettingsTest {
                 () -> assertThat(SchemaKeys.at("properties", "explore")).isEqualTo(
                         SchemaKeys.sorted(ExploreSettings.KEYS)),
                 () -> assertThat(SchemaKeys.notInTheGuide(ExploreSettings.KEYS)).isEmpty());
+    }
+
+    @Test
+    @DisplayName("The routes the settings name are sent by method and path ending; with none named, every route is")
+    void sendsTheNamedRoutesOnly() {
+        final ExploreSettings named = of("{\"base\": \"http://localhost:8080\", \"routes\": [\"POST /loans\"]}");
+        assertAll(
+                () -> assertThat(named.sends("POST /api/v1/loans")).isTrue(),
+                () -> assertThat(named.sends("GET /api/v1/loans")).isFalse(),
+                () -> assertThat(named.sends("POST /api/v1/clients")).isFalse(),
+                () -> assertThat(of("{\"base\": \"http://localhost:8080\"}").sends("POST /api/v1/clients")).isTrue());
     }
 }

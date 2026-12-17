@@ -17,7 +17,9 @@ import org.objectweb.asm.tree.AbstractInsnNode;
  * nearest call, field or parameter giving the value declares for it; none where nothing declares one. A value
  * passed through an equality, such as equals, holds the value it was found equal to or not. A value an enum's own
  * test was called on, such as {@code isOpen()}, holds the test, as its class's internal name, a dot, and its name and
- * descriptor, and, once read from that class, the constants it is true for.
+ * descriptor, and, once read from that class, the constants it is true for. A value converted from a field, as by
+ * {@code valueOf}, a parse or a type's own static factory such as {@code Type.fromName(text)}, holds the conversion's
+ * name, and so does each value got from it.
  */
 @Value
 @Builder(toBuilder = true)
@@ -34,6 +36,7 @@ public class Origin {
     Origin against;
     String test;
     List<String> trueFor;
+    String conversion;
 
     static Origin checked() {
         return builder().build();
@@ -41,6 +44,15 @@ public class Origin {
 
     boolean isBound() {
         return parameter >= 0 || constant != null || array != null;
+    }
+
+    boolean isConverted() {
+        return conversion != null;
+    }
+
+    // Whether the value is what the conversion gave, not a value got from it by a later call
+    boolean isJustConverted() {
+        return conversion != null && conversion.equals(calls.get(calls.size() - 1));
     }
 
     boolean isLength() {

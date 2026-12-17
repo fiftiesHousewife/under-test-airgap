@@ -49,16 +49,26 @@ final class TriedLine {
                 ? (Map<?, ?>) read : null;
     }
 
-    // The values sent, a withheld one as the explore settings give it by name, each change as path=value put over
+    // The values sent, a withheld one as the explore settings give it by name, each change put over
     Map<String, String> valuesWith(final Map<String, String> settings, final List<String> changes) {
         final Map<String, String> with = new LinkedHashMap<>();
         values.forEach((name, value) -> with.put(name, WITHHELD.equals(value)
                 ? settings.getOrDefault(ComparedValues.lastPart(name), value) : value));
-        for (final String change : changes) {
-            final int equals = change.indexOf('=');
-            with.put(change.substring(0, equals), change.substring(equals + 1));
-        }
+        changes.forEach(change -> changed(with, change));
         return with;
+    }
+
+    // A change is a field and its value, as x=1, or a field to leave out, as -x
+    private static void changed(final Map<String, String> values, final String change) {
+        final int equals = change.indexOf('=');
+        if (equals > 0) {
+            values.put(change.substring(0, equals), change.substring(equals + 1));
+        } else if (change.startsWith("-")) {
+            values.remove(change.substring(1));
+        } else {
+            throw new IllegalArgumentException(String.format(Locale.ROOT,
+                    "%s is neither a field and its value, as x=1, nor a field to leave out, as -x", change));
+        }
     }
 
     // The operation whose request with these values goes to the path the try was sent to
