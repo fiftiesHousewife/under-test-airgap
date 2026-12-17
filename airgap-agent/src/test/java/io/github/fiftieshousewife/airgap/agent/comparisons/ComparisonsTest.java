@@ -100,7 +100,7 @@ class ComparisonsTest {
         return Files.readAllLines(folder.resolve("calls-comparisons.jsonl"), StandardCharsets.UTF_8);
     }
 
-    private static Class<?> rewritten() {
+    static Class<?> rewritten() {
         return new ByteBuddy().redefine(Product.class)
                 .visit(new AsmVisitorWrapper.ForDeclaredMethods().invokable(any(), new ComparisonProbes())).make()
                 .load(ComparisonsTest.class.getClassLoader(), ClassLoadingStrategy.Default.CHILD_FIRST)
@@ -116,7 +116,7 @@ class ComparisonsTest {
         assertThat(Arrays.asList(failures.invoke(product, "LOAN", 5))).isNotEmpty();
     }
 
-    private static void inRequest(final String id, final Sent sent) throws ReflectiveOperationException {
+    static void inRequest(final String id, final Sent sent) throws ReflectiveOperationException {
         ServedRequests.open(Path.of("calls.jsonl"), "test-bench");
         ServedRequests.entered(new Request(id));
         try {

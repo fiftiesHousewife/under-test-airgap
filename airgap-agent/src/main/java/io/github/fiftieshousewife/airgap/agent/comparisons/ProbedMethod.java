@@ -7,19 +7,31 @@ import net.bytebuddy.jar.asm.Opcodes;
 import net.bytebuddy.jar.asm.Type;
 import net.bytebuddy.utility.OpenedClassReader;
 
-// A method rewritten so each comparison first calls a probe of Comparisons with the values it compares: the probe
-// copies them, so the stack the comparison meets is as it was, and the frames the class holds still hold
+// A method rewritten so it first marks itself entered (see Entered), and each comparison first calls a probe of
+// Comparisons with the values it compares: the probe copies them, so the stack the comparison meets is as it was, and
+// the frames the class holds still hold
 final class ProbedMethod extends MethodVisitor {
 
     private static final String PROBES = Type.getInternalName(Comparisons.class);
+    private static final String ENTERED = Type.getInternalName(Entered.class);
     private static final int PROBE_STACK = 3;
     private final String method;
+    private final String descriptor;
     private final Reads reads = new Reads();
     private int line;
 
-    ProbedMethod(final MethodVisitor next, final String method) {
+    ProbedMethod(final MethodVisitor next, final String method, final String descriptor) {
         super(OpenedClassReader.ASM_API, next);
         this.method = method;
+        this.descriptor = descriptor;
+    }
+
+    // The method's first instruction marks it entered for the request being served
+    @Override
+    public void visitCode() {
+        super.visitCode();
+        super.visitLdcInsn(MethodNames.add(method + descriptor));
+        super.visitMethodInsn(Opcodes.INVOKESTATIC, ENTERED, "method", "(I)V", false);
     }
 
     @Override

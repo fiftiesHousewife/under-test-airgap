@@ -23,12 +23,14 @@ final class Served {
         kept.clear();
     }
 
-    void left() {
+    // Whether the request has just left its outermost filter chain or servlet
+    boolean left() {
         depth = Math.max(0, depth - 1);
         if (depth == 0) {
             id = null;
             kept.clear();
         }
+        return depth == 0;
     }
 
     boolean keeps(final Throwable thrown) {

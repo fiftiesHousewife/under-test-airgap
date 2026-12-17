@@ -221,6 +221,12 @@ field from what the code did, not from its messages (see
 rewriting uses a builder of its own with no retransformation, so a class it can't rewrite loads as it is. Values are
 shown only for the JDK's own types, so no code of the application's runs while a comparison is kept.
 
+The same rewriting makes each of those methods first mark itself entered. As a request the explorer sent ends, the
+methods it entered are one line in `<report>-entered.jsonl`, at most 5,000 in the order first entered, so the explorer
+reads a create's rules from the bytecode of the code that served it, even where a framework's command bus or a lambda
+hides that code from a reading of the classes alone (see [the up-front rule discovery
+plan](up-front-rule-discovery-plan.md)).
+
 In a test bench run, the agent also starts an H2 TCP server for each database standing in, when the application first
 connects to the database, so the explorer can read the stand-in's rows and make rows from its own JVM (see
 [the explorer's plan](explorer-plan.md)). The server accepts connections only

@@ -9,6 +9,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 /**
  * The exceptions each request the test bench's explorer sends meets, so the explorer can show why a request got
@@ -24,6 +27,7 @@ public final class ServedRequests {
     private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final ThreadLocal<Served> SERVED = ThreadLocal.withInitial(Served::new);
     private static final Object WRITING = new Object();
+    private static final List<Consumer<String>> ENDED = new CopyOnWriteArrayList<>();
     private static volatile File file;
 
     private ServedRequests() {
@@ -52,12 +56,20 @@ public final class ServedRequests {
         return file == null ? null : SERVED.get().getId();
     }
 
+    /** @param listener given the id of each request the explorer sent, on its thread, as it ends */
+    public static void whenEnded(final Consumer<String> listener) {
+        ENDED.add(listener);
+    }
+
     /** @param thrown what a filter chain or a servlet's {@code service} threw as it ended; null if it returned */
     public static void left(final Throwable thrown) {
         if (thrown != null) {
             record(thrown);
         }
-        SERVED.get().left();
+        final String id = SERVED.get().getId();
+        if (SERVED.get().left() && id != null) {
+            ENDED.forEach(listener -> listener.accept(id));
+        }
     }
 
     /** @param arguments a framework's exception handler's arguments, one of them the exception it handles */
