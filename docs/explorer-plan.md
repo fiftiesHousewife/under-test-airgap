@@ -103,10 +103,16 @@ Three habits in the code cause these failures:
 8. **The gaps the regressions show,** each with what closes it: the small lending API's cases recorded from the
    trial application, a try's changes grouped, the body that got furthest kept, values tried and failed ruled out, and
    values tied to the parameter the code read.
+9. **The causes under the failures, and the design that removes them.** Every rule the explorer missed was in the
+   evidence it held, and was lost where evidence is tied to a field or in what the model can hold. The agent records
+   each comparison's outcome; evidence is tied to a field by place, learned once; each create has one ruleset, found
+   before the first try and never changed, kept apart from the guesses and the observations; the rows a create names
+   are one model; rows made with SQL keep the application's rules; and fields that go together change together.
 
-[The steps](#the-steps) build these in another order. Steps 9 to 13, from [What the regressions show](#8-what-the-regressions-show),
-come before the rest still open, as each fix waits on them. Saved copies, learning tests and the test for each POST endpoint
-come first, as they make every later step quick to measure. The maker of values and provenance come next, as stages
+[The steps](#the-steps) build these in another order. Steps 14 to 23, from [Why rules are still missed](#9-why-rules-are-still-missed-the-causes-under-the-failures),
+come before every other step still open, in the order that section sets out. Steps 9 to 13, from
+[What the regressions show](#8-what-the-regressions-show), come next. Of the earlier steps, saved copies, learning tests
+and the test for each POST endpoint came first, as they make every later step quick to measure. The maker of values and provenance come next, as stages
 need them to map keys. Stages follow. The ledger comes last, and only where it is still needed.
 
 ## 1. One maker of values
@@ -601,6 +607,736 @@ to about 80 as the later tries failed earlier checks; the check signal shows the
 on a date again. Undoing a change can bring back an earlier failure in turn, so each create keeps the bodies it undid
 and doesn't send one again.
 
+## 9. Why rules are still missed: the causes under the failures
+
+The fixes in [What the last creates-only drive left](#what-the-last-creates-only-drive-left-in-the-order-it-is-worked)
+were each made for one failure. A live run of the nine POST endpoints those fixes were for, on the trial
+application, showed them moving the failures, not removing them. This section traces every one of those failures to
+its cause. It sets out the flaws in the current design that the causes come from, the design that removes them, and
+the changes, class by class, in the order they are built. Its steps are steps 14 to 23 in [The steps](#the-steps),
+and they come before every other open step.
+
+The finding in one sentence: **every rule the explorer missed was in the evidence it already held.** Each was in the
+bytecode, and most were also in the comparisons or the SQL of a try that failed. None was lost for lack of a source.
+Each was lost in one of two places: where evidence is tied to a field, or in what the model of a create can hold.
+
+### What was traced
+
+- The two live runs of the nine POST endpoints, before and after the last three fixes: each try's request, response,
+  `explore-sources.jsonl` lines and console lines.
+- The agent's records of the same requests (comparisons, methods entered, exceptions met, SQL), read by request id.
+- The stand-in database's rows, read with SELECT only, and the stage copies the runs started from.
+- The application's own source, for each check a create failed.
+- The assessment of the drive before them, with the replays that reached a 2xx by hand.
+
+Three facts changed how the runs read.
+
+| Fact | What it means | What follows |
+|---|---|---|
+| The application had last started hours before the agent change in the last fix was committed | The run meant to measure the agent's new `intOrder` kind ran on the old agent, whose rewritten classes still wrote `ints`. Every rule line for a product id in the run still held `examples ["1"]` from a comparison. The fix was never measured | A live run must refuse to start on an agent older than the code it measures. Step 14 |
+| The starting rows hold rows made with SQL in earlier drives, with filler values | A loan with no product, no client and no group, and currency `air`; a loan product in currency `air`; two active savings accounts with no client and no product; two staff with no office; three active clients with no activation date. The only currency the organisation has is `USD` | These rows have the lowest keys, so the first-by-key choice takes them first. Four of the failures below are a null or a mismatch from one of them, not the create's own rule. Step 17 |
+| Request ids repeat across runs | The comparisons record holds 33 requests with id `68`, one from each run since the application started. The explorer reads only what was added since it opened the file, so it is safe. A person or a skill reading the record by id mixes runs | Ids of the form `<run>-<n>` everywhere, as the reruns in isolation already have. Step 14 |
+
+### The flaws in the current design
+
+Seven flaws. Each is stated, shown in the code, and shown in the runs. None is a missing heuristic: each is a gap in
+what the agent records or in what the explorer's model can hold, and each heuristic added since has been a way round
+one of them.
+
+#### Flaw 1. Evidence is tied to a field by an equal value, worked out again on every try
+
+**What the code does.** A comparison belongs to a field when one of its values equals a value only that field sent,
+or when the name of the getter it read ends like the field's name (`ComparedPaths.byValue` and `byRead`). A SQL lookup
+belongs to a field when its bound value is the marker the field holds (`SentBody.fieldHolding`,
+`LookupChanges.fromLookup`). [Matched by an equal value](#matched-by-an-equal-value) lists 17 places that work this
+way. Each runs again on every try, from that try's values alone.
+
+**What it can't see.**
+
+| Kind of evidence | Why value equality loses it | Seen in |
+|---|---|---|
+| A plain value, as `1`, `2`, `4` or `true` | Several fields and rows hold it, so it ties to none. The guards that stop a wrong tie drop it on purpose: a whole number below 100 ties to no field (`ComparedPaths.SMALL_NUMBER`), a row whose key another field sends is passed over (`Lookup.avoiding`), and a plain number is moved up until no other field holds it (`HeldMarkers.unheld`) | A standing instruction's account types, never changed from 1; a deposit's charge left out because every charge row's key was sent by another field |
+| A value the code converts before it compares | The comparison's values are no longer the value sent: a number turned into an enum's constant (`1` into `LOAN`), a name turned into a constant and then into its number, a term in months turned into days | The standing instruction's check that a transfer between accounts names no loan, recorded exactly as `equals ["LOAN","LOAN"]` and tied to nothing; a loan type's name, checked after conversion against a range 1 to 4 |
+| A row's value compared with another row's | No value the body sent is in the comparison | A charge's currency compared with the loan product's |
+
+**Why it is the root.** A tie between a comparison and a field is a fact about the code, not about one try's values.
+The comparison at a given line of a validator always tests the same field. The SQL statement a given line sends, at a
+given placeholder, always binds the same field. The agent already writes where each comparison is (`at`, the class,
+method and line) and the line each statement came from (`caller`). But `ComparisonRecords.read` drops `at`, so the
+explorer can't learn a tie by place even once, and works it out again from values every try.
+
+#### Flaw 2. The agent records what was compared, not how it came out
+
+**What the agent records.** `ProbedMethod` rewrites the application's classes. Before each `IF_ICMPxx` jump it records
+the two whole numbers; before a jump on a boolean a getter returned it records the boolean; before a call that compares
+(`equals`, `contains`, `compareTo`, `isAfter` and the rest in `CompareCalls`) it records the two operands.
+
+| Not recorded | So the explorer can't see |
+|---|---|
+| Which way a jump went, and which relation it tests (`ints` covers `==` and `!=`; `intOrder` covers `<`, `>=`, `>` and `<=`) | Whether a value passed `> 0`, or failed it |
+| The result of a comparing call: it is probed before the call | Whether `equals` found the name, whether a date was after today |
+| A null check (`IFNULL`, `IFNONNULL`) | That a field is required, or that a row's column is null |
+| A jump on a whole number that no boolean getter returned (`IFEQ` to `IFLE`), as after `x % y` or after `compareTo` | `(period - minimum) % multiple == 0`; the sign of an ordering the code compares with zero |
+| A comparison of two longs, floats or doubles (`LCMP`, `FCMPx`, `DCMPx`) | A bound on a long id or an amount kept as a double |
+| Which error a comparison guards | Which of a try's comparisons is the one the failure came from |
+
+**What the explorer does without them: it guesses.**
+
+- `OrderedSides` assumes, in its own words, that "the value sent is the one that failed".
+- `PassedOrderings` assumes only the last ordering of a field in a try failed.
+- `FoundAmong` assumes a value found equal among several compared the same way is an enum's lookup that passed.
+- Every other comparison's constants become `examples`, values to try, at the firmest rank (`ComparedPaths.add`).
+
+`FieldValues.isKnownByTheCode` then calls any value outside those examples "unknown to the code", and
+`TakenValues.offer` replaces it with the first example. So **a check a value passed produces a replacement for that
+value.** That one chain explains four of the failures below: a product's id checked `> 0` and replaced by 1, a loan
+type's name replaced by the enum's first constant `invalid`, a date that passed the check against today moved past
+today, and a locale swept through every ISO language code one try at a time.
+
+**Under it lies a flaw in the model.** A value to try is kept as a rule, beside the rules the code requires, at the
+same rank. A guess then outranks what a try proved, and the model can't tell the explorer's guess from the
+application's requirement. Part 3 of the design keeps them apart.
+
+#### Flaw 3. A reference is not a rule in the model
+
+**What the code does.** A field gets a `references` rule only from `EntityLookups`, which reads the bytecode for a
+body field passed to a repository's `findById`. A row the SQL lookups choose lives in `ChosenRows` and in the field's
+`ROW` state in `SentBody`. `CreateRules` and `FieldValues`, which the value chooser asks, never hear of it.
+
+**What follows.**
+
+- Any firm rule from another source outranks a row. A comparison's `examples` replaced the product row in two
+  creates.
+- The guard that a field referring to a table's rows has no values to try (`ExampleOrOut.refersToRows`) keys off
+  `references`, so it doesn't cover a field whose row came from SQL alone.
+- Two readers of one fact, at the same line of code, are never joined. The lookup that chose the product row came
+  from the same line `EntityLookups` read.
+
+**Why `EntityLookups` misses.** It asks `Columns.table` for the entity's own `@Table`. An entity kept in its
+superclass's table, as a fixed deposit product is under single-table inheritance with a `@DiscriminatorValue`, has
+none, so no rule is made. It reads only top-level fields, so an id read inside a loop over a list (a charge's id) gets
+no rule either.
+
+#### Flaw 4. The rows a create needs are chosen one field at a time
+
+**What the code does.** Each id field gets a row from the first lookup that misses, through `ConditionRows.find`: the
+first row by key meeting the lookup's WHERE clause. Relations between rows are added only after a failure names them
+(`JoinTables`, `RelatedRows`).
+
+**What the creates need.** None of these fits "a field refers to a table":
+
+| Kind | Example from the runs |
+|---|---|
+| A row of a subtype | A product whose `deposit_type_enum` is the fixed deposit's |
+| A row in a state | An active savings account; an approved and disbursed loan; an overpaid loan |
+| A row related to a field the body sends | A savings account whose client is the body's `clientId`; a loan whose officer is the body's `fromLoanOfficerId` |
+| Two rows related to each other | A charge in the product's currency; a client in the group |
+| A field that picks which table another field refers to | `fromAccountType` 1 sends `fromAccountId` to the loans table, 2 to the savings accounts table |
+| A row only the application's actions reach | A loan approved and disbursed; a savings account activated; a repayment above what is due |
+
+Each failure found one of these at a time, often after the row had been replaced by a worse one.
+
+#### Flaw 5. Rows made with SQL meet the schema, not the application
+
+**What the code does.** `RowValues` copies the first row of the table, or fills each NOT NULL column: the lowest
+foreign key, 1, the run's date, `false`, or a short word cut to the column (`air`). A nullable column stays NULL even
+where the application always sets it, as a loan's product. `ConditionRows` can set the column a check needs (status
+active) without the columns that go with it (an activation date, a client). The rows stay in the reference data, under
+[decision 0117](decisions/0117-a-creates-prerequisites-are-made-through-the-applications-api-where-it-has-a-request-for-them-and-with-sql-kept-in-the-reference-data-only-where-it-has-none.md).
+Their keys are the lowest, so they are chosen first. A `NullPointerException` they cause matches no rule in
+`ServerFaults`, so it falls through to "the application's own fault", and a generated test expected to fail would be
+written for a fault the test bench made.
+
+#### Flaw 6. Fields that go together are changed one at a time
+
+A date, the pattern it is written in and the locale it is read in are read by one call. A deposit's period, its
+frequency, the minimum and maximum terms and the multiple are checked in one sum. A message naming the locale made
+the explorer sweep the locale; a message naming the date moved the date in the same try. The standing instruction
+never sent an English date with the locale `en`: when the date was English, the locale was `aa`.
+
+#### Flaw 7. Rules are read late, and the kind of failure decides which reader runs
+
+- **Before the first try**, the readers start from the handler and follow its calls. They don't reach a Bean
+  Validation validator on the request's class, which the framework calls by reflection, nor a domain method called on
+  the entity after it is assembled.
+- **After a failure**, `CreateTries.after` runs fixed steps, and `rowNeeded` takes the first lookup change, or else
+  the readers of the message's text. Each changes the body on its own. The same model gives two bodies depending on
+  whether the failure happened to carry a lookup that missed: a fixed deposit kept its product row, and a recurring
+  deposit, whose next failure carried no lookup, lost it.
+- **The fallbacks** leave out every optional field at once (`FallBacks.cutDown`). That left out a reschedule's loan
+  id and a deposit's charges, neither of them at fault.
+
+### Each failure traced
+
+| Create | What the application needs | What the explorer did, and the chain | Flaws |
+|---|---|---|---|
+| Fixed deposit account | A product of the fixed deposit type: the lookup reads the savings products table with the type's discriminator | The marker try's product id was compared `> 0` with 1, so `examples ["1"]` was written at the firmest rank. The lookup then found row 31, kept only in `ChosenRows`. After an unrelated 403, `TakenValues` judged 31 unknown to the code and sent 1: "Fixed deposit product with identifier 1 does not exist" | 1, 2, 3, 7 |
+| Recurring deposit account | The same, for its own type | The same chain, 30 replaced by 1. The fixed deposit kept its row in the second run only because its next failure carried a lookup that missed, so the readers of text never ran | 2, 3, 7 |
+| Fixed deposit account | A charge row of the savings kind, in the account's currency | Rows 2 and 4 met the lookup. Other fields sent 2 and 4, so `avoiding` passed both over, and the optional charge id was left out while its amount was still sent. The application then looked up a charge with a null id | 1, 3 |
+| Loan | `loanType` a name the code knows, other than its first constant | The code looks the name up by comparing it with each constant's name. The first constant, `invalid`, became an example and replaced `individual` after an unrelated failure | 1, 2 |
+| Savings account | `submittedOnDate` no later than today and no earlier than the client's or group's activation | The code checks both and collects both errors. The try's date passed the first and failed the second. With no outcome recorded, both were taken as failed and the date moved past today | 2 |
+| Fixed deposit account | The period, less the minimum term, a multiple of the term's multiple | The check is `x % y == 0`, a jump on a whole number the agent doesn't record. The values are days computed from three fields, so no value equals a field. The check is in a domain method the readers don't reach before the first try. The fallback then left out every optional field | 1, 2, 6, 7 |
+| Loan | A linked savings account that is active and the client's own; charges in the product's currency; the client in the group | The first savings row meeting the lookup was a row made with SQL: active, with no client. No savings row of the client was active. The product's currency was the filler `air`. The client and group were chosen apart, then joined with SQL after the failure | 4, 5 |
+| Standing instruction | Both account types 2, transfer type 1, the locale `en` with an English date, and two active savings accounts | Covered below | 1, 2, 4, 6, 7 |
+| Loan reschedule | An approved, disbursed loan, and a reason code | Covered below | 4, 5, 7 |
+| Loan reassignment | Loans whose officer is the body's `fromLoanOfficerId` | Covered below | 4, 5 |
+| Refund by transfer | An overpaid loan, and an active savings account in its currency | Covered below | 1, 4, 5 |
+
+### The four creates no fix had been aimed at
+
+**The standing instruction.** A validator on the request's class checks, in order: the dates parse with the body's
+date pattern and locale; the month and day parse with theirs; an amount is sent for a fixed instruction; a target
+savings account takes only fixed, recurring instructions; and a transfer between accounts names no loan. Then the
+service reads the account types to choose the table each account id refers to: savings or loans.
+
+| Field | What was sent | Why |
+|---|---|---|
+| `fromAccountType`, `toAccountType` | 1, every try | The marker was fitted to the `minimum 1` from `@Min(1)`, and nothing sweeps a range: `OtherValues` sweeps only a documented set of more than one value |
+| `transferType` | 1 | The document's example |
+| `locale` | `aa`, `ab`, `ae` and on, one a try | The code compared the locale with every ISO language, so each became an example. Each message about the month and day named the locale, so the next value was offered each try |
+| `validFrom` | A marker, then an English date in the same try the locale became `aa` | The message named it |
+
+Every try recorded the failing check exactly: an equality of the account type's constant with `LOAN`, after a branch
+on the transfer type. The constant is converted from 1, so no field holds it, and 1 is below 100, so it ties to
+nothing. With these values sent by hand, the create responds 200.
+
+**The loan reschedule.** It needs a loan the application made and moved to active: approved and disbursed. The lookup
+missed the marker and took loan 1, a row made with SQL with no product. The application failed with a
+`NullPointerException` on the product. `ServerFaults` read it as the application's fault, so nothing changed the row,
+and the fallback then left out the loan id: "The given id must not be null". **Both failures are the explorer's.** No
+test expected to fail should come from them.
+
+**The loan reassignment.** It needs every loan listed to have `fromLoanOfficerId` as its officer. Two of its 500s are
+the application's own: a text in place of the loans list ("Not a JSON Array"), and a text in place of an id
+(`Long.parseLong`). Each should get a test expected to fail, expecting a 400. Its last 500 is a
+`NullPointerException` in the loan's office, from loan 1 again: the explorer's. With a real loan the response is a
+403 naming the officer, the next rule.
+
+**The refund by transfer.** It needs a loan that is disbursed and overpaid, and an active savings account in the same
+currency. Its `NumberFormatException` 500s, from a text sent as an id, are the application's. Its plain ids 3 to 7
+come from `HeldMarkers.unheld` keeping values unique, which points ids at arbitrary rows, one of them a filler. Its
+last 500 is loan 1's again: the explorer's.
+
+### Why each rule was missed
+
+| Rule | Held by | Lost where |
+|---|---|---|
+| A product of the fixed deposit's type | The bytecode (the call site, the superclass's `@Table`, the `@DiscriminatorValue`); the lookup's SQL, tied by the marker | `EntityLookups` reads only the entity's own table; the SQL lookup chooses a row and writes no rule |
+| A loan type's name the code knows | The bytecode (a lookup by name, then a range on the number); the comparisons | Converted value; no outcome |
+| A charge's id refers to the charges table | The bytecode, in a loop over the list; the SQL | List items not read; rows passed over by `avoiding` |
+| A date between an activation and today | The bytecode; two orderings in the comparisons | No outcome, so the explorer guessed which failed |
+| A period a multiple of the term | The bytecode, in a domain method | Not reached; `x % y == 0` not probed; values computed |
+| A linked account, active and the client's own | The bytecode; a comparison of the row's client with the body's | No relations between rows and fields in the model |
+| A charge in the product's currency | The bytecode; a comparison of two rows' values | No relations between rows; a filler currency |
+| A transfer type that fits the account types | The bytecode of a validator the framework calls; a comparison in every try | Validator not reached; converted value and a small number; no outcome |
+| Dates in the body's locale | The bytecode: one call reads the date, the pattern and the locale | No groups |
+| Account ids refer to the table the account type picks | The bytecode: a branch on the type before each lookup | No field that picks a table |
+| A loan that is active | The bytecode: a state check guarding a failure | No row states; a filler row |
+| A loan whose officer is the body's | The bytecode; the schema's foreign key | No relation between a row and a field |
+| An overpaid loan in the savings account's currency | The bytecode; the rows | A state only actions reach; filler rows |
+
+### The interim fixes, judged
+
+Each of the last fixes removes one symptom of flaw 1 or 2. None removes the flaw, and each makes the engine more
+particular to the cases seen. Each is kept until the step named retires it.
+
+| Fix | What it does | What is wrong with it | Retired by |
+|---|---|---|---|
+| The agent's `intOrder` | An ordering of two whole numbers is a bound, which gives no value to try | Still no relation and no outcome, so a range's real bounds are dropped too: a charge's interval of 1 to 12 now depends on the message reader alone. Not yet measured live | Step 14, which records the relation and the outcome |
+| `FoundAmong` | A value found equal among several compared the same way is one the code knows | Guesses an outcome the agent can record. Wrong for a lookup that isn't a loop, as a map or a `switch` | Step 15 |
+| `PassedOrderings` | Only a field's last ordering in a try is failed | Its own comment says it is wrong for a validator that collects every error, the trial application's way. It worked on the savings account only because the future-date check comes first | Step 15 |
+| A blamed field keeps its row | A field with a `references` rule keeps the row it holds | Right in intent, but `references` is rarely there for the fields that need it | Steps 19 and 20, where every row a create needs is a rule |
+| Any row when all are shared | An optional field takes any row meeting its lookup when every one's key is sent by another field | Narrows a guard that exists only because of value tying | Step 16, which ties by place and drops the guard |
+
+### The new design
+
+Five parts. Each says what it records or models, what it replaces, and what is hard about it.
+
+#### Part 1. The agent records each comparison's outcome and relation, and the jumps it misses
+
+Every comparison line gains two fields:
+
+| Field | What it holds |
+|---|---|
+| `relation` | The relation tested: `eq`, `ne`, `lt`, `ge`, `gt` or `le` for a jump on two numbers or on one number and zero; `null` or `nonnull` for a null check; the method's name for a comparing call, as today's `kind` |
+| `outcome` | What the comparison came to: `true` or `false` for a jump (whether the relation held, that is, whether the jump was taken) and for a call returning a boolean; `-1`, `0` or `1` for an ordering's sign, as `compareTo` returns; `found` for `Enum.valueOf` that returned a constant; `threw` for a comparing call that ended in an exception |
+
+How each is recorded:
+
+| Comparison | How | Cost |
+|---|---|---|
+| A jump on two whole numbers (`IF_ICMPxx`) | The relation is fixed by the opcode when the class is rewritten, and kept in the `Place`. The probe already has both values, so it works the outcome out itself | None beyond today's probe |
+| A jump on one whole number (`IFEQ` to `IFLE`) that isn't on a boolean a getter returned | A new probe, with the value and zero | One probe a jump. Most are on a boolean's or a count's; each place is capped at three lines a request, as now |
+| A jump on a boolean a getter returned | The value is the outcome; the relation is `eq` or `ne` with false | None |
+| A null check (`IFNULL`, `IFNONNULL`) | A new probe with the object, shown as today | One probe a check. Null checks are the commonest jump, so their share of the 500 lines a request is measured; if they crowd out other kinds, they get a cap of their own |
+| A comparing call | Probed twice: before the call, as today, the operands are kept on a stack for the thread; after the call, the result is copied and a second probe writes the line with both. A call that throws leaves its operands on the stack; the next call's second probe at an outer place writes each left above it with the outcome `threw` | One more probe a comparing call. The line count is the same |
+| An item read from an array by its place | The outcome is whether the place is inside the array | None |
+| Two longs, floats or doubles (`LCMP`, `FCMPx`, `DCMPx`) | Later: the instruction replaced by a call to a probe that records and returns the same result, NaN's handling included, with the jump after it giving the relation | Left for a later step, as no failure traced needs it yet |
+
+`at` and the outcome are kept by the explorer: `Comparison` gains `at`, `relation` and `outcome`, and
+`ComparisonRecords.read` reads them. The schema `airgap-comparisons.schema.json` gains both fields. The small lending
+API's `ComparisonRecord` writes them as the agent does, so the explorer's tests read what the agent writes.
+
+**What it replaces.** `OrderedSides`' assumption, `PassedOrderings`, `FoundAmong`, and `isKnownByTheCode` on a bare
+comparison. A comparison whose outcome is the same in a try that passed it and a try that failed later is evidence the
+value is accepted there. A comparison whose outcome differs between a try that failed at it and one that got past it
+gives the side that got past.
+
+**What is still hard.** An outcome says which way the code went, not which way is the failing one. Until part 6 ties
+each failure to its site, the signal is the difference between tries: the outcome at a place in the try that failed
+there, against the outcome in a try that got past it.
+
+#### Part 2. Evidence is tied to a field by place, learned once, not by value on each try
+
+On the marker try, where each field holds a value no other holds, each comparison place and each statement's line and
+placeholder that holds a field's marker is tied to that field. The tie is kept for the create: **place to field path,
+with the conversion between them**, as a number turned into an enum's constant. Later tries read the outcome at that
+place, and the value bound at that placeholder, as that field's, whatever value the field holds: plain values and
+shared keys included. The parameter name a JSON reader was asked for, which step 13 adds to the agent, confirms a
+tie where the place alone is shared.
+
+**What it replaces.** `ComparedPaths.byValue` and `byRead`, `SentBody.fieldHolding` for lookups, `Lookup.avoiding`,
+`HeldMarkers.unheld`, `SharedExamples` and `SMALL_NUMBER`: the rows of
+[Matched by an equal value](#matched-by-an-equal-value) for comparisons and lookups.
+
+**What is hard.** A shared helper, as a validator's check that a whole number is above zero, is one place reached
+with many fields' values in one try. Its `at` is not enough. The place is then the helper's caller: the static call
+site where the readers know it, or else the place is tied only where one field reached it in the marker try. Tagging
+the objects a reader returns by identity doesn't work: a `Long` from −128 to 127 is one cached object, so `2` from
+two fields is the same object.
+
+#### Part 3. One ruleset for each create, found before the first try and never changed
+
+Today `CreateRules` changes under the tries. Readers add rules after each failure, `refute` strikes a rule a try
+disproved, and `settled` keeps how each conflict was resolved. The values to try, the `examples` a comparison gives,
+are kept as rules beside what the code requires, at the same rank. So the model mixes three things that are not alike:
+what the application requires, the explorer's guesses, and what the tries showed. Because it changes as the tries go,
+one failure gives two bodies in two creates, depending on what came before it.
+
+The design keeps the three apart:
+
+| What | Where it lives | How it changes |
+|---|---|---|
+| **The rules**: what the application requires of a value. A bound, a closed set, a type, a pattern, required, a reference with its conditions, a relation to a field or a row, a row's state, a selector, a group | One `CreateRules` for each create, built before the first try from the bytecode, the schema, the API document, and the marker try's comparisons and SQL, tied by place | Never changed. A rule found later, from a message or from a try that reached code the readers didn't, makes a new version holding the try as its evidence. Every version is kept, and each try records the version its body was chosen from |
+| **The guesses**: values to try, and the order to try them in | `ValueMaker`, worked out from the rules and the observations | Worked out again for each try. Never kept as rules |
+| **The observations**: each try's values, the outcome at each place it reached, its failure and the failure's site | The create's ledger, as [section 2](#2-a-ledger-of-each-creates-guesses) sets out | Only added to |
+
+Each kind of rule is a class, as [the plan for one class for each kind of rule](explorer-rules-model-plan.md) sets
+out, written through its builder `RuleOf`. A new kind, such as a reference with conditions, a relation, a row's
+state, a selector or a group, is one class with its own tests, not a keyword string read in several places. A rule
+from the SQL or the schema is added only through the builder.
+
+**What it replaces.** `CreateRules.add` after the first try; `refute`, `refuted` and `settled`; `examples` as a
+kind of rule, which becomes the chooser's; and `FieldValues.isKnownByTheCode`.
+
+**What is hard.** Some rules can only be found after a failure: those in code the readers can't reach, and those only
+a message states. Each makes a new version, so the order of versions still follows the tries, but every version and
+what made it is recorded, and the steps of [the up-front rule discovery plan](up-front-rule-discovery-plan.md) shrink
+how many there are.
+
+#### Part 4. One model of the rows a create names
+
+`CreateRules` gains a **row slot** for each id field, a list item's included. A slot holds:
+
+| Part | From |
+|---|---|
+| The table and its key column | The SQL lookup tied by place (part 2); `EntityLookups`, which reads a superclass's `@Table` and the `@DiscriminatorValue`, and list items |
+| Conditions on the row's own columns: its subtype and its state | The lookup's WHERE clause; the discriminator; comparisons of the row's columns with constants, with their outcomes |
+| Relations to fields the body sends | A comparison whose values are, by place, a row's column and a body field |
+| Relations to other slots | A comparison of two rows' columns; a join table, as `JoinTables` reads now |
+| A selector | The field whose value decides which repository is called: a branch on the field before each lookup in the bytecode, or the table changing with the field's value in the record |
+| Where its rows come from, in order | A row the table's maker made through the API in this stage; a row in the reference data; and only where no create makes the table, a row made with SQL |
+
+The rows for all slots are chosen together, by one query a create built from its slots: joins for relations, WHERE
+clauses for conditions, the body's own fields bound. Choosing a field related to a slot, such as a `clientId`, is part
+of the same choice. A slot's key is a `SentValue` with the source `ROW` and the slot. It has no values to try, so no
+comparison's constant replaces it.
+
+**What it replaces.** `ChosenRows`, the row choice in `LookupChanges`, the first row by key in `ConditionRows.find`,
+`MadeRows`' pointing, `ParentRows`' newest row, and `RelatedRows` as a path of its own.
+
+**What is hard.** A state only actions reach, as an overpaid loan, is not a row to find but a write sequence to run:
+the slot holds the state wanted, and the stages and `ActionStates` reach it, bounded as today. A relation the code
+computes may not be readable from the bytecode; the comparison at its place, with its outcome, still gives it once a
+try reaches it. An application with no stand-in database has no SQL record, so its slots come from the bytecode alone.
+
+#### Part 5. Rows made with SQL keep the application's rules, or aren't made
+
+1. **Every starting row carries where it came from:** a create's 2xx, SQL made for a create, or the reference data.
+   The stage copies already know which create made what; the rows made with SQL get a mark, a table of their keys.
+2. **A row is made with SQL only where no create makes its table,** as decision 0117 says. Where the maker exists but
+   failed, the create that needs the row waits, listed as waiting on that maker. It doesn't run on a filler.
+3. **A row made with SQL copies a row the application made,** not the table's first row. Fillers are the last resort,
+   and a nullable foreign key the entity maps as a relation is set, not left NULL.
+4. **A 500 whose frames read an entity from a row made with SQL is the explorer's.** `ServerFaults` checks the rows a
+   request read against the rows made with SQL before it falls back to the application's own fault. No test expected
+   to fail is written for it.
+
+**What it replaces.** `RowValues.fill` as the default; the filler rows in the reference data; the application's own
+fault as the default for a `NullPointerException`.
+
+#### Part 6. Fields changed together, and each failure traced to its site
+
+- **Groups.** Fields one call reads together, as a date with its pattern and locale, form a group. `ValueMaker` writes
+  a date in its group's pattern and locale, and a group changes together. A message that names one member doesn't
+  sweep it.
+- **Sums.** A field used only in arithmetic before a comparison is sent a small plain number after its marker try, not
+  a marker. Until the lifting in [the up-front rule discovery plan](up-front-rule-discovery-plan.md) can solve
+  `(p - m) % k == 0`, the fields take the values the product's own row uses.
+- **The trace.** A failure is matched to the place it came from: the exception's frame, or for collected errors the
+  place where the error was added. The comparisons on that place's branches, with their outcomes and their ties, name
+  the fields that may change, and only those change in the next try. This replaces the first-match order in
+  `CreateTries.after`, the fallbacks' leaving out of every optional field, and `TakenValues`' narrowing by named
+  fields.
+- **Readers reach validators frameworks call.** The methods the first try entered, which the agent already records,
+  give the readers the entry points they can't find by following calls: a Bean Validation validator, a domain method
+  on an entity.
+
+### The changes, in the order they are built
+
+Steps 14 to 23 in [The steps](#the-steps). They come before every other open step.
+
+#### Why this order
+
+- **Evidence before the model, the model before new kinds of rule.** Steps 14 to 17 change what the explorer knows:
+  the outcomes, the ties, and which rows are real. None of them adds a kind of rule, so none waits on the rules model.
+  Step 18 builds the rules model: one class for each kind, the builder, and one ruleset that never changes. Steps 19
+  to 22 then add the new kinds (a reference with conditions, a relation, a row's state, a selector, a group), each as
+  a class through the builder. Adding them before step 18 would put four more keywords into the strings step 18
+  removes, and build each twice.
+- **The rules model is not first.** It changes no behaviour, so it fixes no failure. The outcomes are new evidence
+  that every later step reads, and the rows made with SQL hide four creates' real rules behind faults the test bench
+  made. Both pay off at once and measure the steps after them.
+- **Rows made with SQL before row slots.** Until rows carry where they came from, a slot's query would still choose a
+  filler row first.
+- **The trace last.** It leans on the static lifting in the up-front rule discovery plan, and on every earlier step's
+  evidence.
+- **One restart of the trial application, in step 14.** Only step 14 changes the agent. Every later step changes the
+  explorer alone, so `CreatesLive` measures it against the application kept running, in minutes.
+
+#### How each step is checked
+
+| Check | What it is | When it is worth it |
+|---|---|---|
+| Unit tests | A test beside each class changed, failing without the change | Every step |
+| A case on the small lending API | A recorded exchange of the trial application, with its agreement case, failing on the code before the step, toggled off to show it is the step that fixes it | Every step that changes behaviour |
+| `SmallLendingEndpointsTest` and the order tests | No lending endpoint loses its 2xx; the shuffle and keys-at-1 ceilings hold or fall | Every step |
+| The nine creates live | `CreatesLive` on the nine POST endpoints of the live runs, on the trial application kept running, each from its stage's starting rows. About five minutes | A step that changes how a create's values or rows are chosen |
+| A creates-only drive | About six minutes. Every POST endpoint, writing no tests | A step that changes which creates run, their stages, or the rows made with SQL |
+| A full drive | About 40 minutes, writing the generated tests | After the last step, and before a push that changes the generated tests |
+
+The counts read after each live check come from `explore-sources.jsonl` and the console: the creates with a 2xx; the
+tries a create took; the values a comparison's constant replaced; the rows made with SQL; and each create's last
+failure, against the baseline step 14 records.
+
+#### Step 14. Outcomes recorded, and no live run on a stale agent
+
+**Changes.**
+
+- `ProbedMethod` keeps the relation of each jump in its `Place`. `Comparisons` writes `relation` and `outcome` on every
+  line.
+- A comparing call is probed after it as well as before. The operands are kept on a stack for the thread until the
+  call returns. A call that throws is written with the outcome `threw` by the next probe after it at an outer place.
+- New probes record null checks, and jumps on one whole number that no boolean getter returned. An item read from an
+  array records whether its place was inside the array.
+- `airgap-comparisons.schema.json` gains both fields. In the explorer, `Comparison` gains `at`, `relation` and
+  `outcome`, and `ComparisonRecords.read` reads them. The small lending API's `ComparisonRecord` writes them as the
+  agent does. Nothing in the explorer uses them yet.
+- The agent writes its jar's digest into `calls-run.json`. `CreatesLive` refuses to run when it differs from the
+  agent the build makes.
+- Request ids are `<run>-<n>` in every pass, as the reruns in isolation already have.
+
+**Tests.**
+
+- An agent test for each kind of jump and call, beside `WholeNumberOrderingsTest`, on a rewritten class: `x % y == 0`
+  both ways; a null check both ways; `equals` found and not found; `isAfter` both ways; `compareTo`'s sign;
+  `Enum.valueOf` found and thrown. Each asserts the relation and the outcome. They run on JDK 8, 11, 17, 21 and 25.
+- The schema test on the agent's own records.
+- `ComparisonRecordsTest` reads `at`, `relation` and `outcome`.
+- A unit test of `CreatesLive`'s refusal.
+- The lines a request writes on the small lending API, counted by kind before and after.
+
+**Succeeds when** every existing test passes unchanged; every line the agent writes meets the schema; the small
+lending API's `explore-sources.jsonl` is the same as before the step; and no request reaches the 500-line cap that
+didn't before. If null checks crowd out other kinds, they get a cap of their own, as part of the step.
+
+**Live check.** The trial application is started again on the new agent, once, by a person outside the sandbox
+(about 15 minutes). Then the nine creates. This is the measurement the last fix never had, and **the baseline for
+every later step.**
+
+**Expected on the trial application.**
+
+| Create | Expected |
+|---|---|
+| Fixed and recurring deposit accounts | Each keeps its product row: the product id's check `> 0` no longer offers 1. Each fails next on its charge or its period |
+| A charge's fee interval | Still sent within 1 to 12, now from the message reader alone. If not, a bound from an ordering with its outcome is restored in step 15 |
+| The other seven | No change. Their last failures are recorded as the baseline |
+| The comparisons record | Its growth for each request is measured; it is the cost of this step |
+
+**Retires** nothing yet: `intOrder` is now measured, not removed.
+
+#### Step 15. Outcomes used
+
+**Changes.**
+
+- `ComparedPaths` reads the outcome. A comparison that came out the same way in a try that got past it gives no value
+  to try. A comparison whose outcome differs between a try that failed there and one that got past gives the side that
+  got past.
+- An ordering with its relation and outcome is a bound again, with the side that holds.
+- `FoundAmong`, `PassedOrderings` and `OrderedSides`' assumption that the value sent failed are removed.
+  `FieldValues.isKnownByTheCode` stops treating a bare comparison's constants as all the code knows.
+
+**Tests.** Cases on the small lending API, each recorded from the trial application's exchange, each failing on the
+code before the step:
+
+- a savings account whose validator collects both date errors and checks the activation before today, the reverse of
+  the order `PassedOrderings` relied on;
+- a product id checked `> 0` that keeps its row after an unrelated failure;
+- a loan type looked up by comparing its name with each constant, which keeps `individual`;
+- a locale compared with every ISO language that isn't swept when the failure isn't about the locale.
+
+Each case also comes in a second form: an exception thrown at the first failure, and a lookup by a map. The
+`ComparedPathsTest` cases for `FoundAmong` and `PassedOrderings` are rewritten with outcomes.
+
+**Succeeds when** these cases pass and fail with the step toggled off, and `SmallLendingEndpointsTest` loses no
+endpoint.
+
+**Live check.** The nine creates.
+
+**Expected on the trial application.**
+
+| Create | Expected |
+|---|---|
+| Loan | Keeps `loanType` `individual`. Still fails on the linked savings account (step 17) |
+| Savings account | Still succeeds, without `PassedOrderings` |
+| Standing instruction | The locale is no longer swept. Still fails on the account types |
+| Every create | No value that passed a check is replaced by that check's constant, counted from `explore-sources.jsonl` |
+
+#### Step 16. Ties by place
+
+**Changes.**
+
+- A map, kept for each create, from a comparison's `at`, and from a statement's caller and placeholder, to a field
+  path and the conversion between them. It is learned on the marker try.
+- `ComparedPaths` and `LookupChanges` read the map first, and tie by value only a place the map doesn't hold.
+- A shared helper reached by several fields in one try is tied only where one field reached it on the marker try, or
+  where the readers know the call site.
+- `Lookup.avoiding`, `HeldMarkers.unheld`, `SharedExamples` and `SMALL_NUMBER` are removed, with the any-row fallback
+  in `LookupChanges`.
+
+**Tests.**
+
+- On the small lending API: two fields both sent 2, one checked at a place tied on the marker try, and the tie holds;
+  a number converted to an enum's constant, tied by place; a shared helper reached by two fields, tied to neither by
+  value.
+- A charge whose only rows have keys other fields send gets its row, replacing `SharedKeyRowTest`.
+- The order tests with every table's keys starting at 1.
+
+**Succeeds when** the keys-at-1 ceiling falls, toward zero; no lending endpoint is lost; and each class removed takes
+its tests with it, their cases kept as cases of the map.
+
+**Live check.** The nine creates.
+
+**Expected on the trial application.**
+
+| Create | Expected |
+|---|---|
+| Fixed deposit account | Keeps its charge row. Fails next on the period (step 23) |
+| Standing instruction | The check of the transfer type against the account types is tied to both account types, and its outcome gives the side that passes. The types should move off 1, to fail next on the dates and locale (step 22) |
+| Refund by transfer | Its ids are no longer 3 to 7 chosen to stay unique |
+
+#### Step 17. Rows made with SQL
+
+**Changes.**
+
+- Every starting row carries where it came from. The rows made with SQL are kept in a table of their keys.
+- A create whose maker exists but failed waits, listed as waiting on that maker. It doesn't run on a row made with SQL.
+- `RowValues` copies a row the application made, and sets a nullable foreign key the entity maps as a relation.
+- `ServerFaults` checks the rows a request read against the rows made with SQL before it falls back to the
+  application's own fault.
+- The filler rows earlier drives left in the trial application's reference data are removed.
+
+**Tests.**
+
+- On the small lending API, a loan reschedule whose loan was made with SQL with no product: no test expected to fail
+  is written, and the reschedule waits on the loans create.
+- A `ServerFaults` unit test with a recorded `NullPointerException` and a row made with SQL.
+- A `RowValues` test that copies a row the application made, and one that sets a relation column.
+
+**Succeeds when** no generated test expected to fail comes from a 500 on a row the test bench made, and the order
+tests hold.
+
+**Live check.** A creates-only drive, since the step changes which creates run and the rows in each stage. Then the
+nine creates.
+
+**Expected on the trial application.**
+
+| Create | Expected |
+|---|---|
+| Loan reschedule, loan reassignment, refund by transfer | No 500 from a filler loan. Each is listed as waiting on the loans create, or, where a loan was made through the API, fails next on its own rule: an active loan, the officer, an overpaid loan. None is expected to reach a 2xx yet |
+| Loan | The currency mismatch goes: the product comes from the products create |
+| The drive | Fewer rows made with SQL; no create that succeeded before is lost |
+
+#### Step 18. One ruleset, with a class for each kind of rule
+
+**Changes.**
+
+- Steps 2 to 10 of [the plan for one class for each kind of rule](explorer-rules-model-plan.md#the-steps): bounds,
+  closed sets, values to try and refused, types, patterns, the rules about a field, `sameAs`, the builder `RuleOf`,
+  and the old classes removed.
+- Then part 3 of the design. `CreateRules` is built once before the first try, and a later rule makes a new version.
+  `refute` and `settled` go. Values to try move out of the rules into `ValueMaker`. Each try's line names the
+  version it was chosen from.
+
+**Tests.**
+
+- Each of that plan's steps keeps every existing test as it is. `KindsTest` finds no keyword string outside `Kinds`.
+- A test that a built ruleset can't be changed, and that a rule found after a failure makes a new version that holds
+  the try.
+- The small lending API's `explore-sources.jsonl`, compared before and after.
+
+**Succeeds when** the lending run's sources are the same, apart from the version on each line. The step changes no
+behaviour.
+
+**Live check.** None.
+
+**Expected on the trial application.** No change.
+
+#### Step 19. References with their conditions
+
+**Changes.**
+
+- A SQL lookup tied to a field by place writes a reference with its WHERE conditions, a discriminator among them, as
+  SQL evidence.
+- `EntityLookups` reads a superclass's `@Table` and the `@DiscriminatorValue`, and the ids in a list's items.
+- The two are joined by the call site, so one reference holds both sources.
+- A reference has no values to try. `ExampleOrOut`'s path for a blamed field that refers to rows goes, and so does
+  `ChosenRows`' own map.
+
+**Tests.**
+
+- A fixed deposit product kept in a table shared with savings products, checked `> 0`, keeps its row after an
+  unrelated failure whose response carries no lookup.
+- `EntityLookupsTest` cases with an inherited entity and with a list item.
+- A join test: a SQL lookup and a bytecode lookup at one call site give one reference.
+
+**Succeeds when** the fixed and recurring deposits behave alike whatever the next failure carries, on the small
+lending API.
+
+**Live check.** The nine creates.
+
+**Expected on the trial application.** Both deposits keep their product rows as rules, not by the luck of the next
+failure. The charge ids get references. No create's next failure changes otherwise.
+
+#### Step 20. Row slots and relations
+
+**Changes.**
+
+- Part 4 of the design, apart from selectors. Each id field has a slot holding its table, conditions, state and
+  relations.
+- The rows for all slots are chosen by one query for each create.
+- `RelatedRows`, `MadeRows`' pointing, `ParentRows`' newest row, and the first row by key in `ConditionRows.find`
+  are removed.
+
+**Tests.**
+
+- On the small lending API: a loan's linked savings account that must be active and the client's own; a charge in
+  the product's currency; a client in the group. Each reaches a 2xx on the first try after the marker try.
+- The order tests: the shuffle ceiling holds at zero.
+
+**Succeeds when** those cases pass without the join being made after a failure.
+
+**Live check.** A creates-only drive, then the nine creates.
+
+**Expected on the trial application.**
+
+| Create | Expected |
+|---|---|
+| Loan | A 2xx with an active savings account of its client linked, or with the link left out only where no such account can be reached |
+| Loan reassignment | Fails on a loan whose officer is `fromLoanOfficerId` only if no loan with an officer can be made. Otherwise a 2xx |
+| The drive | No create that succeeded before is lost |
+
+#### Step 21. Selectors
+
+**Changes.** A field whose value picks the repository another field is looked up in. It is read from a branch on the
+field before each lookup in the bytecode, and from the table changing with the field's value in the record. A slot
+holds its selector, and the chosen row fixes the selector's value.
+
+**Tests.** The small lending API's standing orders: account types picking loan or savings rows, and a transfer type
+refused with a loan.
+
+**Succeeds when** the standing orders' account types follow the rows chosen, with no sweep.
+
+**Live check.** The nine creates, after step 22, as the standing instruction needs both.
+
+**Expected on the trial application.** The standing instruction's account types are 2 and 2, with two savings
+accounts.
+
+#### Step 22. Groups
+
+**Changes.** Part 6's groups. Fields one call reads together form a group. `ValueMaker` writes a date in its group's
+pattern and locale, and a group changes together. A message naming one member doesn't sweep it.
+
+**Tests.** The standing orders: no try sends an English date with another locale.
+
+**Succeeds when** that case reaches a 2xx in fewer tries than before the step.
+
+**Live check.** The nine creates.
+
+**Expected on the trial application.** **The standing instruction reaches a 2xx**, with the values the replay by
+hand showed.
+
+#### Step 23. The trace
+
+**Changes.**
+
+- Part 6's trace. Each failure is tied to its site. Only the fields tied to that site's branches change in the next
+  try.
+- The methods the first try entered are entry points for the readers.
+- The first-match order in `CreateTries.after`, the fallbacks' leaving out of every optional field, and
+  `TakenValues`' narrowing by named fields are removed.
+- It uses the up-front rule discovery plan's steps for control flow, operands and error sites, as far as they are
+  built.
+
+**Tests.**
+
+- A deposit's period rule on the small lending API's deposit terms: after the period's failure, only the term fields
+  change.
+- A Bean Validation validator on the request's class read before the first try.
+
+**Succeeds when** those cases pass, and the tries a lending create takes fall.
+
+**Live check.** The nine creates, then a full drive with the generated tests.
+
+**Expected on the trial application.**
+
+| Create | Expected |
+|---|---|
+| Fixed and recurring deposit accounts | A 2xx |
+| Loan reschedule | Fails next on its due date, or a 2xx where an active loan exists |
+| Refund by transfer | Waits on an overpaid loan: a state only actions reach. Not expected to reach a 2xx |
+| The drive | More creates with a 2xx than the last creates-only drive's 67, none lost, and fewer tries a create |
+
+#### Pushes
+
+Following [the way of working](#the-way-of-working), a push follows a live check that shows a gain: after step 15,
+after step 17's drive, after step 20's drive, and after step 23's full drive. Each push runs the full check first.
+
+### What wasn't verified
+
+- Why the fixed deposit kept its row in the second run is read from `CreateTries.after` and the logs, not replayed.
+- Whether a charge's interval still gets 1 to 12 from the message reader alone, now that `intOrder` gives no values.
+- The lookup's bound values: the record shows the discriminator `IN (?)` with three values bound. Two statements may
+  share an id.
+- That the locale `aa` fails to parse an English date: read from the error persisting across every locale tried.
+- Which code set the filler rows' status to active: most likely the column a check needs, set by `ConditionRows`.
+- A reschedule's later rules, a due date among them: no run reached them.
+- What part 1 costs the application: the comparisons record is already over a gigabyte for a day of runs. Step 14
+  measures the lines a request writes by kind, and whether the 500-line cap is reached.
+- Applications other than the trial application. The flaws are general; their forms (a builder that collects errors,
+  an enum looked up by a loop) are the trial application's. Each case on the small lending API carries a second form,
+  such as an exception thrown at the first failure or a lookup by a map.
+
 ## How a field's value is chosen
 
 The explorer maps each field through the layers it passes, collects the [constraints](../GLOSSARY.md#constraint) each
@@ -918,6 +1654,16 @@ each one.
 | 11. The body that got furthest | Each try's failed checks, identified as [Measuring how far a try got](#measuring-how-far-a-try-got) says, kept by the create's tries; a minimal ledger, not step 8's. A try that fails a check an earlier try passed starts the next from the best body so far, less the group that caused it; the bodies undone are not sent again. The comparison places reached break ties | A case recorded from the trial application's fixed deposit product: the dates passed, then a failure that names no field; it succeeds only with the regression undone. Toggling the step off makes it fail | The fixed deposit product and the general ledger account succeed in one drive |
 | 12. Values tried and failed ruled out | The part of [the simplification plan's](explorer-simplification-plan.md#the-steps) step 5 that refutes the value sent: a value sent to a field and compared again at the same place in a failing try leaves the field's values to try, and the once-only offered state goes | The same case: `fromPeriod` is offered 1 after 90 fails the start check | The fixed and recurring deposit products |
 | 13. The parameter name a value was read by | The agent records, with each value a JSON reader of the application returns, the parameter name it was asked for, so a comparison on that value is tied to its field whatever other fields hold. A first for the agent's comparison hooks, on the readers the trial application and the frameworks it uses have | A lending create reading its body with a named reader, two fields sent one value | The ties lost to the narrowings in step 9 come back |
+| 14. Outcomes recorded, and no live run on a stale agent | The agent writes each comparison's relation and outcome, probes after each comparing call, and probes null checks and jumps on one whole number; the explorer reads `at`, `relation` and `outcome`; `CreatesLive` refuses a stale agent; request ids `<run>-<n>` everywhere. [Step 14](#step-14-outcomes-recorded-and-no-live-run-on-a-stale-agent) | Agent tests for each kind of jump and call on JDK 8 to 25; the lending sources unchanged | One restart, then the nine creates: the baseline; the deposits keep their product rows |
+| 15. Outcomes used | A comparison that passed gives no value to try; `FoundAmong`, `PassedOrderings` and `OrderedSides`' assumption go. [Step 15](#step-15-outcomes-used) | Cases recorded from the trial application, each in a second form | The nine creates: no value that passed a check replaced by its constant |
+| 16. Ties by place | Place to field path, learned on the marker try; `avoiding`, `unheld`, `SharedExamples` and `SMALL_NUMBER` go. [Step 16](#step-16-ties-by-place) | Two fields sent 2; the keys-at-1 ceiling falls | The nine creates: the deposit's charge row kept |
+| 17. Rows made with SQL | Where each starting row came from; a create waits on a failed maker; `ServerFaults` blames the explorer for a row it made. [Step 17](#step-17-rows-made-with-sql) | A reschedule on a loan made with SQL writes no test expected to fail | A creates-only drive: no 500 from a filler row |
+| 18. One ruleset, with a class for each kind of rule | Steps 2 to 10 of the rules model plan; the ruleset built once, versioned, with the guesses moved out. [Step 18](#step-18-one-ruleset-with-a-class-for-each-kind-of-rule) | The lending sources the same, apart from versions | None: no change in behaviour |
+| 19. References with their conditions | A lookup tied by place writes a reference with its WHERE conditions; `EntityLookups` reads inherited tables and list items. [Step 19](#step-19-references-with-their-conditions) | A product in a table shared by single-table inheritance keeps its row | The nine creates |
+| 20. Row slots and relations | One query a create chooses every row it names. [Step 20](#step-20-row-slots-and-relations) | A loan's linked account, its charges' currency, its client's group, each right first time | A creates-only drive: the loan succeeds |
+| 21. Selectors | A field that picks which table another refers to. [Step 21](#step-21-selectors) | The standing orders' account types | With step 22 |
+| 22. Groups | A date, its pattern and its locale changed together. [Step 22](#step-22-groups) | No English date with another locale | The nine creates: the standing instruction succeeds |
+| 23. The trace | Each failure tied to its site; only the fields on its branches change. [Step 23](#step-23-the-trace) | A deposit's period rule changes only the term fields | A full drive: more than 67 creates, none lost |
 
 ## What the last creates-only drive left, in the order it is worked
 
@@ -925,6 +1671,9 @@ The last creates-only drive on the trial application ended with 67 POST endpoint
 sent. Each failure's last message and the exception behind it put it in one of the groups below. The groups are
 worked in this order: airgap's own bugs, rows, one class for each kind of rule, the rules still missing, then the
 settings. Each item starts with a case on the small lending API or a unit test that fails.
+
+The items marked done below were each fixed for one failure. [Why rules are still missed](#9-why-rules-are-still-missed-the-causes-under-the-failures)
+judges them: each is kept until the step it names replaces it with the cause removed.
 
 ### 1. airgap's own bugs
 

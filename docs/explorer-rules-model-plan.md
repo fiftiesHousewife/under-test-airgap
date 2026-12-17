@@ -266,8 +266,10 @@ Rule bound = RuleOf.field("name").maxLength(50).from(Evidence.DATABASE_SCHEMA, "
 ## The steps
 
 Each step is one commit, small enough to review alone, and keeps every existing test as it is. Each runs
-`./gradlew check -Pquick` and, for the explorer, `SmallLendingEndpointsTest`. Start after the work now in progress on
-`Meets`, `CreateRules`, `ComparedPaths` and `SameAs` is committed.
+`./gradlew check -Pquick` and, for the explorer, `SmallLendingEndpointsTest`. These steps are step 18 of
+[the explorer plan](explorer-plan.md#step-18-one-ruleset-with-a-class-for-each-kind-of-rule):
+they come after the outcomes, the ties by place and the rows made with SQL, and before any new kind of rule is added.
+That step also makes each create's ruleset one that is built before the first try and never changed.
 
 | Step | What changes | What proves it |
 |---|---|---|
