@@ -24,7 +24,7 @@ public final class ReadRules {
      * @param body the try's body, by each field's path
      * @param where where the comparisons were read, such as the request's id
      * @return for each field the comparisons were of, the closed set they show and the values to try they give; and a
-     *     {@code not} rule for each field sent that the code doesn't accept (see AcceptedNames)
+     *     {@code notTaken} rule for each field sent that the code doesn't accept (see AcceptedNames)
      */
     public static List<Rule> compared(final List<Comparison> comparisons, final Map<String, String> body,
             final String where) {
@@ -34,7 +34,7 @@ public final class ReadRules {
                         .where(where).build())));
         AcceptedNames.refused(comparisons, body).forEach(path -> rules.add(Rule.builder()
                 .path(path)
-                .keyword("not")
+                .keyword(CreateRules.NOT_TAKEN)
                 .values(Collections.singleton(body.get(path)))
                 .evidence(Evidence.COMPARISON)
                 .where(where)

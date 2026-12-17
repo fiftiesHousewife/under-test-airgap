@@ -56,11 +56,14 @@ public final class ClassFiles {
 
     /**
      * @param entered a method as the agent keeps it entered, {@code a.b.C.name(descriptor)}
-     * @return the method, with its class, if the class is on the class path and holds it
+     * @return the method, with its class, if the name is of that form and the class is on the class path and holds it
      */
     public Optional<Map.Entry<ClassNode, MethodNode>> entered(final String entered) {
         final int open = entered.indexOf('(');
-        final int dot = entered.lastIndexOf('.', open);
+        final int dot = open < 0 ? -1 : entered.lastIndexOf('.', open);
+        if (dot <= 0) {
+            return Optional.empty();
+        }
         final String name = entered.substring(dot + 1, open);
         final String descriptor = entered.substring(open);
         return node(entered.substring(0, dot).replace('.', '/') + ".class").flatMap(found -> found.methods.stream()

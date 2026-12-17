@@ -38,6 +38,7 @@ import org.objectweb.asm.tree.MethodNode;
  */
 public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rule>> {
 
+    private static final int MOST_KEPT = 16;
     private final ClassFiles classes;
     private final Supplier<List<String>> entered;
     private final Map<String, Set<String>> byException = new HashMap<>();
@@ -79,8 +80,9 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
         final List<Map.Entry<ClassNode, MethodNode>> methods = entered.get().stream().map(classes::entered)
                 .filter(Optional::isPresent).map(Optional::get).collect(Collectors.toList());
         final Set<String> types = fault == null ? thrownIn(methods) : typesOf(String.valueOf(fault.getException()));
-        final ErrorSites errorSites = sites.computeIfAbsent(types, ErrorSites::new);
-        final Summaries summaries = byTypes.computeIfAbsent(types, ignored -> new Summaries(classes, errorSites));
+        final ErrorSites errorSites = bounded(sites).computeIfAbsent(types, ErrorSites::new);
+        final Summaries summaries = bounded(byTypes).computeIfAbsent(types, ignored -> new Summaries(classes,
+                errorSites));
         return Stream.concat(fault == null ? Stream.empty() : atFrames(fault), methods.stream()
                 .filter(method -> !errorSites.in(method.getValue()).isEmpty())).distinct()
                 .flatMap(method -> rules(summaries, method)).map(rule -> onPaths(rule, paths))
@@ -88,12 +90,22 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
     }
 
     private Set<String> typesOf(final String exception) {
-        return byException.computeIfAbsent(exception, named -> ErrorTypes.of(classes, named));
+        return bounded(byException).computeIfAbsent(exception, named -> ErrorTypes.of(classes, named));
+    }
+
+    // The map, emptied once it holds more than a few entries, as each set of error types the entered methods show
+    // gets one, and a drive meets many
+    private static <K, V> Map<K, V> bounded(final Map<K, V> map) {
+        if (map.size() > MOST_KEPT) {
+            map.clear();
+        }
+        return map;
     }
 
     // With no exception kept, the items gathered by each type an entered method creates where it throws
     private Set<String> thrownIn(final List<Map.Entry<ClassNode, MethodNode>> methods) {
-        return methods.stream().flatMap(method -> ThrownTypes.createdWhereThrown(method.getValue()).stream())
+        return methods.stream().flatMap(method -> ThrownTypes.createdWhereThrown(classes, method.getValue())
+                .stream())
                 .distinct().flatMap(type -> typesOf(type).stream()).collect(Collectors.toCollection(TreeSet::new));
     }
 

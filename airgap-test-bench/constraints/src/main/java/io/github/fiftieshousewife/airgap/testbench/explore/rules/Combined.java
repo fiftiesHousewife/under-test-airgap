@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 // Rules of equal rank for one field and keyword, as one: closed sets intersected, keeping the first rule's order, and
 // the first rule's set when they share no value (a conflict, see Conflicts); a lower bound the highest, an upper bound
-// the lowest; values to try joined; any other keyword the first rule's
+// the lowest; values to try, and values refused, joined; any other keyword the first rule's
 final class Combined {
 
     private static final List<String> LOWER = Arrays.asList("minimum", "exclusiveMinimum", "minLength", "minItems");
@@ -30,7 +30,7 @@ final class Combined {
         if ("enum".equals(first.getKeyword())) {
             return intersected(rules);
         }
-        if ("examples".equals(first.getKeyword())) {
+        if ("examples".equals(first.getKeyword()) || "not".equals(first.getKeyword())) {
             return joined(rules);
         }
         return tightest(rules, LOWER.contains(first.getKeyword()), UPPER.contains(first.getKeyword()));

@@ -16,7 +16,7 @@
       "type": "array",
       "maxItems": 5000,
       "items": {"type": "string", "minLength": 1},
-      "description": "Each method entered, as class.method(descriptor), such as a.b.LoanValidator.validate(La/b/Command;)V, in the order first entered, at most 5,000."
+      "description": "Each method entered, as class.method(descriptor), such as a.b.LoanValidator.validate(La/b/Command;)V, in the order last entered, the most recent 5,000."
     }
   }
 }

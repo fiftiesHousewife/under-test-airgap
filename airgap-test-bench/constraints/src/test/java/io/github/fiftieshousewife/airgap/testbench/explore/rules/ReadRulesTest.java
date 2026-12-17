@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // Each source's findings as rules: a try's comparisons as a closed set for each field's whole path, so two nested
@@ -85,5 +86,16 @@ class ReadRulesTest {
                         tuple("required", List.of()),
                         tuple("maxLength", List.of("8")),
                         tuple("enum", List.of("A", "B")));
+    }
+
+    @Test
+    @DisplayName("A field the code's set of names lacks is a notTaken rule, kept apart from values the code refuses")
+    void readsAFieldTheCodeDoesNotTakeAsNotTaken() {
+        final Map<String, String> body = Map.of("name", "a3k9", "legacyFee", "7");
+        final List<String> taken = List.of("name", "frequency");
+        assertThat(ReadRules.compared(List.of(new Comparison("contains", null, List.of("name"), taken),
+                new Comparison("contains", null, List.of("legacyFee"), taken)), body, "r-1"))
+                .extracting(Rule::getPath, Rule::getKeyword)
+                .containsExactly(tuple("legacyFee", CreateRules.NOT_TAKEN));
     }
 }

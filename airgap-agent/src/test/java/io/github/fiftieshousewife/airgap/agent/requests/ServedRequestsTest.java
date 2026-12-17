@@ -1,12 +1,15 @@
 package io.github.fiftieshousewife.airgap.agent.requests;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.ArrayList;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,6 +48,35 @@ class ServedRequestsTest {
         ServedRequests.caught(new Unreadable());
         ServedRequests.left(null);
         assertThat(folder.resolve("calls-requests.jsonl")).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("A listener that throws as a request ends fails neither the request nor the listeners after it")
+    void tellsEachListenerWhenAnEarlierOneThrows() {
+        final List<String> told = new ArrayList<>();
+        ServedRequests.whenEnded(id -> {
+            if ("414".equals(id)) {
+                throw new NoClassDefFoundError("a class the listener can't link");
+            }
+        });
+        ServedRequests.whenEnded(id -> told.add(id));
+        ServedRequests.open(folder.resolve("calls.jsonl"), "test-bench");
+        ServedRequests.entered(new Request("414"));
+        ServedRequests.left(null);
+        assertThat(told).containsExactly("414");
+    }
+
+    @Test
+    @DisplayName("The JVM's own failure in a listener, such as running out of memory, still reaches the application")
+    void letsTheJvmsOwnFailuresThrough() {
+        ServedRequests.whenEnded(id -> {
+            if ("415".equals(id)) {
+                throw new OutOfMemoryError("the JVM's own");
+            }
+        });
+        ServedRequests.open(folder.resolve("calls.jsonl"), "test-bench");
+        ServedRequests.entered(new Request("415"));
+        assertThatThrownBy(() -> ServedRequests.left(null)).isInstanceOf(OutOfMemoryError.class);
     }
 
     private static final class Unreadable extends IllegalStateException {

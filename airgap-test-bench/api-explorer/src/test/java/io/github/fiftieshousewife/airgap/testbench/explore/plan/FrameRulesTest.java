@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -56,7 +57,7 @@ class FrameRulesTest {
         final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(Collections.singletonList(
                 fixtures()))), () -> Collections.singletonList(FIXTURE + "BuiltValidator.validate(Ljava/util/Map;)V"));
         assertThat(rules.apply(null, new LinkedHashSet<>(Arrays.asList("loan.loanType", "principal"))).stream()
-                .map(FrameRulesTest::shown)).contains("loan.loanType maximum [4]");
+                .map(FrameRulesTest::shown)).containsExactlyInAnyOrder(VALIDATED);
     }
 
     @Test
@@ -65,5 +66,18 @@ class FrameRulesTest {
         assertThat(rulesAfter("a.Elsewhere.handle:1",
                 Collections.singletonList(FIXTURE + "BuiltValidator.validate(Ljava/util/Map;)V")))
                 .containsExactlyInAnyOrder(VALIDATED);
+    }
+
+    @Test
+    @DisplayName("Many failures of other exceptions before one leave its rules read as before")
+    void readsTheSameRulesAfterManyOtherFailures() throws URISyntaxException {
+        final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(
+                Collections.singletonList(fixtures()))), Collections::emptyList);
+        final Set<String> paths = new LinkedHashSet<>(Arrays.asList("loan.loanType", "principal", "note"));
+        for (int each = 0; each < 40; each++) {
+            rules.apply(new Fault("invalid", "a.Other" + each, "a.Other.handle:1"), paths);
+        }
+        assertThat(rules.apply(new Fault("invalid", FIXTURE + "TermsInvalid", FIXTURE + "BuiltValidator.validate:13"),
+                paths).stream().map(FrameRulesTest::shown)).containsExactlyInAnyOrder(VALIDATED);
     }
 }

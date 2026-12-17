@@ -64,24 +64,28 @@ public final class TriedRules {
         return this;
     }
 
-    /** @param fields each field a failure said the application doesn't take, a {@code not} rule at a message's rank */
+    /**
+     * @param fields each field a failure said the application doesn't take, a {@code notTaken} rule at a message's
+     *     rank
+     */
     public void notTaken(final Collection<NotTaken> fields) {
         fields.forEach(field -> model.add(Collections.singletonList(about(field.getField(), Evidence.MESSAGE)
                 .toBuilder()
-                .keyword("not")
+                .keyword(CreateRules.NOT_TAKEN)
                 .values(field.getValue() == null ? Collections.emptySet() : Collections.singleton(field.getValue()))
                 .build())));
     }
 
     /**
-     * @param read the try as TryReading read it, with the fields it lacked
+     * @param read the try as TryReading read it, with the fields it lacked; the code's rules read only if it failed
      * @param checks what the validators at its exception's frames check, by the name the code reads each field by
      * @param tries the create's tries, with the body sent
      * @return the try read, with each field's values and limits from the model
      */
     public TryOutcome added(final TryOutcome read, final Map<String, Declared> checks, final CreateTries tries) {
         final Map<String, String> body = tries.body();
-        model.add(codeValues.apply(read.getFault(), tries.paths()));
+        model.add(read.getStatus() / 100 == 2 ? Collections.emptyList()
+                : codeValues.apply(read.getFault(), tries.paths()));
         model.add(ReadRules.checked(checks, body.keySet(), route));
         addSchema(read, body);
         final List<Rule> messages = MessageRules.of(read, body, route);
@@ -124,14 +128,14 @@ public final class TriedRules {
         all.addAll(read.getMissing().keySet());
         return all.stream()
                 .filter(path -> model.decided(path, "required", body).isPresent())
-                .filter(path -> !model.decided(path, "not", body).isPresent())
+                .filter(path -> !model.decided(path, CreateRules.NOT_TAKEN, body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     // The fields sent that the model holds the application doesn't take
     private Set<String> notTaken(final Map<String, String> body) {
         return body.keySet().stream()
-                .filter(path -> model.decided(path, "not", body).isPresent())
+                .filter(path -> model.decided(path, CreateRules.NOT_TAKEN, body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

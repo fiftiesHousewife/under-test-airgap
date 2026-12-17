@@ -1,14 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,10 +20,13 @@ import java.util.stream.Collectors;
  * intersected, bounds the tighter one and values to try joined. Where the sources that state rules disagree (see
  * {@link Conflict}) and a value can meet them all, they decide together, the tightest bound or the shared values; a
  * failure that contradicts a rule refutes it for this create, and the next firmest decides.
+ * A rule whose keyword is {@link #NOT_TAKEN} holds that the application doesn't take the field at all; one whose
+ * keyword is {@code not} holds values it refuses, as in JSON Schema.
  */
 public final class CreateRules {
 
-    private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required", "not",
+    public static final String NOT_TAKEN = "notTaken";
+    private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required", "not", NOT_TAKEN,
             "references");
     private final RuleIndex rules = new RuleIndex();
     private final Set<List<Object>> refuted = new HashSet<>();
@@ -44,18 +45,13 @@ public final class CreateRules {
     /**
      * @param path a field's whole path
      * @param body the body being chosen, for rules that hold only under a condition
-     * @return the values to send the field: the closed set that decides, then the values to try, each once; the value
-     *     the body holds left out when a closed set leaves it out, as the code compared it with that set and refused it
+     * @return the values to send the field: its closed set, then its values to try, each once, leaving out each
+     *     value refused, and the value the body holds when a closed set the code showed leaves it out; the value next
+     *     to the one held when the code refuses it and nothing else is left
      */
     public List<String> candidates(final String path, final Map<String, String> body) {
-        final List<String> closed = decided(path, "enum", body).map(Rule::getValues).orElse(Collections.emptyList());
-        final Set<String> values = new LinkedHashSet<>(closed);
-        decided(path, "examples", body).ifPresent(rule -> values.addAll(rule.getValues()));
-        final String held = body.get(path);
-        if (!closed.isEmpty() && !closed.contains(held)) {
-            values.remove(held);
-        }
-        return new ArrayList<>(values);
+        return new Candidates(decided(path, "enum", body), decided(path, "not", body))
+                .with(decided(path, "examples", body), body.get(path));
     }
 
     /**

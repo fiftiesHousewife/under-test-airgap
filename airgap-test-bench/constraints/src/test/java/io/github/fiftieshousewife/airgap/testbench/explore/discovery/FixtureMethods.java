@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import java.io.File;
 import java.io.IOException;
@@ -17,6 +18,10 @@ final class FixtureMethods {
     private static final ClassPathFiles TEST_CLASSES = testClasses();
 
     private FixtureMethods() {
+    }
+
+    static ClassFiles classes() {
+        return new ClassFiles(TEST_CLASSES);
     }
 
     static Optional<byte[]> classFile(final String path) {

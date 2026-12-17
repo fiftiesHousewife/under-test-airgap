@@ -64,7 +64,21 @@ public final class ServedRequests {
         }
         final String id = SERVED.get().getId();
         if (SERVED.get().left() && id != null) {
-            ENDED.forEach(listener -> listener.accept(id));
+            ENDED.forEach(listener -> told(listener, id));
+        }
+    }
+
+    // Nothing the agent does may fail the application: a listener that fails, a class it can't link included, loses
+    // this request only, and the request and the other listeners go on. The JVM's own failures, such as running out
+    // of memory, still go to the application
+    @SuppressWarnings("PMD.AvoidCatchingThrowable")
+    private static void told(final Consumer<String> listener, final String id) {
+        try {
+            listener.accept(id);
+        } catch (VirtualMachineError failing) {
+            throw failing;
+        } catch (Throwable failed) {
+            // Left out: see above.
         }
     }
 

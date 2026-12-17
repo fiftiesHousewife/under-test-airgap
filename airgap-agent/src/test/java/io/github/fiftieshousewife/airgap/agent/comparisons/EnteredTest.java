@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,10 +21,14 @@ class EnteredTest {
     @TempDir
     Path folder;
 
+    @BeforeAll
+    static void listen() {
+        ServedRequests.whenEnded(Entered::ended);
+    }
+
     @BeforeEach
     void open() {
         Entered.open(folder.resolve("calls.jsonl"), "test-bench");
-        ServedRequests.whenEnded(Entered::ended);
     }
 
     @Test

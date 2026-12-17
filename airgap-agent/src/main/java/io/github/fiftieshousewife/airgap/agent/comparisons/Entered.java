@@ -16,8 +16,8 @@ import java.util.stream.Collectors;
  * can read the rules the code that served it holds from its bytecode, before a failure shows where they are. The
  * classes are rewritten to call {@link #method} as each method starts. As the request ends, its methods are one JSON
  * line in {@code <report>-entered.jsonl}: the request's id, and each method as {@code class.method(descriptor)}, in
- * the order first entered, at most 5,000. Kept only in a start by the test bench. Loaded by the bootstrap class
- * loader, like {@link Gate}.
+ * the order last entered, the 5,000 entered most recently. Kept only in a start by the test bench. Loaded by the
+ * bootstrap class loader, like {@link Gate}.
  */
 public final class Entered {
 

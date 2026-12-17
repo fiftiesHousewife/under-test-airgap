@@ -11,7 +11,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.NotTake
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -84,9 +86,54 @@ class TriedRulesTest {
         rules.notTaken(List.of(new NotTaken("officeId", "7", "The parameter officeId is not supported.")));
 
         assertAll(
-                () -> assertThat(model.decided("officeId", "not", Map.of())).get()
+                () -> assertThat(model.decided("officeId", CreateRules.NOT_TAKEN, Map.of())).get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("7")),
                 () -> assertThat(rules.added(TryOutcome.builder().status(400).text("{}")
                         .missing(Map.of("officeId", "integer")).build(), Map.of(), tries).getRequired()).isEmpty());
+    }
+
+    private static Rule refusedKind() {
+        return Rule.builder().path("kind").keyword("not").values(Set.of("0")).evidence(Evidence.BYTECODE)
+                .where("a.Validator.check").build();
+    }
+
+    @Test
+    @DisplayName("A value the code refuses leaves its field in the body, and out of the values offered it")
+    void keepsAFieldWhoseValueTheCodeRefuses() {
+        final CreateTries tries = tries(fields(field("kind", "integer", "0")));
+        final Rule refused = refusedKind();
+        final Rule offered = refused.toBuilder().keyword("examples").values(Set.of("0", "2")).build();
+
+        final TryOutcome next = new TriedRules(new CreateRules(), "POST /loans",
+                (ignored, ignoredPaths) -> List.of(refused, offered)).added(TryOutcome.builder().status(400)
+                .text("{}").build(), Map.of(), tries);
+
+        assertAll(
+                () -> assertThat(next.getNotTaken()).isEmpty(),
+                () -> assertThat(next.getCodeValues()).containsExactly(Map.entry("kind", List.of("2"))));
+    }
+
+    @Test
+    @DisplayName("A whole number the code refuses, with no other value to send, is offered the next one")
+    void offersTheNextNumberInPlaceOfOneRefused() {
+        final CreateTries tries = tries(fields(field("kind", "integer", "0")));
+        final Rule refused = refusedKind();
+
+        assertThat(new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of(refused))
+                .added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries).getCodeValues())
+                .containsExactly(Map.entry("kind", List.of("1")));
+    }
+
+    @Test
+    @DisplayName("After a success the code's rules aren't read: the create is done with its model")
+    void readsNoCodeRulesAfterASuccess() {
+        final CreateTries tries = tries(fields(field("kind", "integer", "0")));
+        final List<String> asked = new ArrayList<>();
+        new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> {
+            asked.add("asked");
+            return List.of();
+        }).added(TryOutcome.builder().status(201).text("{}").build(), Map.of(), tries);
+
+        assertThat(asked).isEmpty();
     }
 }

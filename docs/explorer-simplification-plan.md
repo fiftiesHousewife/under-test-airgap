@@ -225,7 +225,7 @@ saying so.
    | States | What they are now | What they become |
    |---|---|---|
    | `OFFERED` | The values a failure shows: the code's values and checks, a `CHECK` clause, a column's length, a message's list, a date range | Rules, from the code, the SQL or the schema at the firmest rank, a message at its own. Sending the next value refutes the one sent |
-   | `LEFT_OUT` after "not supported", the trigger of `PLAIN`, the trigger of `LATER_DATE`, a field turning out required | A move to a state, with what the failure showed lost | Rules: `not`, `type`, `minimum` and `required` on the field, each from where it was read |
+   | `LEFT_OUT` after "not supported", the trigger of `PLAIN`, the trigger of `LATER_DATE`, a field turning out required | A move to a state, with what the failure showed lost | Rules: `notTaken`, `type`, `minimum` and `required` on the field, each from where it was read |
    | `ROW` | A field sent a row's id | A rule that the field refers to a table's column, with any conditions the lookup held; which row's id is sent stays apart |
    | `MARKER`, `MARKER_AGAIN`, `FRESH`, `NUMBER` | Unique values traced through the SQL | They stay: markers are how a try's SQL is tied to a field, not a rule on its value |
    | `EXAMPLE`, `OTHER`, `FLIPPED`, `RUN_DATE` | Guesses when nothing firmer is known | They stay, and come after every rule, as the lowest rank does |

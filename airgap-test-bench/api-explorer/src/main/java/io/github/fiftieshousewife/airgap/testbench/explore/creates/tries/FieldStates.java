@@ -87,6 +87,16 @@ final class FieldStates {
         return true;
     }
 
+    // Whether the field entered the state, unless the move would leave its value as it is
+    boolean enter(final String field, final State state, final boolean leavesItAsItIs) {
+        return !leavesItAsItIs && enter(field, state);
+    }
+
+    // Whether a move is an offer of the value the field holds already, once fitted
+    static boolean offersTheHeld(final State state, final Optional<String> fitted, final String held) {
+        return state == State.OFFERED && fitted.isPresent() && fitted.get().equals(held);
+    }
+
     // The field may enter the state again, as a row it was sent failed a stricter lookup
     void reopen(final String field, final State state) {
         Optional.ofNullable(visited.get(field)).ifPresent(states -> states.remove(state));
