@@ -4,9 +4,12 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.creates.Script
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -46,6 +49,29 @@ class CreatesInOrderOwnersTest {
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_staff"),
                 () -> assertThat(ends.get("POST /staff").getStep()).isEqualTo(Next.Step.SUCCEEDED));
+    }
+
+    @Test
+    @DisplayName("A join table's rows relating two ids are made with SQL at once, one for each pair, not by the create"
+            + " that makes its table")
+    void makesEachRelatingRowWithSqlAtOnce() {
+        final Map<String, Next> ends = new CreatesInOrder(lookup -> {
+            madeWithSql.add(lookup.madeAs("10"));
+            return GivenRow.made("10");
+        }, ignored -> 0).run(Arrays.asList(
+                new ScriptedCreate("POST /groups", "m_group_client", Next.made("m_group_client")),
+                new ScriptedCreate("POST /loans", "m_loan", relating("1"), relating("2"), Next.made("m_loan"))));
+
+        assertAll(
+                () -> assertThat(madeWithSql).containsExactly("{client_id=1, group_id=10}",
+                        "{client_id=2, group_id=10}"),
+                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.SUCCEEDED));
+    }
+
+    private static Next relating(final String client) {
+        return Next.needsRow(Lookup.builder().table("m_group_client").column("group_id").value("10").relating(true)
+                .conditions(RowConditions.builder().table("m_group_client").lookedUpBy("group_id")
+                        .own(Collections.singletonMap("client_id", client)).build()).build());
     }
 
     private static final class SucceedsOnce implements CreateRun {

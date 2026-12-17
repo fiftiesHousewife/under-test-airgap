@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.Builder;
@@ -17,7 +18,8 @@ import lombok.Value;
  * A value a try sent, as the SQL the try caused looked it up: the table and column, and whether a row held it. A
  * lookup by a column a foreign key refers to, such as a table's id, is a reference to a row of that table; any other
  * is a check that the value is unique. A lookup of the logged-in user's name, which the login sent rather than the
- * try, asks for a row holding that name. Its conditions are what the row it looked for had to meet, if its SQL could
+ * try, asks for a row holding that name; so does a lookup of a join table's row relating two ids the body sends,
+ * which changes neither field. Its conditions are what the row it looked for had to meet, if its SQL could
  * be read.
  */
 @Value
@@ -33,6 +35,7 @@ public class Lookup {
     boolean referred;
     boolean unique;
     boolean user;
+    boolean relating;
     RowConditions conditions;
 
     /**
@@ -73,6 +76,15 @@ public class Lookup {
                 .collect(Collectors.toSet());
         return conditions == null ? this : toBuilder().conditions(conditions.toBuilder().avoided(others).build())
                 .build();
+    }
+
+    /**
+     * @param id the id of a row made with SQL for it
+     * @return what tells that row from the others made in its table: its id, or the two ids a relating lookup's row
+     *     holds, as one join table's rows may share either
+     */
+    public String madeAs(final String id) {
+        return relating ? new TreeMap<>(holdingItsValue().getConditions().getOwn()).toString() : id;
     }
 
     /** @return whether it may only check the value is free: by a column a unique key holds, which no key refers to */

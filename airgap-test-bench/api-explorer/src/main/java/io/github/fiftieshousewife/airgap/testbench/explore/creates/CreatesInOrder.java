@@ -27,9 +27,9 @@ import java.util.stream.Collectors;
  * table no create is known to make, the waiting creates whose tables aren't known; of a table whose create made rows,
  * none meeting it, the actions on the newest (see {@link #withActionsFirst}), else the create once more. Only then, or
  * while its create runs, is a row made with SQL, for the field that asked; a lookup missing by its id ends the asking
- * create. A lookup of a table whose create made no row ends the asking create, blocked by it, as do more than {@link
- * #MOST_ROWS_ASKED} rows asked for, or rows that can't be read. A survey that ends the run (see {@link
- * #endingAtTheSurvey}) leaves the rest.
+ * create. A join table's row relating two ids is made with SQL at once. A lookup of a table whose create made no row
+ * ends the asking create, blocked by it, as do more than {@link #MOST_ROWS_ASKED} rows asked for, or rows that can't be
+ * read. A survey that ends the run (see {@link #endingAtTheSurvey}) leaves the rest.
  */
 public final class CreatesInOrder implements RowMaker {
 
@@ -97,6 +97,10 @@ public final class CreatesInOrder implements RowMaker {
             return GivenRow.ended(Next.stopped(String.format(Locale.ROOT, "Asked for more than %d rows",
                     MOST_ROWS_ASKED)));
         }
+        return lookup.isRelating() ? sql(lookup) : fromCreates(lookup);
+    }
+
+    private GivenRow fromCreates(final Lookup lookup) {
         final CreateRun owner = owners.of(lookup.getTable());
         if (owner == null) {
             return owners.found(lookup.getTable(), pending, this::runOne).orElseGet(() -> sql(lookup));
@@ -120,12 +124,12 @@ public final class CreatesInOrder implements RowMaker {
 
     // A row made with SQL, unless the lookup is by the id of one made before, which then didn't meet it
     private GivenRow sql(final Lookup lookup) {
-        if (madeWithSql.contains(Arrays.asList(lookup.getTable(), lookup.getValue()))) {
-            return GivenRow.ended(Next.stopped("A row made with SQL in " + lookup.getTable()
-                    + " didn't meet its lookup"));
+        if (madeWithSql.contains(Arrays.asList(lookup.getTable(), lookup.madeAs(lookup.getValue())))) {
+            return GivenRow.ended(Next.stopped("The row made with SQL in " + lookup.getTable() + " missed its lookup"));
         }
         final GivenRow given = withSql.make(lookup);
-        Optional.ofNullable(given.getId()).ifPresent(id -> madeWithSql.add(Arrays.asList(lookup.getTable(), id)));
+        Optional.ofNullable(given.getId())
+                .ifPresent(id -> madeWithSql.add(Arrays.asList(lookup.getTable(), lookup.madeAs(id))));
         return given;
     }
 

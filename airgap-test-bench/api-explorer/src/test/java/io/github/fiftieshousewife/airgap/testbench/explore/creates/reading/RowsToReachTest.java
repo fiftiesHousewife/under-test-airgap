@@ -13,15 +13,17 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class ReferencedRowsTest {
+class RowsToReachTest {
 
     @Test
     @DisplayName("A field the code looks a row up by, sent no row's value and not read by the try, asks for a row")
@@ -29,7 +31,7 @@ class ReferencedRowsTest {
         final TryOutcome read = TryOutcome.builder().lookup(Lookup.builder().table("m_group").column("id")
                 .value("3458087").build()).build();
 
-        assertThat(ReferencedRows.of(model(), read, ReferencedRows.notFromRows(body(), sources())).stream()
+        assertThat(ReferencedRows.referenced(model(), read, ReferencedRows.notFromRows(body(), sources())).stream()
                 .map(lookup -> String.format("%s.%s %s %s", lookup.getTable(), lookup.getColumn(), lookup.getValue(),
                         lookup.isFound()))
                 .collect(Collectors.toList()))
@@ -55,7 +57,50 @@ class ReferencedRowsTest {
     @DisplayName("A value two fields sent asks for no row, since the lookup is tied to its field by its value")
     void passesOverAValueTwoFieldsSent() {
         final Map<String, String> sent = Map.of("productId", "4", "officeId", "4");
-        assertThat(ReferencedRows.of(model(), TryOutcome.builder().build(), sent)).isEmpty();
+        assertThat(ReferencedRows.referenced(model(), TryOutcome.builder().build(), sent)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two ids a join table didn't relate when read by one ask for its row holding both, unless one was"
+            + " sent twice, the try ended in a server error, or the rows read didn't show the other's column")
+    void asksForTheJoinTablesRowRelatingTwoIdsSent() {
+        assertAll(
+                () -> assertThat(RelatedRows.of(model(), joinRead(403), body())).singleElement()
+                        .satisfies(lookup -> assertThat(String.format("%s.%s %s %s", lookup.getTable(),
+                                lookup.getColumn(), lookup.getValue(), lookup.getConditions().getOwn()))
+                                .isEqualTo("m_group_client.group_id 3458087 {client_id=1}")),
+                () -> assertThat(RelatedRows.of(model(), joinRead(500), body())).isEmpty(),
+                () -> assertThat(RelatedRows.of(model(), TryOutcome.builder().joinRead(members("1")).build(),
+                        body())).isEmpty(),
+                () -> assertThat(RelatedRows.of(model(), TryOutcome.builder().joinRead(members(Map.of())).build(),
+                        body())).isEmpty());
+    }
+
+    @Test
+    @DisplayName("A try that failed gets the row relating two ids a join table read didn't")
+    void addsTheRelatingRowToAFailedTry() {
+        final CreateTries tries = tries(fields(field("clientId", "integer", "1"), field("groupId", "integer", "3")));
+        final TriedRules rules = new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of(
+                references("clientId", "m_client.id"), references("groupId", "m_group.id")));
+        final TryOutcome read = TryOutcome.builder().status(403).text("{}").joinRead(JoinRead.builder()
+                .table("m_group_client").column("group_id").refersTo("m_group.id").value(tries.body().get("groupId"))
+                .others(Map.of("client_id", "m_client.id")).held(Map.of("client_id", Set.of())).build()).build();
+
+        assertThat(rules.added(read, Map.of(), tries).getLookups()).extracting(Lookup::getTable)
+                .endsWith("m_group_client");
+    }
+
+    private static TryOutcome joinRead(final int status) {
+        return TryOutcome.builder().status(status).joinRead(members()).build();
+    }
+
+    private static JoinRead members(final String... read) {
+        return members(Map.of("client_id", Set.of(read)));
+    }
+
+    private static JoinRead members(final Map<String, Set<String>> held) {
+        return JoinRead.builder().table("m_group_client").column("group_id").refersTo("m_group.id").value("3458087")
+                .others(Map.of("client_id", "m_client.id")).held(held).build();
     }
 
     private static TryOutcome failed(final int status) {

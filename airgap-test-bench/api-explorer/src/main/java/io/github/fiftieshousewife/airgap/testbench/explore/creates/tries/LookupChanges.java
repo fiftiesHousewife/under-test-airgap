@@ -9,7 +9,8 @@ import java.util.function.Function;
 // gets a row's id, else a required field asks for a row and another is left out. One a failure says found nothing (see
 // NoneFound), or before a server error, gets a row's value or asks for a row; else it was checked as free and is kept,
 // as is an example checked so by a unique column. Another example no row met gets a row's id, is narrowed to its field
-// (see SharedExamples) or asks for a stricter row; the user's lookup, a row holding the name; see also ChosenRows
+// (see SharedExamples) or asks for a stricter row; the user's lookup, and a join table's lookup relating two ids sent,
+// a row holding the value, changing no field; see also ChosenRows
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
@@ -67,7 +68,7 @@ final class LookupChanges {
 
     // The lookup a required field needs a row for, if the lookup is of its marker and no row meets it
     Optional<Lookup> changes(final Lookup lookup) {
-        if (lookup.isUser()) {
+        if (lookup.isUser() || lookup.isRelating()) {
             asking = null;
             return lookup.isFound() ? Optional.empty() : Optional.of(lookup.holdingItsValue());
         }

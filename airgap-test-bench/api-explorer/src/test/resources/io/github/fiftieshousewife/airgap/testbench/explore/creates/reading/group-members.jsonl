@@ -1,0 +1,15 @@
+{"line":"statement","id":"e34d8caa9705d9ad","sql":"SELECT t1.\"id\", t1.\"display_name\" FROM \"m_group_client\" t0, \"m_client\" t1 WHERE((t0.\"group_id\" = ?) AND(t1.\"id\" = t0.\"client_id\"))","dialect":"postgresql","how":"prepareStatement","placeholders":["param"],"via":"eclipselink","run":"test-bench"}
+{"line":"ran","id":"e34d8caa9705d9ad","thread":"http-nio-8080-exec-5","request":true}
+{"line":"values","id":"e34d8caa9705d9ad","how":"executeQuery","thread":"http-nio-8080-exec-5","values":[{"position":1,"type":"Long","value":"10"}]}
+{"line":"rows","id":"e34d8caa9705d9ad","made":"executeQuery","thread":"http-nio-8080-exec-5","rows":0,"whole":true}
+{"line":"ran","id":"e34d8caa9705d9ad","thread":"http-nio-8080-exec-5","request":true}
+{"line":"values","id":"e34d8caa9705d9ad","how":"executeQuery","thread":"http-nio-8080-exec-5","values":[{"position":1,"type":"Long","value":"11"}]}
+{"line":"rows","id":"e34d8caa9705d9ad","made":"executeQuery","thread":"http-nio-8080-exec-5","rows":1,"whole":true,"read":[{"column":"m_client.id","type":"Long","value":"7"},{"column":"m_client.display_name","type":"String","value":"Ann"}]}
+{"line":"statement","id":"5b0e4c2a9d1f7e36","sql":"SELECT \"id\", \"principal\" FROM \"m_loan\" WHERE(\"client_id\" = ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param"],"via":"eclipselink","run":"test-bench"}
+{"line":"ran","id":"5b0e4c2a9d1f7e36","thread":"http-nio-8080-exec-5","request":true}
+{"line":"values","id":"5b0e4c2a9d1f7e36","how":"executeQuery","thread":"http-nio-8080-exec-5","values":[{"position":1,"type":"Long","value":"7"}]}
+{"line":"rows","id":"5b0e4c2a9d1f7e36","made":"executeQuery","thread":"http-nio-8080-exec-5","rows":0,"whole":true}
+{"line":"statement","id":"7c4f1e0a2b9d3e58","sql":"SELECT COUNT(*) FROM \"m_group_client\" WHERE(\"group_id\" = ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param"],"via":"eclipselink","run":"test-bench"}
+{"line":"ran","id":"7c4f1e0a2b9d3e58","thread":"http-nio-8080-exec-5","request":true}
+{"line":"values","id":"7c4f1e0a2b9d3e58","how":"executeQuery","thread":"http-nio-8080-exec-5","values":[{"position":1,"type":"Long","value":"12"}]}
+{"line":"rows","id":"7c4f1e0a2b9d3e58","made":"executeQuery","thread":"http-nio-8080-exec-5","rows":1,"whole":true,"read":[{"column":"count","type":"Long","value":"7"}]}

@@ -29,8 +29,8 @@ import java.util.stream.Collectors;
  * column takes), on the one field that sent the value bound there, and what a failure's message shows (see
  * MessageRules, ItemFields), at a message's rank; the table a field's value refers to and a later day it was sent (see
  * SentValueRules); the plain value of each type a message showed, from the firmest source; and each row the code looks
- * a field up in that the try didn't reach (see ReferencedRows). A success settles the model's conflicts. A value more
- * than one field sent, such as a 1, is tied to none of them.
+ * a field up in that the try didn't reach, or two ids sent must be related by (see ReferencedRows). A success settles
+ * the model's conflicts. A value more than one field sent, such as a 1, is tied to none of them.
  */
 public final class TriedRules {
 
@@ -94,7 +94,7 @@ public final class TriedRules {
                 .required(required(read, tries.paths(), body))
                 .clearNotTaken()
                 .notTaken(LeftOut.of(model, body))
-                .lookups(ReferencedRows.of(model, read, ReferencedRows.notFromRows(body, tries.sources(body))))
+                .lookups(ReferencedRows.of(model, read, tries))
                 .clearColumnConstraints()
                 .build();
     }

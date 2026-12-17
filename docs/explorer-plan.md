@@ -962,8 +962,11 @@ Foreign keys come first, in three steps, each tried live on the trial applicatio
    that table, or asks for one to be made, as a lookup that found nothing does now. On the trial application's loan,
    one method looks up the product, client, group, fund, officer and purpose, so one try finds what three found one
    at a time.
-2. **Rows related as their keys say.** Two ids the body sends that a join table relates, as a client and a group
-   through the group's members, are taken from one row of that table, or made into one.
+2. **Rows related as their keys say.** A try that read a join table by one id the body sends, as a group's members
+   by the group's id, and found none of another id the body sends that refers to the join table's other key, as the
+   client's, gets the join table's row holding both, made with SQL. Both rows passed their own checks, so neither
+   field changes, where leaving one out would lose a loan to a group's client. Built with `JoinTables`, `RelatedRows`
+   and a lookup that is `relating`; on the trial application's loan, the client and the group are kept together.
 3. **Rows that point back.** A row made with SQL gets a row in each table whose key points at it once per row, as a
    loan product's configurable attributes; and a row is made through its create where one exists.
 

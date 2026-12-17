@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,8 @@ import lombok.Value;
  * their column's range, those longer than their column holds, with its size, the NOT NULL columns it bound a NULL to
  * and what the CHECK on a column allows by each value it bound there, the table its INSERT made a row in, if it made
  * one, and the table an INSERT reached, a failed one included (see MadeIn); the exception it met; each row a query it
- * caused found, by each value bound, and each reference by any value bound that found none; and the fields it lacked,
+ * caused found, by each value bound, and each reference by any value bound that found none; each read of a join
+ * table by one of its keys, with what its rows held (see JoinRead); and the fields it lacked,
  * with their types: those the application's code read a null by at the line a NullPointerException it met was thrown
  * at (see NullKeys), and those a 400 holds the names of (see CreateRequests), with the example the API document gives
  * each of their names elsewhere, if it gives one; and, from the create's rules, the values the code takes for each
@@ -48,6 +50,8 @@ public class TryOutcome {
     List<Lookup> reads;
     @Singular
     List<Lookup> misses;
+    @Singular
+    List<JoinRead> joinReads;
     @Builder.Default
     Map<String, String> missing = Collections.emptyMap();
     @Singular("requiredField")

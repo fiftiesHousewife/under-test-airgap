@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
@@ -28,8 +29,16 @@ final class ReferencedRows {
     private ReferencedRows() {
     }
 
+    // The rows the code looks up that the try didn't reach, and those two ids sent must be related by (RelatedRows)
+    static List<Lookup> of(final CreateRules model, final TryOutcome read, final CreateTries tries) {
+        final Map<String, String> body = tries.body();
+        final List<Lookup> lookups = referenced(model, read, notFromRows(body, tries.sources(body)));
+        lookups.addAll(RelatedRows.of(model, read, body));
+        return lookups;
+    }
+
     // sent: the fields a try sent no row's value, as notFromRows gives them
-    static List<Lookup> of(final CreateRules model, final TryOutcome read, final Map<String, String> sent) {
+    static List<Lookup> referenced(final CreateRules model, final TryOutcome read, final Map<String, String> sent) {
         final List<Lookup> lookups = new ArrayList<>();
         if (read.getStatus() / 100 == 5) {
             return lookups;

@@ -37,6 +37,7 @@ public final class TryReading {
     private final MissingParents parents;
     private final WrittenColumns written;
     private final Lookups conditions;
+    private final JoinTables joins;
     private String user;
 
     /**
@@ -50,6 +51,7 @@ public final class TryReading {
         parents = new MissingParents(tables);
         written = new WrittenColumns(tables);
         conditions = new Lookups(tables);
+        joins = new JoinTables(tables);
         tables.stream().flatMap(table -> table.getKeys().stream())
                 .forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
     }
@@ -84,7 +86,7 @@ public final class TryReading {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql())).ifPresent(ran -> {
                     final List<Lookup> all = lookups(ran, (Got) each, MadeIn.bound(ran).values());
                     outcome.lookups(lookups(ran, (Got) each, markers)).misses(missed(all))
-                            .reads(made.others(ran, (Got) each, all));
+                            .reads(made.others(ran, (Got) each, all)).joinReads(joins.of(all, (Got) each));
                 });
             }
         }
