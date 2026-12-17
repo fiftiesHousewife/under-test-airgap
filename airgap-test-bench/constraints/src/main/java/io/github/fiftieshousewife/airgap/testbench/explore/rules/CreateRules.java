@@ -56,6 +56,19 @@ public final class CreateRules {
 
     /**
      * @param path a field's whole path
+     * @param body the body being chosen, for rules that hold only under a condition
+     * @return the rule that decides each keyword the field has rules for, in the order the keywords were first read
+     */
+    public List<Rule> deciding(final String path, final Map<String, String> body) {
+        return rules.keywords(path).stream()
+                .map(keyword -> decided(path, keyword, body))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * @param path a field's whole path
      * @param keyword a keyword, such as {@code enum}
      * @param body the body being chosen, for rules that hold only under a condition
      * @return the rule that decides, from the firmest source not refuted; none if no rule does

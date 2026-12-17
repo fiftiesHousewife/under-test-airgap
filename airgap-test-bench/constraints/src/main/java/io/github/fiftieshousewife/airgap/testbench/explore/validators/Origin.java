@@ -13,7 +13,8 @@ import org.objectweb.asm.tree.AbstractInsnNode;
  * called on, by its name, which a call along the receiver chain set; or none of these, the value checked,
  * with the name it was read by, if any (a getter's property, or the text a read such as get("name") is passed) and
  * the method that read it, and
- * the methods it passed through on the way, such as length.
+ * the methods it passed through on the way, such as length. Its type is the Java type, as a descriptor, that the
+ * nearest call, field or parameter giving the value declares for it; none where nothing declares one.
  */
 @Value
 @Builder(toBuilder = true)
@@ -25,6 +26,7 @@ public class Origin {
     AbstractInsnNode array;
     @Builder.Default String path = "";
     String reader;
+    String type;
     @Builder.Default List<String> calls = Collections.emptyList();
 
     static Origin checked() {

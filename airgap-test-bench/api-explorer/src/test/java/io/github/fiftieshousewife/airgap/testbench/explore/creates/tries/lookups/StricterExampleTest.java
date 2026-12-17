@@ -3,13 +3,12 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lookup
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.failed;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Field;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -116,9 +115,11 @@ class StricterExampleTest {
     }
 
     private static CreateTries tries(final Field product, final Function<Lookup, Optional<String>> rows) {
-        return new CreateTries(Map.of("termProductId", product), rows,
-                new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 12, 14), "test")
-                        .of("POST /termdeposits", Collections.singletonList(product)));
+        return new CreateTries(
+                Map.of("termProductId", product),
+                rows,
+                LoanCreate.firstBody(
+                        LocalDate.of(2026, 12, 14), "POST /termdeposits", Collections.singletonList(product)));
     }
 
     private static Lookup ofType() {

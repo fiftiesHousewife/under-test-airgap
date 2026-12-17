@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
@@ -18,8 +17,8 @@ import org.junit.jupiter.api.Test;
 class OfferedAgainTest {
 
     private static SentBody bodyOf(final Field field) {
-        return new SentBody(new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 12, 17), "test")
-                .of("POST /products", Collections.singletonList(field)));
+        return new SentBody(
+                LoanCreate.firstBody(LocalDate.of(2026, 12, 17), "POST /products", Collections.singletonList(field)));
     }
 
     private static SentBody offeredTwice(final List<String> first, final List<String> second) {

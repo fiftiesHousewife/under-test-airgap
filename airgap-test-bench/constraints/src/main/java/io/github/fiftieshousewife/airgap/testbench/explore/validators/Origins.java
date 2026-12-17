@@ -82,7 +82,16 @@ public final class Origins {
 
     Origin onStack(final AbstractInsnNode at, final int fromTop, final int steps) {
         final Optional<AbstractInsnNode> made = source(at, fromTop);
-        return steps > MOST_STEPS || !made.isPresent() ? Origin.checked() : from(made.get(), steps + 1);
+        if (steps > MOST_STEPS || !made.isPresent()) {
+            return Origin.checked();
+        }
+        return typed(made.get(), from(made.get(), steps + 1));
+    }
+
+    // The origin, with the type the instruction that gave the value declares for it, where it declares one: the
+    // nearest declaration to the value's use is the one that holds
+    private static Origin typed(final AbstractInsnNode made, final Origin origin) {
+        return DeclaredTypes.of(made).map(type -> origin.toBuilder().type(type).build()).orElse(origin);
     }
 
     private Origin from(final AbstractInsnNode made, final int steps) {
@@ -103,12 +112,19 @@ public final class Origins {
     private Origin loaded(final VarInsnNode load, final int steps) {
         final Integer parameter = parameters.get(load.var);
         if (parameter != null) {
-            return Origin.builder().parameter(parameter).build();
+            return Origin.builder().parameter(parameter)
+                    .type(Type.getArgumentTypes(method.desc)[parameter].getDescriptor())
+                    .build();
         }
+        return stored(load).map(store -> onStack(store, 0, steps)).orElseGet(Origin::checked);
+    }
+
+    // The instruction that stored the value a load reads from its local
+    private Optional<AbstractInsnNode> stored(final VarInsnNode load) {
         final Frame<SourceValue> frame = frameAt(load);
-        return frame == null ? Origin.checked() : frame.getLocal(load.var).insns.stream()
+        return frame == null ? Optional.empty() : frame.getLocal(load.var).insns.stream()
                 .filter(store -> store.getOpcode() >= Opcodes.ISTORE && store.getOpcode() <= Opcodes.ASTORE)
-                .findFirst().map(store -> onStack(store, 0, steps)).orElseGet(Origin::checked);
+                .findFirst();
     }
 
     private Origin called(final MethodInsnNode call, final int steps) {

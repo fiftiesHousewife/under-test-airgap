@@ -7,12 +7,11 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Field;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.JoinedRow;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import java.time.LocalDate;
@@ -31,8 +30,8 @@ class SharedExampleLookupTest {
             field("inMultiplesOf", "integer", "1"));
 
     private static CreateTries examplesBack(final Function<Lookup, Optional<String>> rows) {
-        final CreateTries tries = new CreateTries(FIELDS, rows, new FirstBodies(new UniqueValueMarkers(),
-                LocalDate.of(2026, 1, 1), "test").of("POST /products", FIELDS.values()));
+        final CreateTries tries = new CreateTries(
+                FIELDS, rows, LoanCreate.firstBody(LocalDate.of(2026, 1, 1), "POST /products", FIELDS.values()));
         tries.after(failed(403, "Fixed Length configuration is only allowed with another strategy."));
         tries.after(failed(403, "Fixed Length configuration is only allowed with another strategy."));
         tries.after(failed(400, "The parameter `bucketId` is mandatory. The parameter `inMultiplesOf` is mandatory."));

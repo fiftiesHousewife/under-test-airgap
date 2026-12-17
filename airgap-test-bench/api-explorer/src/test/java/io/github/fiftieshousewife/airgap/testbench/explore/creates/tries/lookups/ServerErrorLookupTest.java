@@ -3,12 +3,11 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lookup
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.field;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Field;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -64,9 +63,10 @@ class ServerErrorLookupTest {
         final Map<String, Field> fields = new LinkedHashMap<>();
         Arrays.asList(field("accountId", "string", null), field("amount.amount", "number", "60"),
                 field(CURRENCY, "string", null)).forEach(each -> fields.put(each.getName(), each));
-        return new CreateTries(fields, lookup -> "m_currency".equals(lookup.getTable()) ? Optional.of("USD")
-                : Optional.empty(), new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 12, 14), "test")
-                .of("POST /requests", fields.values()));
+        return new CreateTries(
+                fields,
+                lookup -> "m_currency".equals(lookup.getTable()) ? Optional.of("USD") : Optional.empty(),
+                LoanCreate.firstBody(LocalDate.of(2026, 12, 14), "POST /requests", fields.values()));
     }
 
     private static TryOutcome crashed(final String currency) {

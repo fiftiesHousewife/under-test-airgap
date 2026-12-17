@@ -1,8 +1,14 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,7 +47,7 @@ public final class LoanCreate {
 
     public static CreateTries tries(final Map<String, Field> fields) {
         return new CreateTries(fields, lookup -> Optional.ofNullable(ROWS.get(lookup.getTable())),
-                new FirstBodies(new UniqueValueMarkers(), TODAY, "test").of("POST /loans", fields.values()));
+                firstBody(TODAY, "POST /loans", fields.values()));
     }
 
     // The tries after the outcome, read first as RequestedCreate reads a try (see TriedRules), so what its message
@@ -54,4 +60,20 @@ public final class LoanCreate {
         return Lookup.builder().table(table).column("id").value(value).referred(true).build();
     }
 
+    public static FirstBody firstBody(final LocalDate today, final String create, final Collection<Field> fields) {
+        return new FirstBodies(new UniqueValueMarkers(), today, "test").of(create, fields, documentRules(fields));
+    }
+
+    public static CreateRules documentRules(final Collection<Field> fields) {
+        final CreateRules model = new CreateRules();
+        fields.forEach(field -> model.add(ReadRules.declared(
+                new Declared(field.isRequired(), field.getLimits(), field.getAllowed()),
+                Rule.builder()
+                        .path(field.getName())
+                        .keyword("")
+                        .evidence(Evidence.API_DOCUMENT)
+                        .where("test")
+                        .build())));
+        return model;
+    }
 }

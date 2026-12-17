@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,5 +32,17 @@ class SourcesLogTest {
                 .containsExactly("{\"line\":\"try\",\"create\":\"POST /clients\",\"request_id\":\"41\","
                         + "\"sources\":{\"officeId\":\"plain\"}}", ROW + "\"id\":\"6\"}",
                         ROW + "\"failure\":\"Value too long\"}");
+    }
+
+    @Test
+    @DisplayName("A try's rules are a line of their own, by the request's id, each field with its rules")
+    void writesALineOfEachTrysRules(@TempDir final Path folder) throws IOException {
+        final SourcesLog log = new SourcesLog(folder.toFile());
+        log.ruled("POST /loans", "42", Collections.singletonMap("term", Collections.singletonList(
+                Collections.singletonMap("keyword", "maximum"))));
+
+        assertThat(Files.readAllLines(new File(folder.toFile(), SourcesLog.FILE).toPath(), StandardCharsets.UTF_8))
+                .containsExactly("{\"line\":\"rules\",\"create\":\"POST /loans\",\"request_id\":\"42\","
+                        + "\"fields\":{\"term\":[{\"keyword\":\"maximum\"}]}}");
     }
 }

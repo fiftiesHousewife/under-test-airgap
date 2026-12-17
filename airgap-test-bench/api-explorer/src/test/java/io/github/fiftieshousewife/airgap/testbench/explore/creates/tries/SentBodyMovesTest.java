@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import java.time.LocalDate;
 import java.util.Arrays;
 import org.junit.jupiter.api.DisplayName;
@@ -14,8 +13,7 @@ import org.junit.jupiter.api.Test;
 class SentBodyMovesTest {
 
     private static SentBody bodyOf(final Field... fields) {
-        return new SentBody(new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 12, 12), "test")
-                .of("POST /loans", Arrays.asList(fields)));
+        return new SentBody(LoanCreate.firstBody(LocalDate.of(2026, 12, 12), "POST /loans", Arrays.asList(fields)));
     }
 
     // A later try's value for a field the document lists constants for: the next constant not yet sent in its place,

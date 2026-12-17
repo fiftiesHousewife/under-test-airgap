@@ -5,11 +5,10 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Field;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -30,8 +29,10 @@ class RowForFieldTest {
     RowForFieldTest() {
         fields.put("debitAccountId", Field.builder().name("debitAccountId").type("integer").required(true).build());
         fields.put("creditAccountId", Field.builder().name("creditAccountId").type("integer").required(true).build());
-        tries = new CreateTries(fields, ignored -> Optional.empty(), new FirstBodies(new UniqueValueMarkers(),
-                LocalDate.of(2026, 12, 12), "test").of("POST /taxes/component", fields.values()));
+        tries = new CreateTries(
+                fields,
+                ignored -> Optional.empty(),
+                LoanCreate.firstBody(LocalDate.of(2026, 12, 12), "POST /taxes/component", fields.values()));
     }
 
     private Next missed(final String field) {

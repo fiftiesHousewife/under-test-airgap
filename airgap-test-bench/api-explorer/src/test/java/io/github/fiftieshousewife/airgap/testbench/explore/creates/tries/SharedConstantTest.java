@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -17,11 +16,19 @@ class SharedConstantTest {
 
     @Test
     void sendsASharedExampleToEachFieldThatListsItAndAMarkerToOneThatListsNone() {
-        final Map<String, String> first = new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 12, 12),
-                "test").of("POST /quotes", Arrays.asList(
-                Field.builder().name("role").type("string").example("PAYER").allowed(ROLES).build(),
-                Field.builder().name("initiator").type("string").example("PAYER").allowed(ROLES).build(),
-                Field.builder().name("party").type("string").example("PAYER").build())).values();
+        final Map<String, String> first = LoanCreate.firstBody(
+                        LocalDate.of(2026, 12, 12),
+                        "POST /quotes",
+                        Arrays.asList(
+                                Field.builder().name("role").type("string").example("PAYER").allowed(ROLES).build(),
+                                Field.builder()
+                                        .name("initiator")
+                                        .type("string")
+                                        .example("PAYER")
+                                        .allowed(ROLES)
+                                        .build(),
+                                Field.builder().name("party").type("string").example("PAYER").build()))
+                .values();
 
         assertThat(first).containsEntry("role", "PAYER").containsEntry("initiator", "PAYER")
                 .doesNotContainEntry("party", "PAYER");

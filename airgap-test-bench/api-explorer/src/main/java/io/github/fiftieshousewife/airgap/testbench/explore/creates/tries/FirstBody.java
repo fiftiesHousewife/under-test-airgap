@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.AllowedValues;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.BodyValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SentDates;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.time.LocalDate;
@@ -24,21 +24,21 @@ public final class FirstBody {
 
     private final BiFunction<String, String, Optional<String>> freshMarkers;
     private final LocalDate today;
-    private final Map<String, AllowedValues> allowed;
+    private final BodyValues allowed;
     private final Set<String> runDated = new HashSet<>();
 
     FirstBody(final BiFunction<String, String, Optional<String>> fresh, final LocalDate today,
-            final Map<String, AllowedValues> allowed) {
+            final BodyValues allowed) {
         this.freshMarkers = fresh;
         this.today = today;
-        this.allowed = new HashMap<>(allowed);
+        this.allowed = allowed;
     }
 
     // A plain value of the field's type: for a number, 1, where codes and an enum's numbers most often start; for text,
     // the run's date written in the date pattern the body holds, if it holds one, else as ISO, as a text field with no
     // example most often holds a date
     Optional<String> plain(final String field) {
-        final String type = allowedOf(field).getType();
+        final String type = allowed.typeOf(field);
         if ("integer".equals(type) || "number".equals(type)) {
             return Optional.of("1");
         }
@@ -65,13 +65,14 @@ public final class FirstBody {
         return plains;
     }
 
-    AllowedValues allowedOf(final String field) {
-        return allowed.getOrDefault(field, AllowedValues.any(null));
+    // What each field may be sent, by the create's rules
+    BodyValues rules() {
+        return allowed;
     }
 
     // A new marker for the field, none of the run's markers and none of an earlier run's
     Optional<String> fresh(final String field) {
-        return freshMarkers.apply(field, allowedOf(field).getType());
+        return freshMarkers.apply(field, allowed.typeOf(field));
     }
 
     // A new marker for the field that is a whole number, for a field the application parses as one

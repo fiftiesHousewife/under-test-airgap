@@ -1,8 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.BodyValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SentDates;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.AllowedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -49,16 +50,19 @@ public final class FirstBodies {
     /**
      * @param create the create, such as {@code POST /loans}, so its fields' markers are its own
      * @param fields the fields the API document lists for its body
+     * @param model the create's rules, which each value sent meets where a value is known to (see FieldValues)
      * @return its first try
      */
-    public FirstBody of(final String create, final Collection<Field> fields) {
+    public FirstBody of(final String create, final Collection<Field> fields, final CreateRules model) {
         final Set<String> shared = shared(fields);
-        final Map<String, AllowedValues> allowed = new HashMap<>();
-        fields.forEach(field -> allowed.put(field.getName(), new AllowedValues(field.getType(), field.getAllowed(),
-                field.getLimits())));
         final Map<String, Integer> asked = new HashMap<>();
-        final FirstBody first = new FirstBody((name, type) -> markers.forField(String.join(" ", create, name, salt)
-                + again(asked.merge(name, 1, Integer::sum)), type, "").stream().findFirst(), today, allowed);
+        final FirstBody first = new FirstBody(
+                (name, type) -> markers.forField(String.join(" ", create, name, salt)
+                                + again(asked.merge(name, 1, Integer::sum)), type, "")
+                        .stream()
+                        .findFirst(),
+                today,
+                BodyValues.of(Field.typesOf(fields), model));
         for (final Field field : fields) {
             if (!dated(first, field) && !given(first, field, shared)) {
                 marked(first, create, field);
@@ -66,7 +70,7 @@ public final class FirstBodies {
         }
         first.inSentPattern(fields.stream().filter(field -> field.getLimits().containsKey("format"))
                 .map(Field::getName).collect(Collectors.toSet()));
-        first.values().forEach((name, value) -> first.allowedOf(name).sent(value));
+        first.values().forEach((name, value) -> first.rules().sent(name, value));
         return first;
     }
 
@@ -99,7 +103,7 @@ public final class FirstBodies {
         final boolean given = example != null && isOwn(example, field, shared);
         if (given) {
             final String name = field.getName();
-            first.example(name, first.allowedOf(name).fitted(example).orElse(example));
+            first.example(name, first.rules().fitted(name, example, first.values()).orElse(example));
         }
         return given;
     }
@@ -112,14 +116,14 @@ public final class FirstBodies {
     // the field's pattern
     private void marked(final FirstBody first, final String create, final Field field) {
         if (isMarked(field.getType())) {
-            final AllowedValues allowed = first.allowedOf(field.getName());
             markers.forField(create + " " + field.getName(), field.getType(), "").stream().findFirst()
-                    .flatMap(allowed::fitted).ifPresent(marker -> markedOrExample(first, field, marker));
+                    .flatMap(marker -> first.rules().fitted(field.getName(), marker, first.values()))
+                    .ifPresent(marker -> markedOrExample(first, field, marker));
         }
     }
 
     private static void markedOrExample(final FirstBody first, final Field field, final String marker) {
-        if (field.getExample() != null && !first.allowedOf(field.getName()).matches(marker)) {
+        if (field.getExample() != null && !first.rules().meets(field.getName(), marker, first.values())) {
             first.example(field.getName(), field.getExample());
         } else {
             first.marker(field.getName(), marker);

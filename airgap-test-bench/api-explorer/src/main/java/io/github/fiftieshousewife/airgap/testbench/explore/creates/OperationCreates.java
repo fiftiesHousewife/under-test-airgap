@@ -14,6 +14,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declarations;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RulesShown;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.StartingRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
@@ -63,15 +65,19 @@ final class OperationCreates {
     CreateRun of(final Operation operation) {
         final Map<String, Declared> code = declared.of(operation);
         final Map<String, Field> fields = fieldsOf(operation, code);
-        sources.fields(operation.key(), described(fields));
+        sources.fields(operation.key(), Field.described(fields));
         final CreateRequests requests = new CreateRequests(operation);
-        final CreateTries tries = new CreateTries(fields, rows, firsts.of(operation.key(), fields.values()));
+        final CreateRules model = StartingRules.of(operation, code, fields.keySet());
+        final CreateTries tries = new CreateTries(fields, rows, firsts.of(operation.key(), fields.values(), model));
         return RequestedCreate.builder().route(operation.key()).tries(tries)
-                .sender(body -> logged(operation.key(), tries.sources(body), sent(operation.key(), requests,
-                        body))).reading(reading).states(states)
+                .sender(body -> ruled(
+                        operation.key(),
+                        RulesShown.of(model, body),
+                        logged(operation.key(), tries.sources(body), sent(operation.key(), requests, body))))
+                .reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
                 .made(made).unreadMandatory(declared.unreadMandatory(operation))
-                .model(StartingRules.of(operation, code, fields.keySet())).build();
+                .model(model).build();
     }
 
     // Whether the action moved the row of the key: its body made by the tries as a create's is, the row's key and the
@@ -111,19 +117,9 @@ final class OperationCreates {
         return given == null || given.isEmpty() ? examples.of(name).orElse(null) : given;
     }
 
-    // What each field may be sent, as the log of sources writes it
-    private static Map<String, Map<String, Object>> described(final Map<String, Field> fields) {
-        final Map<String, Map<String, Object>> described = new LinkedHashMap<>();
-        fields.forEach((name, field) -> {
-            final Map<String, Object> one = new LinkedHashMap<>();
-            one.put("type", field.getType());
-            one.put("example", field.getExample());
-            one.put("allowed", field.getAllowed());
-            one.put("limits", field.getLimits());
-            one.put("required", field.isRequired());
-            described.put(name, one);
-        });
-        return described;
+    private TrySent ruled(final String route, final Map<String, ?> rules, final TrySent sent) {
+        sources.ruled(route, sent.getRequestId(), rules);
+        return sent;
     }
 
     private TrySent logged(final String route, final Map<String, String> fieldSources, final TrySent sent) {

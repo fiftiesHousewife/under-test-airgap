@@ -110,9 +110,9 @@ final class SentBody {
         return moveTo(field, State.OFFERED, value) && fieldStates.offeredBy(field, by);
     }
 
-    // Whether the field moved to the state, its value fitted (AllowedValues), each once; no offer of the value held
+    // Whether the field moved to the state, its value fitted to the rules (BodyValues), each once; not to the held
     boolean moveTo(final String field, final State state, final String value) {
-        final Optional<String> fitted = value == null ? Optional.empty() : first.allowedOf(field).fitted(value);
+        final Optional<String> fitted = value == null ? Optional.empty() : first.rules().fitted(field, value, sending);
         if (value != null && !fitted.isPresent()
                 || !fieldStates.enter(field, state, FieldStates.offersTheHeld(state, fitted, sending.get(field)))) {
             return false;
@@ -120,7 +120,7 @@ final class SentBody {
         markers.release(field);
         changedInTry.add(field);
         sending.remove(field);
-        fitted.ifPresent(fit -> sending.put(field, fit));
+        fitted.ifPresent(fit -> first.rules().send(field, fit, sending));
         return true;
     }
 

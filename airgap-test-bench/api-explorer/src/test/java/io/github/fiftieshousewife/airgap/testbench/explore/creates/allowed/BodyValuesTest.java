@@ -1,0 +1,44 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("A value chosen for a field is used up only once the body holds it")
+class BodyValuesTest {
+
+    private static BodyValues kinds() {
+        final CreateRules model = new CreateRules();
+        model.add(List.of(Rule.builder()
+                .path("kind")
+                .keyword("enum")
+                .values(List.of("FIXED", "FLOAT"))
+                .evidence(Evidence.BYTECODE)
+                .where("a.Loans.create")
+                .build()));
+        return BodyValues.of(Map.of("kind", "string"), model);
+    }
+
+    @Test
+    @DisplayName("A value chosen but not sent is chosen again; one sent isn't, and the body holds it")
+    void usesUpAValueOnlyOnceSent() {
+        final BodyValues values = kinds();
+        final Map<String, String> body = new HashMap<>();
+        final String first = values.fitted("kind", "x", body).orElseThrow();
+        final String again = values.fitted("kind", "x", body).orElseThrow();
+        values.send("kind", first, body);
+
+        assertAll(
+                () -> assertThat(again).isEqualTo(first),
+                () -> assertThat(body).containsEntry("kind", first),
+                () -> assertThat(values.fitted("kind", "x", body)).contains("FLOAT"));
+    }
+}

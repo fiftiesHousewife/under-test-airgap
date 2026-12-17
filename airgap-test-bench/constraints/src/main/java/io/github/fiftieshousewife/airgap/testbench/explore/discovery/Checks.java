@@ -8,9 +8,7 @@ import java.util.Optional;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
-import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
-import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /** The condition of each branch in one method, read for the side a path takes. */
@@ -48,22 +46,16 @@ public final class Checks {
         if (opcode >= Opcodes.IF_ICMPEQ && opcode <= Opcodes.IF_ACMPNE) {
             return new Check(origins.onStack(branch, 1), operator, origins.onStack(branch, 0));
         }
-        return new Check(origins.onStack(branch, 0), operator, Origin.builder().constant(against(branch)).build());
+        final Origin tested = origins.onStack(branch, 0);
+        return new Check(tested, operator, Origin.builder().constant(against(branch, tested)).build());
     }
 
-    // What a test of one value compares it with: null, false for a call or field giving a boolean, or else 0
-    private String against(final AbstractInsnNode branch) {
+    // What a test of one value compares it with: null; false for a value whose Java type is boolean; else 0
+    private static String against(final AbstractInsnNode branch, final Origin tested) {
         if (branch.getOpcode() == Opcodes.IFNULL || branch.getOpcode() == Opcodes.IFNONNULL) {
             return "null";
         }
-        return origins.source(branch, 0).filter(Checks::givesBoolean).isPresent() ? "false" : "0";
-    }
-
-    private static boolean givesBoolean(final AbstractInsnNode made) {
-        if (made instanceof MethodInsnNode) {
-            return Type.getReturnType(((MethodInsnNode) made).desc).equals(Type.BOOLEAN_TYPE);
-        }
-        return made instanceof FieldInsnNode && Type.BOOLEAN_TYPE.getDescriptor().equals(((FieldInsnNode) made).desc);
+        return Type.BOOLEAN_TYPE.getDescriptor().equals(tested.getType()) ? "false" : "0";
     }
 
     // The comparison each conditional jump makes when it jumps, and its opposite when it falls through

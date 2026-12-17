@@ -1,6 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.Builder;
@@ -22,4 +25,34 @@ public class Field {
     @Builder.Default
     Map<String, String> limits = Collections.emptyMap();
     boolean required;
+
+    /**
+     * @param fields a create's fields, by name
+     * @return what each may be sent, as the log of sources writes it
+     */
+    public static Map<String, Map<String, Object>> described(final Map<String, Field> fields) {
+        final Map<String, Map<String, Object>> described = new LinkedHashMap<>();
+        fields.forEach((name, field) -> described.put(name, field.described()));
+        return described;
+    }
+
+    /**
+     * @param fields a create's fields
+     * @return each one's type, by its name
+     */
+    public static Map<String, String> typesOf(final Collection<Field> fields) {
+        final Map<String, String> types = new HashMap<>();
+        fields.forEach(field -> types.put(field.getName(), field.getType()));
+        return types;
+    }
+
+    private Map<String, Object> described() {
+        final Map<String, Object> described = new LinkedHashMap<>();
+        described.put("type", type);
+        described.put("example", example);
+        described.put("allowed", allowed);
+        described.put("limits", limits);
+        described.put("required", required);
+        return described;
+    }
 }

@@ -3,11 +3,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lookup
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.failed;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Field;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -24,9 +23,10 @@ class AvoidedRowTest {
         final Map<String, Field> fields = new LinkedHashMap<>();
         fields.put("order", Field.builder().name("order").type("integer").example("1").build());
         fields.put("originatorId", Field.builder().name("originatorId").type("integer").build());
-        final CreateTries tries = new CreateTries(fields, lookup -> Optional.of(lookup.getConditions().getAvoided()
-                .contains("1") ? "2" : "1"), new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 12, 15),
-                "test").of("POST /loans", fields.values()));
+        final CreateTries tries = new CreateTries(
+                fields,
+                lookup -> Optional.of(lookup.getConditions().getAvoided().contains("1") ? "2" : "1"),
+                LoanCreate.firstBody(LocalDate.of(2026, 12, 15), "POST /loans", fields.values()));
         final String marker = tries.body().get("originatorId");
 
         assertThat(tries.after(failed(404, "Loan Originator with id " + marker + " not found", Lookup.builder()
