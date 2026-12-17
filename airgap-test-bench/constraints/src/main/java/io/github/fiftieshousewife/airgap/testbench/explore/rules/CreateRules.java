@@ -44,12 +44,17 @@ public final class CreateRules {
     /**
      * @param path a field's whole path
      * @param body the body being chosen, for rules that hold only under a condition
-     * @return the values to send the field: the closed set that decides, then the values to try, each once
+     * @return the values to send the field: the closed set that decides, then the values to try, each once; the value
+     *     the body holds left out when a closed set leaves it out, as the code compared it with that set and refused it
      */
     public List<String> candidates(final String path, final Map<String, String> body) {
-        final Set<String> values = new LinkedHashSet<>();
-        decided(path, "enum", body).ifPresent(rule -> values.addAll(rule.getValues()));
+        final List<String> closed = decided(path, "enum", body).map(Rule::getValues).orElse(Collections.emptyList());
+        final Set<String> values = new LinkedHashSet<>(closed);
         decided(path, "examples", body).ifPresent(rule -> values.addAll(rule.getValues()));
+        final String held = body.get(path);
+        if (!closed.isEmpty() && !closed.contains(held)) {
+            values.remove(held);
+        }
         return new ArrayList<>(values);
     }
 

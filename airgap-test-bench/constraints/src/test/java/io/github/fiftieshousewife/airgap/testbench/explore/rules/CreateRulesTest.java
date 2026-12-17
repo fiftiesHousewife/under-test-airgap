@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // For a field and a keyword the firmest source not refuted decides; sources of equal rank are combined, closed sets
@@ -110,6 +111,14 @@ class CreateRulesTest {
         rules.add(List.of(rule("examples", Evidence.BYTECODE, "B", "X"), rule("enum", Evidence.COMPARISON, "A", "B"),
                 rule("examples", Evidence.COMPARISON, "Y")));
         assertThat(rules.candidates(TYPE, BODY)).containsExactly("A", "B", "X", "Y");
+    }
+
+    @Test
+    @DisplayName("A value to try that the body holds is offered no more once a closed set leaves it out")
+    void leavesOutTheValueHeldWhenAClosedSetLeavesItOut() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("examples", Evidence.COMPARISON, "X"), rule("enum", Evidence.COMPARISON, "A", "B")));
+        assertThat(rules.candidates(TYPE, Map.of(TYPE, "X"))).containsExactly("A", "B");
     }
 
     @Test

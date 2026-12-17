@@ -64,15 +64,22 @@ final class GivenValues {
 
     // The values offered, met with the field's own closed set (see ClosedSets), as every source's set meets there:
     // the field's example if they hold it and it wasn't sent it, as the document's example is evidence too; else the
-    // first
+    // first. A field still holding a value offered before, which these leave out, is offered again: the code refused it
     void offered(final String field, final Set<String> values, final String by) {
         if (fields.containsKey(field) && !sent.changed().contains(field)) {
+            reopenRefused(field, values);
             final String example = fields.get(field).getExample();
             final List<String> allowed = ClosedSets.combined(Arrays.asList(new ArrayList<>(values),
                     fields.get(field).getAllowed()));
             (allowed.contains(example) && !sent.states().wasIn(field, State.EXAMPLE) ? Optional.of(example)
                     : allowed.stream().findFirst())
                     .ifPresent(value -> sent.offer(field, value, by));
+        }
+    }
+
+    private void reopenRefused(final String field, final Set<String> values) {
+        if (sent.states().isIn(field, State.OFFERED) && !values.contains(sent.values().get(field))) {
+            sent.states().reopen(field, State.OFFERED);
         }
     }
 }
