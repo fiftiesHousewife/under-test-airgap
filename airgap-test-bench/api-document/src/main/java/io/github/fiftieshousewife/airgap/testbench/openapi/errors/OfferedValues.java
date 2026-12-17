@@ -2,11 +2,11 @@ package io.github.fiftieshousewife.airgap.testbench.openapi.errors;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,35 +24,21 @@ import java.util.stream.Stream;
  */
 public final class OfferedValues {
 
-    private static final Pattern LISTED_APART = Pattern.compile("[,|]");
     private static final Pattern OFFERING = Pattern.compile("unsupported value|one of|(?:allowed|supported|possible"
             + "|valid|expected) values?|greater than|less than|at least|at most|minimum|maximum|between"
             + "|must be '", Pattern.CASE_INSENSITIVE);
-    private static final Pattern LISTED = Pattern.compile("one of\\s*[\\[(:]\\s*([^\\])]{1,200})",
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern QUOTED = Pattern.compile("'([^']{1,40})'");
-    private static final Pattern QUOTED_LIST = Pattern.compile(
-            "must be ('[^']{1,40}'(?:\\s*(?:,|or)\\s*'[^']{1,40}')+)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern A_VALUE = Pattern.compile("[\\w.:-]{1,40}");
-    private static final Pattern QUOTES = Pattern.compile("^[`'\"]|[`'\"]$");
     private static final Pattern QUOTED_DATE_PATTERN = Pattern.compile("[`'\"]([yMdE][yMdE ./,-]{4,30})[`'\"]");
-    private static final Map<Pattern, BigInteger> BOUNDS = new LinkedHashMap<>();
+    private static final Pattern WHOLE = Pattern.compile("-?\\d{1,18}");
+    private static final Map<String, BigInteger> STEPS = new LinkedHashMap<>();
 
     static {
-        BOUNDS.put(bound("(?<!not |no )greater than (?!or equal)(-?\\d{1,18})\\b"), BigInteger.ONE);
-        BOUNDS.put(bound("(?:at least|minimum(?: value)?(?: is| of)?|greater than or equal to|(?:not|no) less than)"
-                + " (-?\\d{1,18})\\b"), BigInteger.ZERO);
-        BOUNDS.put(bound("(?<!not |no )less than (?!or equal)(-?\\d{1,18})\\b"), BigInteger.ONE.negate());
-        BOUNDS.put(bound("(?:at most|maximum(?: value)?(?: is| of)?|less than or equal to|(?:not|no) greater than"
-                + "|no more than) (-?\\d{1,18})\\b"), BigInteger.ZERO);
-        BOUNDS.put(bound("between (-?\\d{1,18}) and (-?\\d{1,18})\\b"), BigInteger.ZERO);
+        STEPS.put("minimum", BigInteger.ZERO);
+        STEPS.put("maximum", BigInteger.ZERO);
+        STEPS.put("exclusiveMinimum", BigInteger.ONE);
+        STEPS.put("exclusiveMaximum", BigInteger.ONE.negate());
     }
 
     private OfferedValues() {
-    }
-
-    private static Pattern bound(final String pattern) {
-        return Pattern.compile(pattern, Pattern.CASE_INSENSITIVE);
     }
 
     /**
@@ -108,12 +94,12 @@ public final class OfferedValues {
     }
 
     // Each argument as it is, or under value, as {"value": 5}; a list of them, each
-    private static void arguments(final Object value, final Set<String> values) {
+    static void arguments(final Object value, final Set<String> values) {
         if (value instanceof Collection) {
             ((Collection<?>) value).forEach(each -> arguments(each, values));
         } else if (value instanceof Map) {
             arguments(((Map<?, ?>) value).get("value"), values);
-        } else if (value != null && A_VALUE.matcher(shown(value)).matches()) {
+        } else if (value != null && ListedValues.A_VALUE.matcher(shown(value)).matches()) {
             values.add(shown(value));
         }
     }
@@ -125,26 +111,15 @@ public final class OfferedValues {
     }
 
     private static void fromText(final String text, final Set<String> values) {
-        final Matcher listed = LISTED.matcher(text);
-        if (listed.find()) {
-            Arrays.stream(LISTED_APART.split(listed.group(1))).map(each -> QUOTES.matcher(each.trim()).replaceAll(""))
-                    .filter(each -> A_VALUE.matcher(each).matches()).forEach(values::add);
-        }
-        final Matcher quotedList = QUOTED_LIST.matcher(text);
-        if (quotedList.find()) {
-            final Matcher quoted = QUOTED.matcher(quotedList.group(1));
-            while (quoted.find()) {
-                values.add(quoted.group(1));
-            }
-        }
-        BOUNDS.forEach((pattern, step) -> addBounds(pattern.matcher(text), step, values));
+        ListedValues.fromText(text, values);
+        addBounds(text, values);
     }
 
-    private static void addBounds(final Matcher bound, final BigInteger step, final Set<String> values) {
-        if (bound.find()) {
-            for (int group = 1; group <= bound.groupCount(); group++) {
-                values.add(new BigInteger(bound.group(group)).add(step).toString());
-            }
-        }
+    // Each whole-number bound the text says, the nearest number inside an exclusive one; a count of characters isn't
+    // a value
+    private static void addBounds(final String text, final Set<String> values) {
+        SaidBounds.of(text).forEach((keyword, bound) -> Optional.ofNullable(STEPS.get(keyword))
+                .filter(ignored -> WHOLE.matcher(bound).matches())
+                .ifPresent(step -> values.add(new BigInteger(bound).add(step).toString())));
     }
 }

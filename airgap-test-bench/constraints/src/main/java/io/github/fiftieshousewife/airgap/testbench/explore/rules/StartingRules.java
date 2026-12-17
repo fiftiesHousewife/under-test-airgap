@@ -3,11 +3,13 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * A create's model as it stands before its first request: for each field, the constraints its class declares, from
- * the bytecode, and those the API document gives it, ranked below them.
+ * the bytecode, and those the API document gives it, ranked below them; and a date the document's examples show read
+ * with a pattern and a locale other fields hold (see DocumentedDates).
  */
 public final class StartingRules {
 
@@ -23,12 +25,24 @@ public final class StartingRules {
     public static CreateRules of(final Operation operation, final Map<String, Declared> declared,
             final Collection<String> paths) {
         final CreateRules model = new CreateRules();
+        model.add(DocumentedDates.of(examples(operation, paths), about("", Evidence.API_DOCUMENT, operation)));
         paths.forEach(path -> {
             model.add(ReadRules.declared(declared.getOrDefault(path, Declared.none()),
                     about(path, Evidence.BYTECODE, operation)));
             model.add(ReadRules.declared(documented(operation, path), about(path, Evidence.API_DOCUMENT, operation)));
         });
         return model;
+    }
+
+    // The example the document gives each field the create sends, by its path
+    private static Map<String, String> examples(final Operation operation, final Collection<String> paths) {
+        final Map<String, String> examples = new LinkedHashMap<>();
+        operation.fields().forEach((name, example) -> {
+            if (paths.contains(name)) {
+                examples.put(name, example);
+            }
+        });
+        return examples;
     }
 
     private static Declared documented(final Operation operation, final String path) {

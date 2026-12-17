@@ -72,13 +72,13 @@ final class WrittenColumns {
         }
     }
 
-    // The most characters a text column takes; the size of any other column, a number's digits or a boolean's one, is
-    // not a length
+    // The most characters a text column takes; the least and greatest number a number column holds (see
+    // ColumnBounds). A boolean's size is no length
     private static Declared sized(final Column column) {
         return column.getSize() > 0 && isText(column)
                 ? new Declared(false, Collections.singletonMap("maxLength", String.valueOf(column.getSize())),
                         Collections.emptyList())
-                : Declared.none();
+                : ColumnBounds.of(column);
     }
 
     private static boolean isText(final Column column) {

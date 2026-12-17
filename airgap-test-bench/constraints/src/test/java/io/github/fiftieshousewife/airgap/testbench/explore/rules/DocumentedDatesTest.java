@@ -1,0 +1,78 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.rules;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("A date the document shows written with a pattern and a locale other fields hold is read with them")
+class DocumentedDatesTest {
+
+    private static final Map<String, String> EXAMPLES = Map.of("activationDate", "17 December 2026",
+            "dateFormat", "dd MMMM yyyy", "locale", "en", "name", "Smith");
+
+    private static CreateRules model() {
+        final CreateRules model = new CreateRules();
+        model.add(DocumentedDates.of(EXAMPLES, Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT)
+                .where("POST /groups").build()));
+        return model;
+    }
+
+    private static Optional<Boolean> meets(final String date, final String locale) {
+        final Map<String, String> body = Map.of("activationDate", date, "dateFormat", "dd MMMM yyyy", "locale", locale);
+        return model().decided("activationDate", "parsedWith", body).flatMap(rule -> Meets.of(rule, body));
+    }
+
+    @Test
+    @DisplayName("The date parses only with the pattern in the locale's language")
+    void judgesTheDateByThePatternAndTheLocale() {
+        assertAll(
+                () -> assertThat(meets("24 December 2026", "en")).contains(true),
+                () -> assertThat(meets("24 December 2026", "fr")).contains(false),
+                () -> assertThat(meets("agacsw", "en")).contains(false));
+    }
+
+    @Test
+    @DisplayName("The pattern and the locale are needed while the date is sent, and only then")
+    void needsThePatternAndTheLocaleBesideTheDate() {
+        final Map<String, String> withDate = Map.of("activationDate", "17 December 2026");
+        assertAll(
+                () -> assertThat(model().decided("dateFormat", "required", withDate)).isPresent(),
+                () -> assertThat(model().decided("locale", "required", withDate)).isPresent(),
+                () -> assertThat(model().decided("locale", "required", Map.of("name", "Smith"))).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Without a pattern among the examples no field is tied to another")
+    void readsNothingWithoutAPattern() {
+        assertThat(DocumentedDates.of(Map.of("activationDate", "17 December 2026", "locale", "en"),
+                Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT).where("a").build()))
+                .isEqualTo(List.of());
+    }
+
+    @Test
+    @DisplayName("The date's example is a value to try, so a date that doesn't parse is offered one that does")
+    void offersTheDocumentedDate() {
+        assertThat(model().candidates("activationDate", Map.of("activationDate", "agacsw")))
+                .containsExactly("17 December 2026");
+    }
+
+    @Test
+    @DisplayName("A short example that is no language, or under which no date parses, is no locale")
+    void readsTheLocaleUnderWhichTheDateParses() {
+        final Map<String, String> examples = new LinkedHashMap<>();
+        examples.put("type", "fee");
+        examples.put("answer", "no");
+        examples.put("odd", "dd MMMM yyyy QQQQQQ");
+        examples.put("dateFormat", "dd MMMM yyyy");
+        examples.put("locale", "en");
+        examples.put("submittedOnDate", "17 December 2026");
+        assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT)
+                .where("POST /charges").build()).get(0).getValues()).containsExactly("dateFormat", "locale");
+    }
+}

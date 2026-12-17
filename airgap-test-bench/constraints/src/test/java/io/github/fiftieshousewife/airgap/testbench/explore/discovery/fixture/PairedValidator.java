@@ -22,4 +22,16 @@ public final class PairedValidator {
             errors.parameter("locale").failWith("needed.with.repaymentEvery");
         }
     }
+
+    @SuppressWarnings("PMD.CyclomaticComplexity") // a null check under a test that the field is sent is the shape read
+    public void guarded(final Map<String, Object> body) {
+        if (body.containsKey("groupId")) {
+            if (body.get("groupId") == null) {
+                throw new IllegalArgumentException("groupId");
+            }
+        }
+        if (body.get("name") == null) {
+            throw new IllegalArgumentException("name");
+        }
+    }
 }

@@ -74,4 +74,12 @@ class OfferedValuesTest {
         assertThat(OfferedValues.datePatterns(response, sent)).containsExactly(entry("fromDate", "dd MMMM yyyy"),
                 entry("dueOn", "dd/MM/yyyy"));
     }
+
+    @Test
+    void offersANegatedBoundOnItsOwnSideAndNotOneBeyondIt() {
+        final String response = "{\"errors\": [{\"parameterName\": \"term\", \"defaultUserMessage\": \"The"
+                + " parameter `term` must not be greater than 100\"}]}";
+        assertThat(OfferedValues.of(response, sent("term", "500"))).containsEntry("term", new LinkedHashSet<>(
+                Collections.singletonList("100")));
+    }
 }

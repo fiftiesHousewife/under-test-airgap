@@ -27,7 +27,7 @@ public final class CreateRules {
 
     public static final String NOT_TAKEN = "notTaken";
     private static final List<String> NOT_LIMITS = Arrays.asList("enum", "examples", "required", "not", NOT_TAKEN,
-            "references", "sameAs");
+            "references", "sameAs", "parsedWith");
     private final RuleIndex rules = new RuleIndex();
     private final Set<List<Object>> refuted = new HashSet<>();
     private final Map<List<Object>, Resolution> settled = new HashMap<>();

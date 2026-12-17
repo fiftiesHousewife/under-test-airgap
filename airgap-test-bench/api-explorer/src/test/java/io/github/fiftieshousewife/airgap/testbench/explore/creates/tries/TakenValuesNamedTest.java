@@ -115,4 +115,23 @@ class TakenValuesNamedTest {
         assertThat(takenFrom(fields, same).offers(Map.of("password", "agk2xp", "repeatPassword", "agq9ws"),
                 TryOutcome.builder().build())).containsEntry("repeatPassword", "agk2xp");
     }
+
+    @Test
+    @DisplayName("A date that doesn't parse with the pattern and locale sent is offered one that does, not a locale")
+    void offersADateThatParsesAndKeepsTheLocale() {
+        final Map<String, Field> fields = fieldsOf(field("validFrom", "string", "17 December 2026"),
+                field("dateFormat", "string", "dd MMMM yyyy"), field("locale", "string", "en"));
+        final Rule parsed = Rule.builder()
+                .path("validFrom")
+                .keyword("parsedWith")
+                .values(List.of("dateFormat", "locale"))
+                .evidence(Evidence.API_DOCUMENT)
+                .where("POST /standinginstructions")
+                .build();
+        final Rule documented = parsed.toBuilder().keyword("examples").values(List.of("17 December 2026")).build();
+
+        assertThat(takenFrom(fields, parsed, documented).offers(Map.of("validFrom", "agacsw", "dateFormat",
+                "dd MMMM yyyy", "locale", "en"), TryOutcome.builder().build()))
+                .containsEntry("validFrom", "17 December 2026").doesNotContainKey("locale");
+    }
 }

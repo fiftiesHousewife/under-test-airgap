@@ -17,7 +17,8 @@ import java.util.stream.Collectors;
  * what the body must meet instead, such as {@code minimum 1} where {@code type < 1} throws; checks of anything else,
  * such as a builder's own setting, are passed over. Where the next check of a field tests another for a value, the
  * rule holds only when that field is sent it, or, where it tests only that the other is sent, whenever it is. A field
- * whose sending fails while another is sent isn't taken beside it. A check failing where two fields differ makes the
+ * whose sending fails while another is sent isn't taken beside it, and one needed only under a test that it is sent
+ * isn't needed. A check failing where two fields differ makes the
  * first {@code sameAs} the second.
  */
 public final class PathRules {
@@ -46,8 +47,16 @@ public final class PathRules {
                 .filter(condition -> !condition.getPath().equals(onTheBody.get(0).getPath())) : Optional.empty();
         final boolean nearest = !path.isEmpty() && Compared.of(path.get(0)).isPresent();
         final Optional<Rule> broken = onTheBody.isEmpty() ? Optional.empty()
-                : met(onTheBody.get(0), when.filter(ignored -> nearest));
+                : met(onTheBody.get(0), when.filter(ignored -> nearest)).filter(rule -> !isGuarded(rule, onTheBody));
         return broken.map(rule -> when.map(condition -> rule.toBuilder().when(condition).build()).orElse(rule));
+    }
+
+    // A field needed only on a path that tests it is sent, as a null check under parameterExists("x"), can't be
+    // needed: left out, the path isn't taken
+    private static boolean isGuarded(final Rule rule, final List<Compared> onTheBody) {
+        return "required".equals(rule.getKeyword()) && onTheBody.stream()
+                .skip(1)
+                .anyMatch(check -> check.getPath().equals(rule.getPath()) && isSent(check));
     }
 
     // The next check, where it tests a field for a value or for being sent: a rule on another field holds only then
