@@ -8,9 +8,9 @@ import java.util.stream.Collectors;
 
 /** Every keyword a rule can hold, each with its kind: {@link #of} finds one by its keyword. */
 public enum Kinds {
-    ENUM("enum"),
-    EXAMPLES("examples"),
-    NOT("not"),
+    ENUM("enum", new ClosedSet()),
+    EXAMPLES("examples", new Joined()),
+    NOT("not", new Joined()),
     NOT_TAKEN("notTaken"),
     REQUIRED("required"),
     TYPE("type"),

@@ -41,10 +41,15 @@ public interface Kind {
     /**
      * @param sameRank rules of equal rank for one field and keyword
      * @param <T> the rules' type
-     * @return the one that stands for them all, where the kind can choose one
+     * @return the rule that stands for them all and the values it holds, where the kind can combine them
      */
-    default <T extends Held> Optional<T> combined(final List<T> sameRank) {
+    default <T extends Held> Optional<Combination<T>> combined(final List<T> sameRank) {
         return Optional.empty();
+    }
+
+    /** @return whether a rule of the kind may be seen in parts, as one set's values seen a few at a time */
+    default boolean isSeenInParts() {
+        return false;
     }
 
     /** @param stating the rules each stating source holds @return whether one value can meet them all at once */

@@ -50,12 +50,13 @@ final class Bound implements Kind {
     }
 
     @Override
-    public <T extends Held> Optional<T> combined(final List<T> sameRank) {
+    public <T extends Held> Optional<Combination<T>> combined(final List<T> sameRank) {
         if (!sameRank.stream().allMatch(rule -> bound(rule).isPresent())) {
             return Optional.empty();
         }
         final Comparator<T> byBound = Comparator.comparing(rule -> bound(rule).orElse(BigDecimal.ZERO));
-        return fromBelow ? sameRank.stream().max(byBound) : sameRank.stream().min(byBound);
+        return (fromBelow ? sameRank.stream().max(byBound) : sameRank.stream().min(byBound))
+                .map(tightest -> new Combination<>(tightest, tightest.getValues()));
     }
 
     @Override

@@ -275,7 +275,7 @@ That step also makes each create's ruleset one that is built before the first tr
 |---|---|---|
 | 1. The registry (done) | `Held`, `Kind` with its defaults, `Kinds` with every keyword mapped to `Other`; `Rule` implements `Held` and gains `kind()`. The model doesn't call them yet | `KindsTest`: each keyword in the rules line's schema description and each string literal the readers write has a constant |
 | 2. Bounds (done) | `Bound` holds what `Meets.within`, `Combined.tightest`, `MeetBoth`'s bounds and `Stricter.bounds` decide; those methods call it | `CreateRulesTest`, `ConflictsTest`, `MeetsAllTest`, which reach those classes; a new `BoundTest` |
-| 3. Closed sets | `ClosedSet`, the same way, with `Conflicts.partOfTheSameSet` | As above; `ClosedSetTest` |
+| 3. Closed sets (done) | `ClosedSet`, the same way, with `Conflicts.partOfTheSameSet` | As above; `ClosedSetTest` |
 | 4. Values to try and refused | `Examples`, `Refused`, `Offer`; `Candidates` reads the `Offer` | `CandidatesTest`, `CreateRulesTest`, `FieldValuesTest` |
 | 5. Types | `Typed`, `Format`; `TypeRules.plainOf` moves onto them | `TypeRulesTest`, `ConflictsTest` |
 | 6. Patterns | `Matching` | `MeetsAllTest` |

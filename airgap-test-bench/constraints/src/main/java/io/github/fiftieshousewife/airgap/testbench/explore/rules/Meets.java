@@ -33,9 +33,6 @@ final class Meets {
         if (BETWEEN_FIELDS.contains(rule.getKeyword())) {
             return betweenFields(rule, value, body);
         }
-        if ("enum".equals(rule.getKeyword())) {
-            return Optional.of(rule.getValues().contains(value));
-        }
         final Optional<Boolean> judged = rule.kind().judged(rule, body);
         return judged.isPresent() ? judged : typed(rule, value);
     }

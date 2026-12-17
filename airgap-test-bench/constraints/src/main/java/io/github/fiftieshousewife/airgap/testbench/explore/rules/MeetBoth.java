@@ -23,11 +23,6 @@ final class MeetBoth {
     }
 
     private static boolean canMeetAll(final List<Rule> rules) {
-        final String keyword = rules.get(0).getKeyword();
-        if ("enum".equals(keyword)) {
-            return rules.get(0).getValues().stream()
-                    .anyMatch(value -> rules.stream().allMatch(rule -> rule.getValues().contains(value)));
-        }
         return rules.get(0).kind().canMeetAll(rules);
     }
 

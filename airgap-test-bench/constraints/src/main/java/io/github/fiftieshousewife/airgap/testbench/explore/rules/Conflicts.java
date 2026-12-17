@@ -67,8 +67,7 @@ final class Conflicts {
     // the other set is part of it, not a disagreement
     private static boolean partOfTheSameSet(final Rule one, final Rule other) {
         final boolean seen = SEEN.contains(one.getEvidence()) || SEEN.contains(other.getEvidence());
-        return "enum".equals(one.getKeyword()) && seen
-                && one.getValues().stream().anyMatch(other.getValues()::contains);
+        return seen && one.kind().isSeenInParts() && one.kind().canMeetAll(Arrays.asList(one, other));
     }
 
     private static void pairs(final List<Rule> same, final List<Conflict> conflicts) {

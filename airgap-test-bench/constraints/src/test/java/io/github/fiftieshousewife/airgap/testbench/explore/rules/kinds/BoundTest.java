@@ -25,8 +25,10 @@ class BoundTest {
     @DisplayName("Of lower bounds the highest stands for them all, of upper bounds the lowest")
     void combinesBoundsToTheTightest() {
         assertAll(
-                () -> assertThat(Kinds.MINIMUM.kind().combined(List.of(held("1"), held("5")))).contains(held("5")),
-                () -> assertThat(Kinds.MAXIMUM.kind().combined(List.of(held("1"), held("5")))).contains(held("1")),
+                () -> assertThat(Kinds.MINIMUM.kind().combined(List.of(held("1"), held("5"))).map(Combination::getKept))
+                        .contains(held("5")),
+                () -> assertThat(Kinds.MAXIMUM.kind().combined(List.of(held("1"), held("5"))).map(Combination::getKept))
+                        .contains(held("1")),
                 () -> assertThat(Kinds.MAXIMUM.kind().combined(List.of(held("1"), held("x")))).isEmpty());
     }
 
