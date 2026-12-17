@@ -10,7 +10,9 @@ import java.util.function.Function;
 // NoneFound), or before a server error, gets a row's value or asks for a row; else it was checked as free and is kept,
 // as is an example checked so by a unique column. Another example no row met gets a row's id, is narrowed to its field
 // (see SharedExamples) or asks for a stricter row; the user's lookup, and a join table's lookup relating two ids sent,
-// a row holding the value, changing no field; see also ChosenRows
+// a row holding the value, changing no field; see also ChosenRows. A row's key is one no other field sends, so a later
+// lookup by it shows the one field it followed; an optional field with no such row, as small keys are often sent by
+// other fields, gets any row meeting the lookup rather than being left out
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
@@ -46,6 +48,15 @@ final class LookupChanges {
             return Optional.of(ask(field.get(), missed));
         }
         return Optional.empty();
+    }
+
+    private boolean sentARow(final String field, final Lookup lookup) {
+        return sentRow(field, rows.apply(lookup.avoiding(field, sent.values())), lookup);
+    }
+
+    private boolean sentRow(final String field, final Optional<String> row, final Lookup lookup) {
+        row.ifPresent(id -> toRow(field, id, lookup));
+        return row.isPresent();
     }
 
     private void toRow(final String field, final String id, final Lookup lookup) {
@@ -105,12 +116,7 @@ final class LookupChanges {
 
     // A field a row is found by: a value a row holds, such as a key the application wrote; else a row made holding it
     private Optional<Lookup> foundBy(final String field, final Lookup lookup) {
-        final Optional<String> held = rows.apply(lookup.avoiding(field, sent.values()));
-        if (held.isPresent()) {
-            toRow(field, held.get(), lookup);
-            return Optional.empty();
-        }
-        return Optional.of(ask(field, lookup).holdingItsValue());
+        return sentARow(field, lookup) ? Optional.empty() : Optional.of(ask(field, lookup).holdingItsValue());
     }
 
     // An example no row met, unless checked as free: a row's id, else narrowed to its field, else a row asked for
@@ -119,29 +125,24 @@ final class LookupChanges {
             examples.narrowed(lookup, sent);
             return Optional.empty();
         }
-        final Optional<String> row = rows.apply(lookup.avoiding(field, sent.values()));
-        if (row.isPresent()) {
-            toRow(field, row.get(), lookup);
-            return Optional.empty();
-        }
-        return examples.narrowed(lookup, sent) ? Optional.empty() : stricterThanItsKey(field, lookup);
+        return sentARow(field, lookup) || examples.narrowed(lookup, sent) ? Optional.empty()
+                : stricterThanItsKey(field, lookup);
     }
 
     private Optional<Lookup> stricterThanItsKey(final String field, final Lookup lookup) {
-        if (!lookup.isStricterThanItsKey() || !sent.states().isRequired(field)) {
-            return Optional.empty();
-        }
-        return Optional.of(ask(field, lookup));
+        return lookup.isStricterThanItsKey() && sent.states().isRequired(field) ? Optional.of(ask(field, lookup))
+                : Optional.empty();
     }
 
     // A field whose marker was looked up as a row: the id of a row that meets the lookup's conditions, if one does
     Optional<Lookup> referenced(final String field, final Lookup lookup) {
-        final Optional<String> row = rows.apply(lookup.avoiding(field, sent.values()));
-        if (row.isPresent()) {
-            toRow(field, row.get(), lookup);
-        } else if (sent.states().isRequired(field)) {
+        if (sentARow(field, lookup)) {
+            return Optional.empty();
+        }
+        if (sent.states().isRequired(field)) {
             return Optional.of(ask(field, lookup));
-        } else {
+        }
+        if (!sentRow(field, rows.apply(lookup), lookup)) {
             sent.leaveOut(field, lookup);
         }
         return Optional.empty();

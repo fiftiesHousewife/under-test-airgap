@@ -951,7 +951,8 @@ lending API is a loan naming a client and a group the client isn't in.
 | An id field a failure blames is sent the document's example 1, which other fields send too, so a lookup of it can't be tied to the field | Done: a blamed field whose value refers to a table's rows keeps a row it holds, for a stricter lookup's miss to replace, and is otherwise sent its marker again |
 | A row made with SQL lacks the rows the application makes beside it, as a loan with no group | A row is made through the API wherever an API makes it, and with SQL only otherwise |
 | A row in the wrong state: a client with no email address; an entry dated before a closing an earlier create made | A row is chosen by the columns the request reads from it, and a date falls after the dates the run's own rows hold |
-| "The given id must not be null": a reference id left out | To be traced on the running application first |
+| "The given id must not be null": a reference id left out | Done: a list item's id was left out because every row meeting its lookup had a key other fields send. A field that needs a row is sent one whose key no other field sends, else any row meeting the lookup |
+| A value that passed is replaced by a constant the code compared it with | Done: a value the code found equal to one of the constants it compared it with is among its values to try, and two whole numbers ordered, as an id checked to be above zero, are a bound, which gives no value to try |
 | A missing row the application doesn't check for, which ends in a 500 | The row made first; the 500 also gets a generated test expected to fail |
 
 Foreign keys come first, in three steps, each tried live on the trial application with `CreatesLive`:
@@ -982,7 +983,7 @@ registry of kinds, is done. The kinds the missing rules below bring are added as
 | Rule | Where it is read from |
 |---|---|
 | A date parsed with a pattern and a locale other fields hold | The bytecode. The application passes the field's name to its helpers as an argument, so a name passed in has to be traced through the call. The API document's examples already give the rule where they show it |
-| A date no later than today, or the business date | The bytecode's comparison with the clock or a business-date helper |
+| A date no later than today, or the business date | The bytecode's comparison with the clock or a business-date helper. Done for one case: of a field's orderings in one try, only the last is taken as failed, and a value offered past it keeps the side the value sent was on of each earlier one, so a date that passed the check against today isn't moved past it |
 | A value that depends on other fields' values, as a transfer type that must fit the two account types | The bytecode's branches on the other fields' values |
 | A value that must fit a row another field names, as a data table that must belong to the entity sent | The SQL the request ran, and the row's columns |
 | A message's closed set narrower than the comparisons' set wins | The ranking in the model: a narrower set from any source is kept beside the wider one, and the value meets both |
