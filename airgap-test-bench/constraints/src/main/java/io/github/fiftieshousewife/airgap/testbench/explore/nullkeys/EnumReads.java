@@ -17,10 +17,13 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.Frame;
 import org.objectweb.asm.tree.analysis.SourceValue;
 
-// The names a method reads a value by and turns into a class's constant: the value passed with a constant class to a
-// lookup taking a Class and a String, such as Enum.valueOf or Guava's Enums.getIfPresent, or to a class's own
-// valueOf. Whether the class is an enum is left to the reader of its class file (see CodeValues)
-final class EnumReads {
+/**
+ * The names a method reads a value by and turns into a class's constant: the value passed with a constant class to a
+ * lookup taking a Class and a String, such as Enum.valueOf or Guava's Enums.getIfPresent, or to a class's own
+ * valueOf, or used as a place among an enum's constants. Whether the class is an enum is left to the reader of its
+ * class file (see CodeValues).
+ */
+public final class EnumReads {
 
     private static final String CLASS = "Ljava/lang/Class;";
     private static final String STRING = "Ljava/lang/String;";
@@ -39,9 +42,14 @@ final class EnumReads {
         return reads;
     }
 
-    // Each name, by the last part of its path, a method reads a value by and takes the constant at that place among an
-    // enum's values() by, as Type.values()[request.getType()] does, with the enum's internal name
-    static Map<String, String> byPlace(final String owner, final MethodNode method) {
+    /**
+     * @param owner the internal name of the method's class, with slashes, so a read of its own fields is followed
+     * @param method a method of that class, its frames read for each array load
+     * @return each name, by the last part of its path, the method reads a value by and takes the constant at that
+     *     place among an enum's values() by, as {@code Type.values()[request.getType()]} does, with the enum's
+     *     internal name
+     */
+    public static Map<String, String> byPlace(final String owner, final MethodNode method) {
         final Map<String, String> reads = new LinkedHashMap<>();
         final List<AbstractInsnNode> loads = StreamSupport.stream(method.instructions.spliterator(), false)
                 .filter(each -> each.getOpcode() == Opcodes.AALOAD).collect(Collectors.toList());
@@ -60,9 +68,14 @@ final class EnumReads {
             return Optional.empty();
         }
         final String type = valuesOf(frame.getStack(frame.getStackSize() - 2));
-        final String name = type.isEmpty() ? "" : sources.pathOf(frame.getStack(frame.getStackSize() - 1));
+        final String name = type.isEmpty() ? "" : bodyPath(sources, frame.getStack(frame.getStackSize() - 1));
         return name.isEmpty() ? Optional.empty()
                 : Optional.of(new AbstractMap.SimpleEntry<>(name.substring(name.lastIndexOf('.') + 1), type));
+    }
+
+    // The path a value was read by from one of the method's parameters; empty for any other value
+    private static String bodyPath(final ValueSources sources, final SourceValue value) {
+        return Parameters.readFrom(sources, value, 0) ? sources.pathOf(value) : "";
     }
 
     // The class whose values() made the array, if a call of it did

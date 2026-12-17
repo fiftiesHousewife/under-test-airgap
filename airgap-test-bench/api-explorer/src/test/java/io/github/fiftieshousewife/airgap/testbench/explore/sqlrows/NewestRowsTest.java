@@ -26,10 +26,15 @@ class NewestRowsTest {
     @Test
     void takesAPathFieldsValueFromTheColumnItNamesElseTheIdentityForAnId() {
         assertAll(
-                () -> assertThat(NewestRows.columnFor(ORDERS, "orderNo")).contains("ORDER_NO"),
-                () -> assertThat(NewestRows.columnFor(ORDERS, "orderId")).contains("ORDER_ID"),
-                () -> assertThat(NewestRows.columnFor(ORDERS, "customerId")).contains("ORDER_ID"),
-                () -> assertThat(NewestRows.columnFor(ORDERS, "storeCode")).isEqualTo(Optional.empty()));
+                () -> assertThat(ColumnNamed.of(ORDERS, "orderNo")).contains("ORDER_NO"),
+                () -> assertThat(ColumnNamed.of(ORDERS, "orderId")).contains("ORDER_ID"),
+                () -> assertThat(ColumnNamed.of(ORDERS, "customerId")).contains("ORDER_ID"),
+                () -> assertThat(ColumnNamed.of(ORDERS, "storeCode")).isEqualTo(Optional.empty()),
+                () -> assertThat(ColumnNamed.of(ORDERS, "ordersOrderNo")).contains("ORDER_NO"),
+                () -> assertThat(ColumnNamed.of(ORDERS, "customerOrderNo")).isEqualTo(Optional.empty()),
+                () -> assertThat(ColumnNamed.of(new Table("m_loan_charge", Arrays.asList(Column.builder().name("id")
+                        .identity(true).build(), Column.builder().name("charge_id").build()), Collections.emptyList()),
+                        "loanChargeId")).contains("id"));
     }
 
     // A read's value goes only in the newest row, and only where it holds none; an older row is left as it was

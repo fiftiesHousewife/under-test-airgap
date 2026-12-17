@@ -104,4 +104,16 @@ class FrameRulesTest {
         assertThat(pairedRules("sms.groupId", "sms.clientId"))
                 .containsExactly("sms.clientId notTaken [] when sms.groupId sent");
     }
+
+    @Test
+    @DisplayName("A field a method entered takes an enum's constant by place is one of its places; a row's isn't")
+    void readsAClosedSetOfPlacesFromAMethodEntered() throws URISyntaxException {
+        final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(Collections.singletonList(
+                fixtures()))), () -> Arrays.asList(FIXTURE + "PlacedTemplate.create(Ljava/util/Map;)Ljava/lang/String;",
+                        FIXTURE + "PlacedTemplate.fromRow(Ljava/sql/ResultSet;)Ljava/lang/String;",
+                        FIXTURE + "PlacedTemplate.fromSettings()Ljava/lang/String;",
+                        FIXTURE + "PlacedTemplate.fromHelper(Ljava/sql/ResultSet;)Ljava/lang/String;"));
+        assertThat(rules.apply(null, new LinkedHashSet<>(Arrays.asList("entity", "kind", "mode", "status")))
+                .stream().map(FrameRulesTest::shown)).containsExactly("entity enum [0, 1]");
+    }
 }

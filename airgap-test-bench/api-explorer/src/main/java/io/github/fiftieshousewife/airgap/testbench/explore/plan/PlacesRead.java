@@ -1,0 +1,36 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.plan;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
+import io.github.fiftieshousewife.airgap.testbench.explore.nullkeys.EnumReads;
+import io.github.fiftieshousewife.airgap.testbench.explore.referencedata.EnumConstants;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
+
+// A closed set the code holds by place: a value a method reads and takes the constant at that place among an enum's
+// values() by, as Type.values()[request.getEntity()] does, is one of the places of the enum's constants, 0 up to one
+// fewer than their number. The application may check nothing else, so a place past the end shows only as a 500
+final class PlacesRead {
+
+    private PlacesRead() {
+    }
+
+    static Stream<Rule> of(final ClassFiles classes, final Map.Entry<ClassNode, MethodNode> method) {
+        final String where = String.format(Locale.ROOT, "%s.%s", method.getKey().name.replace('/', '.'),
+                method.getValue().name);
+        return EnumReads.byPlace(method.getKey().name, method.getValue()).entrySet().stream()
+                .flatMap(read -> EnumConstants.places(classes, read.getValue())
+                        .map(places -> Stream.of(Rule.builder()
+                                .path(read.getKey())
+                                .keyword("enum")
+                                .values(places)
+                                .evidence(Evidence.BYTECODE)
+                                .where(where)
+                                .build()))
+                        .orElseGet(Stream::empty));
+    }
+}

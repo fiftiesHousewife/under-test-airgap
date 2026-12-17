@@ -47,7 +47,9 @@ public final class CreatesByDepth {
         for (final List<Operation> creates : byDepth.values()) {
             final Map<Boolean, List<Operation>> ready = creates.stream()
                     .collect(Collectors.partitioningBy(create -> parents.isReady(create.key())));
-            ready.get(false).forEach(create -> ended.put(create.key(), Next.blocked(parents.unmade(create.key()))));
+            final Map<String, Next> blocked = new LinkedHashMap<>();
+            ready.get(false).forEach(create -> blocked.put(create.key(), Next.blocked(parents.unmade(create.key()))));
+            ended.putAll(parents.keep(blocked));
             final List<Operation> runnable = ready.get(true);
             if (!runnable.isEmpty()) {
                 ended.putAll(parents.keep(runner.run(runnable)));

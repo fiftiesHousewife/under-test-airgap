@@ -32,18 +32,21 @@ import org.objectweb.asm.tree.MethodNode;
  * items the failure's exception gathers (see {@link ErrorTypes}), and each path read as the rule it breaks (see
  * {@link PathRules}). Each method the try entered that holds an error site itself is read the same way, as the agent
  * kept them (see {@link EnteredRecords}); after a try with no exception kept, with the items gathered by each type
- * they create where they throw (see {@link ThrownTypes}). Only
+ * they create where they throw (see {@link ThrownTypes}), and each method entered for a constant taken by a place a
+ * field holds (see PlacesRead). Only
  * rules on fields the create sends are kept, a field named by the last part of its path where no other field ends the
  * same way.
  */
 public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rule>> {
 
     private static final int MOST_KEPT = 16;
+    private static final int MOST_METHODS = 4096;
     private final ClassFiles classes;
     private final Supplier<List<String>> entered;
     private final Map<String, Set<String>> byException = new HashMap<>();
     private final Map<Set<String>, ErrorSites> sites = new HashMap<>();
     private final Map<Set<String>, Summaries> byTypes = new HashMap<>();
+    private final Map<String, List<Rule>> placesByMethod = new HashMap<>();
 
     /** @param classes the application's class files */
     public FrameRules(final ClassFiles classes) {
@@ -83,10 +86,22 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
         final ErrorSites errorSites = bounded(sites).computeIfAbsent(types, ErrorSites::new);
         final Summaries summaries = bounded(byTypes).computeIfAbsent(types, ignored -> new Summaries(classes,
                 errorSites));
-        return Stream.concat(fault == null ? Stream.empty() : atFrames(fault), methods.stream()
+        final Stream<Rule> atSites = Stream.concat(fault == null ? Stream.empty() : atFrames(fault), methods.stream()
                 .filter(method -> !errorSites.in(method.getValue()).isEmpty())).distinct()
-                .flatMap(method -> rules(summaries, method)).map(rule -> RuleOnPaths.of(rule, paths))
+                .flatMap(method -> rules(summaries, method));
+        return Stream.concat(atSites, methods.stream().flatMap(method -> placesIn(method).stream()))
+                .map(rule -> RuleOnPaths.of(rule, paths))
                 .filter(Optional::isPresent).map(Optional::get).distinct().collect(Collectors.toList());
+    }
+
+    // The rules on constants taken by place a method holds, read once for each method
+    private List<Rule> placesIn(final Map.Entry<ClassNode, MethodNode> method) {
+        if (placesByMethod.size() > MOST_METHODS) {
+            placesByMethod.clear();
+        }
+        return placesByMethod.computeIfAbsent(String.format(Locale.ROOT, "%s.%s%s", method.getKey().name,
+                method.getValue().name, method.getValue().desc), ignored -> PlacesRead.of(classes, method)
+                .collect(Collectors.toList()));
     }
 
     private Set<String> typesOf(final String exception) {

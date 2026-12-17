@@ -17,8 +17,8 @@ import java.util.regex.Pattern;
  * The values one field of a create's body may be sent, from the API document: the constants its enum lists, and the
  * minimum, maximum, lengths and pattern its schema holds. Each value a try sends is fitted to them first: a value
  * that isn't one of the constants becomes the next constant not yet sent, a number out of range the nearest bound,
- * and text too long or too short cut or repeated to fit. A value no rule can fit, such as text outside a pattern, is
- * sent as it is, as the explorer has none better.
+ * text too long or too short cut or repeated to fit, and text outside a pattern made to match it. A value no rule can
+ * fit is sent as it is, as the explorer has none better.
  */
 public final class AllowedValues {
 
@@ -64,7 +64,7 @@ public final class AllowedValues {
             return constant;
         }
         return Optional.of(NUMBERS.contains(type) && NUMBER.matcher(value).matches() ? inRange(value)
-                : ofLength(value));
+                : patterned(ofLength(value)));
     }
 
     /** @param value a value the field was sent, so a value it may not be sent isn't fitted to it again */
@@ -115,6 +115,18 @@ public final class AllowedValues {
         }
         final String fitting = longer.substring(0, Math.max(value.length(), Math.min(longer.length(), shortest)));
         return lengthOf("maxLength").map(longest -> UniqueValueMarkers.cut(fitting, longest)).orElse(fitting);
+    }
+
+    // Text the field's pattern doesn't match made to match it, within the field's lengths (see PatternValues); as it
+    // is where no text tried matches
+    private String patterned(final String text) {
+        final String pattern = limits.get("pattern");
+        return pattern == null ? text : PatternValues.of(pattern, text, this::withinLengths).orElse(text);
+    }
+
+    private int withinLengths(final int length) {
+        return Math.min(Math.max(length, lengthOf("minLength").orElse(0)),
+                lengthOf("maxLength").orElse(Integer.MAX_VALUE));
     }
 
     // A length the schema gives, at most the largest a Java string holds, as a schema written from @Size(min = 3)

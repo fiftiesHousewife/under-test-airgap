@@ -18,7 +18,7 @@ class FieldValuesTest {
     private static final String TERM = "loan.term";
     private static final Map<String, String> BODY = Map.of("loan.kind", "FLOAT");
 
-    private static Rule rule(final String keyword, final String... values) {
+    static Rule rule(final String keyword, final String... values) {
         return Rule.builder()
                 .path(TERM)
                 .keyword(keyword)
@@ -32,7 +32,7 @@ class FieldValuesTest {
         return rule(keyword, value).toBuilder().evidence(Evidence.API_DOCUMENT).build();
     }
 
-    private static FieldValues valuesOf(final Rule... rules) {
+    static FieldValues valuesOf(final Rule... rules) {
         return typed(Map.of(), rules);
     }
 
@@ -93,7 +93,7 @@ class FieldValuesTest {
     @DisplayName("No value is given where none is known to meet every rule, nor where none is proposed or listed")
     void givesNoneWhereNoValueIsKnownToMeetTheRules() {
         assertAll(
-                () -> assertThat(valuesOf(rule("pattern", "^[A-Z]+$")).chosen(TERM, "ab12", BODY)).isEmpty(),
+                () -> assertThat(valuesOf(rule("pattern", "^\\d{4}-\\d{2}$")).chosen(TERM, "ab12", BODY)).isEmpty(),
                 () -> assertThat(valuesOf().chosen(TERM, null, BODY)).isEmpty(),
                 () -> assertThat(valuesOf(rule("enum", "A")).chosen(TERM, null, BODY)).contains("A"));
     }
@@ -129,7 +129,7 @@ class FieldValuesTest {
         final FieldValues listed = valuesOf(rule("enum", "A"), rule("pattern", "^[0-9]+$"));
         listed.sent(TERM, "A");
         assertAll(
-                () -> assertThat(valuesOf(rule("pattern", "^[A-Z]+$")).sendable(TERM, "ab12", BODY))
+                () -> assertThat(valuesOf(rule("pattern", "^\\d{4}-\\d{2}$")).sendable(TERM, "ab12", BODY))
                         .contains("ab12"),
                 () -> assertThat(listed.sendable(TERM, "ab12", BODY)).isEmpty());
     }

@@ -12,7 +12,6 @@ import java.io.UncheckedIOException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -24,6 +23,7 @@ import java.util.Optional;
 @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Tables' and columns' names matched ignoring case, as"
         + " SQL does")
 public final class NewestRows {
+
 
     private NewestRows() {
     }
@@ -65,7 +65,7 @@ public final class NewestRows {
         final Optional<Table> found = Catalog.read(connection).tables().stream()
                 .filter(each -> each.getName().equalsIgnoreCase(table)).findFirst();
         final Optional<Column> identity = found.flatMap(NewestRows::identityOf);
-        final Optional<String> named = found.flatMap(each -> columnFor(each, field));
+        final Optional<String> named = found.flatMap(each -> ColumnNamed.of(each, field));
         return identity.isPresent() && named.isPresent() ? new RowQueries(connection).value(Sql.of(
                 "SELECT {} FROM {} WHERE {} = (SELECT MAX({}) FROM {})", Sql.name(named.get()),
                 Sql.name(found.get().getName()), Sql.name(identity.get().getName()),
@@ -104,7 +104,7 @@ public final class NewestRows {
         final Optional<Table> found = Catalog.read(connection).tables().stream()
                 .filter(each -> parts.length == 2 && each.getName().equalsIgnoreCase(parts[0])).findFirst();
         final Optional<Column> identity = found.flatMap(NewestRows::identityOf);
-        final Optional<String> named = found.flatMap(each -> columnFor(each, parts[parts.length - 1]));
+        final Optional<String> named = found.flatMap(each -> ColumnNamed.of(each, parts[parts.length - 1]));
         return identity.isPresent() && named.isPresent() && !named.get().equals(identity.get().getName())
                 && updated(new RowQueries(connection), Sql.of(
                 "UPDATE {} SET {} = {} WHERE {} = (SELECT MAX({}) FROM {}) AND {} IS NULL",
@@ -127,18 +127,5 @@ public final class NewestRows {
             }
             return false;
         }
-    }
-
-    // The column the field names, its words joined in any case, else the identity for a field ending in id
-    static Optional<String> columnFor(final Table table, final String field) {
-        final String plain = plain(field);
-        final Optional<String> named = table.getColumns().stream().map(Column::getName)
-                .filter(name -> plain(name).equals(plain)).findFirst();
-        return named.isPresent() || !plain.endsWith("id") ? named : table.getColumns().stream()
-                .filter(Column::isIdentity).map(Column::getName).findFirst();
-    }
-
-    private static String plain(final String name) {
-        return name.replace("_", "").toLowerCase(Locale.ROOT);
     }
 }
