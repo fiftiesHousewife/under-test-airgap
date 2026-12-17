@@ -6,11 +6,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Value;
 
@@ -20,13 +16,12 @@ import lombok.Value;
  * is a check that the value is unique. A lookup of the logged-in user's name, which the login sent rather than the
  * try, asks for a row holding that name; so does a lookup of a join table's row relating two ids the body sends,
  * which changes neither field. Its conditions are what the row it looked for had to meet, if its SQL could
- * be read.
+ * be read; its place, the statement and the placeholder the value was bound to, so a later try's lookup at the same
+ * place is tied to the field a marker showed it reads (see SentBody).
  */
 @Value
 @Builder(toBuilder = true)
 public class Lookup {
-
-    private static final Pattern NUMBER = Pattern.compile("\\d{1,18}");
 
     String table;
     String column;
@@ -37,6 +32,7 @@ public class Lookup {
     boolean user;
     boolean relating;
     RowConditions conditions;
+    String place;
 
     /**
      * @return the row the lookup asks for holding the value it looked for: its conditions, with the column it looked
@@ -61,21 +57,6 @@ public class Lookup {
      */
     public boolean isStricterThanItsKey() {
         return referred && conditions != null && !conditions.getOwn().isEmpty();
-    }
-
-    /**
-     * @param field the field the row is found for
-     * @param body the values the try's body sends, by field
-     * @return the lookup, its row holding none of the numbers the body's other fields send, as an id another field
-     *     sends would leave a later lookup by it tied to two fields (see RowConditions); a code two fields send, as a
-     *     currency's, may be one row's
-     */
-    public Lookup avoiding(final String field, final Map<String, String> body) {
-        final Set<String> others = body.entrySet().stream().filter(each -> !each.getKey().equals(field))
-                .map(Map.Entry::getValue).filter(Objects::nonNull).filter(value -> NUMBER.matcher(value).matches())
-                .collect(Collectors.toSet());
-        return conditions == null ? this : toBuilder().conditions(conditions.toBuilder().avoided(others).build())
-                .build();
     }
 
     /**

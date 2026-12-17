@@ -83,7 +83,7 @@
     },
     "row": {
       "type": "object",
-      "required": ["line", "create", "table", "looked_up_by", "conditions", "avoided"],
+      "required": ["line", "create", "table", "looked_up_by", "conditions"],
       "additionalProperties": false,
       "properties": {
         "line": {"const": "row"},
@@ -94,11 +94,6 @@
           "type": "object",
           "additionalProperties": {"type": ["string", "null"]},
           "description": "The values the row was made to hold, by column, the column looked up by among them."
-        },
-        "avoided": {
-          "type": "array",
-          "items": {"type": "string"},
-          "description": "The numbers other fields of the body sent, which a row found for the lookup must not hold."
         },
         "id": {"type": "string", "description": "The key the database gave the row."},
         "failure": {"type": "string", "description": "Why the database didn't take the row, in place of an id."}

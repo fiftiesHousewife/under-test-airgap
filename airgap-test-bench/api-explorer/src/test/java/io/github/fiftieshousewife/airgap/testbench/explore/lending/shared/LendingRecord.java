@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.lending.shared;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

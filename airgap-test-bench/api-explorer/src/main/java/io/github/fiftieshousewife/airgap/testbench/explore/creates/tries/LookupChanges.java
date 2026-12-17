@@ -5,14 +5,12 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBod
 import java.util.Optional;
 import java.util.function.Function;
 
-// What the lookups of the values a try sent change in the body. A marker looked up by a column a foreign key refers to
-// gets a row's id, else a required field asks for a row and another is left out. One a failure says found nothing (see
-// NoneFound), or before a server error, gets a row's value or asks for a row; else it was checked as free and is kept,
-// as is an example checked so by a unique column. Another example no row met gets a row's id, is narrowed to its field
-// (see SharedExamples) or asks for a stricter row; the user's lookup, and a join table's lookup relating two ids sent,
-// a row holding the value, changing no field; see also ChosenRows. A row's key is one no other field sends, so a later
-// lookup by it shows the one field it followed; an optional field with no such row, as small keys are often sent by
-// other fields, gets any row meeting the lookup rather than being left out
+// What the lookups of the values a try sent change in the body, each tied to its field by its place, else its value.
+// A marker looked up by a column a foreign key refers to gets a row's id, else a required field asks for a row and
+// another is left out. One a failure says found nothing (see NoneFound), or before a server error, gets a row's value
+// or asks for a row; else it was checked as free and is kept, as is an example checked so by a unique column. Another
+// example no row met gets a row's id, is narrowed to its field (see SharedExamples) or asks for a stricter row; the
+// user's lookup, and a join table's relating two ids sent, a row holding the value; see also ChosenRows
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
@@ -38,7 +36,7 @@ final class LookupChanges {
     // A row sent that failed a stricter lookup of its id: one meeting it, else one asked once if required (ChosenRows)
     Optional<Lookup> stricter(final Lookup missed) {
         final Optional<String> field = chosen.replacing(missed, sent);
-        final Optional<String> row = field.flatMap(each -> rows.apply(missed.avoiding(each, sent.values())))
+        final Optional<String> row = field.flatMap(ignored -> rows.apply(missed))
                 .filter(id -> !id.equals(missed.getValue()));
         if (row.isPresent()) {
             sent.states().reopen(field.get(), State.ROW);
@@ -51,7 +49,7 @@ final class LookupChanges {
     }
 
     private boolean sentARow(final String field, final Lookup lookup) {
-        return sentRow(field, rows.apply(lookup.avoiding(field, sent.values())), lookup);
+        return sentRow(field, rows.apply(lookup), lookup);
     }
 
     private boolean sentRow(final String field, final Optional<String> row, final Lookup lookup) {
@@ -65,10 +63,10 @@ final class LookupChanges {
         }
     }
 
-    // The lookup the field asks a row for, its row to hold none of the values the body's other fields send
+    // The lookup the field asks a row for
     private Lookup ask(final String field, final Lookup lookup) {
         asking = field;
-        askingFor = lookup.avoiding(field, sent.values());
+        askingFor = lookup;
         return askingFor;
     }
 
@@ -87,7 +85,8 @@ final class LookupChanges {
     }
 
     private Optional<Lookup> fromLookup(final Lookup lookup) {
-        final String field = sent.fieldHolding(lookup.getValue());
+        final String field = sent.held().fieldAt(lookup, sent.values())
+                .orElseGet(() -> sent.fieldHolding(lookup.getValue()));
         if (field == null || sent.states().isIn(field, State.EXAMPLE)) {
             return fromExample(field, lookup);
         }
@@ -142,9 +141,7 @@ final class LookupChanges {
         if (sent.states().isRequired(field)) {
             return Optional.of(ask(field, lookup));
         }
-        if (!sentRow(field, rows.apply(lookup), lookup)) {
-            sent.leaveOut(field, lookup);
-        }
+        sent.leaveOut(field, lookup);
         return Optional.empty();
     }
 }

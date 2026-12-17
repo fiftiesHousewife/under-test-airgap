@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.PlacedFields;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,7 +11,8 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-// The markers a create's body holds, by field, and the fields whose markers a lookup showed are checked as unique. A
+// The markers a create's body holds, by field, and the fields whose markers a lookup showed are checked as unique; and
+// the field each lookup's place reads, learned from a lookup of a marker only one field held (see PlacedFields). A
 // small number the tries choose in place of a marker the application rejected is one no other field holds, so a lookup
 // by it still shows the one field it followed
 final class HeldMarkers {
@@ -21,6 +23,7 @@ final class HeldMarkers {
     private final Map<String, String> held = new HashMap<>();
     private final Set<String> unique = new HashSet<>();
     private final Map<String, String> released = new HashMap<>();
+    private final PlacedFields places = new PlacedFields();
 
     // The number, else the next one no other field of the body holds, at most nine on; a value not a number as it is
     static String unheld(final String field, final String value, final Map<String, String> body) {
@@ -36,6 +39,18 @@ final class HeldMarkers {
 
     private static boolean isHeld(final String field, final String value, final Map<String, String> body) {
         return body.entrySet().stream().anyMatch(each -> !each.getKey().equals(field) && value.equals(each.getValue()));
+    }
+
+    // The field a lookup's place was tied to, if it still holds the value looked up; a lookup of a marker one field
+    // held ties its place to that field
+    Optional<String> fieldAt(final Lookup lookup, final Map<String, String> body) {
+        final Optional<String> placed = places.fieldOf(lookup.getPlace())
+                .filter(field -> lookup.getValue().equals(body.get(field)));
+        final List<String> holders = holding(lookup.getValue());
+        if (!placed.isPresent() && lookup.getPlace() != null && holders.size() == 1) {
+            places.tie(lookup.getPlace(), holders.get(0));
+        }
+        return placed;
     }
 
     void hold(final String field, final String marker) {

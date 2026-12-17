@@ -7,10 +7,8 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.TreeSet;
 import java.util.function.Supplier;
 
 /**
@@ -21,8 +19,8 @@ import java.util.function.Supplier;
  * each field's value, as the state the field was in: its marker, its example, a plain value, a row's id and so on. A
  * try's rules line holds each rule the create's model held for each field sent, where it was read and whether the
  * value sent met it (see RulesShown). A row's line holds a row the explorer made with SQL: the create that asked, the
- * table, the conditions the row was made to meet, the numbers it was to avoid, and the key the database gave it, or
- * why the database didn't take it. Each run of the loop adds to it; it starts afresh with the explorer's log of
+ * table, the conditions the row was made to meet, and the key the database gave it, or why the database didn't take
+ * it. Each run of the loop adds to it; it starts afresh with the explorer's log of
  * requests (see ExploreLog). A log with no folder writes nothing.
  */
 public final class SourcesLog {
@@ -109,7 +107,6 @@ public final class SourcesLog {
         line.put("table", asked.getTable());
         line.put("looked_up_by", asked.getLookedUpBy());
         line.put("conditions", new LinkedHashMap<>(asked.getOwn()));
-        line.put("avoided", new ArrayList<>(new TreeSet<>(asked.getAvoided())));
         return line;
     }
 

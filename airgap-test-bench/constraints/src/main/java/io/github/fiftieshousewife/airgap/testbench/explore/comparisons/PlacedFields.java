@@ -8,11 +8,11 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The field each place in a create's code compares, learned from the create's tries: a place whose comparison was
- * tied to one field by the value sent, as a marker sent once is, compares that field in every later try, whatever
- * value it holds then, a small number or one another field holds too. A place tied to two fields, as a shared helper
- * every number passes through is, is shared: it ties no field by place, and each of its comparisons is tied by value
- * alone, as one at a place no try tied is.
+ * The field each place in a create's code reads, learned from the create's tries: a comparison's line, or a
+ * statement's placeholder. A place tied to one field by the value sent, as a marker sent once is, reads that field in
+ * every later try, whatever value it holds then, a small number or one another field holds too. A place tied to two
+ * fields, as a shared helper every number passes through is, is shared: it ties no field by place, and what it reads
+ * is tied by value alone, as at a place no try tied.
  */
 public final class PlacedFields {
 
@@ -26,15 +26,24 @@ public final class PlacedFields {
     public void learn(final List<Comparison> comparisons, final Map<String, String> body) {
         comparisons.stream()
                 .filter(each -> each.getOutcome().getAt() != null && !shared.contains(each.getOutcome().getAt()))
-                .forEach(each -> FieldOfComparison.byValue(each, body).ifPresent(path -> tie(each, path)));
+                .forEach(each -> FieldOfComparison.byValue(each, body)
+                        .ifPresent(path -> tie(each.getOutcome().getAt(), path)));
     }
 
     Optional<String> fieldOf(final Comparison comparison) {
-        return Optional.ofNullable(comparison.getOutcome().getAt()).map(fields::get);
+        return fieldOf(comparison.getOutcome().getAt());
     }
 
-    private void tie(final Comparison comparison, final String path) {
-        final String place = comparison.getOutcome().getAt();
+    /** @param place a place, or null for none @return the one field the place was tied to, if any */
+    public Optional<String> fieldOf(final String place) {
+        return Optional.ofNullable(place).map(fields::get);
+    }
+
+    /**
+     * @param place a place a try read a field at
+     * @param path the field's path, tied to it by a value only that field was sent
+     */
+    public void tie(final String place, final String path) {
         final String tied = fields.putIfAbsent(place, path);
         if (tied != null && !tied.equals(path)) {
             fields.remove(place);

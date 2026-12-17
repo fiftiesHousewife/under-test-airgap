@@ -80,6 +80,12 @@ final class MadeIn {
     }
 
     // The value bound at each place in the shape: a list's first, as a lookup holds a list to its first item
+    // The statement and the first placeholder the value was bound to, as where a lookup read it
+    static String placeOf(final Ran ran, final String value) {
+        return bound(ran).entrySet().stream().filter(each -> value.equals(each.getValue())).findFirst()
+                .map(each -> ran.getSql() + "#" + each.getKey()).orElse(null);
+    }
+
     static Map<Integer, String> bound(final Ran ran) {
         final Map<Integer, String> bound = new HashMap<>();
         ran.getBound().stream().filter(each -> each.getText() != null).forEach(each -> bound.putIfAbsent(

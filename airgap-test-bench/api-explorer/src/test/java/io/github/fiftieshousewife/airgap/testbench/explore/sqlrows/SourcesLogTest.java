@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
-import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,13 +16,13 @@ import org.junit.jupiter.api.io.TempDir;
 class SourcesLogTest {
 
     private static final String ROW = "{\"line\":\"row\",\"create\":\"POST /clients\",\"table\":\"m_office\","
-            + "\"looked_up_by\":\"id\",\"conditions\":{\"id\":\"1466167\"},\"avoided\":[\"1\",\"2\"],";
+            + "\"looked_up_by\":\"id\",\"conditions\":{\"id\":\"1466167\"},";
 
     @Test
     void writesALineForEachTryAndEachRowWithTheCreate(@TempDir final Path folder) throws IOException {
         final SourcesLog log = new SourcesLog(folder.toFile()).askedBy(() -> "POST /clients");
         final RowConditions office = RowConditions.builder().table("m_office").lookedUpBy("id")
-                .own(Collections.singletonMap("id", "1466167")).avoided(Set.of("2", "1")).build();
+                .own(Collections.singletonMap("id", "1466167")).build();
         log.tried("POST /clients", "41", Collections.singletonMap("officeId", "plain"));
         log.made(office, "6");
         log.failed(office, "Value too long");

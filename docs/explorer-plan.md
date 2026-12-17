@@ -1172,9 +1172,16 @@ its tests with it, their cases kept as cases of the map.
 field each place compares from the tries tied to one field by value, and `ComparedPaths` ties a comparison at a
 learned place to that field whatever it holds then, a small number or a value two fields share. A place two fields
 reached, a shared helper, is learned as shared: it ties no field by place, and its comparisons are tied by value
-alone, as before. Left: the SQL's half (a statement's caller and placeholder tied to a field, so
-`Lookup.avoiding`, `HeldMarkers.unheld`, `SharedExamples` and the any-row fallback can go), `SMALL_NUMBER`, kept for
-places no try tied, and the lending cases.
+alone, as before.
+
+The SQL's half is built too. Each lookup carries its place, the statement and the placeholder its value was bound
+to; a lookup of a marker one field held ties that place to the field, and a later lookup there, of any value, is that
+field's while the field still sends it, so another field sending the same id is left as it is. `Lookup.avoiding`,
+the `avoided` numbers a row found had to miss, and the any-row fallback in `LookupChanges` are removed with
+`AvoidedRowTest`, whose case `PlacedLookupTest` now holds. Two removals the step named turned out wrong:
+`HeldMarkers.unheld` and `SharedExamples` are how a place is learned for a field that never holds a marker, a number
+parsed as such or an example from the API document, and without them `SharedNumberLookupTest` and 26 lending tests
+fail. They stay. Left: `SMALL_NUMBER`, kept for places no try tied, and the lending cases.
 
 #### Step 17. Rows made with SQL
 

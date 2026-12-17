@@ -26,7 +26,7 @@ class SharedKeyRowTest {
         fields.put("charges.amount", Field.builder().name("charges.amount").type("number").example("100").build());
         final CreateTries tries = new CreateTries(
                 fields,
-                lookup -> lookup.getConditions().getAvoided().contains("2") ? Optional.empty() : Optional.of("2"),
+                ignored -> Optional.of("2"),
                 LoanCreate.firstBody(LocalDate.of(2026, 12, 17), "POST /deposits", fields.values()));
         final String marker = tries.body().get("charges.chargeId");
 

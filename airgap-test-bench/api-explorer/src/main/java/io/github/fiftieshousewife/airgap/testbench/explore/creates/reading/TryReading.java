@@ -131,7 +131,8 @@ public final class TryReading {
         final List<Lookup> lookups = new ArrayList<>();
         bound.values().stream().filter(value -> markers.contains(value) || value.equals(user)).distinct()
                 .forEach(marker -> conditions.of(ran.getSql(), bound, marker)
-                        .ifPresent(conditions -> lookups.add(lookup(conditions, marker, got))));
+                        .ifPresent(conditions -> lookups.add(lookup(conditions, marker, got).toBuilder()
+                                .place(MadeIn.placeOf(ran, marker)).build())));
         return got.isGeneratedKeys() ? Collections.<Lookup>emptyList() : lookups;
     }
 
