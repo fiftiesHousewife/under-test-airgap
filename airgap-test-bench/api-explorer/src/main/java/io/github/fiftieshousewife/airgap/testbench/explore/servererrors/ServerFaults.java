@@ -4,12 +4,9 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
-import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
-import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -17,9 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Scanner;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Why each request the explorer sends got a server error, from the exception the agent kept for it: the id each
@@ -40,15 +35,25 @@ public final class ServerFaults {
     private final List<CauseRule> rules;
     private final Set<String> tablesMadeWithSql = new HashSet<>();
     private Map<String, String> bodySent = Collections.emptyMap();
-    private int sent;
+    private final RequestIds ids;
 
     /**
      * @param folder where the agent's report is
      * @throws IOException if the agent's record or the rules can't be read
      */
     public ServerFaults(final File folder) throws IOException {
+        this(folder, "");
+    }
+
+    /**
+     * @param folder where the agent's report is
+     * @param run the run's prefix to each request's id, unique in the drive, so its requests' records are its own
+     * @throws IOException if the agent's record or the rules can't be read
+     */
+    public ServerFaults(final File folder, final String run) throws IOException {
         this.thrown = new ThrownExceptions(folder);
-        this.rules = readRules();
+        this.rules = CauseRules.read();
+        this.ids = new RequestIds(run);
     }
 
     /**
@@ -69,7 +74,7 @@ public final class ServerFaults {
 
     /** @return the id the next request is sent with */
     public String nextId() {
-        return String.valueOf(++sent);
+        return ids.next();
     }
 
     /**
@@ -81,9 +86,17 @@ public final class ServerFaults {
         return nextId();
     }
 
+    /**
+     * @param carried the id a request already carries, set by the run that sent it, or null
+     * @return the id it is sent with, which the next reading of a page takes as its request's
+     */
+    public String sentWith(final String carried) {
+        return ids.sentWith(carried);
+    }
+
     /** @return the id the last request was sent with */
     public String lastId() {
-        return String.valueOf(sent);
+        return ids.last();
     }
 
     /** @return the values the last request a create sent was sent */
@@ -96,7 +109,7 @@ public final class ServerFaults {
      * @throws IOException if the agent's record can't be read
      */
     public Optional<Fault> lastThrown() throws IOException {
-        return thrown.of(String.valueOf(sent)).map(Thrown::getFault);
+        return thrown.of(ids.last()).map(Thrown::getFault);
     }
 
     /**
@@ -109,11 +122,11 @@ public final class ServerFaults {
      * @throws IOException if the agent's record can't be read
      */
     public Page read(final Page page, final Route route, final Map<String, String> values) throws IOException {
-        final Page sentWith = page.withRequestId(String.valueOf(sent));
+        final Page sentWith = page.withRequestId(ids.last());
         if (page.getStatus() == NOT_FOUND) {
-            return thrown.of(String.valueOf(sent)).isPresent() ? sentWith.metAnException() : sentWith;
+            return thrown.of(ids.last()).isPresent() ? sentWith.metAnException() : sentWith;
         }
-        final Optional<Thrown> met = page.getStatus() / 100 == 2 ? Optional.empty() : thrown.of(String.valueOf(sent));
+        final Optional<Thrown> met = page.getStatus() / 100 == 2 ? Optional.empty() : thrown.of(ids.last());
         return met.map(each -> page.getStatus() / 100 == 5 ? sorted(sentWith, each,
                 new Sending(route.getFields().keySet(), values)) : sentWith.threw(each.getShown(), ""))
                 .orElse(sentWith);
@@ -126,19 +139,5 @@ public final class ServerFaults {
         return page.threw(String.format(Locale.ROOT, "%s (%s)", met.getShown(),
                 rule.map(CauseRule::getCause).orElse(OWN_FAULT)),
                 entries.isEmpty() ? "" : JsonWriting.of(Collections.singletonMap("errors", entries)));
-    }
-
-    private static List<CauseRule> readRules() throws IOException {
-        try (InputStream in = ServerFaults.class.getResourceAsStream(RULES_FILE)) {
-            if (in == null) {
-                throw new IOException(String.format(Locale.ROOT, "the loop's own %s is missing from its jar",
-                        RULES_FILE));
-            }
-            final Map<?, ?> read = (Map<?, ?>) JsonText.parse(new Scanner(in, "UTF-8").useDelimiter("\\A").next());
-            return Values.list(read, "rules").stream().map(rule -> (Map<?, ?>) rule).map(rule -> CauseRule.builder()
-                    .cause(Values.text(rule, "cause", "")).exceptions(new HashSet<>(Values.texts(rule, "exceptions")))
-                    .message((String) rule.get("message")).act(Values.text(rule, "act", "report")).build())
-                    .collect(Collectors.toList());
-        }
     }
 }

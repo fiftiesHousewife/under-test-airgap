@@ -60,8 +60,16 @@ class SmallLendingCreatesOnlyTest {
 
     @Test
     @DisplayName("A create that succeeded in the first pass, in order, isn't run again in isolation from a stage")
-    void runsAloneOnlyTheCreatesThatFailed() {
+    void runsInIsolationOnlyTheCreatesThatFailed() {
         assertThat(folder.resolve("endpoints/post-api-loans")).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("Each request of a drive, in the first pass and in every isolated run, has an id of its own")
+    void sendsEachRequestWithAnIdOfItsOwn() {
+        final List<String> ids = tries.stream().map(line -> String.valueOf(line.get("request_id")))
+                .collect(Collectors.toList());
+        assertThat(ids).doesNotHaveDuplicates();
     }
 
     // The small lending API, explored for its creates only

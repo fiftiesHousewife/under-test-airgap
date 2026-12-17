@@ -37,6 +37,7 @@ public final class IsolatedRuns {
     private final File results;
     private final CreatesRun.Sender sender;
     private final BiConsumer<String, Next> ended;
+    @Builder.Default private final AtomicInteger runs = new AtomicInteger();
     private final AtomicReference<NotedRecord> sharedRecord = new AtomicReference<>();
 
     /**
@@ -94,6 +95,7 @@ public final class IsolatedRuns {
             final String salt) throws IOException {
         return CreatesRun.builder().creates(Collections.singletonList(endpoint)).others(posts).record(record)
                 .today(today).salt(salt).sender(sending).start(start).user(user)
-                .faults(new ServerFaults(record.getParentFile()));
+                .faults(new ServerFaults(record.getParentFile(),
+                        String.format(Locale.ROOT, "run%d", runs.incrementAndGet())));
     }
 }

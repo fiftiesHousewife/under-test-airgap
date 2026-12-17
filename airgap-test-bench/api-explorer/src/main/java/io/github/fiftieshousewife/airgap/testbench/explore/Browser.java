@@ -139,9 +139,8 @@ final class Browser {
         cookies.headers().forEach(connection::setRequestProperty);
         headers.all().forEach(connection::setRequestProperty);
         sent.getHeaders().forEach(connection::setRequestProperty);
-        if (!sent.getHeaders().containsKey(ServerFaults.ID_HEADER)) {
-            connection.setRequestProperty(ServerFaults.ID_HEADER, faults.nextId());
-        }
+        final String carried = sent.getHeaders().get(ServerFaults.ID_HEADER);
+        connection.setRequestProperty(ServerFaults.ID_HEADER, faults.sentWith(carried));
         HttpBodies.write(connection, sent.getContentType(), sent.getBody());
         return connection;
     }
