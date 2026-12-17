@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -50,7 +51,8 @@ final class LendingEndpoints implements AutoCloseable {
             throw unstarted;
         }
         final KeptHeaders kept = new KeptHeaders(Map.of(), Map.of());
-        this.runs = IsolatedRuns.builder().posts(posts).record(record().toFile()).today(CreatesOnLending.TODAY)
+        this.runs = IsolatedRuns.builder().nextRun(new AtomicInteger()::incrementAndGet)
+                .posts(posts).record(record().toFile()).today(CreatesOnLending.TODAY)
                 .start(lending.start()).user(Login.SUBJECT).copies(copies).results(folder.toFile())
                 .sender(new HttpSender(kept::all)).build();
     }

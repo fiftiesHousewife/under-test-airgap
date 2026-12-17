@@ -21,6 +21,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueVal
 import io.github.fiftieshousewife.airgap.testbench.explore.entities.EnumColumns;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
+import io.github.fiftieshousewife.airgap.testbench.explore.plan.FrameRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.Fillers;
@@ -108,15 +110,17 @@ public final class CreatesRun {
     // Each create's tries, before the walk through the actions that puts a row in the state a try needs
     private OperationCreates tried(final Catalog catalog, final ConditionRows rows, final GrowingFile lines)
             throws IOException {
+        final ClassPathFiles files = new ClassPathFiles(classPath());
         return OperationCreates.builder().rows(lookup -> SqlRows.found(rows, lookup))
                 .firsts(new FirstBodies(new UniqueValueMarkers(), today, salt)).made(madeRows)
                 .reading(readingOf(catalog, lines)).sender(sender).record(lines).paths(paths).faults(faults)
                 .examples(new DocumentExamples(Stream.concat(creates.stream(), others.stream()).distinct()
                         .map(Operation::fields).collect(Collectors.toList())))
                 .nullKeys(new FaultNullKeys(classPath())).codeChecks(new FaultChecks(classPath()))
-                .codeValues(new ComparedFirst(FaultCodeValues.of(classPath(), record), faults,
-                        new ComparisonRecords(record.getParentFile())))
-                .declared(new BodyConstraints(new ClassPathFiles(classPath()))).build();
+                .codeValues(FrameRules.after(new ComparedFirst(FaultCodeValues.of(classPath(), record), faults,
+                        new ComparisonRecords(record.getParentFile())),
+                        new FrameRules(new ClassFiles(files))))
+                .declared(new BodyConstraints(files)).build();
     }
 
     private List<File> classPath() {

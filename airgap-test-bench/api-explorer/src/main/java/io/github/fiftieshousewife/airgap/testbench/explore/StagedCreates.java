@@ -78,7 +78,8 @@ final class StagedCreates implements AutoCloseable {
     private int staged(final List<Operation> top, final Map<String, Next> ended)
             throws IOException, SQLException {
         final IsolatedRuns runs = IsolatedRuns.builder().posts(posts).record(record).today(today).start(start)
-                .user(user.get()).copies(saved()).results(folder()).sender(sender).runs(isolatedRuns)
+                .user(user.get()).copies(saved()).results(folder()).sender(sender)
+                .nextRun(isolatedRuns::incrementAndGet)
                 .ended((create, next) -> {
                     if (!succeeded(ended.get(create))) {
                         ended.put(create, next);

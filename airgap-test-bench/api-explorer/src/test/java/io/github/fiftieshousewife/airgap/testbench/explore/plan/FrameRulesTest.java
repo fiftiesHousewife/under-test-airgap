@@ -1,0 +1,48 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.plan;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture.BuiltValidator;
+import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
+import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
+import java.io.File;
+import java.net.URISyntaxException;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class FrameRulesTest {
+
+    private static final String FIXTURE = "io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture.";
+
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folder the fixture classes are in")
+    private static List<String> rulesAfter(final String frame) throws URISyntaxException {
+        final File fixtures = new File(BuiltValidator.class.getProtectionDomain().getCodeSource().getLocation()
+                .toURI());
+        final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(
+                Collections.singletonList(fixtures))));
+        return rules.apply(new Fault("invalid", FIXTURE + "TermsInvalid", frame),
+                new LinkedHashSet<>(Arrays.asList("loan.loanType", "principal", "note"))).stream()
+                .map(FrameRulesTest::shown).collect(Collectors.toList());
+    }
+
+    private static String shown(final Rule rule) {
+        return String.format(Locale.ROOT, "%s %s %s", rule.getPath(), rule.getKeyword(), rule.getValues());
+    }
+
+    @Test
+    @DisplayName("After a failure, the rules at its frame are read for the fields the create sends, by their last part")
+    void readsTheRulesAtAFailuresFrame() throws URISyntaxException {
+        assertThat(rulesAfter(FIXTURE + "BuiltValidator.validate:13")).containsExactlyInAnyOrder(
+                "loan.loanType required []", "loan.loanType minimum [1]", "loan.loanType maximum [4]",
+                "principal required []");
+    }
+}

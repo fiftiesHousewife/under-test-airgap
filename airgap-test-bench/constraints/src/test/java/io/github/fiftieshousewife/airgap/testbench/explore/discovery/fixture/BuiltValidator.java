@@ -10,7 +10,7 @@ public final class BuiltValidator {
         errors.parameter("principal").value(body.get("principal")).notNull();
         checkProduct(new TermProducts().find(body.get("productId")));
         if (!errors.getErrors().isEmpty()) {
-            throw new IllegalArgumentException("invalid");
+            throw new TermsInvalid(errors.getErrors());
         }
     }
 
