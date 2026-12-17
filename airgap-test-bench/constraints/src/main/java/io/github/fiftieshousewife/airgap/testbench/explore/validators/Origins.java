@@ -4,15 +4,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
-import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -33,8 +29,8 @@ public final class Origins {
     private static final int MOST_STEPS = 12;
     private static final List<String> PASSED_ON = Arrays.asList("valueOf", "parseInt", "parseLong", "parseDouble",
             "asList");
-    private static final Pattern GETTER = Pattern.compile("(?:get|is)([A-Z]\\w*)");
     private final MethodNode method;
+    private final NamedReads reads;
     private final List<Frame<SourceValue>> frames = new ArrayList<>();
     private final Map<Integer, Integer> parameters = new HashMap<>();
 
@@ -43,7 +39,12 @@ public final class Origins {
      * @param method the method, with its code
      */
     public Origins(final String owner, final MethodNode method) {
+        this(owner, method, false);
+    }
+
+    private Origins(final String owner, final MethodNode method, final boolean gettersOnTheBody) {
         this.method = method;
+        this.reads = new NamedReads(this, gettersOnTheBody);
         try {
             frames.addAll(Arrays.asList(new Analyzer<>(new SourceInterpreter()).analyze(owner, method)));
         } catch (AnalyzerException unreadable) {
@@ -55,6 +56,16 @@ public final class Origins {
             parameters.put(slot, at);
             slot += types[at].getSize();
         }
+    }
+
+    /**
+     * @param owner the internal name of the method's class
+     * @param method the method, with its code
+     * @return the origins of its values, a getter reading the body only when called on a value read from it: one
+     *     called on a parameter stays the parameter, through the getter, until what the parameter was passed is known
+     */
+    public static Origins gettersOnTheBody(final String owner, final MethodNode method) {
+        return new Origins(owner, method, true);
     }
 
     /** @return where the value {@code fromTop} places down the stack as {@code at} runs came from, 0 its top */
@@ -69,7 +80,7 @@ public final class Origins {
                 : frame.getStack(frame.getStackSize() - 1 - fromTop).insns.stream().findFirst();
     }
 
-    private Origin onStack(final AbstractInsnNode at, final int fromTop, final int steps) {
+    Origin onStack(final AbstractInsnNode at, final int fromTop, final int steps) {
         final Optional<AbstractInsnNode> made = source(at, fromTop);
         return steps > MOST_STEPS || !made.isPresent() ? Origin.checked() : from(made.get(), steps + 1);
     }
@@ -106,35 +117,10 @@ public final class Origins {
             return arguments > 0 && PASSED_ON.contains(call.name)
                     ? onStack(call, arguments - 1, steps).through(call.name) : Origin.checked();
         }
-        if (isLookupBy(call, arguments, steps)) {
+        if (reads.isLookupBy(call, arguments, steps)) {
             return Origin.checked();
         }
-        return readBy(call, arguments).map(name -> Origin.builder().path(name).build())
-                .orElseGet(() -> onStack(call, arguments, steps).through(call.name));
-    }
-
-    // The name a call reads its value by: a getter's property, a JDK class's such as isEmpty left out, or the text it
-    // is passed first
-    private Optional<String> readBy(final MethodInsnNode call, final int arguments) {
-        final Matcher getter = GETTER.matcher(call.name);
-        if (arguments == 0) {
-            final String named = getter.matches() && !call.owner.startsWith("java/") ? getter.group(1) : "";
-            return named.isEmpty() ? Optional.empty()
-                    : Optional.of(named.substring(0, 1).toLowerCase(Locale.ROOT) + named.substring(1));
-        }
-        return source(call, arguments - 1).filter(LdcInsnNode.class::isInstance)
-                .map(written -> ((LdcInsnNode) written).cst).filter(String.class::isInstance).map(String.class::cast);
-    }
-
-    // Whether a call passed a text first also takes a value read by a name, as a repository's find("Purposes", id)
-    // does: what it gives is a row found by that value, not a value the request was read for
-    private boolean isLookupBy(final MethodInsnNode call, final int arguments, final int steps) {
-        for (int place = 0; place < arguments - 1; place++) {
-            if (!onStack(call, place, steps).getPath().isEmpty()) {
-                return readBy(call, arguments).isPresent();
-            }
-        }
-        return false;
+        return reads.of(call, arguments, steps).orElseGet(() -> onStack(call, arguments, steps).through(call.name));
     }
 
     private static boolean isCopy(final AbstractInsnNode made) {

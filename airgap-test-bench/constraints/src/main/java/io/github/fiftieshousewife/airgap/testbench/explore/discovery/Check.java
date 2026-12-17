@@ -14,4 +14,13 @@ public class Check {
     Origin left;
     String operator;
     Origin right;
+
+    /** @return whether either side is a parameter, a field of the object called on, or a field of the body */
+    public boolean isTraced() {
+        return isTraced(left) || isTraced(right);
+    }
+
+    private static boolean isTraced(final Origin value) {
+        return value.getParameter() >= 0 || value.getField() != null || !value.getPath().isEmpty();
+    }
 }

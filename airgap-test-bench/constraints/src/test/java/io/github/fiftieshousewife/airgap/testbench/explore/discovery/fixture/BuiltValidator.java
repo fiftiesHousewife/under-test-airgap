@@ -8,8 +8,15 @@ public final class BuiltValidator {
         final TermErrors errors = new TermErrors();
         errors.parameter("loanType").value(body.get("loanType")).notNull().inMinMaxRange(1, 4);
         errors.parameter("principal").value(body.get("principal")).notNull();
+        checkProduct(new TermProducts().find(body.get("productId")));
         if (!errors.getErrors().isEmpty()) {
             throw new IllegalArgumentException("invalid");
+        }
+    }
+
+    private static void checkProduct(final TermProduct product) {
+        if (!product.isMultiDisburse()) {
+            throw new IllegalStateException("product");
         }
     }
 }

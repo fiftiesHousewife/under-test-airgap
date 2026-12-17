@@ -51,4 +51,16 @@ public final class TermValidator {
             }
         }
     }
+
+    public void flagged(final Map<String, Boolean> body) {
+        if (!body.get("active")) {
+            throw new IllegalArgumentException("active");
+        }
+    }
+
+    public void requested(final TermRequest request) {
+        if (request.getTerm() == null) {
+            throw new IllegalArgumentException("term");
+        }
+    }
 }

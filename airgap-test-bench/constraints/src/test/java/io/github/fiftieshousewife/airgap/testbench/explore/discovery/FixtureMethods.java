@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import java.io.File;
 import java.io.IOException;
@@ -30,6 +31,7 @@ final class FixtureMethods {
                 .orElseThrow(() -> new IOException(name));
     }
 
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folder these tests' own classes are in")
     private static ClassPathFiles testClasses() {
         try {
             return new ClassPathFiles(Collections.singletonList(

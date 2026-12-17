@@ -52,4 +52,16 @@ class PathRulesTest {
     void readsANullCheck() throws IOException, AnalyzerException {
         assertThat(rulesOf("readFrom")).containsExactly("termFrequency required []");
     }
+
+    @Test
+    @DisplayName("A boolean read from the body that fails when false must be true")
+    void readsABooleanThatMustBeTrue() throws IOException, AnalyzerException {
+        assertThat(rulesOf("flagged")).containsExactly("active enum [true]");
+    }
+
+    @Test
+    @DisplayName("A getter on the entry's own parameter, which the body was read into, reads a field of the body")
+    void readsAGetterOnTheEntrysParameter() throws IOException, AnalyzerException {
+        assertThat(rulesOf("requested")).containsExactly("term required []");
+    }
 }

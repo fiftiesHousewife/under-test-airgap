@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public final class TermErrors {
@@ -37,6 +38,6 @@ public final class TermErrors {
     }
 
     public List<TermError> getErrors() {
-        return errors;
+        return Collections.unmodifiableList(errors);
     }
 }

@@ -5,24 +5,30 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
-import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
 
 /**
  * Each method's {@link Summary}, read once: its own error sites' paths, and each path of a method it calls lifted to
- * its own terms, behind the checks on its way to the call. Calls are followed through the application's classes and
- * its libraries', four deep; a call back into a method being read adds nothing. A method that can't be analysed has
- * no paths.
+ * its own terms, behind the checks on its way to the call. A lambda is read where it is made. Calls are followed
+ * through the application's classes and its libraries', six deep; a call back into a method being read adds nothing.
+ * A path keeps its four nearest checks of a value traced back, which its rule is read from. A method that can't be
+ * analysed has no paths.
  */
 public final class Summaries {
 
-    private static final int MOST_DEPTH = 4;
-    private static final int MOST_PATHS = 200;
+    private static final int MOST_DEPTH = 6;
+    private static final int MOST_PATHS = 1000;
+    private static final int MOST_WAYS_TO_A_CALL = 3;
+    private static final int NEAREST_CHECKS = 4;
     private final Callees callees;
     private final ErrorSites sites;
     private final Map<String, Summary> read = new HashMap<>();
@@ -61,11 +67,12 @@ public final class Summaries {
     private Summary summarised(final String owner, final MethodNode method) {
         try {
             final MethodPaths paths = new MethodPaths(owner, method);
-            final List<List<Check>> found = new ArrayList<>();
+            final Set<List<Check>> found = new LinkedHashSet<>();
             sites.in(method).forEach(site -> found.addAll(paths.to(site)));
             found.addAll(lifted(paths, method));
             final OwnStores own = new OwnStores(paths.conditions().valueOrigins(), method);
-            return Summary.builder().paths(found.subList(0, Math.min(found.size(), MOST_PATHS)))
+            return Summary.builder().paths(found.stream().map(Summaries::nearest).distinct().limit(MOST_PATHS)
+                    .collect(Collectors.toList()))
                     .returnsThis(own.returnsThis()).stores(own.stores()).build();
         } catch (AnalyzerException unreadable) {
             return Summary.NONE;
@@ -75,19 +82,25 @@ public final class Summaries {
     private List<List<Check>> lifted(final MethodPaths paths, final MethodNode method) {
         final Lifting lifting = new Lifting(paths.conditions().valueOrigins(), this::ofCall);
         final List<List<Check>> found = new ArrayList<>();
-        StreamSupport.stream(method.instructions.spliterator(), false).filter(MethodInsnNode.class::isInstance)
-                .map(MethodInsnNode.class::cast).forEach(call -> ofCall(call).ifPresent(summary -> {
-                    final List<List<Check>> before = paths.to(method.instructions.indexOf(call));
+        StreamSupport.stream(method.instructions.spliterator(), false).forEach(at -> CallSite.of(at)
+                .ifPresent(site -> ofCall(at).ifPresent(summary -> {
+                    final List<List<Check>> before = paths.to(method.instructions.indexOf(at)).stream()
+                            .limit(MOST_WAYS_TO_A_CALL).collect(Collectors.toList());
                     summary.getPaths().forEach(path -> before.forEach(way -> {
-                        final List<Check> joined = new ArrayList<>(lifting.lift(path, call));
+                        final List<Check> joined = new ArrayList<>(lifting.lift(path, site));
                         joined.addAll(way);
                         found.add(joined);
                     }));
-                }));
+                })));
         return found;
     }
 
-    private Optional<Summary> ofCall(final MethodInsnNode call) {
-        return callees.of(call).map(callee -> of(callee.getKey(), callee.getValue()));
+    // A path's nearest checks of a value traced back, the ones its rule and the rule's condition are read from
+    private static List<Check> nearest(final List<Check> path) {
+        return path.stream().filter(Check::isTraced).limit(NEAREST_CHECKS).collect(Collectors.toList());
+    }
+
+    private Optional<Summary> ofCall(final AbstractInsnNode at) {
+        return callees.of(at).map(callee -> of(callee.getKey(), callee.getValue()));
     }
 }

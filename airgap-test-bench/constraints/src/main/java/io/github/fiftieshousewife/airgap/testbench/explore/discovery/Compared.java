@@ -4,8 +4,10 @@ import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origin;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.Value;
@@ -16,8 +18,10 @@ import lombok.Value;
 class Compared {
 
     private static final Map<String, String> MIRRORED = mirrorImages();
+    private static final Pattern GETTER = Pattern.compile("(?:get|is)([A-Z]\\w*)");
     private static final Pattern UNBOXING = Pattern.compile("(?:int|long|double|float|short|byte|boolean)Value");
     String path;
+    String reader;
     List<String> calls;
     String operator;
     String constant;
@@ -33,13 +37,28 @@ class Compared {
         return Optional.empty();
     }
 
-    private static Compared of(final Origin field, final String operator, final String constant) {
-        return new Compared(field.getPath(), Collections.unmodifiableList(field.getCalls().stream()
-                .filter(call -> !UNBOXING.matcher(call).matches()).collect(Collectors.toList())), operator, constant);
+    private static Compared of(final Origin value, final String operator, final String constant) {
+        final List<String> calls = value.getCalls().stream().filter(call -> !UNBOXING.matcher(call).matches())
+                .collect(Collectors.toList());
+        if (value.getPath().isEmpty()) {
+            final String getter = calls.remove(0);
+            return new Compared(property(getter), getter, Collections.unmodifiableList(calls), operator, constant);
+        }
+        return new Compared(value.getPath(), value.getReader(), Collections.unmodifiableList(calls), operator,
+                constant);
     }
 
+    // A value read from the body by a name, or a getter called on the entry's own parameter, which the body was
+    // read into
     private static boolean isField(final Origin origin) {
-        return !origin.getPath().isEmpty();
+        return !origin.getPath().isEmpty() || origin.getParameter() >= 0 && !origin.getCalls().isEmpty()
+                && GETTER.matcher(origin.getCalls().get(0)).matches();
+    }
+
+    private static String property(final String getter) {
+        final Matcher matched = GETTER.matcher(getter);
+        return matched.matches() ? matched.group(1).substring(0, 1).toLowerCase(Locale.ROOT)
+                + matched.group(1).substring(1) : getter;
     }
 
     private static Map<String, String> mirrorImages() {

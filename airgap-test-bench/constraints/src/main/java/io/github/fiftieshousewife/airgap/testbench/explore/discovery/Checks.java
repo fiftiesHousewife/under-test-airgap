@@ -27,7 +27,7 @@ public final class Checks {
      */
     public Checks(final String owner, final MethodNode method) {
         this.method = method;
-        this.origins = new Origins(owner, method);
+        this.origins = Origins.gettersOnTheBody(owner, method);
     }
 
     /**
