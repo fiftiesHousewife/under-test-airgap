@@ -7,15 +7,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-// The values a comparison shows its field takes: the items or constants it was looked for among; each place of an
-// array read at it; the other value of a boolean branched on; a value past the one it was ordered with (OrderedSides);
-// else the values it was compared with. Never the value
-// sent, and nothing from a list's size compared with a number, which is a count of items, not a value
+// The values a comparison shows its field takes: the items or constants it was looked for among, the value sent too
+// where it was found there, as the code knows it; each place of an array read at it; the other value of a boolean
+// branched on; a value past the one it was ordered with (OrderedSides); else the values it was compared with but the
+// one sent. Nothing from a list's size compared with a number, which is a count of items, not a value
 final class Taken {
 
     private static final int MOST_PLACES = 50;
-    private static final List<String> CLOSING = Arrays.asList("equals", "equalsIgnoreCase", "valueOf", "index",
-            "branch");
+    private static final List<String> CLOSING = Arrays.asList("valueOf", "index", "branch");
 
     private Taken() {
     }
@@ -24,14 +23,18 @@ final class Taken {
         if (OrderedSides.compares(comparison)) {
             return OrderedSides.of(comparison, sent);
         }
+        if (!comparison.getAmong().isEmpty()) {
+            return comparison.getAmong().stream().filter(Objects::nonNull).collect(Collectors.toList());
+        }
         return candidates(comparison).stream().filter(Objects::nonNull).filter(value -> !value.equals(sent))
                 .collect(Collectors.toList());
     }
 
-    // Whether the comparison shows a closed set its field's value belongs to: items it was looked for among, an
-    // array's places, a boolean's two values, or a constant it was found equal to or not
+    // Whether the comparison shows the whole closed set its field's value belongs to: an enum's constants, an
+    // array's places, a boolean's two values. A constant it was found equal to or not, or a collection it was looked
+    // for in, shows values the code knows, not every value it takes, so those are values to try
     static boolean closes(final Comparison comparison) {
-        return !comparison.getAmong().isEmpty() || CLOSING.contains(comparison.getKind());
+        return CLOSING.contains(comparison.getKind());
     }
 
     // That set whole: the items looked among, each place, both booleans; else the values compared but the one sent

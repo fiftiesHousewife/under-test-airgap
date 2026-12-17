@@ -75,6 +75,16 @@ public final class BodyValues {
 
     /**
      * @param field a field's name
+     * @param value a value it holds
+     * @param body the body being chosen
+     * @return whether the value is among those the code shows it knows for the field, where it shows any
+     */
+    public boolean isKnownByTheCode(final String field, final String value, final Map<String, String> body) {
+        return values.isKnownByTheCode(field, value, body);
+    }
+
+    /**
+     * @param field a field's name
      * @param value a value it may be sent
      * @param body the body being chosen
      * @return whether the model holds the value among the field's candidates

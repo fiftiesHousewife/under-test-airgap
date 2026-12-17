@@ -1,0 +1,69 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
+
+import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.field;
+import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.fields;
+import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.tries;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Field;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("A rule the code holds between two fields acts only while the other field is sent")
+class PairedFieldsTest {
+
+    private static final Rule NOT_BESIDE_TEAM = Rule.builder()
+            .path("clientId")
+            .keyword(CreateRules.NOT_TAKEN)
+            .evidence(Evidence.BYTECODE)
+            .where("a.SmsValidator.validate")
+            .when(Condition.sent("teamId"))
+            .build();
+    private static final Rule ZONE_BESIDE_REPAYMENT = NOT_BESIDE_TEAM.toBuilder()
+            .path("timeZone")
+            .keyword("required")
+            .when(Condition.sent("repaymentEvery"))
+            .build();
+
+    private static TryOutcome after(final Field... sent) {
+        final CreateTries tries = tries(fields(sent));
+        return new TriedRules(tries.model(), "POST /sms", (ignored, ignoredPaths) -> List.of(NOT_BESIDE_TEAM,
+                ZONE_BESIDE_REPAYMENT)).added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries);
+    }
+
+    @Test
+    @DisplayName("A field sent beside the one it can't go with is left out")
+    void leavesOutAFieldSentBesideOneItCantGoWith() {
+        assertThat(after(field("teamId", "integer", "1"), field("clientId", "integer", "1")).getNotTaken())
+                .containsExactly("clientId");
+    }
+
+    @Test
+    @DisplayName("A field sent without the one it can't go with is kept")
+    void keepsAFieldSentAlone() {
+        assertThat(after(field("clientId", "integer", "1"), field("message", "string", "a3k9")).getNotTaken())
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("A field needed beside another is required while that one is sent, and only then")
+    void requiresAFieldOnlyBesideTheOneThatNeedsIt() {
+        assertThat(after(field("repaymentEvery", "integer", "1"), field("timeZone", "string", null)).getRequired())
+                .contains("timeZone");
+    }
+
+    @Test
+    @DisplayName("A field needed beside another isn't required while that one isn't sent")
+    void leavesAFieldOptionalWithoutTheOneThatNeedsIt() {
+        assertThat(after(field("message", "string", "a3k9"), field("timeZone", "string", null)).getRequired())
+                .doesNotContain("timeZone");
+    }
+}

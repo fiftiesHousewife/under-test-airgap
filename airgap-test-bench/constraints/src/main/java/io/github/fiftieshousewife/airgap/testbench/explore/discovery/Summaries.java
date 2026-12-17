@@ -66,9 +66,10 @@ public final class Summaries {
 
     private Summary summarised(final String owner, final MethodNode method) {
         try {
-            final MethodPaths paths = new MethodPaths(owner, method);
+            final List<Integer> errors = sites.in(method);
+            final MethodPaths paths = new MethodPaths(owner, method, errors);
             final Set<List<Check>> found = new LinkedHashSet<>();
-            sites.in(method).forEach(site -> found.addAll(paths.to(site)));
+            errors.forEach(site -> found.addAll(paths.to(site)));
             found.addAll(lifted(paths, method));
             final OwnStores own = new OwnStores(paths.conditions().valueOrigins(), method);
             return Summary.builder().paths(found.stream().map(Summaries::nearest).distinct().limit(MOST_PATHS)
@@ -95,9 +96,13 @@ public final class Summaries {
         return found;
     }
 
-    // A path's nearest checks of a value traced back, the ones its rule and the rule's condition are read from
+    // A path's nearest checks of a value traced back, the ones its rule and the rule's condition are read from, after
+    // its nearest check of all where that one is of a value not traced, so the failure is seen to be that check's
     private static List<Check> nearest(final List<Check> path) {
-        return path.stream().filter(Check::isTraced).limit(NEAREST_CHECKS).collect(Collectors.toList());
+        final List<Check> kept = new ArrayList<>();
+        path.stream().limit(1).filter(check -> !check.isTraced()).forEach(kept::add);
+        path.stream().filter(Check::isTraced).limit(NEAREST_CHECKS).forEach(kept::add);
+        return kept;
     }
 
     private Optional<Summary> ofCall(final AbstractInsnNode at) {

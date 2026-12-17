@@ -1,0 +1,101 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
+
+import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.field;
+import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TakenValuesTest.fieldsOf;
+import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TakenValuesTest.takenFrom;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("While a failure names fields, they are offered values, with any field whose value breaks a rule")
+class TakenValuesNamedTest {
+
+    private static Rule comparedWithTen() {
+        return Rule.builder()
+                .path("count")
+                .keyword("examples")
+                .values(List.of("10"))
+                .evidence(Evidence.COMPARISON)
+                .where("4")
+                .build();
+    }
+
+    @Test
+    @DisplayName("A field whose value breaks a rule is offered one meeting it, though the failure names another field")
+    void offersAFieldBreakingARuleAValueWhenTheFailureNamesAnother() {
+        final Map<String, Field> fields = fieldsOf(
+                field("name", "string", null),
+                field("accountingRule", "integer", null));
+        final Rule bound = Rule.builder()
+                .path("accountingRule")
+                .keyword("maximum")
+                .values(List.of("3"))
+                .evidence(Evidence.BYTECODE)
+                .where("a.Products.validate")
+                .build();
+        final TryOutcome namingName = TryOutcome.builder().text("The parameter `name` is invalid").build();
+
+        assertThat(takenFrom(fields, bound).offers(Map.of("name", "agk2", "accountingRule", "6910597"), namingName))
+                .hasEntrySatisfying("accountingRule", value -> assertThat(Integer.parseInt(value)).isBetween(0, 3));
+    }
+
+    @Test
+    @DisplayName("A value the code compared but didn't refuse is kept while the failure names another field")
+    void keepsAComparedValueWhileTheFailureNamesAnotherField() {
+        final Map<String, Field> fields = fieldsOf(field("name", "string", null), field("count", "integer", null));
+        final TryOutcome namingName = TryOutcome.builder().text("The parameter `name` is invalid").build();
+
+        assertThat(takenFrom(fields, comparedWithTen()).offers(Map.of("name", "agk2", "count", "5"), namingName))
+                .doesNotContainKey("count");
+    }
+
+    @Test
+    @DisplayName("A field is never offered the value it holds, though the model holds none better")
+    void offersNoFieldTheValueItHolds() {
+        final Map<String, Field> fields = fieldsOf(field("count", "integer", null));
+        final Rule compared = comparedWithTen();
+        final Rule refused = compared.toBuilder().keyword("not").build();
+
+        assertThat(takenFrom(fields, compared, refused).offers(Map.of("count", "11"), TryOutcome.builder().build()))
+                .doesNotContainEntry("count", "11");
+    }
+
+    @Test
+    @DisplayName("A value the field's closed set holds is kept, though the code's constants leave it out")
+    void keepsAValueItsClosedSetHoldsOverTheCodesConstants() {
+        final Map<String, Field> fields = fieldsOf(field("type", "string", null));
+        final Rule constants = Rule.builder()
+                .path("type")
+                .keyword("examples")
+                .values(List.of("CLIENT"))
+                .evidence(Evidence.BYTECODE)
+                .where("a.Accounts.create")
+                .build();
+        final Rule closed = constants.toBuilder()
+                .keyword("enum")
+                .values(List.of("LOAN", "CLIENT"))
+                .evidence(Evidence.DATABASE_SCHEMA)
+                .build();
+
+        assertThat(takenFrom(fields, constants, closed).offers(Map.of("type", "LOAN"), TryOutcome.builder().build()))
+                .doesNotContainKey("type");
+    }
+
+    @Test
+    @DisplayName("A value the code found among the items it looked in is kept, though the failure names no field")
+    void keepsAValueTheCodeFoundInItsLookup() {
+        final Map<String, Field> fields = fieldsOf(field("locale", "string", null));
+        final Rule lookedUp = comparedWithTen().toBuilder()
+                .path("locale")
+                .values(List.of("aa", "en", "fr"))
+                .build();
+
+        assertThat(takenFrom(fields, lookedUp).offers(Map.of("locale", "en"), TryOutcome.builder().build()))
+                .doesNotContainKey("locale");
+    }
+}

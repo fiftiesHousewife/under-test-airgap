@@ -41,7 +41,7 @@ public final class RulesShown {
         shown.put("evidence", rule.getEvidence().name());
         shown.put("where", rule.getWhere());
         if (rule.getWhen() != null) {
-            shown.put("when", rule.getWhen().getPath() + " in " + rule.getWhen().getValues());
+            shown.put("when", rule.getWhen().shown());
         }
         shown.put("met", !CreateRules.NOT_TAKEN.equals(rule.getKeyword()) && MeetsAll.meets(rule, body));
         return shown;

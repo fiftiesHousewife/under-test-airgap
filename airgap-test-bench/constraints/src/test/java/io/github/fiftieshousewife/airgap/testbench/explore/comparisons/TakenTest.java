@@ -6,14 +6,20 @@ import java.util.Arrays;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
-// What one comparison shows its field takes: the items it was looked for among before the values compared, each place
-// of an array up to 50, no null and no value the field was sent
+// What one comparison shows its field takes: the items it was looked for among before the values compared, the value
+// sent among them where it was found there, each place of an array up to 50, no null and no other value sent
 class TakenTest {
 
     @Test
     void takesTheItemsLookedAmongOverTheValuesCompared() {
         assertThat(Taken.of(new Comparison("contains", null, Arrays.asList("AB12", "x"), Arrays.asList("LOAN", "AB12")),
-                "AB12")).containsExactly("LOAN");
+                "AB12")).containsExactly("LOAN", "AB12");
+    }
+
+    @Test
+    void takesNotTheValueSentWhereTheItemsLookedAmongLackIt() {
+        assertThat(Taken.of(new Comparison("contains", null, Arrays.asList("AB12", "x"), Arrays.asList("LOAN", "x")),
+                "AB12")).containsExactly("LOAN", "x");
     }
 
     @Test

@@ -80,7 +80,7 @@ public final class LoanCreate {
     public static void takes(final CreateTries tries, final Map<String, List<String>> values) {
         values.forEach((path, taken) -> tries.model().add(List.of(Rule.builder()
                 .path(path)
-                .keyword("enum")
+                .keyword("examples")
                 .values(taken)
                 .evidence(Evidence.BYTECODE)
                 .where("a.Loans.create")

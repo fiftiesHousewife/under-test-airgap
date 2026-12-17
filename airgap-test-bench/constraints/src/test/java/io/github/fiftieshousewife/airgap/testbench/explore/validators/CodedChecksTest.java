@@ -43,6 +43,7 @@ class CodedChecksTest {
                 entry("name", declared(true, List.of(), "maxLength", "100")),
                 entry("termInMonths", declared(false, List.of(), "minimum", "1", "maximum", "36")),
                 entry("frequency", declared(true, Arrays.asList("0", "1", "2"))),
+                entry("indexed", declared(true, Arrays.asList("true", "false"))),
                 entry("currency", declared(false, List.of(), "maxLength", "3")),
                 entry("graceDays", declared(false, List.of(), "minimum", "1")),
                 entry("charges.amount", declared(false, List.of(), "minimum", "0")),

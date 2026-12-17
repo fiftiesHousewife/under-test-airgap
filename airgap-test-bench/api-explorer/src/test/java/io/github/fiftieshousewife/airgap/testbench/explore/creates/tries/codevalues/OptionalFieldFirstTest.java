@@ -1,10 +1,14 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.codevalues;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.fields;
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Field;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

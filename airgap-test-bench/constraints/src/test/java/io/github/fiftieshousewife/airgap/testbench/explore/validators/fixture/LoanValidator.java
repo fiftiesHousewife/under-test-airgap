@@ -19,6 +19,7 @@ public final class LoanValidator {
         checks.reset().parameter("name").value(json.get("name")).notNull().notExceedingLengthOf(NAME_LENGTH);
         checks.reset().parameter("termInMonths").value(json.get("termInMonths")).inMinMaxRange(1, MOST_MONTHS);
         checks.reset().parameter("frequency").value(json.get("frequency")).isOneOfTheseValues(0, 1, 2);
+        checks.reset().parameter("indexed").value(json.get("indexed")).isOneOfTheseValues(true, false);
         checks.reset().parameter("currency").value(json.get("currency")).ignoreIfNull().notExceedingLengthOf(3);
         checks.reset().parameter("graceDays").value(json.get("graceDays")).integerGreaterThanZero();
         checks.reset().parameter("charges").parameterAtIndexArray("amount", 1).value(json.get("amount"))

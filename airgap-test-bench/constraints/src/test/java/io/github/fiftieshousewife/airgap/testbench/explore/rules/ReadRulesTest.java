@@ -13,16 +13,16 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-// Each source's findings as rules: a try's comparisons as a closed set for each field's whole path, so two nested
-// fields with the same last part stay apart, and a field's declared constraints as one rule for each
+// Each source's findings as rules: a try's comparisons as a closed set or values to try for each field's whole path,
+// so two nested fields with the same last part stay apart, and a field's declared constraints as one rule for each
 class ReadRulesTest {
 
     private static Comparison equalsOf(final String read, final String sent, final String wanted) {
         return new Comparison("equals", read, Arrays.asList(sent, wanted), Collections.emptyList());
     }
 
-    private static Rule enumOf(final String path, final String... values) {
-        return Rule.builder().path(path).keyword("enum").values(List.of(values)).evidence(Evidence.COMPARISON)
+    private static Rule examplesOf(final String path, final String... values) {
+        return Rule.builder().path(path).keyword("examples").values(List.of(values)).evidence(Evidence.COMPARISON)
                 .where("r-1").build();
     }
 
@@ -32,14 +32,14 @@ class ReadRulesTest {
         body.put("loan.type", "m-1");
         body.put("charge.type", "m-2");
         assertThat(ReadRules.compared(List.of(equalsOf(null, "m-1", "LOAN"), equalsOf(null, "m-2", "FEE")), body,
-                "r-1")).containsExactly(enumOf("loan.type", "LOAN"), enumOf("charge.type", "FEE"));
+                "r-1")).containsExactly(examplesOf("loan.type", "LOAN"), examplesOf("charge.type", "FEE"));
     }
 
     @Test
     void findsAFieldByItsGetterOnlyWhenOneFieldHasThatName() {
         final Map<String, String> body = Map.of("loan.rank", "1", "code", "1");
         assertThat(ReadRules.compared(List.of(equalsOf("getRank", "1", "2")), body, "r-1"))
-                .containsExactly(enumOf("loan.rank", "2"));
+                .containsExactly(examplesOf("loan.rank", "2"));
     }
 
     @Test
@@ -50,13 +50,15 @@ class ReadRulesTest {
 
     @Test
     void readsAClosedSetWholeAndOtherComparisonsAsValuesToTry() {
-        final Map<String, String> body = Map.of("code", "m-1", "active", "true", "count", "m-3");
+        final Map<String, String> body = Map.of("code", "m-1", "active", "true", "count", "m-3", "frequency", "m-4");
         assertThat(ReadRules.compared(List.of(
+                new Comparison("valueOf", null, List.of("m-4"), List.of("DAILY", "WEEKLY")),
                 new Comparison("contains", null, List.of("m-1"), List.of("A", "m-1")),
                 new Comparison("branch", "isActive", List.of("true"), Collections.emptyList()),
                 new Comparison("ints", null, Arrays.asList("m-3", "10"), Collections.emptyList())), body, "r-1"))
                 .extracting(Rule::getPath, Rule::getKeyword, Rule::getValues).containsExactly(
-                        tuple("code", "enum", List.of("A", "m-1")),
+                        tuple("frequency", "enum", List.of("DAILY", "WEEKLY")),
+                        tuple("code", "examples", List.of("A", "m-1")),
                         tuple("active", "enum", List.of("true", "false")),
                         tuple("count", "examples", List.of("10")));
     }

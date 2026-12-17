@@ -106,11 +106,12 @@ class CreateRulesTest {
     }
 
     @Test
+    @DisplayName("The closed set's values the code also knows come first, then the rest of the set, then the others")
     void offersTheClosedSetThenTheValuesToTryOfEverySourceOfThatRank() {
         final CreateRules rules = new CreateRules();
         rules.add(List.of(rule("examples", Evidence.BYTECODE, "B", "X"), rule("enum", Evidence.COMPARISON, "A", "B"),
                 rule("examples", Evidence.COMPARISON, "Y")));
-        assertThat(rules.candidates(TYPE, BODY)).containsExactly("A", "B", "X", "Y");
+        assertThat(rules.candidates(TYPE, BODY)).containsExactly("B", "A", "X", "Y");
     }
 
     @Test

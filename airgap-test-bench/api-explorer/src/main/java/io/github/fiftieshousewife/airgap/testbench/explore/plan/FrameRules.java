@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.discovery.Summaries;
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.ThrownTypes;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ThrownAt;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.ArrayList;
@@ -120,13 +121,22 @@ public final class FrameRules implements BiFunction<Fault, Set<String>, List<Rul
                 .filter(Optional::isPresent).map(Optional::get);
     }
 
+    // The rule on the create's field it names, by its whole path or its last part, and its condition on the other
     private static Optional<Rule> onPaths(final Rule rule, final Set<String> paths) {
-        if (paths.contains(rule.getPath())) {
-            return Optional.of(rule);
+        return onPath(rule.getPath(), paths).map(path -> rule.toBuilder()
+                .path(path)
+                .when(rule.getWhen() == null ? null : new Condition(onPath(rule.getWhen().getPath(), paths)
+                        .orElse(rule.getWhen().getPath()), rule.getWhen().getValues()))
+                .build());
+    }
+
+    private static Optional<String> onPath(final String named, final Set<String> paths) {
+        if (paths.contains(named)) {
+            return Optional.of(named);
         }
-        final List<String> ending = paths.stream().filter(path -> lastPart(path).equals(rule.getPath()))
+        final List<String> ending = paths.stream().filter(path -> lastPart(path).equals(named))
                 .collect(Collectors.toList());
-        return ending.size() == 1 ? Optional.of(rule.toBuilder().path(ending.get(0)).build()) : Optional.empty();
+        return ending.size() == 1 ? Optional.of(ending.get(0)) : Optional.empty();
     }
 
     private static String lastPart(final String path) {

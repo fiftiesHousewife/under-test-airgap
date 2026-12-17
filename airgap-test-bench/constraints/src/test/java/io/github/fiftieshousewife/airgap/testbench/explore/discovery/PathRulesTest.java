@@ -19,19 +19,20 @@ class PathRulesTest {
     private static List<String> rulesOf(final String name) throws IOException, AnalyzerException {
         final MethodNode method = FixtureMethods.method("TermValidator", name);
         final String owner = FixtureMethods.FIXTURE + "TermValidator";
-        final Checks checks = new Checks(owner, method);
-        final Reach reach = new Reach(ControlFlow.of(owner, method));
+        final List<Integer> sites = new ErrorSites(Collections.emptySet()).in(method);
+        final MethodPaths paths = new MethodPaths(owner, method, sites);
         final PathRules rules = new PathRules(name);
-        return new ErrorSites(Collections.emptySet()).in(method).stream().flatMap(site -> reach.paths(site).stream())
-                .map(path -> path.stream().map(checks::of).filter(Optional::isPresent).map(Optional::get)
-                        .collect(Collectors.toList()))
-                .map(rules::of).filter(Optional::isPresent).map(Optional::get).map(PathRulesTest::shown)
+        return sites.stream()
+                .flatMap(site -> paths.to(site).stream())
+                .map(rules::of)
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .map(PathRulesTest::shown)
                 .collect(Collectors.toList());
     }
 
     private static String shown(final Rule rule) {
-        final String when = rule.getWhen() == null ? ""
-                : String.format(Locale.ROOT, " when %s is %s", rule.getWhen().getPath(), rule.getWhen().getValues());
+        final String when = rule.getWhen() == null ? "" : " when " + rule.getWhen().shown();
         return String.format(Locale.ROOT, "%s %s %s%s", rule.getPath(), rule.getKeyword(), rule.getValues(), when);
     }
 
@@ -44,7 +45,7 @@ class PathRulesTest {
     @Test
     @DisplayName("A bound checked only when another field is sent a value holds only then")
     void readsABoundUnderAnotherFieldsValue() throws IOException, AnalyzerException {
-        assertThat(rulesOf("byType")).containsExactly("minRate minimum [5] when rateType is [2]");
+        assertThat(rulesOf("byType")).containsExactly("minRate minimum [5] when rateType in [2]");
     }
 
     @Test
@@ -63,5 +64,41 @@ class PathRulesTest {
     @DisplayName("A getter on the entry's own parameter, which the body was read into, reads a field of the body")
     void readsAGetterOnTheEntrysParameter() throws IOException, AnalyzerException {
         assertThat(rulesOf("requested")).containsExactly("term required []");
+    }
+
+    @Test
+    @DisplayName("A field whose sending fails only while another is sent isn't taken beside it")
+    void readsAFieldNotTakenBesideAnother() throws IOException, AnalyzerException {
+        assertThat(rulesOf("exclusive")).containsExactly("clientId notTaken [] when groupId sent");
+    }
+
+    @Test
+    @DisplayName("A field missing fails only while another is sent: it is required only beside that one")
+    void readsAFieldRequiredBesideAnother() throws IOException, AnalyzerException {
+        assertThat(rulesOf("passedWith")).containsExactly("locale required [] when repaymentEvery sent");
+    }
+
+    @Test
+    @DisplayName("A field passed on the way to a failure of another check is no field the failure doesn't take")
+    void readsNoFieldNotTakenPastAnotherCheck() throws IOException, AnalyzerException {
+        assertThat(rulesOf("knownKey")).noneMatch(rule -> rule.contains("notTaken"));
+    }
+
+    @Test
+    @DisplayName("A field sent beside another, failing under a switch, is no field the failure doesn't take")
+    void readsNoFieldNotTakenUnderASwitch() throws IOException, AnalyzerException {
+        assertThat(rulesOf("switched")).noneMatch(rule -> rule.contains("notTaken"));
+    }
+
+    @Test
+    @DisplayName("A check failing on both its sides is still the failure's, not the guard before it")
+    void readsNoFieldNotTakenPastACheckFailingBothWays() throws IOException, AnalyzerException {
+        assertThat(rulesOf("eitherWay")).noneMatch(rule -> rule.contains("notTaken"));
+    }
+
+    @Test
+    @DisplayName("A boolean read by a name holding has in another word is no test that a field is sent")
+    void readsNoPresenceInAWordHoldingHas() throws IOException, AnalyzerException {
+        assertThat(rulesOf("purchased")).noneMatch(rule -> rule.contains("notTaken"));
     }
 }

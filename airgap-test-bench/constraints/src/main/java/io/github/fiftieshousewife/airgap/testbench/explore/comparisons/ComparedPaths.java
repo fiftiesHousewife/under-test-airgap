@@ -16,10 +16,11 @@ import java.util.stream.Collectors;
  * What the application's code compared each of a try's fields with, by the field's whole path, so two nested fields
  * with the same last part stay apart. A comparison is a field's when one of its values is the one value only that
  * field was sent, or else when the getter or field it read is named as the last part of exactly one field's path. A
- * comparison that shows a closed set (see {@code Taken}) gives that set whole, as {@code enum}; any other gives the
- * values it compared the field with, the one sent left out, as {@code examples}: values to try, from a number compared
- * with a bound or a prefix looked for. A regular expression the field was matched with is its {@code pattern}, never a
- * value to try.
+ * comparison that shows a whole closed set (see {@code Taken}: an enum's constants, an array's places, a boolean's
+ * values) gives that set, as {@code enum}; any other gives the values it compared the field with, the one sent left
+ * out, as {@code examples}: values to try, from a constant it was found equal to, a collection looked in, a number
+ * compared with a bound or a prefix looked for. A regular expression the field was matched with is its
+ * {@code pattern}, never a value to try.
  */
 public final class ComparedPaths {
 

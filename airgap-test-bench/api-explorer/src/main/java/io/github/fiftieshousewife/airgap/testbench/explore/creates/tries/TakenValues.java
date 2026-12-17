@@ -13,7 +13,8 @@ import java.util.Set;
 
 // The value to send each field whose value the create's model doesn't take, or which it left out though the model
 // holds values to choose from for it: the value meeting every rule (see BodyValues), its example where that meets
-// them and wasn't sent it before. A field holding one of the code's values the failure names is sent those after it,
+// them and wasn't sent it before; while the failure names fields that can change, only to those and to any whose
+// value breaks a rule. A field holding one of the code's values the failure names is sent those after it,
 // as a value the code takes may still fail, as a delivery method with no provider set up does
 final class TakenValues {
 
@@ -34,22 +35,36 @@ final class TakenValues {
         final Set<String> valued = new LinkedHashSet<>(offers.keySet());
         valued.addAll(OfferedValues.of(textOf(outcome), sent).keySet());
         if (canChange(named, fields, valued)) {
-            offers.keySet().retainAll(named);
+            offers.keySet().removeIf(name -> !named.contains(name) && !breaksARule(name, sent));
         }
         return offers;
     }
 
+    // Whether the field holds a value a rule the model decided refuses: it is sent another whatever the failure names,
+    // as the value would fail again
+    private boolean breaksARule(final String name, final Map<String, String> sent) {
+        final String value = sent.get(name);
+        return value != null && !rules.meets(name, value, sent);
+    }
+
     // A value for the field if its value breaks a rule, or the model holds values to choose from for it that it
-    // doesn't hold, as a value the code compared it with is one
+    // doesn't hold, or the code shows values it knows for it that it doesn't hold, as a value the code compared it
+    // with is one
     private Optional<String> offer(final String name, final Map<String, String> sent) {
         final String value = sent.get(name);
-        final boolean listed = rules.hasCandidates(name, sent);
-        final boolean taken = value == null ? !listed
-                : rules.meets(name, value, sent) && (!listed || rules.isCandidate(name, value, sent));
+        final boolean taken = value == null ? !rules.hasCandidates(name, sent) : isTaken(name, value, sent);
         if (taken) {
             return Optional.empty();
         }
-        return rules.chosen(name, proposed(name, value, sent), sent);
+        return rules.chosen(name, proposed(name, value, sent), sent).filter(chosen -> !chosen.equals(value));
+    }
+
+    // Whether the value held meets every rule, is among the values to choose from where there are any, and among
+    // those the code knows where it shows any
+    private boolean isTaken(final String name, final String value, final Map<String, String> sent) {
+        return rules.meets(name, value, sent)
+                && (!rules.hasCandidates(name, sent) || rules.isCandidate(name, value, sent))
+                && rules.isKnownByTheCode(name, value, sent);
     }
 
     // The field's example where it holds one not sent before that the model takes, as the document's example is

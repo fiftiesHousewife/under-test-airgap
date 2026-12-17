@@ -19,7 +19,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A create's rules from its code: first the closed set the comparisons its last request met show, by the request's
+// A create's rules from its code: first the values the comparisons its last request met show, by the request's
 // id, then the values read from the class files, as values to try, when the try met an exception
 class ComparedFirstTest {
 
@@ -40,7 +40,7 @@ class ComparedFirstTest {
     void takesTheLastRequestsComparisonsFirstThenTheClassFiles() throws IOException {
         assertThat(compared().apply(new Fault("", "x.Thrown", "a.B.c:1"), Set.of("code")))
                 .extracting(Rule::getKeyword, Rule::getValues, Rule::getEvidence).containsExactly(
-                        tuple("enum", List.of("LOAN"), Evidence.COMPARISON),
+                        tuple("examples", List.of("LOAN"), Evidence.COMPARISON),
                         tuple("examples", List.of("CLIENT", "LOAN"), Evidence.BYTECODE));
     }
 

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
@@ -77,20 +78,12 @@ public final class FieldValues {
         return Optional.ofNullable(proposed);
     }
 
-    /**
-     * @param path a field's whole path
-     * @param value a value it may be sent
-     * @param body the body being chosen
-     * @return whether the value meets every rule decided for the field
-     */
+    /** @param path a field's path @param value a value @param body the body @return whether it meets every rule */
     public boolean meets(final String path, final String value, final Map<String, String> body) {
         return meeting.of(path, value, body);
     }
 
-    /**
-     * @param path a field's whole path
-     * @param value a value a try sent it, so it isn't chosen from the candidates again
-     */
+    /** @param path a field's whole path @param value a value a try sent it, so it isn't chosen again */
     public void sent(final String path, final String value) {
         sentByPath.computeIfAbsent(path, ignored -> new LinkedHashSet<>()).add(value);
     }
@@ -103,6 +96,17 @@ public final class FieldValues {
     /** @param path a field's whole path @param value a value @return whether the model holds it among the candidates */
     public boolean isCandidate(final String path, final String value, final Map<String, String> body) {
         return candidates(path, value, body).contains(value);
+    }
+
+    /** @param path a field's path @param value a value @param body the body @return whether firm evidence holds it */
+    public boolean isKnownByTheCode(final String path, final String value, final Map<String, String> body) {
+        return firm(path, "enum", body).isPresent() || firm(path, "examples", body)
+                .map(rule -> rule.getValues().contains(value))
+                .orElse(true);
+    }
+
+    private Optional<Rule> firm(final String path, final String keyword, final Map<String, String> body) {
+        return model.decided(path, keyword, body).filter(rule -> rule.getEvidence().rank() == 0);
     }
 
     /** @param path a field's whole path @param value a value @return whether a try sent the field the value */

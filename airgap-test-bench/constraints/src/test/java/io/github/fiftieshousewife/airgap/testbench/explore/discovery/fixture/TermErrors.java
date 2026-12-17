@@ -37,6 +37,11 @@ public final class TermErrors {
         return this;
     }
 
+    public TermErrors failWith(final String code) {
+        errors.add(new TermError(named + "." + code));
+        return this;
+    }
+
     public List<TermError> getErrors() {
         return Collections.unmodifiableList(errors);
     }

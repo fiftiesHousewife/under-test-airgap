@@ -9,7 +9,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-// The values to send a field: its closed set, then its values to try, each once, leaving out each value refused. The
+// The values to send a field: those of its closed set it holds as values to try too, then the rest of its closed set,
+// then its other values to try, each once, leaving out each value refused. The
 // value the body holds is left out too when a closed set the code showed leaves it out, as the code compared it with
 // that set; a set from the API document doesn't show that. When the code refuses the value held and nothing else is
 // left, the value next to it is sent: the next whole number not refused, or the other of true and false
@@ -28,7 +29,9 @@ final class Candidates {
     }
 
     List<String> with(final Optional<Rule> examples, final String held) {
-        final Set<String> values = new LinkedHashSet<>(closedSet);
+        final Set<String> values = new LinkedHashSet<>();
+        examples.ifPresent(rule -> closedSet.stream().filter(rule.getValues()::contains).forEach(values::add));
+        values.addAll(closedSet);
         examples.ifPresent(rule -> values.addAll(rule.getValues()));
         values.removeAll(refused);
         if (closedByTheCode && !closedSet.contains(held)) {

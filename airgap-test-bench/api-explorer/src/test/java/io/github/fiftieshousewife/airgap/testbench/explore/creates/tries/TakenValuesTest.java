@@ -26,7 +26,7 @@ class TakenValuesTest {
                 .build();
     }
 
-    private static TakenValues takenFrom(final Map<String, Field> fields, final Rule... rules) {
+    static TakenValues takenFrom(final Map<String, Field> fields, final Rule... rules) {
         final CreateRules model = new CreateRules();
         model.add(List.of(rules));
         final Map<String, String> types = new LinkedHashMap<>();
@@ -34,7 +34,7 @@ class TakenValuesTest {
         return new TakenValues(fields, BodyValues.of(types, model));
     }
 
-    private static Map<String, Field> fieldsOf(final Field... fields) {
+    static Map<String, Field> fieldsOf(final Field... fields) {
         final Map<String, Field> byName = new LinkedHashMap<>();
         List.of(fields).forEach(field -> byName.put(field.getName(), field));
         return byName;

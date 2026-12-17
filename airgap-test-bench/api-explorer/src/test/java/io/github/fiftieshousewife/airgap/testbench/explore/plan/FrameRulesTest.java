@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 class FrameRulesTest {
 
     private static final String FIXTURE = "io.github.fiftieshousewife.airgap.testbench.explore.discovery.fixture.";
+    private static final String PAIRED = FIXTURE + "PairedValidator.validate(Ljava/util/Map;)V";
     private static final String[] VALIDATED = {"loan.loanType required []", "loan.loanType minimum [1]",
         "loan.loanType maximum [4]", "principal required []"};
 
@@ -38,6 +39,14 @@ class FrameRulesTest {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folder the fixture classes are in")
     private static File fixtures() throws URISyntaxException {
         return new File(BuiltValidator.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+    }
+
+    private static List<String> pairedRules(final String... paths) throws URISyntaxException {
+        final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(Collections.singletonList(
+                fixtures()))), () -> Collections.singletonList(PAIRED));
+        return rules.apply(null, new LinkedHashSet<>(Arrays.asList(paths))).stream()
+                .map(rule -> shown(rule) + " when " + rule.getWhen().shown())
+                .collect(Collectors.toList());
     }
 
     private static String shown(final Rule rule) {
@@ -79,5 +88,20 @@ class FrameRulesTest {
         }
         assertThat(rules.apply(new Fault("invalid", FIXTURE + "TermsInvalid", FIXTURE + "BuiltValidator.validate:13"),
                 paths).stream().map(FrameRulesTest::shown)).containsExactlyInAnyOrder(VALIDATED);
+    }
+
+    @Test
+    @DisplayName("A field failing beside another is not taken beside it; one needed beside another is required")
+    void readsTheRulesBetweenTwoFields() throws URISyntaxException {
+        assertThat(pairedRules("groupId", "clientId", "repaymentEvery", "locale"))
+                .containsExactlyInAnyOrder("clientId notTaken [] when groupId sent",
+                        "locale required [] when repaymentEvery sent");
+    }
+
+    @Test
+    @DisplayName("A rule's condition names the other field by the whole path the create sends it at")
+    void readsTheConditionOnTheOtherFieldsWholePath() throws URISyntaxException {
+        assertThat(pairedRules("sms.groupId", "sms.clientId"))
+                .containsExactly("sms.clientId notTaken [] when sms.groupId sent");
     }
 }

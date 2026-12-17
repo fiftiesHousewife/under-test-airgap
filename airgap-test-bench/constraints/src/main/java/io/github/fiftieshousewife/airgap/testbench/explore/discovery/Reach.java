@@ -2,8 +2,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -88,5 +90,35 @@ public final class Reach {
 
     private boolean passes(final int at, final int branch) {
         return at != branch && flow.postDominates(at, branch);
+    }
+
+    /**
+     * @param way a branch and the side a path takes
+     * @param sites the method's error sites
+     * @return whether every other side of the branch fails: each path from it meets an error site before the method
+     *     ends, so the branch is a check the path passed, not a condition it is under
+     */
+    public boolean othersFail(final Dependence way, final Collection<Integer> sites) {
+        return flow.successorsOf(way.getBranch()).stream()
+                .filter(side -> side != way.getSide())
+                .allMatch(side -> !endsUnfailed(side, sites));
+    }
+
+    private boolean endsUnfailed(final int from, final Collection<Integer> sites) {
+        return reachedAvoiding(from, sites).stream().anyMatch(at -> flow.successorsOf(at).isEmpty());
+    }
+
+    // The instructions a path from one reaches without passing an error site
+    private Set<Integer> reachedAvoiding(final int from, final Collection<Integer> sites) {
+        final Set<Integer> seen = new HashSet<>();
+        final Deque<Integer> next = new ArrayDeque<>();
+        next.add(from);
+        while (!next.isEmpty()) {
+            final int at = next.poll();
+            if (!sites.contains(at) && seen.add(at)) {
+                next.addAll(flow.successorsOf(at));
+            }
+        }
+        return seen;
     }
 }
