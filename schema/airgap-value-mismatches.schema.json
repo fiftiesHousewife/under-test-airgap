@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-value-mismatches.schema.json",
+  "title": "The rework the explorer's value source needs (value-mismatches.jsonl), one JSON object a line",
+  "description": "Written by the test bench in the loop's folder, beside explore.jsonl, once the explorer's creates have ended, from each try's rules line in explore-sources.jsonl. A broken line is a value a try sent that broke a rule its create's model decided, which the value source should have met. An unexplained line is the last try of a create that ended failed, whose values met every rule decided, so the model lacks the rule the failure shows. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["kind", "create", "request_id"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {"enum": ["broken", "unexplained"], "description": "broken: a value broke a rule the model decided (a notTaken rule isn't counted: it is about whether to send the field); unexplained: a failed create's last try met every rule."},
+    "create": {"type": "string", "description": "The create that sent the try, as METHOD path."},
+    "request_id": {"type": "string", "description": "The try's request id in explore.jsonl, to replay it by."},
+    "field": {"type": "string", "description": "A broken line's field, by its path."},
+    "value": {"type": "string", "description": "The value the field was sent; empty if explore.jsonl doesn't show it."},
+    "rule": {
+      "type": "object",
+      "description": "The rule the value broke, as the try's rules line shows it.",
+      "required": ["keyword", "values", "evidence", "where"],
+      "additionalProperties": false,
+      "properties": {
+        "keyword": {"type": "string", "description": "What the rule is about, such as enum, maximum or maxLength."},
+        "values": {"type": "array", "items": {"type": "string"}, "description": "The rule's values, such as the closed set or the bound."},
+        "evidence": {"enum": ["COMPARISON", "SQL", "DATABASE_SCHEMA", "BYTECODE", "API_DOCUMENT", "MESSAGE", "NAME"], "description": "Where the rule was read, firmest first."},
+        "where": {"type": "string", "description": "Where in that source: a request id, a class and method, an operation."}
+      }
+    },
+    "status": {"type": "integer", "description": "An unexplained line's HTTP status."},
+    "response": {"type": "string", "description": "An unexplained line's response, cut to 2000 characters."},
+    "values": {"type": "object", "additionalProperties": {"type": "string"}, "description": "An unexplained line's values, by field; a value from the settings shows as ~withheld."}
+  }
+}

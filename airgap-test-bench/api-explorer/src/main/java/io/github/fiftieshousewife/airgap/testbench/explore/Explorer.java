@@ -4,11 +4,13 @@ package io.github.fiftieshousewife.airgap.testbench.explore;
 import io.github.fiftieshousewife.airgap.testbench.classpath.Resource;
 import io.github.fiftieshousewife.airgap.testbench.console.Progress;
 import io.github.fiftieshousewife.airgap.testbench.explore.dates.RelativeDates;
+import io.github.fiftieshousewife.airgap.testbench.explore.mismatches.ValueMismatches;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Candidates;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.RouteTable;
+import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SchemaRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.TableClasses;
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocuments;
@@ -134,6 +136,8 @@ public final class Explorer implements Exerciser {
     private void ended(final ExploreLog out, final RouteTable routes, final Statements statements) throws IOException {
         out.summary(routes.all(), statements.count());
         Prerequisites.written(statements, log.getAbsoluteFile().getParentFile(), record).forEach(progress::row);
+        ValueMismatches.written(log, new File(log.getAbsoluteFile().getParentFile(), SourcesLog.FILE))
+                .forEach(progress::row);
     }
 
     // Whether another request may be sent: not once the login is lost or every route is spent (see Budget); else the

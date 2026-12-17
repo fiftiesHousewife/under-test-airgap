@@ -1170,6 +1170,13 @@ mvn io.github.fiftieshousewife:airgap-maven-plugin:test-bench -Dairgap.createsOn
 - When an earlier run wrote `explore-results.jsonl`, the console then compares the two: how many POST endpoints
   succeeded in each run, from how many requests, and each whose ending changed, such as
   `succeeded -> failed  POST /taxes/component`.
+- `value-mismatches.jsonl` ([schema](../../schema/airgap-value-mismatches.schema.json)) lists the rework the explorer's
+  value source needs, and the console shows the commonest:
+
+  | Line | What it shows | What to do |
+  |---|---|---|
+  | `broken` | A value a try sent broke a rule its create's model held | Fix how the value was chosen |
+  | `unexplained` | A create ended failed, its last try meeting every rule | Find the rule the model lacks, by replaying the try |
 - The application is then kept running, with `running.json` written, so you can send a create's try again by hand.
 
 ## When it stops

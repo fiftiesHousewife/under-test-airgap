@@ -80,7 +80,11 @@ Each drive, in this order:
 3. Read the console's line for each create as it ends; `explore-results.jsonl` holds them all once the creates end.
 4. Read the comparison with the drive before, which the console prints once the creates end: the creates made and
    the tries sent by each, and each create whose ending changed. Look at those creates' tries in `explore.jsonl`.
-5. Delete `running.json` to stop the application before the next drive. Its database keeps every row this drive made,
+5. Read `value-mismatches.jsonl`, the rework the value source needs: a `broken` line is a value that broke a rule its
+   create's model held, a bug in how the value was chosen; an `unexplained` line is the last try of a create that ended
+   failed with every rule met, so the model lacks a rule. Replay an unexplained try by its id to find that rule, and fix
+   the commonest first.
+6. Delete `running.json` to stop the application before the next drive. Its database keeps every row this drive made,
    and a create sent again meets its own earlier row ("already exists"), so every drive starts the application afresh.
 
 ## Replaying one try
