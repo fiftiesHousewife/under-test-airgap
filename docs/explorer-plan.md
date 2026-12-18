@@ -1243,10 +1243,17 @@ nine creates.
   and sent the key of a row made there met it, and so does one that read a table rows were set in; a request that
   sent another row's key is the application's own fault, and keeps its test expected to fail (`BehaviourTest`).
 
+- `RowValues` copies only a row the application made, never one made with SQL before it (`MadeKeys.notMadeIn`), and a
+  row of a table with no such row refers to the lowest row of each table it refers to, by a foreign key that may be
+  NULL too, so the application's code that follows the relation finds a row (`CopiedRowsTest`, `ConditionRowsTest`).
+  It sets every such foreign key, not only one the entity maps as a relation: reading the entity's columns would add
+  a dependency on schema inference for a difference no case has shown.
+
 Left:
-- a maker that never reached its INSERT, so it isn't known to be the table's maker yet;
-- `RowValues` copying a row the application made, and setting a nullable foreign key the entity maps as a relation,
-  which needs the entity's columns from schema inference;
+- a maker that never reached its INSERT, so it isn't known to be the table's maker yet. Learning it from the entity
+  the failed request built doesn't work: in the last trial run's record, none of the 60 loan creates that ended in a
+  400, 404 or 500 entered the loan's constructor. Each failed before the code that builds the loan, and every create
+  builds the same command record. Another source is needed;
 - removing the filler rows earlier drives left, which needs the trial application running.
 
 #### Step 18. One ruleset, with a class for each kind of rule

@@ -50,8 +50,8 @@ public final class ConditionRows {
             + " out through it")
     public ConditionRows(final Connection connection, final Catalog catalog, final Fillers fillers) {
         this.queries = new RowQueries(connection);
-        this.values = new RowValues(queries, fillers);
         this.keys = new MadeKeys(queries);
+        this.values = new RowValues(queries, fillers, keys);
         this.tables = new SchemaTables(catalog);
         this.connection = connection;
     }

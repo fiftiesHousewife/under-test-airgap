@@ -11,27 +11,30 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-// The values a row made with SQL starts from: a row of its table, copied, with a fresh value in each unique column;
-// with a fresh value too in each column of a unique key of several columns that isn't a foreign key; or, for an empty
-// table, a filler in each column that may not be NULL: a foreign key the lowest value of the column
-// it refers to; a value the column needs, such as an enum's name, where the fillers have one; otherwise a number 1, a
-// date the run's, a true-or-false false, text a short word cut to the column's size. A column the database fills, an
-// identity, is left to it.
+// The values a row made with SQL starts from: a row of its table the application made, copied, never one made with SQL,
+// with a fresh value in each unique column; with a fresh value too in each column of a unique key of several columns
+// that isn't a foreign key; or, for a table with no such row, a filler in each column that may not be NULL, and in each
+// foreign key that may, as the application's code may follow it: a foreign key the lowest value of the column it refers
+// to, left NULL where that table has no row; a value the column needs, such as an enum's name, where the fillers have
+// one; otherwise a number 1, a date the run's, a true-or-false false, text a short word cut to the column's size. A
+// column the database fills, an identity, is left to it.
 final class RowValues {
 
     private static final List<String> NUMBERS = Arrays.asList("NUMERIC", "DECIMAL", "DOUBLE", "REAL");
 
     private final RowQueries queries;
     private final Fillers fillers;
+    private final MadeKeys made;
 
-    RowValues(final RowQueries queries, final Fillers fillers) {
+    RowValues(final RowQueries queries, final Fillers fillers, final MadeKeys made) {
         this.queries = queries;
         this.fillers = fillers;
+        this.made = made;
     }
 
     Map<String, String> of(final Table table) throws SQLException {
-        final Map<String, String> row = queries.row(Sql.of("SELECT * FROM {} FETCH FIRST 1 ROWS ONLY",
-                Sql.name(table.getName())));
+        final Map<String, String> row = queries.row(Sql.of("SELECT * FROM {} WHERE {} FETCH FIRST 1 ROWS ONLY",
+                Sql.name(table.getName()), made.notMadeIn(table).orElse(Sql.of("TRUE"))));
         if (row.isEmpty()) {
             fill(table, row);
         }
@@ -55,10 +58,24 @@ final class RowValues {
 
     private void fill(final Table table, final Map<String, String> row) throws SQLException {
         for (final Column column : table.getColumns()) {
-            if (!column.isNullable() && !column.isDefaulted() && !column.isIdentity()) {
-                row.put(column.getName(), filler(table, column));
+            if (isFilled(table, column)) {
+                filled(table, column, row);
             }
         }
+    }
+
+    // The column's filler put in the row; a foreign key that may be NULL left out where its table has no row
+    private void filled(final Table table, final Column column, final Map<String, String> row) throws SQLException {
+        final String filler = filler(table, column);
+        if (filler != null || !column.isNullable()) {
+            row.put(column.getName(), filler);
+        }
+    }
+
+    // A column that may not be NULL and the database doesn't fill, or a foreign key that may be
+    private static boolean isFilled(final Table table, final Column column) {
+        return column.isNullable() ? table.getKeys().stream().anyMatch(key -> key.getColumn().equals(column.getName()))
+                : !column.isDefaulted() && !column.isIdentity();
     }
 
     // The filler of a column, by its name in any case: text if the table has no such column, which the database refuses

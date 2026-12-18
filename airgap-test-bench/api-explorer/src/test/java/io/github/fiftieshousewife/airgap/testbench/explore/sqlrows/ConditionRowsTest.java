@@ -15,6 +15,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // Rows found and made with SQL for a lending application's lookups, on an H2 database in its Postgres dialect
@@ -72,7 +73,10 @@ class ConditionRowsTest {
     }
 
     @Test
-    void fillsARowOfAnEmptyTableWithTheLowestRowOfEachTableItRefersToAndValuesThatFitItsColumns() throws SQLException {
+    @DisplayName("A row of an empty table refers to the lowest row of each table it refers to, by a foreign key that"
+            + " may be NULL too, and holds values that fit its columns")
+    void fillsARowOfAnEmptyTableWithTheLowestRowOfEachTableItRefersToAndValuesThatFitItsColumns()
+            throws SQLException {
         try (Connection connection = database("empty")) {
             final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
             final String made = rows.make(RowConditions.builder().table("m_client").build(), "id");
@@ -83,7 +87,7 @@ class ConditionRowsTest {
                     () -> assertThat(rows.find(client, "office_id")).contains("1"),
                     () -> assertThat(rows.find(client, "account_no")).contains("a1"),
                     () -> assertThat(rows.find(client, "short_name")).contains("airg"),
-                    () -> assertThat(rows.find(client, "gender_cv_id")).isEmpty());
+                    () -> assertThat(rows.find(client, "gender_cv_id")).contains("1"));
         }
     }
 

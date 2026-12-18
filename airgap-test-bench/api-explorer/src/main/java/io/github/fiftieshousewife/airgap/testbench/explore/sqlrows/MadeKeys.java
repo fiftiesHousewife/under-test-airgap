@@ -39,6 +39,16 @@ final class MadeKeys {
                 Sql.joined(", ", keys.stream().sorted().map(Sql::text).collect(Collectors.toList()))));
     }
 
+    // The condition a row copied must meet: none of its columns holds the key of a row made with SQL
+    Optional<Sql> notMadeIn(final Table table) {
+        final List<Sql> each = table.getColumns().stream()
+                .map(column -> notMade(table, column.getName()))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .collect(Collectors.toList());
+        return each.isEmpty() ? Optional.empty() : Optional.of(Sql.joined(" AND ", each));
+    }
+
     void identityAbove(final Table table, final Set<String> given) throws SQLException {
         for (final Column each : table.getColumns()) {
             if (each.isIdentity() && given.contains(each.getName())) {
