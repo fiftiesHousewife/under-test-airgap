@@ -108,9 +108,27 @@ Login, the order the run takes endpoints in, replay and the generated tests are 
 
 ## The steps
 
-The core is built as a new package beside the current one, chosen by a test bench setting (decision 15). Each step is
-a thin slice, end to end on the small lending API, and passes before the next starts. Each step adds the rule kinds
-it needs.
+Discovery is built first, since the core can only send what discovery finds; then the core, as a new package beside
+the current one, chosen by a test bench setting (decision 15).
+
+**Measuring first.** An hour, offline: the existing analysis run before any request from the method that handles the
+trial application's loan endpoint, and from those of its chain (the loan product, the client and its activation). What
+it finds and misses sets the order of the discovery steps.
+
+**Discovery.** A new package that starts from the method handling a request and runs before the first request. It
+reuses the general `flow` code (control flow, post-dominators); the readers are written again against the new model
+of a site. Each step is tested on small fixture applications.
+
+| Step | What | Done when |
+|---|---|---|
+| D1. Sites | Every kind of site (decision 19), the conditions each depends on, each value followed back to the request | A fixture holding each kind of site gives each its rule |
+| D2. Adapters | The five points (decision 20) for JAX-RS with Gson and Spring MVC with Jackson; exception handlers and mappers giving each failure's status | The trial application's loan endpoint and the small lending API each give their rules from their handlers |
+| D3. Which endpoint adds to which table | From the entities or tables each endpoint's code saves (decision 4) | Each create of the small lending API is matched to its table before any request |
+| D4. Reference data | Tables no endpoint adds to, and the starting records meeting the rules (decision 13) | A fixture endpoint needing a reference record finds one in the starting data |
+| D5. Secrets | Where each secret's value has to come from (decision 22) | A fixture with each of the seven places gives each its rule |
+
+**The core.** Each step is a thin slice, end to end on the small lending API, and passes before the next starts. Each
+step adds the rule kinds it needs.
 
 | Step | What | Done when |
 |---|---|---|
@@ -122,9 +140,8 @@ it needs.
 | 6. Values code computes | Methods run in a separate JVM under the agent | An enum's lookup by name gives the field's allowed values |
 | 7. Switch | The core becomes the default; the search is deleted in the same change | The small lending API reaches every 2xx it reached before; the trial application's loan endpoint is measured |
 
-Before step 1, a quick check on the trial application's loan endpoint: run the spike's reading on it, put a request
-together by hand from the rules found, following decisions 7 to 12, and send it. What the readers miss there is the
-first list of reader defects.
+**The bar.** After step 6, the trial application's loan chain is sent on a fresh database, its login working: how much
+of it succeeds with nothing learned from failures. Each failure is a reader defect, traced to its site.
 
 ## Open work
 
