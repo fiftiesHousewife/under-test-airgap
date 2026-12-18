@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -48,7 +49,7 @@ class RulesShownTest {
         final CreateRules model = new CreateRules();
         model.add(List.of(Rule.builder()
                 .path("fee")
-                .keyword(CreateRules.NOT_TAKEN)
+                .kind(Kinds.NOT_TAKEN)
                 .values(List.of())
                 .evidence(Evidence.BYTECODE)
                 .where("a.Loans.create")

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -137,7 +138,7 @@ public final class BodyValues {
      */
     public Map<String, String> equalled(final Map<String, String> body) {
         final Map<String, String> equal = new LinkedHashMap<>();
-        body.keySet().forEach(field -> model().decided(field, "sameAs", body)
+        body.keySet().forEach(field -> model().decided(field, Kinds.SAME_AS, body)
                 .map(rule -> body.get(rule.getValues().get(0)))
                 .ifPresent(value -> equal.put(field, value)));
         return equal;

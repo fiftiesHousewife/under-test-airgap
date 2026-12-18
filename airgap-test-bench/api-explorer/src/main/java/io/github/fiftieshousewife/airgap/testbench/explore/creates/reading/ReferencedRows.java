@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ final class ReferencedRows {
     // The table and key column, as table.column, a bytecode rule refers the field to
     private static Optional<String> referred(final CreateRules model, final String path,
             final Map<String, String> body) {
-        return model.decided(path, "references", body)
+        return model.decided(path, Kinds.REFERENCES, body)
                 .filter(rule -> rule.getEvidence() == Evidence.BYTECODE)
                 .map(Rule::getValues)
                 .filter(values -> !values.isEmpty())

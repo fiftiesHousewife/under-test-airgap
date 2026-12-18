@@ -35,7 +35,7 @@ public final class ReadRules {
                         .where(where).build())));
         AcceptedNames.refused(tried.getComparisons(), body).forEach(path -> rules.add(Rule.builder()
                 .path(path)
-                .keyword(CreateRules.NOT_TAKEN)
+                .kind(Kinds.NOT_TAKEN)
                 .values(Collections.singleton(body.get(path)))
                 .evidence(Evidence.COMPARISON)
                 .where(where)

@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.ListedValues;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.MessageLimits;
@@ -35,7 +35,7 @@ final class MessageRules {
         final MessageRules found = new MessageRules(route);
         listed(read, body).forEach((path, values) -> found.add(path, "enum", values));
         MessageLimits.takenOnlyOtherwise(read.getText(), body)
-                .forEach(path -> found.add(path, CreateRules.NOT_TAKEN, Collections.emptyList()));
+                .forEach(path -> found.add(path, Kinds.NOT_TAKEN.keyword(), Collections.emptyList()));
         MessageLimits.of(read.getText(), body).forEach((path, limits) -> limits
                 .forEach((keyword, value) -> found.add(path, keyword, Collections.singleton(value))));
         Rejections.mostCharacters(read.getText(), body)

@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.mismatches;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreateResults;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,7 +25,7 @@ final class MismatchLogs {
 
     static Map<String, Object> notTaken() {
         final Map<String, Object> notTaken = broken(rule("POST /loans", Evidence.MESSAGE));
-        notTaken.put("keyword", CreateRules.NOT_TAKEN);
+        notTaken.put("keyword", Kinds.NOT_TAKEN.keyword());
         return notTaken;
     }
 

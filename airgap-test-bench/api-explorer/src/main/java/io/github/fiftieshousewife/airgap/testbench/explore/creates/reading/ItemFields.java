@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
@@ -46,7 +45,7 @@ final class ItemFields {
             return;
         }
         if (!paths.contains(otherPath)) {
-            rules.add(rule.path(onePath).keyword(CreateRules.NOT_TAKEN).build());
+            rules.add(rule.path(onePath).kind(Kinds.NOT_TAKEN).build());
             return;
         }
         rules.add(rule.path(otherPath).kind(Kinds.REQUIRED).when(Condition.sent(onePath)).build());

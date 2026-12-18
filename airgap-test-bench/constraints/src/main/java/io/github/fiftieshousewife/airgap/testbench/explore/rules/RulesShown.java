@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +44,7 @@ public final class RulesShown {
         if (rule.getWhen() != null) {
             shown.put("when", rule.getWhen().shown());
         }
-        shown.put("met", !CreateRules.NOT_TAKEN.equals(rule.getKeyword()) && MeetsAll.meets(rule, body));
+        shown.put("met", !rule.is(Kinds.NOT_TAKEN) && MeetsAll.meets(rule, body));
         return shown;
     }
 }

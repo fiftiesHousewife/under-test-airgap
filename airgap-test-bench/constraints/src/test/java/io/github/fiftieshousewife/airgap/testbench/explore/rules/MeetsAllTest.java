@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -67,7 +68,7 @@ class MeetsAllTest {
     void letsRulesAboutTheFieldPass() {
         final CreateRules model = modelOf(
                 rule("required", "true"),
-                rule(CreateRules.NOT_TAKEN, "x"),
+                rule(Kinds.NOT_TAKEN.keyword(), "x"),
                 rule("examples", "9"),
                 rule("pattern", "[unclosed"));
         assertThat(new MeetsAll(model).of(RATE, "x", BODY)).isTrue();

@@ -11,8 +11,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.NotTake
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -92,7 +93,7 @@ class TriedRulesTest {
         rules.notTaken(List.of(new NotTaken("officeId", "7", "The parameter officeId is not supported.")));
 
         assertAll(
-                () -> assertThat(model.decided("officeId", CreateRules.NOT_TAKEN, Map.of())).get()
+                () -> assertThat(model.decided("officeId", Kinds.NOT_TAKEN.keyword(), Map.of())).get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("7")),
                 () -> assertThat(rules.added(TryOutcome.builder().status(400).text("{}")
                         .missing(Map.of("officeId", "integer")).build(), Map.of(), tries).getRequired()).isEmpty());

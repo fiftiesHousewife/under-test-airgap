@@ -68,7 +68,7 @@ public final class TriedRules {
     public void notTaken(final Collection<NotTaken> fields) {
         fields.forEach(field -> model.add(Collections.singletonList(about(field.getField(), Evidence.MESSAGE)
                 .toBuilder()
-                .keyword(CreateRules.NOT_TAKEN)
+                .kind(Kinds.NOT_TAKEN)
                 .values(field.getValue() == null ? Collections.emptySet() : Collections.singleton(field.getValue()))
                 .build())));
     }
@@ -130,8 +130,8 @@ public final class TriedRules {
 
     private Set<String> requiredIn(final TryOutcome read, final Set<String> paths, final Map<String, String> body) {
         return withLacked(paths, read).stream()
-                .filter(path -> model.decided(path, "required", body).isPresent())
-                .filter(path -> !model.decided(path, CreateRules.NOT_TAKEN, body).isPresent())
+                .filter(path -> model.decided(path, Kinds.REQUIRED, body).isPresent())
+                .filter(path -> !model.decided(path, Kinds.NOT_TAKEN.keyword(), body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

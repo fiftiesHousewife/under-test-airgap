@@ -18,13 +18,11 @@ import java.util.stream.Collectors;
  * the rules from the firmest source decide; rules of equal rank are combined, closed sets intersected, bounds the
  * tighter one and values to try joined. Where the sources that state rules disagree (see {@link Conflict}) and a value
  * can meet them all, they decide together, the tightest bound or the shared values. A failure never removes a rule.
- * A rule whose keyword is {@link
- * #NOT_TAKEN} holds that the application doesn't take the field at all; one whose keyword is {@code not} holds values
- * it refuses, as in JSON Schema.
+ * A rule of the kind {@link Kinds#NOT_TAKEN} holds that the application doesn't take the field at all; one whose
+ * keyword is {@code not} holds values it refuses, as in JSON Schema.
  */
 public final class CreateRules {
 
-    public static final String NOT_TAKEN = "notTaken";
     private final RuleIndex rules = new RuleIndex();
     private int changes;
     private final Map<List<Object>, Resolution> settled = new HashMap<>();
@@ -48,9 +46,9 @@ public final class CreateRules {
      *     its values to try, leaving out each value refused (see Candidates)
      */
     public List<String> candidates(final String path, final Map<String, String> body) {
-        return SameAsHeld.first(decided(path, SameAsHeld.KEYWORD, body), body, new Candidates(
-                decided(path, "enum", body), decided(path, "not", body))
-                .with(decided(path, "examples", body), body.get(path)));
+        return SameAsHeld.first(decided(path, Kinds.SAME_AS, body), body, new Candidates(
+                decided(path, Kinds.ENUM, body), decided(path, Kinds.NOT, body))
+                .with(decided(path, Kinds.EXAMPLES, body), body.get(path)));
     }
 
     /**
@@ -74,8 +72,13 @@ public final class CreateRules {
      *     for a field whose value refers to a table's rows, as they come from that table
      */
     public Optional<Rule> decided(final String path, final String keyword, final Map<String, String> body) {
-        return "examples".equals(keyword) && !holding(path, "references", body).isEmpty() ? Optional.empty()
-                : Deciding.of(holding(path, keyword, body));
+        return Kinds.EXAMPLES.keyword().equals(keyword) && !holding(path, Kinds.REFERENCES.keyword(), body).isEmpty()
+                ? Optional.empty() : Deciding.of(holding(path, keyword, body));
+    }
+
+    /** The rule of a kind that decides: see {@link #decided(String, String, Map)}. */
+    public Optional<Rule> decided(final String path, final Kinds kind, final Map<String, String> body) {
+        return decided(path, kind.keyword(), body);
     }
 
     /**

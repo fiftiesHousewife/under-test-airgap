@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Compariso
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Outcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.TriedComparisons;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -101,7 +102,7 @@ class ReadRulesTest {
         assertThat(compared(List.of(new Comparison("contains", null, List.of("name"), taken, Outcome.NONE),
                 new Comparison("contains", null, List.of("legacyFee"), taken, Outcome.NONE)), body))
                 .extracting(Rule::getPath, Rule::getKeyword)
-                .containsExactly(tuple("legacyFee", CreateRules.NOT_TAKEN));
+                .containsExactly(tuple("legacyFee", Kinds.NOT_TAKEN.keyword()));
     }
 
     private static List<Rule> compared(final List<Comparison> comparisons, final Map<String, String> body) {

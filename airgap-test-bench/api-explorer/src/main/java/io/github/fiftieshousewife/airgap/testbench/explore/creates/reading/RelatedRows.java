@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
@@ -60,7 +61,7 @@ final class RelatedRows {
     // The table.column each field's value refers to, by the model's rules from any source
     private static Map<String, String> targets(final CreateRules model, final Map<String, String> body) {
         final Map<String, String> targets = new HashMap<>();
-        body.keySet().forEach(path -> model.decided(path, "references", body)
+        body.keySet().forEach(path -> model.decided(path, Kinds.REFERENCES, body)
                 .map(Rule::getValues)
                 .filter(values -> !values.isEmpty())
                 .ifPresent(values -> targets.put(path, LookupConditions.plain(values.get(0)))));

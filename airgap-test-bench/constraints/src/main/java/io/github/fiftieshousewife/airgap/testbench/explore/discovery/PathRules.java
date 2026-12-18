@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
@@ -67,7 +66,7 @@ public final class PathRules {
     // test that another is sent: past a check of anything else, the failure is that check's
     private Optional<Rule> met(final Compared check, final Optional<Condition> when) {
         if (NextChecks.isSent(check)) {
-            return when.map(ignored -> rule(check, CreateRules.NOT_TAKEN, Collections.emptyList()));
+            return when.map(ignored -> rule(check, Kinds.NOT_TAKEN.keyword(), Collections.emptyList()));
         }
         return met(check);
     }

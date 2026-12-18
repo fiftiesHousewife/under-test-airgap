@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -29,7 +30,7 @@ final class LeftOut {
     private Set<String> leftOut() {
         final Set<String> notTaken = new LinkedHashSet<>();
         body.keySet().stream()
-                .filter(path -> model.decided(path, CreateRules.NOT_TAKEN, left).isPresent())
+                .filter(path -> model.decided(path, Kinds.NOT_TAKEN.keyword(), left).isPresent())
                 .forEach(path -> {
                     notTaken.add(path);
                     left.remove(path);
@@ -42,7 +43,7 @@ final class LeftOut {
         final Map<String, String> with = new LinkedHashMap<>(left);
         with.put(path, body.get(path));
         final boolean taken = with.keySet().stream()
-                .noneMatch(field -> model.decided(field, CreateRules.NOT_TAKEN, with).isPresent());
+                .noneMatch(field -> model.decided(field, Kinds.NOT_TAKEN.keyword(), with).isPresent());
         if (taken) {
             left.put(path, body.get(path));
         }
