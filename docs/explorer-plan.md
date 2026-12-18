@@ -1192,7 +1192,17 @@ the `avoided` numbers a row found had to miss, and the any-row fallback in `Look
 `AvoidedRowTest`, whose case `PlacedLookupTest` now holds. Two removals the step named turned out wrong:
 `HeldMarkers.unheld` and `SharedExamples` are how a place is learned for a field that never holds a marker, a number
 parsed as such or an example from the API document, and without them `SharedNumberLookupTest` and 26 lending tests
-fail. They stay. Left: `SMALL_NUMBER`, kept for places no try tied, and the lending cases.
+fail. They stay. `SMALL_NUMBER` stays too: at a place no try tied, a whole number below 100 is as likely a loop's
+counter as a field's value, and tying it by value would tie the counter to any field sent that number.
+
+The keys-at-1 test is built: `KeysAtOneTest` runs the lending creates twice, once with every table's keys starting
+at 1 and once with each table's starting at its own hundred (`OwnHundreds`), and holds the number of creates that
+succeed only one way as a ceiling. The ceiling is 0, and both runs make loans, the second with keys from 100. The
+cases unit tests hold already: a place tied on the marker try keeps its field whatever it holds later
+(`PlacedFieldsTest`), a shared helper ties no field by place (`PlacedFieldsTest`), a lookup at a placed statement leaves
+another field sending the same id as it is (`PlacedLookupTest`), and a charge whose only rows have keys other fields
+send gets one (`SharedKeyRowTest`). Left: the live check on the nine creates, which waits for a run on the trial
+application.
 
 #### Step 17. Rows made with SQL
 
