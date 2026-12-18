@@ -58,20 +58,20 @@ public interface Held {
 
 public interface Kind {
     String keyword();
-    default Optional<Boolean> judged(Held rule, Map<String, String> body) { return Optional.empty(); }
-    default boolean valueMeets(Held rule, Map<String, String> body) { return judged(rule, body).orElse(true); }
+    default Optional<Boolean> verdict(Held rule, Map<String, String> body) { return Optional.empty(); }
+    default boolean isMetBy(Held rule, Map<String, String> body) { return verdict(rule, body).orElse(true); }
     default boolean isLimit() { return false; }
     default boolean isComparedAcrossSources() { return true; }
-    default Combination combined(List<? extends Held> sameRank) { return Combination.first(sameRank); }
+    default Combination combination(List<? extends Held> sameRank) { return Combination.first(sameRank); }
     default boolean canMeetAll(List<? extends Held> stating) { return false; }
-    default Order ordered(Held one, Held other) { return Order.byRank(one, other); }
+    default Order order(Held one, Held other) { return Order.byRank(one, other); }
     default void offered(Held rule, Offer offer) { }
     default Optional<String> plainValue(Held rule) { return Optional.empty(); }
     void written(Held rule, SchemaPart part);
 }
 ```
 
-- `judged` is today's `Meets.of`, used to settle a [conflict](explorer-simplification-plan.md#conflicts). `valueMeets`
+- `verdict` is today's `Meets.of`, used to settle a [conflict](explorer-simplification-plan.md#conflicts). `isMetBy`
   is today's `MeetsAll.meets`. The two differ for `not` and `pattern`, so both stay. Making them one is a separate,
   tested change.
 - `Combination` holds which rule to keep and its values. `Order` holds the stricter, the looser and the value only the
@@ -81,17 +81,17 @@ public interface Kind {
 
 | Class | Keywords | Overrides |
 |---|---|---|
-| `Bound` | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `minItems`, `maxItems` | `judged`, `isLimit`, `combined` (tightest), `canMeetAll`, `ordered` (higher lower bound, text of the looser length) |
-| `ClosedSet` | `enum` | `judged`, `combined` (intersected), `canMeetAll`, `ordered` (set inside the other), `offered` |
-| `Refused` | `not` | `valueMeets`, `combined` (joined), `offered` |
-| `Examples` | `examples` | `combined` (joined), `isComparedAcrossSources` false, `offered` |
-| `Typed` | `type` | `judged`, `ordered` (number over text, `x`), `plainValue`, `isLimit` |
+| `Bound` | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `minItems`, `maxItems` | `verdict`, `isLimit`, `combination` (tightest), `canMeetAll`, `order` (higher lower bound, text of the looser length) |
+| `ClosedSet` | `enum` | `verdict`, `combination` (intersected), `canMeetAll`, `order` (set inside the other), `offered` |
+| `Refused` | `not` | `isMetBy`, `combination` (joined), `offered` |
+| `Examples` | `examples` | `combination` (joined), `isComparedAcrossSources` false, `offered` |
+| `Typed` | `type` | `verdict`, `order` (number over text, `x`), `plainValue`, `isLimit` |
 | `Format` | `format` | `plainValue`, `isLimit` |
-| `Matching` | `pattern` | `valueMeets`, `isLimit` |
-| `Required` | `required` | `judged`, `isComparedAcrossSources` false, and the check now in `Required.unheld` |
+| `Matching` | `pattern` | `isMetBy`, `isLimit` |
+| `Required` | `required` | `verdict`, `isComparedAcrossSources` false, and the check now in `Required.unheld` |
 | `NotTaken` | `notTaken` | shown unmet in a rules line |
 | `References` | `references` | none: the row's id is chosen apart |
-| `SameAs` | `sameAs` | `judged`, `offered` (the other field's value) |
+| `SameAs` | `sameAs` | `verdict`, `offered` (the other field's value) |
 | `Other` | any keyword not listed | none |
 
 ### Interface or enum
@@ -120,11 +120,11 @@ public Kind kind() { return RuleKind.of(keyword).kind(); }   // a lookup in a ma
 
 | Today | After |
 |---|---|
-| `Meets.of(rule, body)` | `rule.kind().judged(rule, body)` |
-| `MeetsAll.meets`'s three `if`s | `rule.kind().valueMeets(rule, body)` |
-| `Combined.of(rules)` | `first.kind().combined(rules)`, applied by `CreateRequestRules` |
+| `Meets.of(rule, body)` | `rule.kind().verdict(rule, body)` |
+| `MeetsAll.meets`'s three `if`s | `rule.kind().isMetBy(rule, body)` |
+| `Combined.of(rules)` | `first.kind().combination(rules)`, applied by `CreateRequestRules` |
 | `MeetBoth.canMeetAll` | `first.kind().canMeetAll(stating)` |
-| `Stricter.of(one, other)` | `one.kind().ordered(one, other)`, made a `Conflict` by `Conflicts` |
+| `Stricter.of(one, other)` | `one.kind().order(one, other)`, made a `Conflict` by `Conflicts` |
 | `NOT_LIMITS.contains(keyword)` | `!rule.kind().isLimit()` |
 | `CreateRequestRules.candidates`' three `decided` calls | each deciding rule's `kind().offered(rule, offer)`, then `Candidates` |
 
@@ -132,7 +132,7 @@ What stays outside the kinds:
 
 - **Evidence.** The ranking is the model's, the same for every kind: `CreateRequestRules.firmest` filters refuted rules and
   rules whose `onlyWhen` the body doesn't meet, `MeetBoth` keeps the firmest rank. A kind sees `rank()` only to break a tie
-  in `ordered`.
+  in `order`.
 - **`when`.** The model filters by `Rule.holdsFor(body)` before a kind sees the rules, as now. `Conflicts` still leaves
   a rule under a condition out. The schema writer reads `when` itself (see below).
 - **`where`.** Only shown and written. No kind reads it.
@@ -295,7 +295,7 @@ is done, not as a keyword string before it.
 
 | Risk | What guards against it |
 |---|---|
-| A kind decides a little differently from the `if` it replaces, as `Meets` and `MeetsAll` do for `pattern` | Steps 2 to 8 change no test; `judged` and `valueMeets` stay apart |
+| A kind decides a little differently from the `if` it replaces, as `Meets` and `MeetsAll` do for `pattern` | Steps 2 to 8 change no test; `verdict` and `isMetBy` stay apart |
 | `MeetsAll` runs for each candidate of each field on each try, so a slow `kind()` slows every create | `RuleKind.of` is one lookup in a map built once; a field could cache it later if a recording shows the need |
 | A cycle between `rules` and `rules/kinds` | Kinds see only `Held` and return `Combination` and `Order` |
 | A misspelt keyword string leaves a rule unread | `KindsTest` from step 1; the builder from step 9 |
@@ -309,7 +309,7 @@ is done, not as a keyword string before it.
   for fields that can't be sent together": that is `notTaken` under `when`, written as `dependentSchemas`. Its step 9
   moves what isn't a field's rule out of `constraints`; the `kinds` package is part of what stays.
 - **[The explorer plan](explorer-plan.md#combining-the-constraints).** Its tables of combining the constraints and of
-  [rules across fields](explorer-plan.md#rules-across-fields) are what `combined`, `canMeetAll` and `when` carry out.
+  [rules across fields](explorer-plan.md#rules-across-fields) are what `combination`, `canMeetAll` and `when` carry out.
   Its one maker of values is `FieldValues`, which keeps its methods here.
 - **[The plan for rules only the code holds](code-only-validations-plan.md).** Its one model of a rule is `Rule`,
   unchanged. Its generated test for each rule the API document doesn't state can compare the create's schema with the
@@ -317,6 +317,6 @@ is done, not as a keyword string before it.
 
 ## Open questions
 
-- Whether `judged` and `valueMeets` can become one once every kind has its own tests.
+- Whether `verdict` and `isMetBy` can become one once every kind has its own tests.
 - Whether the schema line is written once per create or once per try.
 - Whether the API document's own schema for the create should be written beside the model's, for a reader to compare.
