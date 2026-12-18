@@ -70,7 +70,7 @@
               "required": ["keyword", "values", "evidence", "where", "met"],
               "additionalProperties": false,
               "properties": {
-                "keyword": {"type": "string", "description": "What the rule is about: enum, examples, not, notTaken, required, type, format, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minLength, maxLength, minItems, maxItems, pattern, references, sameAs (the field must be sent the value of the field its one value names), parsedWith (the field's date must parse with the pattern and the locale the two fields its values name hold) and the like."},
+                "keyword": {"type": "string", "description": "What the rule is about: enum, not, notTaken, required, type, format, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minLength, maxLength, minItems, maxItems, pattern, references, sameAs (the field must be sent the value of the field its one value names), parsedWith (the field's date must parse with the pattern and the locale the two fields its values name hold) and the like."},
                 "values": {"type": "array", "items": {"type": "string"}, "description": "The rule's values, such as the closed set or the bound."},
                 "evidence": {"enum": ["COMPARISON", "SQL", "DATABASE_SCHEMA", "BYTECODE", "API_DOCUMENT", "MESSAGE", "NAME"], "description": "Where the rule was read, firmest first."},
                 "where": {"type": "string", "description": "Where in that source: a request id, a class and method, an operation."},

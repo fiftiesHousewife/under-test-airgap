@@ -1267,10 +1267,19 @@ behaviour.
 - `refute` and `settled` removed: a failure no longer removes a rule, and a conflict is settled from the bodies of
   the create's successes when its conflicts are asked for, not kept in the model;
 - each `add` that brings a rule or a value makes a new version of the create's rules, and each try's rules line in
-  `explore-sources.jsonl` names the version its values were chosen from.
+  `explore-sources.jsonl` names the version its values were chosen from;
+- the values to try kept apart from the rules: `CreateRules` holds them in an index of their own, read only when
+  choosing values to offer. They make no version, judge no value, and aren't on a try's rules line;
+- one form for a field's rules: the explorer asks the model for a field's closed set, format, limits and whether it
+  is required, rather than the copies its `Field` held; `Field` holds only what the API document gives, and the
+  sources log describes each field from the starting model.
 
-Left: the `Offer` read by `Candidates`, the values to try moved out of the rules into `ValueMaker`, and the ruleset
-built once before the first try, a rule found later making a new version rather than changing the one a try used.
+Left:
+- `Declared` is still what the readers of the class files, the database schema and the document write, turned into
+  rules at one place, `ReadRules.declared`. The readers could write rules directly once each knows the field's path;
+- the ruleset built once before the first try. Today the readers that run after a failure add to the same model,
+  making a new version; a try's values are chosen from the version current when it is sent;
+- the `Offer` read by `Candidates`.
 
 #### Step 19. References with their conditions
 

@@ -32,6 +32,16 @@ class CreateRulesTest {
         assertAll(() -> assertThat(afterTheSame).isEqualTo(1), () -> assertThat(rules.version()).isEqualTo(2));
     }
 
+    @Test
+    @DisplayName("Values to try make no version and judge no value, but are still offered")
+    void keepsValuesToTryApartFromTheRules() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("examples", Evidence.COMPARISON, "LOAN")));
+        assertAll(() -> assertThat(rules.version()).isZero(),
+                () -> assertThat(rules.deciding(TYPE, BODY)).isEmpty(),
+                () -> assertThat(rules.candidates(TYPE, BODY)).containsExactly("LOAN"));
+    }
+
     private static Optional<List<String>> decided(final CreateRules rules, final String keyword,
             final Map<String, String> body) {
         return rules.decided(TYPE, keyword, body).map(Rule::getValues);

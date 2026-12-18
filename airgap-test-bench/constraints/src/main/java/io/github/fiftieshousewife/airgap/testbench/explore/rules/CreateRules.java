@@ -20,11 +20,17 @@ import java.util.stream.Collectors;
 public final class CreateRules {
 
     private final RuleIndex rules = new RuleIndex();
+    private final RuleIndex toTry = new RuleIndex();
     private int changes;
 
-    /** @param read rules read from one source, each joined to the one it read before; anything new is a version */
+    /**
+     * @param read rules read from one source, each joined to the one it read before; a rule or a value new to the
+     *     rules makes a version. Values to try ({@code examples}) are kept apart: they choose values, never judge one
+     */
     public void add(final Collection<Rule> read) {
-        if (read.stream().filter(rule -> SameAsHeld.isNew(rule, rules)).filter(rules::join).count() > 0) {
+        read.stream().filter(rule -> rule.is(Kinds.EXAMPLES)).forEach(toTry::join);
+        if (read.stream().filter(rule -> !rule.is(Kinds.EXAMPLES) && SameAsHeld.isNew(rule, rules))
+                .filter(rules::join).count() > 0) {
             changes++;
         }
     }
@@ -127,7 +133,7 @@ public final class CreateRules {
     }
 
     private List<Rule> holding(final String path, final String keyword, final Map<String, String> body) {
-        return rules.of(path, keyword).stream()
+        return (Kinds.EXAMPLES.keyword().equals(keyword) ? toTry : rules).of(path, keyword).stream()
                 .filter(rule -> rule.holdsFor(body))
                 .collect(Collectors.toList());
     }
