@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("After a failure, each field is offered the value its create's rules choose")
 class TakenValuesTest {
 
-    private static Rule closedSet(final String path, final String... values) {
+    static Rule closedSet(final String path, final String... values) {
         return Rule.builder()
                 .fieldPath(path)
                 .keyword("enum")

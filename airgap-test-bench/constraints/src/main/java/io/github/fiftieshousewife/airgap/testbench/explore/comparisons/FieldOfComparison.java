@@ -19,14 +19,10 @@ final class FieldOfComparison {
     private FieldOfComparison() {
     }
 
-    // The field its place was tied to on an earlier try, if the body sends it; else the field by value or by its read.
-    // A comparison of a value read by a getter of a property the body lacks is no field's by place either, as a check
-    // of the request's own state is on the line that compares the field
+    // The field its place was tied to on an earlier try, if the body sends it; else the field by value or by its read
     static Optional<String> pathOf(final Comparison comparison, final TriedComparisons tried,
             final Map<String, String> body) {
-        final Optional<String> placed = tried.getPlaces().fieldOf(comparison)
-                .filter(body::containsKey)
-                .filter(ignored -> !readsAnotherProperty(comparison, body));
+        final Optional<String> placed = tried.getPlaces().fieldOf(comparison).filter(body::containsKey);
         return placed.isPresent() ? placed : byValue(comparison, body).map(Optional::of)
                 .orElseGet(() -> byRead(comparison, body));
     }

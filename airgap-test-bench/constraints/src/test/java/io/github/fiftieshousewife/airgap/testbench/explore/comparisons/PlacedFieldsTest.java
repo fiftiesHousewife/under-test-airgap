@@ -13,6 +13,7 @@ class PlacedFieldsTest {
     private static final String TERM = "Loans.validateTerm:31";
     private static final String POSITIVE = "Numbers.positive:12";
     private static final String CODE = "Logins.validate:132";
+    private static final String NOT_NULL = "Validator.notNull:195";
 
     @Test
     @DisplayName("A place tied to a field by a marker keeps the tie when the field is later sent a small number")
@@ -45,6 +46,20 @@ class PlacedFieldsTest {
         assertThat(ComparedPaths.byKeyword(new TriedComparisons(List.of(code, valid), PassedPlaces.NONE, places),
                 Map.of("token", "m-7310")))
                 .isEqualTo(Map.of("token", Map.of("examples", List.of("3X6XS"))));
+    }
+
+    @Test
+    @DisplayName("A branch on a flag the code passes along is no field's, at a line that checks a field")
+    void tiesNoBranchOnTheCodesOwnFlagByPlace() {
+        final PlacedFields places = new PlacedFields();
+        final Comparison date = new Comparison("null", null, List.of("2026-12-25"), Collections.emptyList(),
+                new Outcome(NOT_NULL, "nonnull", "true"));
+        final Comparison flag = new Comparison("branch", null, List.of("false"),
+                Collections.emptyList(), new Outcome(NOT_NULL, "ne", "false"));
+        places.learn(List.of(date, flag), Map.of("date", "2026-12-25"));
+        assertThat(ComparedPaths.byKeyword(new TriedComparisons(List.of(date, flag), PassedPlaces.NONE, places),
+                Map.of("date", "2026-12-25")))
+                .isEmpty();
     }
 
     private static TriedComparisons tried(final PlacedFields places, final Comparison comparison) {

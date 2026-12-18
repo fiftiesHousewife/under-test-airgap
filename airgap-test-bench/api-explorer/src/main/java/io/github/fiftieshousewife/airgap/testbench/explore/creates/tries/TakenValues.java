@@ -78,13 +78,18 @@ final class TakenValues {
         return rules.hasCandidates(name, sent) ? null : value;
     }
 
-    // Whether the field has an example it wasn't sent, among the values the model holds for it where it holds any
+    // Whether the field has an example it wasn't sent, among the values the model holds for it where it holds any. A
+    // field left out may be sent its example again, as it was left out for being optional, not for its value
     private boolean hasFreshExample(final String name, final String value, final Map<String, String> sent) {
         final String example = fields.get(name).getExample();
-        if (example == null || example.equals(value) || rules.wasSent(name, example)) {
+        if (example == null || example.equals(value) || sentBefore(name, value, example)) {
             return false;
         }
         return !rules.hasCandidates(name, sent) || rules.isCandidate(name, example, sent);
+    }
+
+    private boolean sentBefore(final String name, final String value, final String example) {
+        return value != null && rules.wasSent(name, example);
     }
 
     // The fields the try sent that the failure, with the exception thrown, names: while one of them can still
