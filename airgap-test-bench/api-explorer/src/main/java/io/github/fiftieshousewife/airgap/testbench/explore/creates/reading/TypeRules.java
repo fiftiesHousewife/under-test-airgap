@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.util.ArrayList;
@@ -19,8 +20,6 @@ import java.util.Optional;
 // a valid one (see NumberInputs). And the plain value of the type a rule holds, which the next try sends the field
 final class TypeRules {
 
-    private static final String TYPE = "type";
-    private static final String FORMAT = "format";
 
     private TypeRules() {
     }
@@ -29,7 +28,7 @@ final class TypeRules {
         final String text = Objects.toString(read.getText(), "");
         final List<Rule> rules = new ArrayList<>();
         NumberInputs.named(text, body.keySet())
-                .forEach(path -> rules.add(about(path, route).keyword(TYPE).value("number").build()));
+                .forEach(path -> rules.add(about(path, route).kind(Kinds.TYPE).value("number").build()));
         TypedMessages.types(text + "\n" + Objects.toString(read.getThrown(), ""), body)
                 .forEach((path, java) -> typeOf(java)
                         .ifPresent(type -> rules.add(about(path, route).keyword(type.getKeyword())
@@ -55,7 +54,7 @@ final class TypeRules {
     }
 
     static boolean isAboutType(final Rule rule) {
-        return TYPE.equals(rule.getKeyword()) || FORMAT.equals(rule.getKeyword());
+        return rule.is(Kinds.TYPE) || rule.is(Kinds.FORMAT);
     }
 
     // The value a field of the rule's type is sent with no example: a format's own, else a number's or a boolean's
@@ -64,7 +63,7 @@ final class TypeRules {
             return Optional.empty();
         }
         final String value = rule.getValues().get(0);
-        if (FORMAT.equals(rule.getKeyword())) {
+        if (rule.is(Kinds.FORMAT)) {
             return JavaTypes.plainOf(value);
         }
         return "boolean".equals(value) ? Optional.of("true") : Optional.of(NumberInputs.PLAIN)
@@ -74,9 +73,9 @@ final class TypeRules {
     private static Optional<Rule> typeOf(final String java) {
         final Optional<String> json = JavaTypes.jsonOf(java);
         if (json.isPresent()) {
-            return Optional.of(about("", "").keyword(TYPE).value(json.get()).build());
+            return Optional.of(about("", "").kind(Kinds.TYPE).value(json.get()).build());
         }
-        return JavaTypes.formatOf(java, false).map(format -> about("", "").keyword(FORMAT).value(format).build());
+        return JavaTypes.formatOf(java, false).map(format -> about("", "").kind(Kinds.FORMAT).value(format).build());
     }
 
     private static Rule.RuleBuilder about(final String path, final String route) {

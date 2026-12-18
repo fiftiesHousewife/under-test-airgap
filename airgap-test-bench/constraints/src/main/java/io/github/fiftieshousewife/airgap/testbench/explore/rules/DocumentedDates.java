@@ -23,7 +23,6 @@ import java.util.stream.Collectors;
 // one kept, of those in its own object or one around it
 final class DocumentedDates {
 
-    static final String KEYWORD = "parsedWith";
     private static final Pattern DATE_PATTERN = Pattern.compile("(?=.*y)(?=.*M)(?=.*d)[yuMLdEG ./,'-]{6,30}");
     private static final Pattern LOCALE = Pattern.compile("[a-z]{2,3}(?:[_-][A-Z]{2})?");
     private static final Pattern SPELLED = Pattern.compile("MMM|LLL|E");
@@ -68,7 +67,7 @@ final class DocumentedDates {
 
     // The rules on a date that parses with the pair's pattern and locale, the rule it is read for holding its path
     private static List<Rule> under(final List<String> pair, final Rule date, final String example) {
-        return Arrays.asList(date.toBuilder().keyword(KEYWORD).clearValues().values(pair).build(),
+        return Arrays.asList(date.toBuilder().kind(Kinds.PARSED_WITH).clearValues().values(pair).build(),
                 date.toBuilder().kind(Kinds.EXAMPLES).clearValues().value(example).build(),
                 neededBeside(date, pair.get(0), date.getPath()),
                 neededBeside(date, pair.get(1), date.getPath()));

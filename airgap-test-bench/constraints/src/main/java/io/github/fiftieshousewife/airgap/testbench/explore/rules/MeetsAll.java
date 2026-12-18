@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +57,7 @@ public final class MeetsAll {
      *     for one that can't be judged from the value alone
      */
     public static boolean meets(final Rule rule, final Map<String, String> body) {
-        return body.get(rule.getPath()) == null || (DocumentedDates.KEYWORD.equals(rule.getKeyword())
+        return body.get(rule.getPath()) == null || (rule.is(Kinds.PARSED_WITH)
                 ? judged(rule, body).orElse(true) : rule.kind().valueMeets(rule, body));
     }
 
@@ -67,7 +68,7 @@ public final class MeetsAll {
      *     (see DocumentedDates); empty where that can't be told, as for a pattern or a field not sent
      */
     public static Optional<Boolean> judged(final Rule rule, final Map<String, String> body) {
-        if (!DocumentedDates.KEYWORD.equals(rule.getKeyword())) {
+        if (!rule.is(Kinds.PARSED_WITH)) {
             return rule.kind().judged(rule, body);
         }
         final String value = body.get(rule.getPath());
