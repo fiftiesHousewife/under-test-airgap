@@ -1,9 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.MeetsAll;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -99,13 +100,13 @@ public final class FieldValues {
 
     /** @param path a field's path @param value a value @param body the body @return whether firm evidence holds it */
     public boolean isKnownByTheCode(final String path, final String value, final Map<String, String> body) {
-        return firm(path, "enum", body).isPresent() || firm(path, "examples", body)
+        return firm(path, Kinds.ENUM, body).isPresent() || firm(path, Kinds.EXAMPLES, body)
                 .map(rule -> rule.getValues().contains(value))
                 .orElse(true);
     }
 
-    private Optional<Rule> firm(final String path, final String keyword, final Map<String, String> body) {
-        return model.decided(path, keyword, body).filter(rule -> rule.getEvidence().rank() == 0);
+    private Optional<Rule> firm(final String path, final Kinds kind, final Map<String, String> body) {
+        return model.decided(path, kind, body).filter(rule -> rule.getEvidence().rank() == 0);
     }
 
     /** @param path a field's whole path @param value a value @return whether a try sent the field the value */
