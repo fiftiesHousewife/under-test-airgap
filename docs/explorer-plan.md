@@ -8,6 +8,11 @@ field's value is chosen, server errors, the way of working, and the open work ca
 earlier plans, which it replaces. The research behind it is in the research documents linked from
 [the agent guide](../AGENTS.md).
 
+**Replaced in part.** How the explorer chooses the values it sends is being rebuilt, as
+[the explorer's new core plan](explorer-core-plan.md) describes. The steps here that change the current way of
+choosing values (marker strings, field states, halving, the moves after a failure) are replaced by it and won't be
+built; the evidence readers, replay and the generated tests stay as this plan describes them.
+
 How its code is to be restructured, around one model for each create, is in
 [the explorer simplification plan](explorer-simplification-plan.md).
 
