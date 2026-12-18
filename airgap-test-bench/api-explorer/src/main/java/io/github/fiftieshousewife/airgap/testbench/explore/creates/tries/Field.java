@@ -40,7 +40,7 @@ public class Field {
      * @param fields a create's fields, by name
      * @param model the create's model before its first try
      * @return what each may be sent, as the log of sources writes it: its type and example, and the closed set, limits
-     *     and whether it is required that the model decides
+     *     and whether the model holds it required
      */
     public static Map<String, Map<String, Object>> described(final Map<String, Field> fields,
             final CreateRequestRules model) {

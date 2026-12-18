@@ -33,8 +33,7 @@ final class RowValues {
     }
 
     Map<String, String> of(final Table table) throws SQLException {
-        final Map<String, String> row = queries.row(Sql.of("SELECT * FROM {} WHERE {} FETCH FIRST 1 ROWS ONLY",
-                Sql.name(table.getName()), made.notMadeIn(table).orElse(Sql.of("TRUE"))));
+        final Map<String, String> row = queries.row(copied(table));
         if (row.isEmpty()) {
             fill(table, row);
         }
@@ -48,12 +47,19 @@ final class RowValues {
         return row;
     }
 
+    // A row not made with SQL, to copy
+    private Sql copied(final Table table) {
+        final Optional<Sql> notMade = made.notMadeIn(table);
+        return notMade.isPresent()
+                ? Sql.of("SELECT * FROM {} WHERE {} FETCH FIRST 1 ROWS ONLY", Sql.name(table.getName()), notMade.get())
+                : Sql.of("SELECT * FROM {} FETCH FIRST 1 ROWS ONLY", Sql.name(table.getName()));
+    }
+
     // A column unique on its own, or in a unique key of several columns and referring to no other table, so a fresh
     // value in it makes the key differ from the row's it was copied from, where a fresh value in a foreign key would
     // refer to no row
     private static boolean needsFresh(final Table table, final Column column) {
-        return column.isUnique() || column.isInUniqueKey() && table.getKeys().stream().noneMatch(key -> key
-                .getColumn().equals(column.getName()));
+        return column.isUnique() || column.isInUniqueKey() && !table.keyOf(column.getName()).isPresent();
     }
 
     private void fill(final Table table, final Map<String, String> row) throws SQLException {
@@ -74,7 +80,7 @@ final class RowValues {
 
     // A column that may not be NULL and the database doesn't fill, or a foreign key that may be
     private static boolean isFilled(final Table table, final Column column) {
-        return column.isNullable() ? table.getKeys().stream().anyMatch(key -> key.getColumn().equals(column.getName()))
+        return column.isNullable() ? table.keyOf(column.getName()).isPresent()
                 : !column.isDefaulted() && !column.isIdentity();
     }
 
@@ -87,8 +93,7 @@ final class RowValues {
     }
 
     private String filler(final Table table, final Column column) throws SQLException {
-        final Optional<ForeignKey> key = table.getKeys().stream().filter(each -> each.getColumn()
-                .equals(column.getName())).findFirst();
+        final Optional<ForeignKey> key = table.keyOf(column.getName());
         if (key.isPresent()) {
             return queries.value(Sql.of("SELECT MIN({}) FROM {}", Sql.name(key.get().getReferredColumn()),
                     Sql.name(key.get().getRefersTo()))).orElse(null);

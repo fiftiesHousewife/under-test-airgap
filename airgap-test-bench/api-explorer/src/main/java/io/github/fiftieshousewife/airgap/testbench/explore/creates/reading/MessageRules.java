@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-// What a failure's message shows of a field, as rules at a message's rank: a closed set it lists, as "must be one of
+// What a failure's message shows of a field, as rules from a message: a closed set it lists, as "must be one of
 // [A, B]" does, or a message naming the type a field takes does (see ListedValues and TypedMessages); a bound, a
 // pattern or another field it must equal, and a field taken only in another case, to leave out (see MessageLimits);
 // the most
@@ -33,22 +33,22 @@ final class MessageRules {
 
     static List<Rule> of(final TryOutcome read, final Map<String, String> body, final String route) {
         final MessageRules found = new MessageRules(route);
-        listed(read, body).forEach((path, values) -> found.add(path, RuleKind.ENUM.keyword(), values));
+        listed(read, body).forEach((path, values) -> found.add(path, RuleKind.ENUM, values));
         MessageLimits.takenOnlyOtherwise(read.getText(), body)
-                .forEach(path -> found.add(path, RuleKind.NOT_TAKEN.keyword(), Collections.emptyList()));
+                .forEach(path -> found.add(path, RuleKind.NOT_TAKEN, Collections.emptyList()));
         MessageLimits.of(read.getText(), body).forEach((path, limits) -> limits
-                .forEach((keyword, value) -> found.add(path, keyword, Collections.singleton(value))));
+                .forEach((keyword, value) -> found.add(path, RuleKind.of(keyword), Collections.singleton(value))));
         Rejections.mostCharacters(read.getText(), body)
-                .forEach((path, most) -> found.add(path, RuleKind.MAX_LENGTH.keyword(),
+                .forEach((path, most) -> found.add(path, RuleKind.MAX_LENGTH,
                         Collections.singleton(String.valueOf(most))));
         found.rules.addAll(TypeRules.of(read, body, route));
         return found.rules;
     }
 
-    private void add(final String path, final String keyword, final Collection<String> values) {
+    private void add(final String path, final RuleKind kind, final Collection<String> values) {
         rules.add(Rule.builder()
                 .fieldPath(path)
-                .keyword(keyword)
+                .kind(kind)
                 .values(values)
                 .source(RuleSource.MESSAGE)
                 .readAt(route)

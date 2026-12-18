@@ -57,6 +57,12 @@ class PathRulesTest {
     }
 
     @Test
+    @DisplayName("A length below a bound gives a shortest length; a length at or past an exclusive bound gives no rule")
+    void readsAShortestLengthAndNoExclusiveLength() throws IOException, AnalyzerException {
+        assertThat(rulesOf("coded")).containsExactly("code minLength [3]");
+    }
+
+    @Test
     @DisplayName("A test that the body holds a field, failing, makes the field required; a length above a bound fails")
     void readsARequiredFieldAndALongestLength() throws IOException, AnalyzerException {
         assertThat(rulesOf("described")).containsExactly("locale required []", "name maxLength [100]");

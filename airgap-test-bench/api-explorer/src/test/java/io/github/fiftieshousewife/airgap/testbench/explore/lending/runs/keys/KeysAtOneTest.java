@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.lending.runs;
+package io.github.fiftieshousewife.airgap.testbench.explore.lending.runs.keys;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -7,6 +7,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.SmallLending;
+import io.github.fiftieshousewife.airgap.testbench.explore.lending.runs.CreatesOnLending;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -26,8 +27,6 @@ import org.junit.jupiter.api.io.TempDir;
         justification = "A query of the test's own database, built with Sql from its own names")
 class KeysAtOneTest {
 
-    private static final int CEILING = 0;
-
     @Test
     @DisplayName("The same creates succeed whether every table's keys start at 1 or each table's at its own hundred")
     void makesTheSameCreatesWhateverTheKeysStartAt(@TempDir final Path atOne, @TempDir final Path atHundreds)
@@ -35,9 +34,6 @@ class KeysAtOneTest {
         final Set<String> fromOne = succeeded(CreatesOnLending.run(new SmallLending(), atOne));
         final SmallLending hundreds = OwnHundreds.of(new SmallLending());
         final Set<String> fromHundreds = succeeded(CreatesOnLending.run(hundreds, atHundreds));
-        final Set<String> differing = new TreeSet<>(fromOne);
-        differing.addAll(fromHundreds);
-        differing.removeIf(create -> fromOne.contains(create) && fromHundreds.contains(create));
 
         assertAll(
                 () -> assertThat(fromOne).contains("POST /api/loans"),
@@ -46,8 +42,8 @@ class KeysAtOneTest {
                         .isNotEmpty()
                         .allSatisfy(row -> assertThat(((Number) row.get("m_loan.id")).longValue())
                                 .isGreaterThanOrEqualTo(100L)),
-                () -> assertThat(differing).as("the creates that succeeded with only one start of the keys")
-                        .hasSizeLessThanOrEqualTo(CEILING));
+                () -> assertThat(fromHundreds).as("the creates that succeeded with each start of the keys")
+                        .isEqualTo(fromOne));
     }
 
     private static Set<String> succeeded(final Map<String, Next> ends) {

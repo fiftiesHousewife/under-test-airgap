@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * limits the model then holds for each field, for the next try: the code's values and comparisons, the checks its
  * validators make, what the schema holds on each column an INSERT wrote (the values a CHECK allows, the most characters
  * a text column takes), on the one field that sent the value bound there, and what a failure's message shows (see
- * MessageRules, ItemFields), at a message's rank; the table a field's value refers to and a later day it was sent (see
+ * MessageRules, ItemFields), from a message; the table a field's value refers to and a later day it was sent (see
  * SentValueRules); the plain value of each type a message showed, from the firmest source; and each row the code looks
  * a field up in that the try didn't reach, or two ids sent must be related by (see ReferencedRows). A success settles
  * the model's conflicts. A value more than one field sent, such as a 1, is tied to none of them.
@@ -65,7 +65,7 @@ public final class TriedRules {
         return this;
     }
 
-    /** @param fields each field a failure said the application doesn't take, held at a message's rank */
+    /** @param fields each field a failure said the application doesn't take, held from a message */
     public void notTaken(final Collection<NotTaken> fields) {
         fields.forEach(field -> model.add(Collections.singletonList(about(field.getField(), RuleSource.MESSAGE)
                 .toBuilder()

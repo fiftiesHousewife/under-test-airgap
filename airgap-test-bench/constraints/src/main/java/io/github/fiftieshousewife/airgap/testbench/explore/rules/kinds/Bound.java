@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 // A bound on a field: lower or upper, inclusive or exclusive, on a number, a text's length or a list's items. A value
-// equal to the bound is within all but an exclusive bound. Of rules of equal rank the tightest stands for them all;
+// equal to the bound is within all but an exclusive bound. Of rules of equal firmness the tightest stands for them all;
 // any value meets every bound at once, as the tightest of each side does; of two, the tighter is the stricter, and the
 // looser's bound the value only it takes, written as text of that length for a length. A list's items can't be
 // counted from the value sent, so a bound on them judges nothing

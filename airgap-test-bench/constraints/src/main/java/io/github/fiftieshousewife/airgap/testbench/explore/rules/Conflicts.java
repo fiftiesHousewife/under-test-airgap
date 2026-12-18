@@ -64,12 +64,12 @@ final class Conflicts {
         return conflicts;
     }
 
-    private static Map<List<String>, List<Rule>> bySubject(final List<Rule> rules) {
-        final Map<List<String>, List<Rule>> grouped = new LinkedHashMap<>();
+    private static Map<List<Object>, List<Rule>> bySubject(final List<Rule> rules) {
+        final Map<List<Object>, List<Rule>> grouped = new LinkedHashMap<>();
         rules.stream()
                 .filter(rule -> rule.behaviour().isComparedAcrossSources())
                 .forEach(rule -> grouped
-                        .computeIfAbsent(Arrays.asList(rule.getFieldPath().getText(), rule.getKeyword()),
+                        .computeIfAbsent(Arrays.asList(rule.getFieldPath(), rule.getKind()),
                                 ignored -> new ArrayList<>())
                         .add(rule));
         return grouped;
@@ -102,8 +102,6 @@ final class Conflicts {
 
     private static Conflict conflict(final Rule stricter, final Rule looser, final String value) {
         return Conflict.builder()
-                .path(stricter.getFieldPath())
-                .keyword(stricter.getKeyword())
                 .stricter(stricter)
                 .looser(looser)
                 .onlyLooserTakes(value)

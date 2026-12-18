@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * What one family of keywords means: whether a body meets a rule of it, and how the model treats it. Each default is
+ * What one kind of rule means: whether a body meets a rule of it, and how the model treats it. Each default is
  * what a keyword with no meaning of its own gets.
  */
 public interface Kind {
@@ -40,7 +40,7 @@ public interface Kind {
     }
 
     /**
-     * @param sameRank rules of equal rank for one field and keyword
+     * @param sameRank rules of equal firmness for one field and keyword
      * @param <T> the rules' type
      * @return the rule that stands for them all and the values it holds, where the kind can combine them
      */

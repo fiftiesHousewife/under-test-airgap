@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore;
 import io.github.fiftieshousewife.airgap.testbench.console.Progress;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesByDepth;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesRun;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.ParentRows;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.parents.ParentRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.IsolatedRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.EndpointRun;

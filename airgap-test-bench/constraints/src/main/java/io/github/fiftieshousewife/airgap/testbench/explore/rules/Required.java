@@ -18,8 +18,6 @@ final class Required {
                 .filter(rule -> rule.is(RuleKind.REQUIRED) && rule.getSource().firmness() == 0)
                 .filter(rule -> documentsOptional(stated, rule.getFieldPath()))
                 .map(rule -> Conflict.builder()
-                        .path(rule.getFieldPath())
-                        .keyword(RuleKind.REQUIRED.keyword())
                         .stricter(rule)
                         .looser(optional(stated, rule.getFieldPath()))
                         .build())

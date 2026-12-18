@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.creates;
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.parents;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import java.util.Arrays;

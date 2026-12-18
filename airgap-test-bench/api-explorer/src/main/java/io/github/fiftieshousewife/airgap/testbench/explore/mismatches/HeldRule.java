@@ -8,8 +8,8 @@ import java.util.Map;
 import lombok.Builder;
 import lombok.Value;
 
-// A rule a create's model decided for a field when a try was sent, as the try's rules line in explore-sources.jsonl
-// shows it (see RulesShown), with whether the value sent met it
+// An effective rule a create's model held for a field when a try was sent, as the try's rules line in
+// explore-sources.jsonl shows it (see RulesShown), with whether the value sent met it
 @Value
 @Builder
 class HeldRule {

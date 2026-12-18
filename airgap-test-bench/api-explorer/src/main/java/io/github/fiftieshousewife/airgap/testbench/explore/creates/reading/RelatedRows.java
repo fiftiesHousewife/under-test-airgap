@@ -2,10 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
@@ -63,11 +61,11 @@ final class RelatedRows {
     // The table.column each field's value refers to, by the model's rules from any source
     private static Map<String, String> targets(final CreateRequestRules model, final Map<String, String> body) {
         final Map<String, String> targets = new HashMap<>();
-        final RequestValues chosen = RequestValues.of(body);
-        body.keySet().forEach(path -> model.effectiveRule(FieldPath.of(path), RuleKind.REFERENCES, chosen)
-                .map(Rule::getValues)
-                .filter(values -> !values.isEmpty())
-                .ifPresent(values -> targets.put(path, SqlNames.plain(values.get(0)))));
+        model.effectiveRules(RuleKind.REFERENCES, RequestValues.of(body)).forEach((path, rule) -> {
+            if (!rule.getValues().isEmpty()) {
+                targets.put(path.getText(), SqlNames.plain(rule.getValues().get(0)));
+            }
+        });
         return targets;
     }
 

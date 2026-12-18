@@ -21,8 +21,9 @@ import java.util.stream.Collectors;
 /**
  * The rework the value source needs, read from a drive's logs once its creates end, a line for each in FILE in the
  * loop's folder (schema/airgap-value-mismatches.schema.json). A {@code broken} line is a value a try sent that broke a
- * rule its create's model decided: the value source should have met it. An {@code unexplained} line is the last try
- * of a create that ended failed, whose values met every rule decided: the model lacks the rule the failure shows.
+ * effective rule its create's model held: the value source should have met it. An {@code unexplained} line is the last
+ * try of a create that ended failed, whose values met every effective rule: the model lacks the rule the failure
+ * shows.
  */
 public final class ValueMismatches {
 

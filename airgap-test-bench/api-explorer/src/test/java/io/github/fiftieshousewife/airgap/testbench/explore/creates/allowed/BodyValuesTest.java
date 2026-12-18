@@ -32,13 +32,13 @@ class BodyValuesTest {
     void usesUpAValueOnlyOnceSent() {
         final BodyValues values = kinds();
         final Map<String, String> body = new HashMap<>();
-        final String first = values.fitted("kind", "x", body).orElseThrow();
-        final String again = values.fitted("kind", "x", body).orElseThrow();
+        final String first = values.sendable("kind", "x", body).orElseThrow();
+        final String again = values.sendable("kind", "x", body).orElseThrow();
         values.send("kind", first, body);
 
         assertAll(
                 () -> assertThat(again).isEqualTo(first),
                 () -> assertThat(body).containsEntry("kind", first),
-                () -> assertThat(values.fitted("kind", "x", body)).contains("FLOAT"));
+                () -> assertThat(values.sendable("kind", "x", body)).contains("FLOAT"));
     }
 }

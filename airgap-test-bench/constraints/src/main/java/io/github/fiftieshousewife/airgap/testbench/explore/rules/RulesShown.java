@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 /**
  * The rules a create's model held for each field a try sent, as the log of sources writes them: for each, its keyword,
- * its values, the evidence and where it was read, the condition it holds under, if any, and whether the value sent met
+ * its values, its source and where it was read, the condition it holds under, if any, and whether the value sent met
  * it; a field sent that the code doesn't take shows that rule unmet. A failed try's line shows which rule a value
  * broke; the next try's shows what the failure added.
  */

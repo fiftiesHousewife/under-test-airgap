@@ -4,18 +4,20 @@ import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * The model of one create's fields: every rule each source read for them. What one source reads of one field's kind
- * of rule over several tries is one rule, its values joined, as each try shows part of the same set. For a field and a
- * kind, the rules from the firmest source decide; rules of equal rank are combined, closed sets intersected, bounds the
- * tighter one and values to try joined. Where the sources that state rules disagree (see {@link Conflict}) and a value
- * can meet them all, they decide together, the tightest bound or the shared values. A failure never removes a rule.
- * A rule of the kind {@link RuleKind#NOT_TAKEN} holds that the application doesn't take the field at all; one whose
- * keyword is {@code not} holds values it refuses, as in JSON Schema.
+ * The model of one create's fields: every rule each source read for them. What one source reads of one field's kind of
+ * rule over several tries is one rule, its values joined, as each try shows part of the same set. For a field and a
+ * kind, the rules from the firmest source decide; rules of equal firmness are combined, closed sets intersected,
+ * bounds the tighter one and values to try joined. Where the sources that state rules disagree (see {@link Conflict})
+ * and a value can meet them all, they decide together, the tightest bound or the shared values. A failure never
+ * removes a rule. A rule of the kind {@link RuleKind#NOT_TAKEN} holds that the application doesn't take the field at
+ * all; one whose keyword is {@code not} holds values it refuses, as in JSON Schema.
  */
 public final class CreateRequestRules {
 
@@ -75,6 +77,17 @@ public final class CreateRequestRules {
     public Optional<Rule> effectiveRule(final FieldPath path, final RuleKind kind, final RequestValues chosen) {
         return kind == RuleKind.EXAMPLES && !holding(path, RuleKind.REFERENCES, chosen).isEmpty()
                 ? Optional.empty() : EffectiveRule.of(holding(path, kind, chosen));
+    }
+
+    /**
+     * @param kind the kind of rule asked for
+     * @param chosen the values being chosen for the request, each a field asked about
+     * @return each field the request holds that has an effective rule of the kind, with that rule
+     */
+    public Map<FieldPath, Rule> effectiveRules(final RuleKind kind, final RequestValues chosen) {
+        final Map<FieldPath, Rule> effective = new LinkedHashMap<>();
+        chosen.paths().forEach(path -> effectiveRule(path, kind, chosen).ifPresent(rule -> effective.put(path, rule)));
+        return effective;
     }
 
     /**

@@ -112,15 +112,15 @@ final class SentBody {
 
     // Whether the field moved to the state, its value fitted to the rules (BodyValues), each once; not to the held
     boolean moveTo(final String field, final State state, final String value) {
-        final Optional<String> fitted = value == null ? Optional.empty() : first.rules().fitted(field, value, sending);
-        if (value != null && !fitted.isPresent()
-                || !fieldStates.enter(field, state, FieldStates.offersTheHeld(state, fitted, sending.get(field)))) {
+        final Optional<String> fit = value == null ? Optional.empty() : first.rules().sendable(field, value, sending);
+        if (value != null && !fit.isPresent()
+                || !fieldStates.enter(field, state, FieldStates.offersTheHeld(state, fit, sending.get(field)))) {
             return false;
         }
         markers.release(field);
         changedInTry.add(field);
         sending.remove(field);
-        fitted.ifPresent(fit -> first.rules().send(field, fit, sending));
+        fit.ifPresent(each -> first.rules().send(field, each, sending));
         return true;
     }
 

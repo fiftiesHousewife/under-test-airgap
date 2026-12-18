@@ -50,7 +50,7 @@ public final class ReadRules {
     /**
      * @param values values to try, by the last part of a field's name, as the class files near a failure give them
      * @param paths the create's fields' whole paths
-     * @param about the evidence and where the values were read, as a rule with no path yet
+     * @param about the source and where the values were read, as a rule with no path yet
      * @return for each path whose last part has values, those values as {@code examples}
      */
     public static List<Rule> byLastPart(final Map<String, List<String>> values, final Collection<String> paths,
@@ -82,7 +82,7 @@ public final class ReadRules {
 
     /**
      * @param declared what the constraints on one field hold
-     * @param about the field's path, the evidence and where it was read, as a rule with no keyword yet
+     * @param about the field's path, the source and where it was read, as a rule with no keyword yet
      * @return a rule for each: {@code required}, each limit by its keyword, and {@code enum} for a closed set
      */
     public static List<Rule> declared(final Declared declared, final Rule about) {

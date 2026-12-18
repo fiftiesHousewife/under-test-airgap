@@ -41,8 +41,8 @@ final class TakenValues {
         return offers;
     }
 
-    // Whether the field holds a value a rule the model decided refuses: it is sent another whatever the failure names,
-    // as the value would fail again
+    // Whether the field holds a value an effective rule of the model refuses: it is sent another whatever the failure
+    // names, as the value would fail again
     private boolean breaksARule(final String name, final Map<String, String> sent) {
         final String value = sent.get(name);
         return value != null && !rules.meets(name, value, sent);

@@ -49,7 +49,7 @@ public final class FirstBodies {
     /**
      * @param create the create, such as {@code POST /loans}, so its fields' markers are its own
      * @param fields the fields the API document lists for its body
-     * @param model the create's rules, which each value sent meets where a value is known to (see FieldValues)
+     * @param model the create's rules, which each value sent meets where a value is known to (see BodyValues)
      * @return its first try
      */
     public FirstBody of(final String create, final Collection<Field> fields, final CreateRequestRules model) {
@@ -113,7 +113,7 @@ public final class FirstBodies {
                 .isPresent());
         if (given) {
             final String name = field.getName();
-            first.example(name, first.rules().fitted(name, example, first.values()).orElse(example));
+            first.example(name, first.rules().sendable(name, example, first.values()).orElse(example));
         }
         return given;
     }
@@ -123,7 +123,7 @@ public final class FirstBodies {
     private void marked(final FirstBody first, final String create, final Field field) {
         if (isMarked(field.getType())) {
             markers.forField(create + " " + field.getName(), field.getType(), "").stream().findFirst()
-                    .flatMap(marker -> first.rules().fitted(field.getName(), marker, first.values()))
+                    .flatMap(marker -> first.rules().sendable(field.getName(), marker, first.values()))
                     .ifPresent(marker -> markedOrExample(first, field, marker));
         }
     }

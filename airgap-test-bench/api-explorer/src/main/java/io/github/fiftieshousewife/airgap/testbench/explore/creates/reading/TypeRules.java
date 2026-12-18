@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-// The type a failure's message shows a field takes, as rules at a message's rank: the JSON type, or the format, of
+// The type a failure's message shows a field takes, as rules from a message: the JSON type, or the format, of
 // the Java type a reader failed to read the field as (see TypedMessages); a number for a field a sentence says isn't
 // a valid one (see NumberInputs). And the plain value of the type a rule holds, which the next try sends the field
 final class TypeRules {

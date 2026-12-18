@@ -12,8 +12,9 @@ import java.util.Optional;
 
 /**
  * What a create's body may hold: each field's type, which its markers are made for, and the values that meet the
- * rules the create's model holds for it (see {@link FieldValues}), which every value a try sends goes through, each
- * kept as sent once the body holds it.
+ * rules the create's model holds for it, which every value a try sends goes through, each kept as sent once the body
+ * holds it. A value meets a field's rules where it meets every effective rule the model holds for the field, with the
+ * body being chosen holding it.
  */
 public final class BodyValues {
 
@@ -46,9 +47,10 @@ public final class BodyValues {
      * @param field a field's name
      * @param value the value the explorer would send it
      * @param body the body being chosen
-     * @return the value to send it (see {@link FieldValues#sendable}), not yet kept as sent
+     * @return the value chosen (see {@link #chosen}); else, for a field with no candidates to choose from, the value
+     *     proposed as it is, as no better one is known; empty once each candidate was sent. Not yet kept as sent
      */
-    public Optional<String> fitted(final String field, final String value, final Map<String, String> body) {
+    public Optional<String> sendable(final String field, final String value, final Map<String, String> body) {
         return values.sendable(FieldPath.of(field), value, RequestValues.of(body));
     }
 
@@ -56,7 +58,9 @@ public final class BodyValues {
      * @param field a field's name
      * @param proposed the value the explorer would send it
      * @param body the body being chosen
-     * @return the value meeting every rule for it (see {@link FieldValues#chosen}); empty if none is known to
+     * @return the value to send the field: the one proposed if it meets its rules; else the first candidate not yet
+     *     sent that does; else the one proposed, fitted to its bounds and lengths, if that does; else the first
+     *     candidate meeting the rules from the firmest source; empty if none is known to
      */
     public Optional<String> chosen(final String field, final String proposed, final Map<String, String> body) {
         return values.chosen(FieldPath.of(field), proposed, RequestValues.of(body));
@@ -106,7 +110,7 @@ public final class BodyValues {
      * @param field a field's name
      * @param value a value it may be sent
      * @param body the body being chosen
-     * @return whether the value meets every rule decided for the field
+     * @return whether the value meets every effective rule of the field
      */
     public boolean meets(final String field, final String value, final Map<String, String> body) {
         return values.meets(FieldPath.of(field), value, RequestValues.of(body));
@@ -137,9 +141,9 @@ public final class BodyValues {
     public Map<String, String> equalled(final Map<String, String> body) {
         final Map<String, String> equal = new LinkedHashMap<>();
         final RequestValues chosen = RequestValues.of(body);
-        body.keySet().forEach(field -> model().effectiveRule(FieldPath.of(field), RuleKind.SAME_AS, chosen)
-                .flatMap(rule -> chosen.valueOf(FieldPath.of(rule.getValues().get(0))))
-                .ifPresent(value -> equal.put(field, value)));
+        model().effectiveRules(RuleKind.SAME_AS, chosen).forEach((field, rule) -> chosen
+                .valueOf(FieldPath.of(rule.getValues().get(0)))
+                .ifPresent(value -> equal.put(field.getText(), value)));
         return equal;
     }
 }

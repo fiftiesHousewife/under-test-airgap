@@ -10,8 +10,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.Value;
 
-// A try's rules line in explore-sources.jsonl: its create, its request's id, and each rule the model decided for each
-// field the try sent, by the field's path
+// A try's rules line in explore-sources.jsonl: its create, its request's id, and each effective rule the model held for
+// each field the try sent, by the field's path
 @Value
 class RulesLine {
 

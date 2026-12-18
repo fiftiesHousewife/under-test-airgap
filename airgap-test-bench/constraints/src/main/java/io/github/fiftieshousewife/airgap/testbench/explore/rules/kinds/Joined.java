@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-// Values to try, or values refused: rules of equal rank are joined, each value once, in the order first held. A value
-// chosen meets values refused only if none of them is it; values to try judge nothing
+// Values to try, or values refused: rules of equal firmness are joined, each value once, in the order first held. A
+// value chosen meets values refused only if none of them is it; values to try judge nothing
 final class Joined implements Kind {
 
     private final boolean refusing;

@@ -45,6 +45,15 @@ public final class TermValidator {
         }
     }
 
+    public void coded(final Map<String, String> body) {
+        if (body.get("code").length() < 3) {
+            throw new IllegalArgumentException("code");
+        }
+        if (body.get("code").length() >= 50) {
+            throw new IllegalArgumentException("code");
+        }
+    }
+
     public void byType(final Map<String, Integer> body) {
         if (body.get("rateType") == 2) {
             if (body.get("minRate") < 5) {

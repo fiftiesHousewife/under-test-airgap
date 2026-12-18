@@ -17,13 +17,21 @@ import lombok.Value;
 @Builder(toBuilder = true)
 public class Conflict {
 
-    FieldPath path;
-    String keyword;
     Rule stricter;
     Rule looser;
     String onlyLooserTakes;
     @Builder.Default
     Resolution resolution = Resolution.OPEN;
+
+    /** @return the field both rules are on */
+    public FieldPath getPath() {
+        return stricter.getFieldPath();
+    }
+
+    /** @return the keyword of both rules' kind */
+    public String getKeyword() {
+        return stricter.getKeyword();
+    }
 
     /** @return a value the looser rule takes and the stricter refuses, if one can be written */
     public Optional<String> valueOnlyTheLooserTakes() {

@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-// A closed set a field's value belongs to. Rules of equal rank are intersected, keeping the first rule's order; sets
-// that share no value stay the first, a conflict. One value meets every stating source's set where they share one. Of
-// two, a set inside the other is the stricter, else the firmer source's, and the looser's first value outside it is
+// A closed set a field's value belongs to. Rules of equal firmness are intersected, keeping the first rule's order;
+// sets that share no value stay the first, a conflict. One value meets every stating source's set where they share one.
+// Of two, a set inside the other is the stricter, else the firmer source's, and the looser's first value outside it is
 // the value only the looser takes. A set seen in parts, as values the code was seen to take, may be one set with
 // another it shares a value with
 final class ClosedSet implements Kind {

@@ -15,7 +15,7 @@ import java.util.Map;
 // What the values a try sent showed of their fields, as rules: a field whose value the try's SQL found by a column a
 // foreign key refers to refers to that table's column, from the SQL, when it is the one field that sent the value;
 // and a field sent a later day than the run's, as a failure seemed to be about the run's day, takes that day at the
-// least, at a message's rank
+// least, from a message
 final class SentValueRules {
 
     private SentValueRules() {

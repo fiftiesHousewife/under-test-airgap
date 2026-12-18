@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.entities.RepositoryTables;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.Columns;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origin;
@@ -15,8 +16,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -37,15 +36,16 @@ public final class EntityLookups {
 
     private static final Set<String> BY_ID = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("findById",
             "existsById", "getById", "getOne", "getReferenceById")));
-    private static final Pattern TYPE_ARGUMENT = Pattern.compile("<L([^;<>]++);");
     private static final int MOST_DEPTH = 3;
     private final ClassFiles classes;
     private final Callees callees;
+    private final RepositoryTables repositories;
     private final Map<String, Map<Integer, String>> passedOn = new HashMap<>();
 
     /** @param classes the application's class files */
     public EntityLookups(final ClassFiles classes) {
         this.classes = classes;
+        this.repositories = new RepositoryTables(classes);
         this.callees = new Callees(classes);
     }
 
@@ -106,20 +106,9 @@ public final class EntityLookups {
         return places;
     }
 
-    // The table of the entity a repository's generic supertype names first, if it is kept in one
+    // The table of the entity a repository keeps, with its key column
     private Optional<String> entityTable(final String repository) {
-        return classes.named(repository).map(node -> node.signature).map(TYPE_ARGUMENT::matcher)
-                .flatMap(this::firstTable);
-    }
-
-    private Optional<String> firstTable(final Matcher arguments) {
-        while (arguments.find()) {
-            final Optional<String> table = classes.named(arguments.group(1)).flatMap(this::keyColumn);
-            if (table.isPresent()) {
-                return table;
-            }
-        }
-        return Optional.empty();
+        return repositories.entity(repository, entity -> keyColumn(entity).isPresent()).flatMap(this::keyColumn);
     }
 
     // The entity's table and the column its id is kept in, as table.column

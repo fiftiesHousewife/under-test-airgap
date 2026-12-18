@@ -5,12 +5,11 @@ import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
-import java.util.List;
 
-// Whether a value meets every rule a create's model decides for its field, the body holding it: not one of the values
-// refused, inside the closed set, bounds and lengths, of the type, and matching the pattern. A rule about the field
-// rather than its value, such as one that it is required or which table it refers to, is met by any value, as is a
-// rule that can't be judged from the value alone. A rule under a condition is judged only while the body meets it
+// Whether a value meets every effective rule a create's model holds for its field, the body holding it: not one of the
+// values refused, inside the closed set, bounds and lengths, of the type, and matching the pattern. A rule about the
+// field rather than its value, such as one that it is required or which table it refers to, is met by any value, as is
+// a rule that can't be judged from the value alone. A rule under a condition is judged only while the body meets it
 public final class MeetsAll {
 
     private final CreateRequestRules model;
@@ -25,7 +24,7 @@ public final class MeetsAll {
      * @param path a field's whole path
      * @param value a value the field may be sent
      * @param chosen the values being chosen for the request, for rules that hold only under a condition
-     * @return whether the value meets every rule decided for the field, with the request holding it
+     * @return whether the value meets every effective rule of the field, with the request holding it
      */
     public boolean of(final FieldPath path, final String value, final RequestValues chosen) {
         final RequestValues holding = chosen.with(path, value);
@@ -36,15 +35,12 @@ public final class MeetsAll {
      * @param path a field's whole path
      * @param value a value the field may be sent
      * @param chosen the values being chosen for the request, for rules that hold only under a condition
-     * @return whether the value meets every rule decided for the field from the firmest evidence held for it, which
-     *     decides where no value meets the weaker sources' rules too
+     * @return whether the value meets every effective rule of the field from the firmest source among them, which
+     *     settles it where no value meets the weaker sources' rules too
      */
     public boolean firmest(final FieldPath path, final String value, final RequestValues chosen) {
         final RequestValues holding = chosen.with(path, value);
-        final List<Rule> deciding = model.effectiveRules(path, holding);
-        final int firmest = deciding.stream().mapToInt(rule -> rule.getSource().firmness()).min().orElse(0);
-        return deciding.stream()
-                .filter(rule -> rule.getSource().firmness() == firmest)
+        return EffectiveRule.firmest(model.effectiveRules(path, holding)).stream()
                 .allMatch(rule -> meets(rule, holding));
     }
 

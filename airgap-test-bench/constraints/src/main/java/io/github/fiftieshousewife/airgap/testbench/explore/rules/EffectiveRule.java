@@ -6,12 +6,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-// The rule that decides a field's keyword, from the rules that hold for the body. Where a value can meet every rule
-// the stating sources hold (bounds, which the tightest meets, or closed sets that share a value), all of them decide,
-// firmest first; else the firmest rank's rules do. The rules that decide are combined as their kind says (see
-// Kind.combined): closed sets intersected, keeping the first rule's order, and the first rule's set when they share no
-// value (a conflict, see Conflicts); a lower bound the highest, an upper bound the lowest; values to try, and values
-// refused, joined; any other keyword the first rule's
+// The effective rule of a field's kind, from the rules of that kind that apply to the request. Where a value can meet
+// every rule the stating sources hold (bounds, which the tightest meets, or closed sets that share a value), all of
+// them count, firmest first; else the rules from the firmest source do. They are combined as their kind says (see
+// Kind.combination): closed sets intersected, keeping the first rule's order, and the first rule's set when they share
+// no value (a conflict, see Conflicts); a lower bound the highest, an upper bound the lowest; values to try, and values
+// refused, joined; any other kind the first rule's
 final class EffectiveRule {
 
     private EffectiveRule() {
@@ -35,7 +35,8 @@ final class EffectiveRule {
         return stating.size() > 1 && stating.get(0).behaviour().canMeetAll(stating) ? stating : firmest(live);
     }
 
-    private static List<Rule> firmest(final List<Rule> live) {
+    // The rules from the firmest source among them
+    static List<Rule> firmest(final List<Rule> live) {
         final int best = live.stream().mapToInt(rule -> rule.getSource().firmness()).min().orElse(Integer.MAX_VALUE);
         return live.stream().filter(rule -> rule.getSource().firmness() == best).collect(Collectors.toList());
     }
