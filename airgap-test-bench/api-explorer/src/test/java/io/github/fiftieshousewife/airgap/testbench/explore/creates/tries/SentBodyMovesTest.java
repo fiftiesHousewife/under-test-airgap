@@ -113,8 +113,8 @@ class SentBodyMovesTest {
         final SentBody sent = bodyOf(Field.builder().name("productId").type("integer").example("1").build(),
                 Field.builder().name("officeId").type("integer").example("1").build());
         List.of("productId", "officeId").forEach(field -> sent.firstBody().rules().model().add(List.of(Rule.builder()
-                .path(field).keyword("references").values(List.of("m_table.id")).evidence(RuleSource.BYTECODE)
-                .where("a.Assembler.assemble").build())));
+                .fieldPath(field).keyword("references").values(List.of("m_table.id")).source(RuleSource.BYTECODE)
+                .readAt("a.Assembler.assemble").build())));
         return sent;
     }
 }

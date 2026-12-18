@@ -9,7 +9,7 @@ final class Required implements Kind {
 
     @Override
     public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
-        return Optional.of(rule.getValues().contains("false") || body.get(rule.getPath()) != null);
+        return Optional.of(rule.getValues().contains("false") || body.get(rule.getFieldPath()) != null);
     }
 
     @Override

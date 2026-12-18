@@ -45,12 +45,12 @@ class FrameRulesTest {
         final FrameRules rules = new FrameRules(new ClassFiles(new ClassPathFiles(Collections.singletonList(
                 fixtures()))), () -> Collections.singletonList(PAIRED));
         return rules.apply(null, new LinkedHashSet<>(Arrays.asList(paths))).stream()
-                .map(rule -> shown(rule) + " when " + rule.getWhen().shown())
+                .map(rule -> shown(rule) + " when " + rule.getOnlyWhen().shown())
                 .collect(Collectors.toList());
     }
 
     private static String shown(final Rule rule) {
-        return String.format(Locale.ROOT, "%s %s %s", rule.getPath(), rule.getKeyword(), rule.getValues());
+        return String.format(Locale.ROOT, "%s %s %s", rule.getFieldPath(), rule.getKeyword(), rule.getValues());
     }
 
     @Test

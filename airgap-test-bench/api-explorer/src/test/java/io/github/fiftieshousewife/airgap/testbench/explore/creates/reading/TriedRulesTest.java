@@ -101,8 +101,8 @@ class TriedRulesTest {
     }
 
     private static Rule refusedKind() {
-        return Rule.builder().path("kind").keyword("not").values(Set.of("0")).evidence(RuleSource.BYTECODE)
-                .where("a.Validator.check").build();
+        return Rule.builder().fieldPath("kind").keyword("not").values(Set.of("0")).source(RuleSource.BYTECODE)
+                .readAt("a.Validator.check").build();
     }
 
     @Test

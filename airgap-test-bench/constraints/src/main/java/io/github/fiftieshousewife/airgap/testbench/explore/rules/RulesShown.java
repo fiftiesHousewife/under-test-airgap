@@ -40,10 +40,10 @@ public final class RulesShown {
         final Map<String, Object> shown = new LinkedHashMap<>();
         shown.put("keyword", rule.getKeyword());
         shown.put("values", rule.getValues());
-        shown.put("evidence", rule.getEvidence().name());
-        shown.put("where", rule.getWhere());
-        if (rule.getWhen() != null) {
-            shown.put("when", rule.getWhen().shown());
+        shown.put("source", rule.getSource().name());
+        shown.put("read_at", rule.getReadAt());
+        if (rule.getOnlyWhen() != null) {
+            shown.put("only_when", rule.getOnlyWhen().shown());
         }
         shown.put("met", !rule.is(RuleKind.NOT_TAKEN) && MeetsAll.meets(rule, body));
         return shown;

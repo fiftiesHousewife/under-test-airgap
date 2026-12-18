@@ -13,7 +13,7 @@ class CandidatesTest {
     private static final String KIND = "loan.kind";
 
     private static Rule rule(final String keyword, final RuleSource evidence, final String... values) {
-        return Rule.builder().path(KIND).keyword(keyword).values(List.of(values)).evidence(evidence).where("")
+        return Rule.builder().fieldPath(KIND).keyword(keyword).values(List.of(values)).source(evidence).readAt("")
                 .build();
     }
 

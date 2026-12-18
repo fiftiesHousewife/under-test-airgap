@@ -37,7 +37,7 @@ class ValueMismatchesTest {
                 () -> assertThat(mismatches).hasSize(1),
                 () -> assertThat(mismatches.get(0)).containsEntry("kind", "broken").containsEntry("field", "kind")
                         .containsEntry("value", "C"),
-                () -> assertThat(object(mismatches.get(0).get("rule"))).containsEntry("evidence", "COMPARISON"));
+                () -> assertThat(object(mismatches.get(0).get("rule"))).containsEntry("source", "COMPARISON"));
     }
 
     @Test

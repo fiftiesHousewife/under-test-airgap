@@ -22,7 +22,7 @@ class ConflictsTest {
     void holdsTheShorterColumnStricterThanTheDocument() {
         assertThat(conflicts(rule("maxLength", RuleSource.DATABASE_SCHEMA, "3"),
                 rule("maxLength", RuleSource.API_DOCUMENT, "5"))).singleElement().satisfies(
-                        conflict -> assertThat(conflict.getStricter().getEvidence())
+                        conflict -> assertThat(conflict.getStricter().getSource())
                                 .isEqualTo(RuleSource.DATABASE_SCHEMA),
                         conflict -> assertThat(conflict.valueOnlyTheLooserTakes()).contains("xxxxx"));
     }
@@ -32,7 +32,7 @@ class ConflictsTest {
     void holdsTheNarrowerClosedSetStricter() {
         assertThat(conflicts(rule("enum", RuleSource.API_DOCUMENT, "FLAT", "DECLINING", "BALLOON"),
                 rule("enum", RuleSource.BYTECODE, "FLAT", "DECLINING"))).singleElement().satisfies(
-                        conflict -> assertThat(conflict.getStricter().getEvidence()).isEqualTo(RuleSource.BYTECODE),
+                        conflict -> assertThat(conflict.getStricter().getSource()).isEqualTo(RuleSource.BYTECODE),
                         conflict -> assertThat(conflict.valueOnlyTheLooserTakes()).contains("BALLOON"));
     }
 
@@ -41,7 +41,7 @@ class ConflictsTest {
     void holdsTheHigherLowerBoundStricter() {
         assertThat(conflicts(rule("minimum", RuleSource.API_DOCUMENT, "0"),
                 rule("minimum", RuleSource.COMPARISON, "1"))).singleElement().satisfies(
-                        conflict -> assertThat(conflict.getStricter().getEvidence()).isEqualTo(RuleSource.COMPARISON),
+                        conflict -> assertThat(conflict.getStricter().getSource()).isEqualTo(RuleSource.COMPARISON),
                         conflict -> assertThat(conflict.valueOnlyTheLooserTakes()).contains("0"));
     }
 
@@ -73,7 +73,7 @@ class ConflictsTest {
                 () -> assertThat(conflicts(rule("maxLength", RuleSource.MESSAGE, "3"),
                         rule("maxLength", RuleSource.API_DOCUMENT, "5"))).isEmpty(),
                 () -> assertThat(conflicts(rule("required", RuleSource.BYTECODE).toBuilder()
-                        .when(new Condition("loan.kind", List.of("FIXED"))).build(),
+                        .onlyWhen(new Condition("loan.kind", List.of("FIXED"))).build(),
                         rule("maxLength", RuleSource.API_DOCUMENT, "5"))).isEmpty());
     }
 }

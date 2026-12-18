@@ -16,29 +16,29 @@ class RulesShownTest {
     void showsEachRuleWithWhetherTheValueSentMetIt() {
         assertThat(RulesShown.of(modelOfTerm(), Map.of("term", "90", "kind", "FIXED")))
                 .containsExactly(Map.entry("term", List.of(
-                        Map.of("keyword", "maximum", "values", List.of("12"), "evidence", "BYTECODE",
-                                "where", "a.TermValidator.check", "met", false),
-                        Map.of("keyword", "minimum", "values", List.of("1"), "evidence", "API_DOCUMENT",
-                                "where", "POST /loans", "when", "kind in [FIXED]", "met", true))));
+                        Map.of("keyword", "maximum", "values", List.of("12"), "source", "BYTECODE",
+                                "read_at", "a.TermValidator.check", "met", false),
+                        Map.of("keyword", "minimum", "values", List.of("1"), "source", "API_DOCUMENT",
+                                "read_at", "POST /loans", "only_when", "kind in [FIXED]", "met", true))));
     }
 
     private static CreateRequestRules modelOfTerm() {
         final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(
                 Rule.builder()
-                        .path("term")
+                        .fieldPath("term")
                         .keyword("maximum")
                         .values(List.of("12"))
-                        .evidence(RuleSource.BYTECODE)
-                        .where("a.TermValidator.check")
+                        .source(RuleSource.BYTECODE)
+                        .readAt("a.TermValidator.check")
                         .build(),
                 Rule.builder()
-                        .path("term")
+                        .fieldPath("term")
                         .keyword("minimum")
                         .values(List.of("1"))
-                        .evidence(RuleSource.API_DOCUMENT)
-                        .where("POST /loans")
-                        .when(new Condition("kind", List.of("FIXED")))
+                        .source(RuleSource.API_DOCUMENT)
+                        .readAt("POST /loans")
+                        .onlyWhen(new Condition("kind", List.of("FIXED")))
                         .build()));
         return model;
     }
@@ -48,11 +48,11 @@ class RulesShownTest {
     void showsAFieldTheCodeDoesNotTakeAsUnmet() {
         final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(Rule.builder()
-                .path("fee")
+                .fieldPath("fee")
                 .kind(RuleKind.NOT_TAKEN)
                 .values(List.of())
-                .evidence(RuleSource.BYTECODE)
-                .where("a.Loans.create")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Loans.create")
                 .build()));
 
         assertThat(RulesShown.of(model, Map.of("fee", "3")).get("fee"))

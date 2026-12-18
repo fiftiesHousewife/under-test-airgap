@@ -12,27 +12,27 @@ import lombok.Singular;
 import lombok.Value;
 
 /**
- * One rule a field's value must meet, in the API document's words: the field's whole path, such as
+ * One rule a field's value must meet, in the API document's words: the field's whole path ({@code fieldPath}), such as
  * {@code order.allocationRule}; a keyword such as {@code enum}, {@code minimum}, {@code maxLength}, {@code pattern} or
- * {@code required}; the values it holds (the closed set, the bound, the pattern); where it was read from and where in
- * the application or the database; and, for a rule that holds only while another field is sent certain values, that
- * condition.
+ * {@code required}; the values it holds (the closed set, the bound, the pattern); the source it was read from
+ * ({@code source}) and the place in the application or the database ({@code readAt}); and, for a rule that applies
+ * only while another field is sent certain values, that condition ({@code onlyWhen}).
  */
 @Value
 @Builder(toBuilder = true)
 public class Rule implements Held {
 
-    String path;
+    String fieldPath;
     String keyword;
     @Singular
     List<String> values;
-    RuleSource evidence;
-    String where;
-    Condition when;
+    RuleSource source;
+    String readAt;
+    Condition onlyWhen;
 
     @Override
     public int firmness() {
-        return evidence.firmness();
+        return source.firmness();
     }
 
     /** @return what the rule's keyword means */
@@ -46,7 +46,7 @@ public class Rule implements Held {
      * @return whether this rule is that field's, of that keyword
      */
     public boolean isOf(final String field, final String word) {
-        return path.equals(field) && keyword.equals(word);
+        return fieldPath.equals(field) && keyword.equals(word);
     }
 
     /** @return whether this rule is of the kind given */
@@ -59,7 +59,7 @@ public class Rule implements Held {
      * @return whether the rule holds for it: always, unless it holds only under a condition the body doesn't meet
      */
     public boolean appliesTo(final Map<String, String> body) {
-        return when == null || when.isMetBy(body);
+        return onlyWhen == null || onlyWhen.isMetBy(body);
     }
 
     /**

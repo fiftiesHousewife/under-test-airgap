@@ -47,7 +47,7 @@ class EitherFieldsTest {
     }
 
     private static Rule notTaken(final Condition when) {
-        return Rule.builder().path("clientId").kind(RuleKind.NOT_TAKEN).evidence(RuleSource.BYTECODE)
-                .where("validate").when(when).build();
+        return Rule.builder().fieldPath("clientId").kind(RuleKind.NOT_TAKEN).source(RuleSource.BYTECODE)
+                .readAt("validate").onlyWhen(when).build();
     }
 }

@@ -52,8 +52,8 @@ class RequestedCreateTest {
     // A try given 400 with the fault given, then 200, the code comparing the locale with en and fr
     private void sentWithLocales(final Fault fault) {
         loans().sender(sending("{}", fault, 400, 200)).codeValues((ignored, paths) -> paths.contains("locale")
-                ? List.of(Rule.builder().path("locale").keyword("enum").values(List.of("en", "fr"))
-                        .evidence(RuleSource.COMPARISON).where("r-1").build())
+                ? List.of(Rule.builder().fieldPath("locale").keyword("enum").values(List.of("en", "fr"))
+                        .source(RuleSource.COMPARISON).readAt("r-1").build())
                 : List.of()).build().run(NO_ROWS);
     }
 

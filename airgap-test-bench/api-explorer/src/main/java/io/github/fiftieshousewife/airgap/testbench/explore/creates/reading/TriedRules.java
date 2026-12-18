@@ -134,6 +134,6 @@ public final class TriedRules {
     }
 
     private Rule about(final String path, final RuleSource evidence) {
-        return Rule.builder().path(path).kind(RuleKind.OTHER).evidence(evidence).where(route).build();
+        return Rule.builder().fieldPath(path).kind(RuleKind.OTHER).source(evidence).readAt(route).build();
     }
 }

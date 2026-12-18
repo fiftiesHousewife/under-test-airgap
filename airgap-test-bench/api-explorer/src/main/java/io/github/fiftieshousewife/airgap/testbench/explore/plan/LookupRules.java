@@ -20,11 +20,11 @@ final class LookupRules {
         final String where = PlacesRead.where(method);
         return lookups.of(method.getKey().name, method.getValue()).entrySet().stream()
                 .map(field -> Rule.builder()
-                        .path(field.getKey())
+                        .fieldPath(field.getKey())
                         .kind(RuleKind.REFERENCES)
                         .value(field.getValue())
-                        .evidence(RuleSource.BYTECODE)
-                        .where(where)
+                        .source(RuleSource.BYTECODE)
+                        .readAt(where)
                         .build());
     }
 }

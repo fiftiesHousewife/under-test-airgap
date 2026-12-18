@@ -55,8 +55,8 @@ final class SentValueRules {
 
     private static Rule.RuleBuilder about(final String path, final RuleSource evidence, final String route) {
         return Rule.builder()
-                .path(path)
-                .evidence(evidence)
-                .where(route);
+                .fieldPath(path)
+                .source(evidence)
+                .readAt(route);
     }
 }

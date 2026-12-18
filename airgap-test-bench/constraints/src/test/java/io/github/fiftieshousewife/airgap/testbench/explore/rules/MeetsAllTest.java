@@ -16,8 +16,8 @@ class MeetsAllTest {
     private static final Map<String, String> BODY = Map.of("loan.kind", "FLOAT");
 
     private static Rule rule(final String keyword, final String... values) {
-        return Rule.builder().path(RATE).keyword(keyword).values(List.of(values)).evidence(RuleSource.BYTECODE)
-                .where("").build();
+        return Rule.builder().fieldPath(RATE).keyword(keyword).values(List.of(values)).source(RuleSource.BYTECODE)
+                .readAt("").build();
     }
 
     private static CreateRequestRules modelOf(final Rule... rules) {
@@ -57,7 +57,7 @@ class MeetsAllTest {
     @DisplayName("A rule under a condition on another field is judged only while the body meets the condition")
     void judgesARuleUnderAConditionOnlyWhenItHolds() {
         final CreateRequestRules model = modelOf(rule("minimum", "10").toBuilder()
-                .when(new Condition("loan.kind", List.of("FIXED"))).build());
+                .onlyWhen(new Condition("loan.kind", List.of("FIXED"))).build());
         assertAll(
                 () -> assertThat(new MeetsAll(model).of(RATE, "3", Map.of("loan.kind", "FIXED"))).isFalse(),
                 () -> assertThat(new MeetsAll(model).of(RATE, "3", BODY)).isTrue());

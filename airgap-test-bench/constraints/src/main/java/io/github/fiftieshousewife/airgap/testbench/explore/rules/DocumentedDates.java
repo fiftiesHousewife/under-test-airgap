@@ -38,7 +38,7 @@ final class DocumentedDates {
                 .filter(pair -> encloses(pair, path) && example != null
                         && parses(example, examples.get(pair.get(0)), examples.get(pair.get(1))))
                 .max(Comparator.comparingInt(DocumentedDates::depth))
-                .ifPresent(pair -> rules.addAll(under(pair, about.toBuilder().path(path).build(), example))));
+                .ifPresent(pair -> rules.addAll(under(pair, about.toBuilder().fieldPath(path).build(), example))));
         return rules;
     }
 
@@ -69,8 +69,8 @@ final class DocumentedDates {
     private static List<Rule> under(final List<String> pair, final Rule date, final String example) {
         return Arrays.asList(date.toBuilder().kind(RuleKind.PARSED_WITH).clearValues().values(pair).build(),
                 date.toBuilder().kind(RuleKind.EXAMPLES).clearValues().value(example).build(),
-                neededBeside(date, pair.get(0), date.getPath()),
-                neededBeside(date, pair.get(1), date.getPath()));
+                neededBeside(date, pair.get(0), date.getFieldPath()),
+                neededBeside(date, pair.get(1), date.getFieldPath()));
     }
 
     static Optional<Boolean> parses(final Rule rule, final String value, final Map<String, String> body) {
@@ -80,7 +80,12 @@ final class DocumentedDates {
     }
 
     private static Rule neededBeside(final Rule about, final String needed, final String date) {
-        return about.toBuilder().path(needed).kind(RuleKind.REQUIRED).clearValues().when(Condition.sent(date)).build();
+        return about.toBuilder()
+                .fieldPath(needed)
+                .kind(RuleKind.REQUIRED)
+                .clearValues()
+                .onlyWhen(Condition.sent(date))
+                .build();
     }
 
     private static List<String> fieldsMatching(final Map<String, String> examples, final Pattern shape) {

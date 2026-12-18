@@ -27,7 +27,7 @@ final class Joined implements Kind {
 
     @Override
     public boolean valueMeets(final Held rule, final Map<String, String> body) {
-        return !refusing || !rule.getValues().contains(body.get(rule.getPath()));
+        return !refusing || !rule.getValues().contains(body.get(rule.getFieldPath()));
     }
 
     @Override

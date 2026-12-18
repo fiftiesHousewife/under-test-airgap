@@ -52,10 +52,10 @@ public final class StartingRules {
 
     private static Rule about(final String path, final RuleSource evidence, final Operation operation) {
         return Rule.builder()
-                .path(path)
+                .fieldPath(path)
                 .kind(RuleKind.OTHER)
-                .evidence(evidence)
-                .where(operation.key())
+                .source(evidence)
+                .readAt(operation.key())
                 .build();
     }
 }

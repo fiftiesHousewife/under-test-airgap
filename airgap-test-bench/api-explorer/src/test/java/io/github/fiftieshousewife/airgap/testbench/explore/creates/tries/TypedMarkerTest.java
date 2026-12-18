@@ -57,11 +57,11 @@ class TypedMarkerTest {
         final List<Field> fields = List.of(Field.builder().name("term").type("integer").build());
         final CreateRequestRules model = LoanCreate.documentRules(fields);
         model.add(List.of(Rule.builder()
-                .path("term")
+                .fieldPath("term")
                 .keyword("maximum")
                 .values(List.of("12"))
-                .evidence(RuleSource.BYTECODE)
-                .where("a.TermValidator.check")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.TermValidator.check")
                 .build()));
 
         final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 3, 9), "test");

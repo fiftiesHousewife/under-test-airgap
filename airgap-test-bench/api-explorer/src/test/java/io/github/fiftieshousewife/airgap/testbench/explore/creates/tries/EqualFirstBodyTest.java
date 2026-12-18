@@ -22,11 +22,11 @@ class EqualFirstBodyTest {
                 Field.builder().name("password").type("string").build());
         final CreateRequestRules model = LoanCreate.documentRules(fields);
         model.add(List.of(Rule.builder()
-                .path("repeatPassword")
+                .fieldPath("repeatPassword")
                 .keyword("sameAs")
                 .value("password")
-                .evidence(RuleSource.BYTECODE)
-                .where("a.Users.changePassword")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Users.changePassword")
                 .build()));
 
         final Map<String, String> first = new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 12, 17), "test")

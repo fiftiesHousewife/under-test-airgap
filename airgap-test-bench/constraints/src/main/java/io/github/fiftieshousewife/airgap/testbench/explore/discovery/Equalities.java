@@ -25,21 +25,21 @@ final class Equalities {
     // check of another field before it, as the rule nearest a failure does
     static Optional<Rule> rule(final List<Check> path, final List<Compared> onTheBody, final String where) {
         return path.isEmpty() ? Optional.empty() : of(path.get(0)).map(pair -> Rule.builder()
-                .path(pair.getKey())
+                .fieldPath(pair.getKey())
                 .kind(RuleKind.SAME_AS)
                 .value(pair.getValue())
-                .evidence(RuleSource.BYTECODE)
-                .where(where)
+                .source(RuleSource.BYTECODE)
+                .readAt(where)
                 .build())
                 .map(rule -> when(rule, onTheBody));
     }
 
     private static Rule when(final Rule rule, final List<Compared> onTheBody) {
         return onTheBody.stream()
-                .filter(check -> !check.getPath().equals(rule.getPath()))
+                .filter(check -> !check.getPath().equals(rule.getFieldPath()))
                 .findFirst()
                 .flatMap(NextChecks::condition)
-                .map(condition -> rule.toBuilder().when(condition).build())
+                .map(condition -> rule.toBuilder().onlyWhen(condition).build())
                 .orElse(rule);
     }
 

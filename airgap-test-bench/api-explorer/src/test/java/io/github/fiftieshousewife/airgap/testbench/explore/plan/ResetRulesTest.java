@@ -38,8 +38,8 @@ class ResetRulesTest {
                         lending + "SmallLending.created:130", lending + "SmallLending.posted:126",
                         lending + "SmallLending.handled:104", lending + "SmallLending.answer:86"));
         assertThat(rules.apply(fault, new LinkedHashSet<>(Arrays.asList("key", "newPassword"))).stream()
-                .map(rule -> String.format(Locale.ROOT, "%s %s %s", rule.getPath(), rule.getKeyword(),
-                        rule.getWhen() == null ? "" : rule.getWhen().shown())))
+                .map(rule -> String.format(Locale.ROOT, "%s %s %s", rule.getFieldPath(), rule.getKeyword(),
+                        rule.getOnlyWhen() == null ? "" : rule.getOnlyWhen().shown())))
                 .noneMatch(rule -> rule.contains("notTaken"));
     }
 }

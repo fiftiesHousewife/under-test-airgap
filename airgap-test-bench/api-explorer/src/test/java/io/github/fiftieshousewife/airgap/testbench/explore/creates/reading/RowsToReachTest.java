@@ -112,8 +112,8 @@ class RowsToReachTest {
     private static CreateRequestRules model() {
         final CreateRequestRules model = new CreateRequestRules();
         model.add(Arrays.asList(references("productId", "m_product_loan.id"), references("clientId", "m_client.id"),
-                references("groupId", "m_group.id"), Rule.builder().path("fundId").keyword("references")
-                        .value("m_fund.id").evidence(RuleSource.SQL).where("POST /loans").build()));
+                references("groupId", "m_group.id"), Rule.builder().fieldPath("fundId").keyword("references")
+                        .value("m_fund.id").source(RuleSource.SQL).readAt("POST /loans").build()));
         return model;
     }
 
@@ -134,7 +134,7 @@ class RowsToReachTest {
     }
 
     private static Rule references(final String path, final String column) {
-        return Rule.builder().path(path).keyword("references").value(column).evidence(RuleSource.BYTECODE)
-                .where("LoanAssembler.assemble").build();
+        return Rule.builder().fieldPath(path).keyword("references").value(column).source(RuleSource.BYTECODE)
+                .readAt("LoanAssembler.assemble").build();
     }
 }

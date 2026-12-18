@@ -29,15 +29,15 @@ final class EffectiveRule {
 
     private static List<Rule> effectiveRules(final List<Rule> live) {
         final List<Rule> stating = live.stream()
-                .filter(rule -> Conflicts.isStating(rule.getEvidence()))
-                .sorted(Comparator.comparingInt(rule -> rule.getEvidence().firmness()))
+                .filter(rule -> Conflicts.isStating(rule.getSource()))
+                .sorted(Comparator.comparingInt(rule -> rule.getSource().firmness()))
                 .collect(Collectors.toList());
         return stating.size() > 1 && stating.get(0).kind().canMeetAll(stating) ? stating : firmest(live);
     }
 
     private static List<Rule> firmest(final List<Rule> live) {
-        final int best = live.stream().mapToInt(rule -> rule.getEvidence().firmness()).min().orElse(Integer.MAX_VALUE);
-        return live.stream().filter(rule -> rule.getEvidence().firmness() == best).collect(Collectors.toList());
+        final int best = live.stream().mapToInt(rule -> rule.getSource().firmness()).min().orElse(Integer.MAX_VALUE);
+        return live.stream().filter(rule -> rule.getSource().firmness() == best).collect(Collectors.toList());
     }
 
     private static Rule built(final Combination<Rule> combination) {

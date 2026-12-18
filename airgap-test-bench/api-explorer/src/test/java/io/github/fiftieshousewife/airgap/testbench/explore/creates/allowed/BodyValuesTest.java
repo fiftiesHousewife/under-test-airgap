@@ -18,11 +18,11 @@ class BodyValuesTest {
     private static BodyValues kinds() {
         final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(Rule.builder()
-                .path("kind")
+                .fieldPath("kind")
                 .keyword("enum")
                 .values(List.of("FIXED", "FLOAT"))
-                .evidence(RuleSource.BYTECODE)
-                .where("a.Loans.create")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Loans.create")
                 .build()));
         return BodyValues.of(Map.of("kind", "string"), model);
     }

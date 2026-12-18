@@ -11,7 +11,7 @@ final class Matching implements Kind {
 
     @Override
     public boolean valueMeets(final Held rule, final Map<String, String> body) {
-        final String value = body.get(rule.getPath());
+        final String value = body.get(rule.getFieldPath());
         try {
             return value == null || rule.getValues().isEmpty()
                     || Pattern.compile(rule.getValues().get(0)).matcher(value).find();

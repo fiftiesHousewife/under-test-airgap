@@ -15,13 +15,13 @@
     "rule": {
       "type": "object",
       "description": "The rule the value broke, as the try's rules line shows it.",
-      "required": ["keyword", "values", "evidence", "where"],
+      "required": ["keyword", "values", "source", "read_at"],
       "additionalProperties": false,
       "properties": {
         "keyword": {"type": "string", "description": "What the rule is about, such as enum, maximum or maxLength."},
         "values": {"type": "array", "items": {"type": "string"}, "description": "The rule's values, such as the closed set or the bound."},
-        "evidence": {"enum": ["COMPARISON", "SQL", "DATABASE_SCHEMA", "BYTECODE", "API_DOCUMENT", "MESSAGE", "NAME"], "description": "Where the rule was read, firmest first."},
-        "where": {"type": "string", "description": "Where in that source: a request id, a class and method, an operation."}
+        "source": {"enum": ["COMPARISON", "SQL", "DATABASE_SCHEMA", "BYTECODE", "API_DOCUMENT", "MESSAGE", "NAME"], "description": "Where the rule was read, firmest first."},
+        "read_at": {"type": "string", "description": "Where in that source: a request id, a class and method, an operation."}
       }
     },
     "status": {"type": "integer", "description": "An unexplained line's HTTP status."},

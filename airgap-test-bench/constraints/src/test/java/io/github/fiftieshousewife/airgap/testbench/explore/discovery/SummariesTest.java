@@ -33,8 +33,8 @@ class SummariesTest {
     }
 
     private static String shown(final Rule rule) {
-        return String.format(Locale.ROOT, "%s %s %s%s", rule.getPath(), rule.getKeyword(), rule.getValues(),
-                rule.getWhen() == null ? "" : " when " + rule.getWhen().shown());
+        return String.format(Locale.ROOT, "%s %s %s%s", rule.getFieldPath(), rule.getKeyword(), rule.getValues(),
+                rule.getOnlyWhen() == null ? "" : " when " + rule.getOnlyWhen().shown());
     }
 
     @Test

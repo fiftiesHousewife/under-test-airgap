@@ -21,21 +21,21 @@ import org.junit.jupiter.api.Test;
 class PairedFieldsTest {
 
     private static final Rule NOT_BESIDE_TEAM = Rule.builder()
-            .path("clientId")
+            .fieldPath("clientId")
             .kind(RuleKind.NOT_TAKEN)
-            .evidence(RuleSource.BYTECODE)
-            .where("a.SmsValidator.validate")
-            .when(Condition.sent("teamId"))
+            .source(RuleSource.BYTECODE)
+            .readAt("a.SmsValidator.validate")
+            .onlyWhen(Condition.sent("teamId"))
             .build();
     private static final Rule ZONE_BESIDE_REPAYMENT = NOT_BESIDE_TEAM.toBuilder()
-            .path("timeZone")
+            .fieldPath("timeZone")
             .keyword("required")
-            .when(Condition.sent("repaymentEvery"))
+            .onlyWhen(Condition.sent("repaymentEvery"))
             .build();
 
     private static final Rule TEAM_NOT_BESIDE_CLIENT = NOT_BESIDE_TEAM.toBuilder()
-            .path("teamId")
-            .when(Condition.sent("clientId"))
+            .fieldPath("teamId")
+            .onlyWhen(Condition.sent("clientId"))
             .build();
 
     private static TryOutcome after(final Field... sent) {
@@ -86,7 +86,7 @@ class PairedFieldsTest {
     @Test
     @DisplayName("In a chain, a field left out only while one that is itself left out is sent goes back in")
     void keepsAFieldWhoseBlockerIsLeftOut() {
-        final Rule teamBesideZone = TEAM_NOT_BESIDE_CLIENT.toBuilder().when(Condition.sent("timeZone")).build();
+        final Rule teamBesideZone = TEAM_NOT_BESIDE_CLIENT.toBuilder().onlyWhen(Condition.sent("timeZone")).build();
         assertThat(after(List.of(NOT_BESIDE_TEAM, teamBesideZone), field("clientId", "integer", "1"),
                 field("teamId", "integer", "1"), field("timeZone", "string", "UTC")).getNotTaken())
                 .containsExactly("teamId");

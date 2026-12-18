@@ -47,11 +47,11 @@ final class MessageRules {
 
     private void add(final String path, final String keyword, final Collection<String> values) {
         rules.add(Rule.builder()
-                .path(path)
+                .fieldPath(path)
                 .keyword(keyword)
                 .values(values)
-                .evidence(RuleSource.MESSAGE)
-                .where(route)
+                .source(RuleSource.MESSAGE)
+                .readAt(route)
                 .build());
     }
 

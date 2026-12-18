@@ -16,8 +16,8 @@ class SameAsRulesTest {
     @DisplayName("A field that must equal another is offered the other's value, and meets the rule only with it")
     void offersTheValueOfTheFieldItMustEqual() {
         final CreateRequestRules rules = new CreateRequestRules();
-        rules.add(List.of(Rule.builder().path("repeatPassword").keyword("sameAs").value("password")
-                .evidence(RuleSource.COMPARISON).build()));
+        rules.add(List.of(Rule.builder().fieldPath("repeatPassword").keyword("sameAs").value("password")
+                .source(RuleSource.COMPARISON).build()));
         final Map<String, String> body = Map.of("password", "agk2xp", "repeatPassword", "agq9ws");
         assertAll(
                 () -> assertThat(rules.candidates("repeatPassword", body)).containsExactly("agk2xp"),
@@ -28,18 +28,18 @@ class SameAsRulesTest {
 
     private static Rule sameAs(final String path, final String other) {
         return Rule.builder()
-                .path(path)
+                .fieldPath(path)
                 .keyword("sameAs")
                 .value(other)
-                .evidence(RuleSource.BYTECODE)
-                .where("a")
+                .source(RuleSource.BYTECODE)
+                .readAt("a")
                 .build();
     }
 
     private static CreateRequestRules equalOrClosed() {
         final CreateRequestRules rules = new CreateRequestRules();
-        rules.add(List.of(sameAs("a", "b"), Rule.builder().path("a").keyword("enum").values(List.of("p", "q"))
-                .evidence(RuleSource.BYTECODE).where("a").build()));
+        rules.add(List.of(sameAs("a", "b"), Rule.builder().fieldPath("a").keyword("enum").values(List.of("p", "q"))
+                .source(RuleSource.BYTECODE).readAt("a").build()));
         return rules;
     }
 

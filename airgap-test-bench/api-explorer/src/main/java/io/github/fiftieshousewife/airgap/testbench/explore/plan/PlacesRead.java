@@ -30,11 +30,11 @@ final class PlacesRead {
         return EnumReads.byPlace(method.getKey().name, method.getValue()).entrySet().stream()
                 .flatMap(read -> EnumConstants.places(classes, read.getValue())
                         .map(places -> Stream.of(Rule.builder()
-                                .path(read.getKey())
+                                .fieldPath(read.getKey())
                                 .kind(RuleKind.ENUM)
                                 .values(places)
-                                .evidence(RuleSource.BYTECODE)
-                                .where(where)
+                                .source(RuleSource.BYTECODE)
+                                .readAt(where)
                                 .build()))
                         .orElseGet(Stream::empty));
     }

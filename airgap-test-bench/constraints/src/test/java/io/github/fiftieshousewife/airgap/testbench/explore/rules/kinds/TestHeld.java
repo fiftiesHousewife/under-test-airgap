@@ -6,7 +6,7 @@ import lombok.Value;
 @Value
 class TestHeld implements Held {
 
-    String path;
+    String fieldPath;
     List<String> values;
     int ranked;
 
@@ -15,7 +15,7 @@ class TestHeld implements Held {
     }
 
     TestHeld(final String path, final List<String> values, final int ranked) {
-        this.path = path;
+        this.fieldPath = path;
         this.values = values;
         this.ranked = ranked;
     }

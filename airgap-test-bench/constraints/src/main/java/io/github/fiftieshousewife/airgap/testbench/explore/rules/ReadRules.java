@@ -30,14 +30,19 @@ public final class ReadRules {
             final String where) {
         final List<Rule> rules = new ArrayList<>();
         ComparedPaths.byKeyword(tried, body).forEach((path, byKeyword) -> byKeyword.forEach((keyword, values)
-                -> rules.add(Rule.builder().path(path).keyword(keyword).values(values).evidence(RuleSource.COMPARISON)
-                        .where(where).build())));
+                -> rules.add(Rule.builder()
+                        .fieldPath(path)
+                        .keyword(keyword)
+                        .values(values)
+                        .source(RuleSource.COMPARISON)
+                        .readAt(where)
+                        .build())));
         AcceptedNames.refused(tried.getComparisons(), body).forEach(path -> rules.add(Rule.builder()
-                .path(path)
+                .fieldPath(path)
                 .kind(RuleKind.NOT_TAKEN)
                 .values(Collections.singleton(body.get(path)))
-                .evidence(RuleSource.COMPARISON)
-                .where(where)
+                .source(RuleSource.COMPARISON)
+                .readAt(where)
                 .build()));
         return rules;
     }
@@ -51,7 +56,7 @@ public final class ReadRules {
     public static List<Rule> byLastPart(final Map<String, List<String>> values, final Collection<String> paths,
             final Rule about) {
         return paths.stream().filter(path -> values.containsKey(FieldPaths.lastName(path)))
-                .map(path -> about.toBuilder().path(path).kind(RuleKind.EXAMPLES).clearValues()
+                .map(path -> about.toBuilder().fieldPath(path).kind(RuleKind.EXAMPLES).clearValues()
                         .values(values.get(FieldPaths.lastName(path))).build())
                 .collect(Collectors.toList());
     }
@@ -66,7 +71,12 @@ public final class ReadRules {
             final String where) {
         final List<Rule> rules = new ArrayList<>();
         checks.forEach((name, declared) -> FieldPaths.in(name, sent).ifPresent(path -> rules.addAll(declared(declared,
-                Rule.builder().path(path).kind(RuleKind.OTHER).evidence(RuleSource.BYTECODE).where(where).build()))));
+                Rule.builder()
+                        .fieldPath(path)
+                        .kind(RuleKind.OTHER)
+                        .source(RuleSource.BYTECODE)
+                        .readAt(where)
+                        .build()))));
         return rules;
     }
 

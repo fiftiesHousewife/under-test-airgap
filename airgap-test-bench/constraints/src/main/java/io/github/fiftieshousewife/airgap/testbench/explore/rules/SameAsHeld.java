@@ -21,10 +21,10 @@ final class SameAsHeld {
             return true;
         }
         final String other = rule.getValues().get(0);
-        final boolean holdsAnother = held.of(rule.getPath(), KEYWORD).stream()
+        final boolean holdsAnother = held.of(rule.getFieldPath(), KEYWORD).stream()
                 .anyMatch(each -> !each.getValues().contains(other));
         return !holdsAnother && held.of(other, KEYWORD).stream()
-                .noneMatch(each -> each.getValues().contains(rule.getPath()));
+                .noneMatch(each -> each.getValues().contains(rule.getFieldPath()));
     }
 
     // The other field's value first, so the field is sent it, then the field's own candidates

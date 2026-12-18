@@ -69,21 +69,21 @@ public final class LoanCreate {
         fields.forEach(field -> model.add(ReadRules.declared(
                 new Declared(field.isRequired(), field.getLimits(), field.getAllowed()),
                 Rule.builder()
-                        .path(field.getName())
+                        .fieldPath(field.getName())
                         .keyword("")
-                        .evidence(RuleSource.API_DOCUMENT)
-                        .where("test")
+                        .source(RuleSource.API_DOCUMENT)
+                        .readAt("test")
                         .build())));
         return model;
     }
 
     public static void takes(final CreateTries tries, final Map<String, List<String>> values) {
         values.forEach((path, taken) -> tries.model().add(List.of(Rule.builder()
-                .path(path)
+                .fieldPath(path)
                 .keyword("examples")
                 .values(taken)
-                .evidence(RuleSource.BYTECODE)
-                .where("a.Loans.create")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Loans.create")
                 .build())));
     }
 }

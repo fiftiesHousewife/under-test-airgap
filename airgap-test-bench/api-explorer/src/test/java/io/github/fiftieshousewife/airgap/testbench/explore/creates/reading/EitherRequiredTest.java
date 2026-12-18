@@ -23,8 +23,8 @@ class EitherRequiredTest {
     void keepsOneOfTwoFieldsTheBodyMustHoldAtLeastOneOf() {
         final CreateTries tries = tries(fields(field("clientId", "integer", "1"), field("staffId", "integer", "2")));
         final CreateRequestRules model = new CreateRequestRules();
-        model.add(List.of(Rule.builder().path("staffId").keyword("required").evidence(RuleSource.BYTECODE)
-                .where("EmailValidator.validate").when(Condition.notSent("clientId")).build()));
+        model.add(List.of(Rule.builder().fieldPath("staffId").keyword("required").source(RuleSource.BYTECODE)
+                .readAt("EmailValidator.validate").onlyWhen(Condition.notSent("clientId")).build()));
 
         final TryOutcome next = new TriedRules(model, "POST /email", (ignored, ignoredPaths) -> List.of())
                 .added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries);

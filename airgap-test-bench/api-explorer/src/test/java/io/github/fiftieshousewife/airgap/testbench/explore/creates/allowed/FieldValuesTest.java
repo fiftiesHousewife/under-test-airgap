@@ -20,16 +20,16 @@ class FieldValuesTest {
 
     static Rule rule(final String keyword, final String... values) {
         return Rule.builder()
-                .path(TERM)
+                .fieldPath(TERM)
                 .keyword(keyword)
                 .values(List.of(values))
-                .evidence(RuleSource.BYTECODE)
-                .where("")
+                .source(RuleSource.BYTECODE)
+                .readAt("")
                 .build();
     }
 
     private static Rule documented(final String keyword, final String value) {
-        return rule(keyword, value).toBuilder().evidence(RuleSource.API_DOCUMENT).build();
+        return rule(keyword, value).toBuilder().source(RuleSource.API_DOCUMENT).build();
     }
 
     static FieldValues valuesOf(final Rule... rules) {
@@ -83,7 +83,7 @@ class FieldValuesTest {
     @DisplayName("A rule under a condition on another field shapes the value only while the body meets the condition")
     void appliesARuleUnderAConditionOnlyWhenItHolds() {
         final FieldValues values = valuesOf(rule("minimum", "10").toBuilder()
-                .when(new Condition("loan.kind", List.of("FIXED"))).build());
+                .onlyWhen(new Condition("loan.kind", List.of("FIXED"))).build());
         assertAll(
                 () -> assertThat(values.chosen(TERM, "3", Map.of("loan.kind", "FIXED"))).contains("10"),
                 () -> assertThat(values.chosen(TERM, "3", BODY)).contains("3"));

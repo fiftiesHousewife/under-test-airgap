@@ -40,7 +40,7 @@ class TypeRulesTest {
                         Map.entry("reference", "00000000-0000-4000-8000-000000000001"), Map.entry("amount", "1")),
                 () -> assertThat(model.effectiveRule("officeId", RuleKind.TYPE, Map.of())).get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("integer"),
-                                rule -> assertThat(rule.getEvidence()).isEqualTo(RuleSource.MESSAGE)));
+                                rule -> assertThat(rule.getSource()).isEqualTo(RuleSource.MESSAGE)));
     }
 
     @Test
@@ -48,11 +48,11 @@ class TypeRulesTest {
     void sendsThePlainValueOfTheFirmestType() {
         final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(Rule.builder()
-                .path("officeId")
+                .fieldPath("officeId")
                 .keyword("type")
                 .value("boolean")
-                .evidence(RuleSource.BYTECODE)
-                .where("PostOfficesRequest")
+                .source(RuleSource.BYTECODE)
+                .readAt("PostOfficesRequest")
                 .build()));
 
         assertThat(added(model, TryOutcome.builder().status(400)
@@ -66,11 +66,11 @@ class TypeRulesTest {
     void sendsTheMessagesPlainValueWhereTheFirmerTypeIsText() {
         final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(Rule.builder()
-                .path("officeId")
+                .fieldPath("officeId")
                 .keyword("type")
                 .value("string")
-                .evidence(RuleSource.API_DOCUMENT)
-                .where("POST /offices")
+                .source(RuleSource.API_DOCUMENT)
+                .readAt("POST /offices")
                 .build()));
 
         assertThat(added(model, TryOutcome.builder().status(400)

@@ -17,11 +17,11 @@ class TakenValuesNamedTest {
 
     private static Rule comparedWithTen() {
         return Rule.builder()
-                .path("count")
+                .fieldPath("count")
                 .keyword("examples")
                 .values(List.of("10"))
-                .evidence(RuleSource.COMPARISON)
-                .where("4")
+                .source(RuleSource.COMPARISON)
+                .readAt("4")
                 .build();
     }
 
@@ -32,11 +32,11 @@ class TakenValuesNamedTest {
                 field("name", "string", null),
                 field("accountingRule", "integer", null));
         final Rule bound = Rule.builder()
-                .path("accountingRule")
+                .fieldPath("accountingRule")
                 .keyword("maximum")
                 .values(List.of("3"))
-                .evidence(RuleSource.BYTECODE)
-                .where("a.Products.validate")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Products.validate")
                 .build();
         final TryOutcome namingName = TryOutcome.builder().text("The parameter `name` is invalid").build();
 
@@ -70,16 +70,16 @@ class TakenValuesNamedTest {
     void keepsAValueItsClosedSetHoldsOverTheCodesConstants() {
         final Map<String, Field> fields = fieldsOf(field("type", "string", null));
         final Rule constants = Rule.builder()
-                .path("type")
+                .fieldPath("type")
                 .keyword("examples")
                 .values(List.of("CLIENT"))
-                .evidence(RuleSource.BYTECODE)
-                .where("a.Accounts.create")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Accounts.create")
                 .build();
         final Rule closed = constants.toBuilder()
                 .keyword("enum")
                 .values(List.of("LOAN", "CLIENT"))
-                .evidence(RuleSource.DATABASE_SCHEMA)
+                .source(RuleSource.DATABASE_SCHEMA)
                 .build();
 
         assertThat(takenFrom(fields, constants, closed).offers(Map.of("type", "LOAN"), TryOutcome.builder().build()))
@@ -91,7 +91,7 @@ class TakenValuesNamedTest {
     void keepsAValueTheCodeFoundInItsLookup() {
         final Map<String, Field> fields = fieldsOf(field("locale", "string", null));
         final Rule lookedUp = comparedWithTen().toBuilder()
-                .path("locale")
+                .fieldPath("locale")
                 .values(List.of("aa", "en", "fr"))
                 .build();
 
@@ -105,11 +105,11 @@ class TakenValuesNamedTest {
         final Map<String, Field> fields = fieldsOf(field("password", "string", null),
                 field("repeatPassword", "string", null));
         final Rule same = Rule.builder()
-                .path("repeatPassword")
+                .fieldPath("repeatPassword")
                 .keyword("sameAs")
                 .values(List.of("password"))
-                .evidence(RuleSource.BYTECODE)
-                .where("a.Users.changePassword")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Users.changePassword")
                 .build();
 
         assertThat(takenFrom(fields, same).offers(Map.of("password", "agk2xp", "repeatPassword", "agq9ws"),
@@ -122,11 +122,11 @@ class TakenValuesNamedTest {
         final Map<String, Field> fields = fieldsOf(field("validFrom", "string", "17 December 2026"),
                 field("dateFormat", "string", "dd MMMM yyyy"), field("locale", "string", "en"));
         final Rule parsed = Rule.builder()
-                .path("validFrom")
+                .fieldPath("validFrom")
                 .keyword("parsedWith")
                 .values(List.of("dateFormat", "locale"))
-                .evidence(RuleSource.API_DOCUMENT)
-                .where("POST /standinginstructions")
+                .source(RuleSource.API_DOCUMENT)
+                .readAt("POST /standinginstructions")
                 .build();
         final Rule documented = parsed.toBuilder().keyword("examples").values(List.of("17 December 2026")).build();
 

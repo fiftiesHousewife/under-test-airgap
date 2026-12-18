@@ -11,7 +11,7 @@ this plan restructures, and on [the explorer plan](explorer-plan.md#how-a-fields
 ## Where each keyword's meaning is today
 
 A rule is `Rule` in `constraints`' `explore/rules` package: a path, a keyword string, values, evidence, where, and an
-optional `when` condition. Every class below tests the keyword string.
+optional `onlyWhen` condition. Every class below tests the keyword string.
 
 | Class | Module | What it decides by keyword |
 |---|---|---|
@@ -131,7 +131,7 @@ public Kind kind() { return RuleKind.of(keyword).kind(); }   // a lookup in a ma
 What stays outside the kinds:
 
 - **Evidence.** The ranking is the model's, the same for every kind: `CreateRequestRules.firmest` filters refuted rules and
-  rules whose `when` the body doesn't meet, `MeetBoth` keeps the firmest rank. A kind sees `rank()` only to break a tie
+  rules whose `onlyWhen` the body doesn't meet, `MeetBoth` keeps the firmest rank. A kind sees `rank()` only to break a tie
   in `ordered`.
 - **`when`.** The model filters by `Rule.holdsFor(body)` before a kind sees the rules, as now. `Conflicts` still leaves
   a rule under a condition out. The schema writer reads `when` itself (see below).

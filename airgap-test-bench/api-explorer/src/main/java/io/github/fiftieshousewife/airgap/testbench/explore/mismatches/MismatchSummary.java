@@ -33,7 +33,7 @@ final class MismatchSummary {
     private static String ruleBroken(final Map<String, Object> line) {
         final Map<?, ?> rule = (Map<?, ?>) line.get("rule");
         return String.format(Locale.ROOT, "  broken: %s %s %s %s from %s", line.get("create"), line.get("field"),
-                rule.get("keyword"), rule.get("values"), rule.get("evidence"));
+                rule.get("keyword"), rule.get("values"), rule.get("source"));
     }
 
     private static List<String> commonest(final List<Map<String, Object>> lines,

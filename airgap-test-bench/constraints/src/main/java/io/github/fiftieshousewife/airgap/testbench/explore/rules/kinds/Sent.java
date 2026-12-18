@@ -10,6 +10,6 @@ final class Sent {
     }
 
     static Optional<String> judgeable(final Held rule, final Map<String, String> body) {
-        return rule.getValues().isEmpty() ? Optional.empty() : Optional.ofNullable(body.get(rule.getPath()));
+        return rule.getValues().isEmpty() ? Optional.empty() : Optional.ofNullable(body.get(rule.getFieldPath()));
     }
 }

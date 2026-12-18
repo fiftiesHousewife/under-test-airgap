@@ -44,9 +44,9 @@ public final class MeetsAll {
         final Map<String, String> holding = new HashMap<>(body);
         holding.put(path, value);
         final List<Rule> deciding = model.effectiveRules(path, holding);
-        final int firmest = deciding.stream().mapToInt(rule -> rule.getEvidence().firmness()).min().orElse(0);
+        final int firmest = deciding.stream().mapToInt(rule -> rule.getSource().firmness()).min().orElse(0);
         return deciding.stream()
-                .filter(rule -> rule.getEvidence().firmness() == firmest)
+                .filter(rule -> rule.getSource().firmness() == firmest)
                 .allMatch(rule -> meets(rule, holding));
     }
 
@@ -57,7 +57,7 @@ public final class MeetsAll {
      *     for one that can't be judged from the value alone
      */
     public static boolean meets(final Rule rule, final Map<String, String> body) {
-        return body.get(rule.getPath()) == null || (rule.is(RuleKind.PARSED_WITH)
+        return body.get(rule.getFieldPath()) == null || (rule.is(RuleKind.PARSED_WITH)
                 ? judged(rule, body).orElse(true) : rule.kind().valueMeets(rule, body));
     }
 
@@ -71,7 +71,7 @@ public final class MeetsAll {
         if (!rule.is(RuleKind.PARSED_WITH)) {
             return rule.kind().judged(rule, body);
         }
-        final String value = body.get(rule.getPath());
+        final String value = body.get(rule.getFieldPath());
         return value == null || rule.getValues().isEmpty() ? Optional.empty()
                 : DocumentedDates.parses(rule, value, body);
     }

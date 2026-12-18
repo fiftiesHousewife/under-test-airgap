@@ -16,16 +16,16 @@ class HeldRule {
 
     String keyword;
     List<String> values;
-    String evidence;
-    String where;
+    String source;
+    String readAt;
     boolean met;
 
     static HeldRule of(final Map<?, ?> rule) {
         return HeldRule.builder()
                 .keyword(Values.text(rule, "keyword", ""))
                 .values(Values.texts(rule, "values"))
-                .evidence(Values.text(rule, "evidence", ""))
-                .where(Values.text(rule, "where", ""))
+                .source(Values.text(rule, "source", ""))
+                .readAt(Values.text(rule, "read_at", ""))
                 .met(Boolean.TRUE.equals(rule.get("met")))
                 .build();
     }
@@ -40,8 +40,8 @@ class HeldRule {
         final Map<String, Object> shown = new LinkedHashMap<>();
         shown.put("keyword", keyword);
         shown.put("values", values);
-        shown.put("evidence", evidence);
-        shown.put("where", where);
+        shown.put("source", source);
+        shown.put("read_at", readAt);
         return shown;
     }
 }

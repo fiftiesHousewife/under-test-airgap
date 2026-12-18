@@ -89,10 +89,10 @@ final class NextChecks {
 
     static List<Rule> heldEitherWay(final List<Rule> rules) {
         final Map<List<Object>, List<Rule>> alike = rules.stream().collect(Collectors.groupingBy(
-                rule -> Arrays.asList(rule.getPath(), rule.getKeyword(), rule.getValues()), LinkedHashMap::new,
+                rule -> Arrays.asList(rule.getFieldPath(), rule.getKeyword(), rule.getValues()), LinkedHashMap::new,
                 Collectors.toList()));
         return alike.values().stream()
-                .flatMap(each -> isEitherWay(each) ? Stream.of(each.get(0).toBuilder().when(null).build())
+                .flatMap(each -> isEitherWay(each) ? Stream.of(each.get(0).toBuilder().onlyWhen(null).build())
                         : each.stream())
                 .distinct()
                 .collect(Collectors.toList());
@@ -100,13 +100,13 @@ final class NextChecks {
 
     // Held under no condition on one path, or both while one field is sent and while it is left out
     private static boolean isEitherWay(final List<Rule> alike) {
-        return alike.size() > 1 && (alike.stream().anyMatch(rule -> rule.getWhen() == null) || alike.stream()
-                .filter(rule -> rule.getWhen().isLeft())
-                .anyMatch(left -> alike.stream().anyMatch(rule -> isSentOf(rule, left.getWhen().getPath()))));
+        return alike.size() > 1 && (alike.stream().anyMatch(rule -> rule.getOnlyWhen() == null) || alike.stream()
+                .filter(rule -> rule.getOnlyWhen().isLeft())
+                .anyMatch(left -> alike.stream().anyMatch(rule -> isSentOf(rule, left.getOnlyWhen().getPath()))));
     }
 
     private static boolean isSentOf(final Rule rule, final String path) {
-        return !rule.getWhen().isLeft() && rule.getWhen().getValues().isEmpty() && rule.getWhen().getPath()
+        return !rule.getOnlyWhen().isLeft() && rule.getOnlyWhen().getValues().isEmpty() && rule.getOnlyWhen().getPath()
                 .equals(path);
     }
 }

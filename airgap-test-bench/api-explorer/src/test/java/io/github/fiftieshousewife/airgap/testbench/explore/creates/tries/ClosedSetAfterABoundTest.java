@@ -25,11 +25,11 @@ class ClosedSetAfterABoundTest {
         final CreateTries tries = tries(fields(field(FROM, "integer", null),
                 field("charts.chartSlabs.toPeriod", "integer", "90")));
         tries.model().add(List.of(Rule.builder()
-                .path(FROM)
+                .fieldPath(FROM)
                 .keyword("maximum")
                 .values(List.of("90"))
-                .evidence(RuleSource.COMPARISON)
-                .where("r-1")
+                .source(RuleSource.COMPARISON)
+                .readAt("r-1")
                 .build()));
         tries.after(TryOutcome.builder().status(400).text("{\"errors\":[{\"developerMessage\":\"fromperiod.greater"
                 + ".than.to.period\"}]}").build());

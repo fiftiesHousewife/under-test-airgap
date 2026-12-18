@@ -13,11 +13,11 @@ import org.junit.jupiter.api.Test;
 class RuleOnPathsTest {
 
     private static final Rule REPEATED = Rule.builder()
-            .path("repeatPassword")
+            .fieldPath("repeatPassword")
             .keyword("sameAs")
             .value("password")
-            .evidence(RuleSource.BYTECODE)
-            .where("a.Users.changePassword")
+            .source(RuleSource.BYTECODE)
+            .readAt("a.Users.changePassword")
             .build();
 
     @Test

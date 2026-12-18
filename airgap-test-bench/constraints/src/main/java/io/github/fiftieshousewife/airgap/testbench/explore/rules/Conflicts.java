@@ -55,7 +55,7 @@ final class Conflicts {
 
     static List<Conflict> of(final Collection<Rule> rules) {
         final List<Rule> stated = rules.stream()
-                .filter(rule -> STATING.contains(rule.getEvidence()) && rule.getWhen() == null)
+                .filter(rule -> STATING.contains(rule.getSource()) && rule.getOnlyWhen() == null)
                 .collect(Collectors.toList());
         final List<Conflict> conflicts = new ArrayList<>();
         bySubject(stated).values().forEach(same -> pairs(same, conflicts));
@@ -67,7 +67,7 @@ final class Conflicts {
         final Map<List<String>, List<Rule>> grouped = new LinkedHashMap<>();
         rules.stream()
                 .filter(rule -> rule.kind().isComparedAcrossSources())
-                .forEach(rule -> grouped.computeIfAbsent(Arrays.asList(rule.getPath(), rule.getKeyword()),
+                .forEach(rule -> grouped.computeIfAbsent(Arrays.asList(rule.getFieldPath(), rule.getKeyword()),
                         ignored -> new ArrayList<>()).add(rule));
         return grouped;
     }
@@ -75,7 +75,7 @@ final class Conflicts {
     // Closed sets the SQL or the code's comparisons show hold only the values seen so far, so one sharing a value with
     // the other set is part of it, not a disagreement
     private static boolean partOfTheSameSet(final Rule one, final Rule other) {
-        final boolean seen = SEEN.contains(one.getEvidence()) || SEEN.contains(other.getEvidence());
+        final boolean seen = SEEN.contains(one.getSource()) || SEEN.contains(other.getSource());
         return seen && one.kind().isSeenInParts() && one.kind().canMeetAll(Arrays.asList(one, other));
     }
 
@@ -92,14 +92,14 @@ final class Conflicts {
     private static Conflict stricterFirst(final Rule one, final Rule other) {
         return one.kind().ordered(one, other)
                 .map(order -> conflict(order.getStricter(), order.getLooser(), order.getOnlyLooserTakes()))
-                .orElseGet(() -> other.getEvidence().firmness() < one.getEvidence().firmness() ? conflict(other, one,
+                .orElseGet(() -> other.getSource().firmness() < one.getSource().firmness() ? conflict(other, one,
                         null)
                         : conflict(one, other, null));
     }
 
     private static Conflict conflict(final Rule stricter, final Rule looser, final String value) {
         return Conflict.builder()
-                .path(stricter.getPath())
+                .path(stricter.getFieldPath())
                 .keyword(stricter.getKeyword())
                 .stricter(stricter)
                 .looser(looser)

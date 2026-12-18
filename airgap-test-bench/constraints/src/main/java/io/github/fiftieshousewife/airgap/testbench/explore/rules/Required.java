@@ -14,13 +14,13 @@ final class Required {
 
     static List<Conflict> unheld(final List<Rule> stated) {
         return stated.stream()
-                .filter(rule -> rule.is(RuleKind.REQUIRED) && rule.getEvidence().firmness() == 0)
-                .filter(rule -> documentsOptional(stated, rule.getPath()))
+                .filter(rule -> rule.is(RuleKind.REQUIRED) && rule.getSource().firmness() == 0)
+                .filter(rule -> documentsOptional(stated, rule.getFieldPath()))
                 .map(rule -> Conflict.builder()
-                        .path(rule.getPath())
+                        .path(rule.getFieldPath())
                         .keyword(RuleKind.REQUIRED.keyword())
                         .stricter(rule)
-                        .looser(optional(stated, rule.getPath()))
+                        .looser(optional(stated, rule.getFieldPath()))
                         .build())
                 .collect(Collectors.toList());
     }
@@ -43,6 +43,6 @@ final class Required {
     }
 
     private static boolean isDocuments(final Rule rule, final String path) {
-        return rule.getEvidence() == RuleSource.API_DOCUMENT && rule.getPath().equals(path);
+        return rule.getSource() == RuleSource.API_DOCUMENT && rule.getFieldPath().equals(path);
     }
 }

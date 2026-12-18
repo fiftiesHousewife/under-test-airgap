@@ -29,12 +29,12 @@ final class MismatchLogs {
         return notTaken;
     }
 
-    static Map<String, Object> rule(final String where, final RuleSource evidence, final String... values) {
+    static Map<String, Object> rule(final String readAt, final RuleSource source, final String... values) {
         final Map<String, Object> rule = new LinkedHashMap<>();
         rule.put("keyword", "enum");
         rule.put("values", List.of(values));
-        rule.put("evidence", evidence.name());
-        rule.put("where", where);
+        rule.put("source", source.name());
+        rule.put("read_at", readAt);
         rule.put("met", true);
         return rule;
     }

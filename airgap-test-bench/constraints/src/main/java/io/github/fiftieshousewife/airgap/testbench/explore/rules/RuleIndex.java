@@ -26,7 +26,7 @@ final class RuleIndex {
         final Rule kept = byKey.get(key);
         if (kept == null) {
             byKey.put(key, rule);
-            byField.computeIfAbsent(rule.getPath(), ignored -> new LinkedHashMap<>())
+            byField.computeIfAbsent(rule.getFieldPath(), ignored -> new LinkedHashMap<>())
                     .computeIfAbsent(rule.getKeyword(), ignored -> new LinkedHashSet<>())
                     .add(key);
             return true;
@@ -56,6 +56,6 @@ final class RuleIndex {
 
     // A rule's field, keyword, source and condition: what stays the same as its values grow
     private static List<Object> key(final Rule rule) {
-        return Arrays.asList(rule.getPath(), rule.getKeyword(), rule.getEvidence(), rule.getWhen());
+        return Arrays.asList(rule.getFieldPath(), rule.getKeyword(), rule.getSource(), rule.getOnlyWhen());
     }
 }

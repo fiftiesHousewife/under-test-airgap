@@ -65,7 +65,7 @@ final class ReferencedRows {
     private static Optional<String> referred(final CreateRequestRules model, final String path,
             final Map<String, String> body) {
         return model.effectiveRule(path, RuleKind.REFERENCES, body)
-                .filter(rule -> rule.getEvidence() == RuleSource.BYTECODE)
+                .filter(rule -> rule.getSource() == RuleSource.BYTECODE)
                 .map(Rule::getValues)
                 .filter(values -> !values.isEmpty())
                 .map(values -> values.get(0))

@@ -45,11 +45,11 @@ final class TypeRules {
         messages.stream()
                 .filter(TypeRules::isAboutType)
                 .forEach(rule -> {
-                    final Optional<String> firmest = model.effectiveRule(rule.getPath(),
+                    final Optional<String> firmest = model.effectiveRule(rule.getFieldPath(),
                             RuleKind.of(rule.getKeyword()), body)
                             .flatMap(TypeRules::plainOf);
                     (firmest.isPresent() ? firmest : plainOf(rule))
-                            .ifPresent(plain -> typed.putIfAbsent(rule.getPath(), plain));
+                            .ifPresent(plain -> typed.putIfAbsent(rule.getFieldPath(), plain));
                 });
         return typed;
     }
@@ -81,8 +81,8 @@ final class TypeRules {
 
     private static Rule.RuleBuilder about(final String path, final String route) {
         return Rule.builder()
-                .path(path)
-                .evidence(RuleSource.MESSAGE)
-                .where(route);
+                .fieldPath(path)
+                .source(RuleSource.MESSAGE)
+                .readAt(route);
     }
 }

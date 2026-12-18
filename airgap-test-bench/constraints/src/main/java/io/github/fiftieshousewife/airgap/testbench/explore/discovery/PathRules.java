@@ -51,7 +51,7 @@ public final class PathRules {
                 : met(onTheBody.get(0), when.filter(ignored -> nearest)).filter(rule -> !isGuarded(rule, onTheBody))
                 .filter(rule -> !NextChecks.isNeededPastAnUnreadTest(rule, onTheBody))
                 .filter(rule -> !NextChecks.isLeftOutPastATestOfState(rule, path));
-        return broken.map(rule -> when.map(condition -> rule.toBuilder().when(condition).build()).orElse(rule));
+        return broken.map(rule -> when.map(condition -> rule.toBuilder().onlyWhen(condition).build()).orElse(rule));
     }
 
     // A field needed only on a path that tests it is sent, as a null check under parameterExists("x"), can't be
@@ -59,7 +59,7 @@ public final class PathRules {
     private static boolean isGuarded(final Rule rule, final List<Compared> onTheBody) {
         return rule.is(RuleKind.REQUIRED) && onTheBody.stream()
                 .skip(1)
-                .anyMatch(check -> check.getPath().equals(rule.getPath()) && NextChecks.isSent(check));
+                .anyMatch(check -> check.getPath().equals(rule.getFieldPath()) && NextChecks.isSent(check));
     }
 
     // A field sent on the way to the failure isn't taken only where its check is the path's nearest of all, under a
@@ -80,8 +80,8 @@ public final class PathRules {
     }
 
     private Rule rule(final Compared check, final String keyword, final List<String> values) {
-        return Rule.builder().path(check.getPath()).keyword(keyword).values(values).evidence(RuleSource.BYTECODE)
-                .where(where).build();
+        return Rule.builder().fieldPath(check.getPath()).keyword(keyword).values(values).source(RuleSource.BYTECODE)
+                .readAt(where).build();
     }
 
     private static Optional<String> keyword(final Compared check) {

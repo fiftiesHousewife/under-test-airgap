@@ -54,8 +54,8 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
             final Set<String> names = paths.stream().map(FieldPaths::lastName)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
             rules.addAll(ReadRules.byLastPart(read.apply(fault, names), paths,
-                    Rule.builder().path("").kind(RuleKind.OTHER)
-                    .evidence(RuleSource.BYTECODE).where(fault.getAt()).build()));
+                    Rule.builder().fieldPath("").kind(RuleKind.OTHER)
+                    .source(RuleSource.BYTECODE).readAt(fault.getAt()).build()));
         }
         return rules;
     }
@@ -76,7 +76,7 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
             final TriedComparisons tried = triesByCreate.computeIfAbsent(new HashSet<>(paths),
                     ignored -> new CreateTries()).tried(id, records.of(id), body);
             return ReadRules.compared(tried, body, id).stream()
-                    .map(rule -> inPattern(rule, patterns.get(rule.getPath())))
+                    .map(rule -> inPattern(rule, patterns.get(rule.getFieldPath())))
                     .collect(Collectors.toList());
         } catch (IOException unread) {
             throw new UncheckedIOException(unread);

@@ -15,8 +15,8 @@ class ItemFieldsTest {
 
     private static List<String> shown(final List<Rule> rules) {
         return rules.stream()
-                .map(rule -> rule.getPath() + " " + rule.getKeyword()
-                        + (rule.getWhen() == null ? "" : " when " + rule.getWhen().shown()))
+                .map(rule -> rule.getFieldPath() + " " + rule.getKeyword()
+                        + (rule.getOnlyWhen() == null ? "" : " when " + rule.getOnlyWhen().shown()))
                 .collect(Collectors.toList());
     }
 

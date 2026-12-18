@@ -19,8 +19,8 @@ class DocumentedDatesTest {
 
     private static CreateRequestRules model() {
         final CreateRequestRules model = new CreateRequestRules();
-        model.add(DocumentedDates.of(EXAMPLES, Rule.builder().path("").keyword("").evidence(RuleSource.API_DOCUMENT)
-                .where("POST /groups").build()));
+        model.add(DocumentedDates.of(EXAMPLES, Rule.builder().fieldPath("").keyword("").source(RuleSource.API_DOCUMENT)
+                .readAt("POST /groups").build()));
         return model;
     }
 
@@ -54,7 +54,7 @@ class DocumentedDatesTest {
     @DisplayName("Without a pattern among the examples no field is tied to another")
     void readsNothingWithoutAPattern() {
         assertThat(DocumentedDates.of(Map.of("activationDate", "17 December 2026", "locale", "en"),
-                Rule.builder().path("").keyword("").evidence(RuleSource.API_DOCUMENT).where("a").build()))
+                Rule.builder().fieldPath("").keyword("").source(RuleSource.API_DOCUMENT).readAt("a").build()))
                 .isEqualTo(List.of());
     }
 
@@ -75,8 +75,8 @@ class DocumentedDatesTest {
         examples.put("dateFormat", "dd MMMM yyyy");
         examples.put("locale", "en");
         examples.put("submittedOnDate", "17 December 2026");
-        assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(RuleSource.API_DOCUMENT)
-                .where("POST /charges").build()).get(0).getValues()).containsExactly("dateFormat", "locale");
+        assertThat(DocumentedDates.of(examples, Rule.builder().fieldPath("").keyword("").source(RuleSource.API_DOCUMENT)
+                .readAt("POST /charges").build()).get(0).getValues()).containsExactly("dateFormat", "locale");
     }
 
     @Test
@@ -90,10 +90,10 @@ class DocumentedDatesTest {
         examples.put("dateFormat", "dd MMMM yyyy");
         examples.put("locale", "en");
         examples.put("closeDate", "17 December 2026");
-        assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(RuleSource.API_DOCUMENT)
-                .where("POST /accounts").build()).stream()
+        assertThat(DocumentedDates.of(examples, Rule.builder().fieldPath("").keyword("").source(RuleSource.API_DOCUMENT)
+                .readAt("POST /accounts").build()).stream()
                 .filter(rule -> "parsedWith".equals(rule.getKeyword()))
-                .map(rule -> rule.getPath() + " " + rule.getValues()))
+                .map(rule -> rule.getFieldPath() + " " + rule.getValues()))
                 .containsExactly("clientArray.submittedOnDate [clientArray.dateFormat, clientArray.locale]",
                         "savingsArray.transactionDate [dateFormat, locale]", "closeDate [dateFormat, locale]");
     }

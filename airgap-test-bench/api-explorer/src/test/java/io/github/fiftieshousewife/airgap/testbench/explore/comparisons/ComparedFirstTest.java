@@ -43,7 +43,7 @@ class ComparedFirstTest {
     @Test
     void takesTheLastRequestsComparisonsFirstThenTheClassFiles() throws IOException {
         assertThat(compared().apply(new Fault("", "x.Thrown", "a.B.c:1"), Set.of("code")))
-                .extracting(Rule::getKeyword, Rule::getValues, Rule::getEvidence).containsExactly(
+                .extracting(Rule::getKeyword, Rule::getValues, Rule::getSource).containsExactly(
                         tuple("examples", List.of("LOAN"), RuleSource.COMPARISON),
                         tuple("examples", List.of("CLIENT", "LOAN"), RuleSource.BYTECODE));
     }
@@ -79,7 +79,7 @@ class ComparedFirstTest {
         written(String.format(Locale.ROOT, AFTER_TODAY, faults.nextId(Map.of("activationDate", "2026-12-13")),
                 "2026-12-13", "true"));
         assertThat(compared.apply(null, Set.of("activationDate")))
-                .extracting(Rule::getPath, Rule::getKeyword, Rule::getValues)
+                .extracting(Rule::getFieldPath, Rule::getKeyword, Rule::getValues)
                 .containsExactly(tuple("activationDate", "examples", List.of("2026-12-01")));
     }
 

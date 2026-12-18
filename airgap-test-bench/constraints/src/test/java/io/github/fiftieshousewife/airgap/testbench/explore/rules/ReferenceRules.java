@@ -9,11 +9,11 @@ final class ReferenceRules {
 
     static Rule rule(final String keyword, final RuleSource evidence, final String... values) {
         return Rule.builder()
-                .path("loan.reference")
+                .fieldPath("loan.reference")
                 .keyword(keyword)
                 .values(List.of(values))
-                .evidence(evidence)
-                .where(evidence.name())
+                .source(evidence)
+                .readAt(evidence.name())
                 .build();
     }
 

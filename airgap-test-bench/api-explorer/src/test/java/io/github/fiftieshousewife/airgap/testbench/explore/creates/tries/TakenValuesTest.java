@@ -18,11 +18,11 @@ class TakenValuesTest {
 
     private static Rule closedSet(final String path, final String... values) {
         return Rule.builder()
-                .path(path)
+                .fieldPath(path)
                 .keyword("enum")
                 .values(List.of(values))
-                .evidence(RuleSource.BYTECODE)
-                .where("a.Charges.create")
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Charges.create")
                 .build();
     }
 
@@ -111,11 +111,11 @@ class TakenValuesTest {
     void offersAValueTheCodeComparedTheFieldWith() {
         final Map<String, Field> fields = fieldsOf(field("validFrom", "string", null));
         final Rule compared = Rule.builder()
-                .path("validFrom")
+                .fieldPath("validFrom")
                 .keyword("examples")
                 .values(List.of("29 June 2026"))
-                .evidence(RuleSource.COMPARISON)
-                .where("71")
+                .source(RuleSource.COMPARISON)
+                .readAt("71")
                 .build();
 
         assertThat(takenFrom(fields, compared)
@@ -127,10 +127,15 @@ class TakenValuesTest {
     @DisplayName("A field whose value refers to a table's rows keeps the row it holds over a value the code compared it"
             + " with")
     void keepsTheRowAReferringFieldHoldsOverACodesComparison() {
-        final Rule compared = Rule.builder().path("productId").keyword("examples").values(List.of("1"))
-                .evidence(RuleSource.COMPARISON).where("73").build();
-        final Rule referred = Rule.builder().path("productId").keyword("references").values(List.of("m_product.id"))
-                .evidence(RuleSource.BYTECODE).where("a.Assembler.assembleFrom").build();
+        final Rule compared = Rule.builder().fieldPath("productId").keyword("examples").values(List.of("1"))
+                .source(RuleSource.COMPARISON).readAt("73").build();
+        final Rule referred = Rule.builder()
+                .fieldPath("productId")
+                .keyword("references")
+                .values(List.of("m_product.id"))
+                .source(RuleSource.BYTECODE)
+                .readAt("a.Assembler.assembleFrom")
+                .build();
 
         assertThat(takenFrom(fieldsOf(field("productId", "integer", "1")), compared, referred)
                 .offers(Map.of("productId", "2"), TryOutcome.builder().text("submittedOnDate").build()))

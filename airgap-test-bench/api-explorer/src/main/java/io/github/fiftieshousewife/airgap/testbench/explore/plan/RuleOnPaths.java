@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.plan;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Collections;
@@ -21,12 +22,11 @@ final class RuleOnPaths {
         final Optional<List<String>> values = rule.is(RuleKind.SAME_AS) && !rule.getValues().isEmpty()
                 ? onPath(rule.getValues().get(0), paths).map(Collections::singletonList)
                 : Optional.of(rule.getValues());
-        return onPath(rule.getPath(), paths).flatMap(path -> values.map(onPaths -> rule.toBuilder()
-                .path(path)
+        return onPath(rule.getFieldPath(), paths).flatMap(path -> values.map(onPaths -> rule.toBuilder()
+                .fieldPath(path)
                 .clearValues()
                 .values(onPaths)
-                .when(rule.getWhen() == null ? null : rule.getWhen().onPath(onPath(rule.getWhen().getPath(), paths)
-                        .orElse(rule.getWhen().getPath())))
+                .onlyWhen(rule.getOnlyWhen() == null ? null : conditionOn(rule.getOnlyWhen(), paths))
                 .build()));
     }
 
@@ -38,6 +38,11 @@ final class RuleOnPaths {
                 .filter(path -> lastPart(path).equals(named))
                 .collect(Collectors.toList());
         return ending.size() == 1 ? Optional.of(ending.get(0)) : Optional.empty();
+    }
+
+    // The condition, its field on the path of the same name among those given, if one is
+    private static Condition conditionOn(final Condition condition, final Set<String> paths) {
+        return condition.onPath(onPath(condition.getPath(), paths).orElse(condition.getPath()));
     }
 
     private static String lastPart(final String path) {

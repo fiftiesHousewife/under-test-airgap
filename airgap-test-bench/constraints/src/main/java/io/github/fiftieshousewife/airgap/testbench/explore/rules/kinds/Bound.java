@@ -38,7 +38,7 @@ final class Bound implements Kind {
 
     @Override
     public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
-        final String value = body.get(rule.getPath());
+        final String value = body.get(rule.getFieldPath());
         return value == null ? Optional.empty() : measured(value)
                 .flatMap(measure -> bound(rule).map(bound -> isWithin(measure.compareTo(bound))));
     }

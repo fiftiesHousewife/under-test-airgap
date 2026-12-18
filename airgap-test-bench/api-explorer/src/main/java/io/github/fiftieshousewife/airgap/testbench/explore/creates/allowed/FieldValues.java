@@ -106,7 +106,7 @@ public final class FieldValues {
     }
 
     private Optional<Rule> firm(final String path, final RuleKind kind, final Map<String, String> body) {
-        return model.effectiveRule(path, kind, body).filter(rule -> rule.getEvidence().firmness() == 0);
+        return model.effectiveRule(path, kind, body).filter(rule -> rule.getSource().firmness() == 0);
     }
 
     /** @param path a field's whole path @param value a value @return whether a try sent the field the value */

@@ -52,8 +52,8 @@ class PathRulesTest {
     }
 
     private static String shown(final Rule rule) {
-        final String when = rule.getWhen() == null ? "" : " when " + rule.getWhen().shown();
-        return String.format(Locale.ROOT, "%s %s %s%s", rule.getPath(), rule.getKeyword(), rule.getValues(), when);
+        final String when = rule.getOnlyWhen() == null ? "" : " when " + rule.getOnlyWhen().shown();
+        return String.format(Locale.ROOT, "%s %s %s%s", rule.getFieldPath(), rule.getKeyword(), rule.getValues(), when);
     }
 
     @Test

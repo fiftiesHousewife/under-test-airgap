@@ -18,7 +18,7 @@ class CreateRequestRulesTest {
     private static final Map<String, String> BODY = Map.of();
 
     private static Rule rule(final String keyword, final RuleSource evidence, final String... values) {
-        return Rule.builder().path(TYPE).keyword(keyword).values(List.of(values)).evidence(evidence).where("")
+        return Rule.builder().fieldPath(TYPE).keyword(keyword).values(List.of(values)).source(evidence).readAt("")
                 .build();
     }
 
@@ -85,7 +85,7 @@ class CreateRequestRulesTest {
     void aRuleUnderAConditionHoldsOnlyWhileTheBodyMeetsIt() {
         final CreateRequestRules rules = new CreateRequestRules();
         rules.add(List.of(rule("required", RuleSource.BYTECODE).toBuilder()
-                .when(new Condition("loan.kind", List.of("FIXED"))).build()));
+                .onlyWhen(new Condition("loan.kind", List.of("FIXED"))).build()));
         assertAll(
                 () -> assertThat(rules.effectiveRule(TYPE, RuleKind.REQUIRED, Map.of("loan.kind", "FIXED")))
                         .isPresent(),

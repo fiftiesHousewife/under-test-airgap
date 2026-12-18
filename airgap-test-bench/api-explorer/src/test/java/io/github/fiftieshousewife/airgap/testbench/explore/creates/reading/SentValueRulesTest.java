@@ -30,7 +30,7 @@ class SentValueRulesTest {
         assertAll(
                 () -> assertThat(model.effectiveRule("officeId", RuleKind.REFERENCES, Map.of())).get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("m_office.id"),
-                                rule -> assertThat(rule.getEvidence()).isEqualTo(RuleSource.SQL)),
+                                rule -> assertThat(rule.getSource()).isEqualTo(RuleSource.SQL)),
                 () -> assertThat(model.effectiveRule("name", RuleKind.REFERENCES, Map.of())).isEmpty());
     }
 

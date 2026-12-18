@@ -6,7 +6,7 @@ import java.util.List;
 public interface Held {
 
     /** @return the field's whole path, such as {@code order.allocationRule} */
-    String getPath();
+    String getFieldPath();
 
     /** @return the closed set, the bound, the pattern or the other field the rule holds */
     List<String> getValues();
