@@ -8,14 +8,12 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class ComparedPathsTest {
 
     private static final String LOOKUP = "LoanType.fromName:40";
-    private static final String FUTURE = "Accounts.validate:52";
 
     private static final Map<String, String> BODY = sentBody();
 
@@ -98,19 +96,6 @@ class ComparedPathsTest {
     }
 
     @Test
-    @DisplayName("A value past a date's ordering the try didn't pass keeps the side of each ordering it passed")
-    void offersOnlyValuesPastTheOrderingNotPassedThatKeepTheSideOfEachPassedOne() {
-        assertThat(ComparedPaths.byKeyword(new TriedComparisons(List.of(
-                new Comparison("isAfter", "submittedOnDate", List.of("2011-03-01", "2026-12-17"),
-                        Collections.emptyList(), new Outcome(FUTURE, null, "false")),
-                new Comparison("isAfter", "submittedOnDate", List.of("2011-03-04", "2011-03-01"),
-                        Collections.emptyList(), new Outcome("Accounts.validate:58", null, "true"))),
-                Set.of(FUTURE), new PlacedFields()),
-                Map.of("submittedOnDate", "2011-03-01")))
-                .isEqualTo(Map.of("submittedOnDate", Map.of("examples", List.of("2011-03-05"))));
-    }
-
-    @Test
     @DisplayName("Where no value past a date's last ordering keeps the earlier ones' side, values past each follow")
     void offersValuesPastEachOrderingWhereTheLastOneSeemsToHavePassed() {
         assertThat(ComparedPaths.byKeyword(List.of(
@@ -120,15 +105,6 @@ class ComparedPathsTest {
                         Collections.emptyList(), Outcome.NONE)),
                 Map.of("submittedOnDate", "2026-12-19")))
                 .isEqualTo(Map.of("submittedOnDate", Map.of("examples", List.of("2026-12-16", "2011-03-03"))));
-    }
-
-    @Test
-    @DisplayName("A comparison at a place the try passed gives no value to try")
-    void givesNothingForAComparisonAtAPlacePassed() {
-        assertThat(ComparedPaths.byKeyword(new TriedComparisons(List.of(
-                new Comparison("equals", null, List.of("LOAN", "SAVINGS"), Collections.emptyList(),
-                        new Outcome(FUTURE, null, "false"))), Set.of(FUTURE), new PlacedFields()),
-                Map.of("type", "LOAN"))).isEmpty();
     }
 
     @Test

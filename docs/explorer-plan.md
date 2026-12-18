@@ -1121,17 +1121,28 @@ endpoint.
 | Standing instruction | The locale is no longer swept. Still fails on the account types |
 | Every create | No value that passed a check is replaced by that check's constant, counted from `explore-sources.jsonl` |
 
-**Where it stands.** Built and tested offline, in part. `PassedPlaces` finds the places a try passed: where an
-earlier try of the same create, told by its fields, came out the same way and then reached a place this try never
-did. `ComparedFirst` keeps each create's tries, and `ComparedPaths` gives no value from a comparison at a passed
-place. `PassedOrderings` no longer takes the last ordering as the failed one: it offers values past each ordering not
-passed that keep the side of each one passed, and values past each ordering not passed where none does. `FoundAmong`
-reads the outcomes: the value sent is known where one place found it equal and found others not. Left:
-- the side that got past, offered where two tries came out otherwise at one place;
-- `OrderedSides` still steps past the value it was ordered with rather than reading the relation;
-- the lending cases recorded from the trial application, with the forms that throw at the first failure and look up
-  by a map;
-- `isKnownByTheCode`, unchanged.
+**Where it stands.** Built and tested offline. `PassedPlaces` finds, for each place of a try's comparisons, an
+earlier try of the same create, told by its fields, that reached the place and then reached a place this try never
+did:
+- where it came out the same way, the place is passed, and its comparisons give no value to try;
+- where it came out otherwise, the value it sent there is the side that got past, and the comparison gives that value
+  and none of its own. The value is what the earlier comparison held that this one doesn't, as both hold the
+  constants the code compared with.
+
+`PassedOrderings` offers values past each ordering no try got past that keep the side of each one passed. `FoundAmong`
+reads the outcomes: the value sent is known where one place found it equal and found others not.
+
+Kept, and why:
+- `OrderedSides` reads which side of the other value the value sent was from the values, not from the relation and
+  outcome. Both give the same side wherever the two values can be read, and where they can't, no value past the other
+  can be written either.
+- `isKnownByTheCode` stays. Removing it leaves a field unchanged on a first try where the code compared it with its
+  constants and the failure names no field (`CodeValueTest`). With places got past giving no values, the values it
+  reads come only from comparisons no try got past, so it no longer replaces a value that passed a check.
+
+Left: the lending cases recorded from the trial application's exchange, which need it running. `ComparedFirstTest`
+holds the date case offline: a date that passed the check against today, moved past today on the next try, gets its
+first value back.
 
 The first try of a create has no earlier try, so it offers the values past each ordering, as the step expects.
 

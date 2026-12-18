@@ -33,7 +33,7 @@ class PlacedFieldsTest {
     }
 
     private static TriedComparisons tried(final PlacedFields places, final Comparison comparison) {
-        return new TriedComparisons(List.of(comparison), Collections.emptySet(), places);
+        return new TriedComparisons(List.of(comparison), PassedPlaces.NONE, places);
     }
 
     private static Comparison at(final String place, final String value, final String other) {

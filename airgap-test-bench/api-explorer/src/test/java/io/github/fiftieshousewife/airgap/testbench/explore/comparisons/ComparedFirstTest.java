@@ -24,6 +24,9 @@ import org.junit.jupiter.api.io.TempDir;
 // id, then the values read from the class files, as values to try, when the try met an exception
 class ComparedFirstTest {
 
+    private static final String AFTER_TODAY = "{\"id\": \"%s\", \"at\": \"a.B.c:1\", \"kind\": \"isAfter\","
+            + " \"read\": \"getActivationDate\", \"values\": [\"%s\", \"2026-12-12\"], \"outcome\": \"%s\"}";
+
     @TempDir
     Path folder;
 
@@ -63,12 +66,33 @@ class ComparedFirstTest {
                 .containsExactly(List.of("a.B.other:5"));
     }
 
+    @Test
+    void givesTheDateAnEarlierTryGotPastACheckWithWhereThisTryCameOutOtherwise() throws IOException {
+        final ServerFaults faults = new ServerFaults(folder.toFile());
+        final ComparedFirst compared = new ComparedFirst((ignored, ignoredNames) -> Map.of(), faults,
+                new ComparisonRecords(folder.toFile()));
+        final String first = faults.nextId(Map.of("activationDate", "2026-12-01"));
+        written(String.format(Locale.ROOT, AFTER_TODAY, first, "2026-12-01", "false"));
+        written(String.format(Locale.ROOT, "{\"id\": \"%s\", \"at\": \"a.B.saved:9\", \"kind\": \"equals\","
+                + " \"values\": [\"x\", \"y\"], \"outcome\": \"false\"}", first));
+        compared.apply(null, Set.of("activationDate"));
+        written(String.format(Locale.ROOT, AFTER_TODAY, faults.nextId(Map.of("activationDate", "2026-12-13")),
+                "2026-12-13", "true"));
+        assertThat(compared.apply(null, Set.of("activationDate")))
+                .extracting(Rule::getPath, Rule::getKeyword, Rule::getValues)
+                .containsExactly(tuple("activationDate", "examples", List.of("2026-12-01")));
+    }
+
     private void tried(final String id, final String... places) throws IOException {
         for (final String place : places) {
-            Files.write(new File(folder.toFile(), "calls-comparisons.jsonl").toPath(), String.format(Locale.ROOT,
-                    "{\"id\": \"%s\", \"at\": \"%s\", \"kind\": \"equals\", \"values\": [\"m-1\", \"%s\"],"
-                            + " \"outcome\": \"false\"}%n", id, place, place).getBytes(StandardCharsets.UTF_8),
-                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            written(String.format(Locale.ROOT, "{\"id\": \"%s\", \"at\": \"%s\", \"kind\": \"equals\","
+                    + " \"values\": [\"m-1\", \"%s\"], \"outcome\": \"false\"}", id, place, place));
         }
+    }
+
+    private void written(final String line) throws IOException {
+        Files.write(new File(folder.toFile(), "calls-comparisons.jsonl").toPath(),
+                (line + System.lineSeparator()).getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE,
+                StandardOpenOption.APPEND);
     }
 }

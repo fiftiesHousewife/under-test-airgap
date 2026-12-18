@@ -2,18 +2,17 @@ package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import lombok.Value;
 
 /**
- * The comparisons a try's request met, in order; the places among them it passed (see {@link PassedPlaces}); and the
- * field each place compares, learned from the create's tries (see {@link PlacedFields}).
+ * The comparisons a try's request met, in order; the places among them an earlier try got past (see {@link
+ * PassedPlaces}); and the field each place compares, learned from the create's tries (see {@link PlacedFields}).
  */
 @Value
 public class TriedComparisons {
 
     List<Comparison> comparisons;
-    Set<String> passed;
+    PassedPlaces passed;
     PlacedFields places;
 
     /**
@@ -21,10 +20,23 @@ public class TriedComparisons {
      * @return them, with no place passed
      */
     public static TriedComparisons of(final List<Comparison> comparisons) {
-        return new TriedComparisons(comparisons, Collections.emptySet(), new PlacedFields());
+        return new TriedComparisons(comparisons, PassedPlaces.NONE, new PlacedFields());
     }
 
+    // Whether an earlier try got past the comparison's place the same way
     boolean isPassed(final Comparison comparison) {
-        return comparison.getOutcome().getAt() != null && passed.contains(comparison.getOutcome().getAt());
+        return comparison.getOutcome().getAt() != null && passed.getSame().contains(comparison.getOutcome().getAt());
+    }
+
+    // The values an earlier try that came out otherwise at the comparison's place sent there and got past with; none
+    // where no earlier try did
+    List<String> gotPastWith(final Comparison comparison) {
+        return comparison.getOutcome().getAt() == null ? Collections.emptyList()
+                : passed.getOtherwise().getOrDefault(comparison.getOutcome().getAt(), Collections.emptyList());
+    }
+
+    // Whether no earlier try got past the comparison's place, either way
+    boolean isOpen(final Comparison comparison) {
+        return !isPassed(comparison) && gotPastWith(comparison).isEmpty();
     }
 }

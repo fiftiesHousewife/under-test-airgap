@@ -1,45 +1,88 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.Value;
 
 /**
- * The places of a try's comparisons that it passed: where an earlier try of the same create came out the same way and
- * then went on to a comparison this try never reached. Code that stops at a failed check reaches nothing past it, so
- * a check an earlier try got past with the same outcome isn't where this try failed, and its values aren't values to
- * try. A place is a comparison's {@code class.method:line}; a record the agent kept no place or outcome for passes
- * none.
+ * The places of a try's comparisons an earlier try of the same create got past: it reached the place, then went on to
+ * a comparison this try never reached. Code that stops at a failed check reaches nothing past it, so the earlier try
+ * passed the check there. Where it came out the same way as this try, the check isn't where this try failed, and its
+ * values aren't values to try. Where it came out otherwise, the value the earlier try sent there is the side that got
+ * past, and is the value to try. A place is a comparison's {@code class.method:line}; a record the agent kept no place
+ * or outcome for is got past by none.
  */
-public final class PassedPlaces {
+@Value
+public class PassedPlaces {
 
-    private PassedPlaces() {
-    }
+    public static final PassedPlaces NONE = new PassedPlaces(Collections.emptySet(), Collections.emptyMap());
+
+    Set<String> same;
+    Map<String, List<String>> otherwise;
 
     /**
      * @param now the comparisons the try's request met, in order
      * @param earlier the comparisons each earlier try of the same create met
-     * @return the places in {@code now} an earlier try got past with the same outcome
+     * @return the places in {@code now} an earlier try got past the same way, and, of the others, those one got past
+     *     otherwise, each with the values it sent there
      */
-    public static Set<String> of(final List<Comparison> now, final List<List<Comparison>> earlier) {
+    public static PassedPlaces of(final List<Comparison> now, final List<List<Comparison>> earlier) {
         final Set<String> reached = places(now);
-        return now.stream()
-                .filter(PassedPlaces::isPlaced)
-                .filter(each -> earlier.stream().anyMatch(other -> gotPast(other, each, reached)))
+        final Set<String> same = now.stream()
+                .filter(each -> gotPast(earlier, each, reached).stream().anyMatch(past -> isSame(each, past)))
                 .map(each -> each.getOutcome().getAt())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+        final Map<String, List<String>> otherwise = new LinkedHashMap<>();
+        now.stream()
+                .filter(each -> !same.contains(each.getOutcome().getAt()))
+                .forEach(each -> gotPast(earlier, each, reached).stream()
+                        .map(past -> sentOnlyIn(past, each))
+                        .filter(values -> !values.isEmpty())
+                        .findFirst()
+                        .ifPresent(values -> otherwise.putIfAbsent(each.getOutcome().getAt(), values)));
+        return new PassedPlaces(same, otherwise);
     }
 
-    // Whether the earlier try came out at the comparison's place as it did, and later reached a place it didn't
-    private static boolean gotPast(final List<Comparison> other, final Comparison comparison,
+    // The comparison at the place in each earlier try that went on, after its last time there, to a place not reached
+    private static List<Comparison> gotPast(final List<List<Comparison>> earlier, final Comparison comparison,
             final Set<String> reached) {
-        final int last = lastAt(other, comparison.getOutcome().getAt());
-        return last >= 0
-                && Objects.equals(comparison.getOutcome().getResult(), other.get(last).getOutcome().getResult())
-                && !reached.containsAll(places(other.subList(last + 1, other.size())));
+        if (!isPlaced(comparison)) {
+            return Collections.emptyList();
+        }
+        return earlier.stream()
+                .map(other -> pastIn(other, comparison.getOutcome().getAt(), reached))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .collect(Collectors.toList());
+    }
+
+    private static Optional<Comparison> pastIn(final List<Comparison> other, final String place,
+            final Set<String> reached) {
+        final int last = lastAt(other, place);
+        return last >= 0 && !reached.containsAll(places(other.subList(last + 1, other.size())))
+                ? Optional.of(other.get(last)) : Optional.empty();
+    }
+
+    private static boolean isSame(final Comparison now, final Comparison past) {
+        return Objects.equals(now.getOutcome().getResult(), past.getOutcome().getResult());
+    }
+
+    // The values the earlier comparison held that this one doesn't: what the earlier try sent, as both hold the
+    // constants the code compared with
+    private static List<String> sentOnlyIn(final Comparison past, final Comparison now) {
+        return past.getValues().stream()
+                .filter(Objects::nonNull)
+                .filter(value -> !now.getValues().contains(value))
+                .distinct()
+                .collect(Collectors.toList());
     }
 
     private static int lastAt(final List<Comparison> comparisons, final String place) {

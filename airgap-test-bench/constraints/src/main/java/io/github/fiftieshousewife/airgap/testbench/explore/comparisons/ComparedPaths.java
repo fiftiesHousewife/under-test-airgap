@@ -18,8 +18,9 @@ import java.util.stream.Collectors;
  * out, as {@code examples}: values to try, from a constant it was found equal to or not, a collection looked in or a
  * prefix looked for; the value sent among them where the code found it among several it compared it with (see {@code
  * FoundAmong}). Two whole numbers ordered give none: that is a bound, as a check that an id is above zero is. A
- * comparison at a place the try passed (see {@link PassedPlaces}) gives none, and of a field's dates and numbers
- * ordered with others, a value offered keeps the side of each ordering passed (see {@code PassedOrderings}). A
+ * comparison at a place an earlier try got past the same way (see {@link PassedPlaces}) gives none; one at a place
+ * an earlier try got past otherwise gives the value that try sent there, and none of its own. Of a field's dates and
+ * numbers ordered with others, a value offered keeps the side of each ordering passed (see {@code PassedOrderings}). A
  * regular expression the field was matched with is its {@code pattern}, never a value to try.
  */
 public final class ComparedPaths {
@@ -59,14 +60,20 @@ public final class ComparedPaths {
         return values;
     }
 
-    // A field's orderings are read together (see PassedOrderings), and its other comparisons not passed one at a time
+    // The values an earlier try got past a place with, where it came out otherwise there; then the field's orderings
+    // read together (see PassedOrderings), and its other comparisons no try got past one at a time
     private static Map<String, Set<String>> keywordsOf(final List<Comparison> compared, final TriedComparisons tried,
             final String sent) {
         final Map<String, Set<String>> byKeyword = new LinkedHashMap<>();
         compared.stream()
-                .filter(each -> !OrderedSides.compares(each) && !tried.isPassed(each))
+                .map(tried::gotPastWith)
+                .filter(values -> !values.isEmpty())
+                .forEach(examples(byKeyword)::addAll);
+        compared.stream()
+                .filter(each -> !OrderedSides.compares(each) && tried.isOpen(each))
                 .forEach(each -> add(byKeyword, each, sent));
-        final List<Comparison> orderings = compared.stream().filter(OrderedSides::compares)
+        final List<Comparison> orderings = compared.stream()
+                .filter(each -> OrderedSides.compares(each) && tried.gotPastWith(each).isEmpty())
                 .collect(Collectors.toList());
         if (!orderings.isEmpty()) {
             examples(byKeyword).addAll(PassedOrderings.offered(orderings, tried, sent));
