@@ -13,7 +13,8 @@ import java.util.stream.Collectors;
 // Each conflict among the sources that state a field's rules (see Conflict): the database schema, the Java classes,
 // the SQL and the code's comparisons, and the API document. A failure's message and a field's name are left out, as
 // they show what happened, not what a source states. For each field and keyword, each pair of those sources whose
-// values differ, the stricter first (see Stricter); and each field a firm source requires and the document, which
+// values differ, the stricter first: the one its kind orders first (see Kind.ordered), else the firmer source's, with
+// no value only the looser takes; and each field a firm source requires and the document, which
 // states a rule on it, doesn't
 final class Conflicts {
 
@@ -76,7 +77,24 @@ final class Conflicts {
             same.subList(first + 1, same.size()).stream()
                     .filter(other -> !Objects.equals(one.getValues(), other.getValues()))
                     .filter(other -> !partOfTheSameSet(one, other))
-                    .forEach(other -> conflicts.add(Stricter.of(one, other)));
+                    .forEach(other -> conflicts.add(stricterFirst(one, other)));
         }
+    }
+
+    private static Conflict stricterFirst(final Rule one, final Rule other) {
+        return one.kind().ordered(one, other)
+                .map(order -> conflict(order.getStricter(), order.getLooser(), order.getOnlyLooserTakes()))
+                .orElseGet(() -> other.getEvidence().rank() < one.getEvidence().rank() ? conflict(other, one, null)
+                        : conflict(one, other, null));
+    }
+
+    private static Conflict conflict(final Rule stricter, final Rule looser, final String value) {
+        return Conflict.builder()
+                .path(stricter.getPath())
+                .keyword(stricter.getKeyword())
+                .stricter(stricter)
+                .looser(looser)
+                .onlyLooserTakes(value)
+                .build();
     }
 }

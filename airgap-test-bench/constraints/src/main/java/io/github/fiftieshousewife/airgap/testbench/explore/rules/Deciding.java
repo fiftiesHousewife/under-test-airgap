@@ -1,0 +1,48 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.rules;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Combination;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+// The rule that decides a field's keyword, from the rules that hold for the body. Where a value can meet every rule
+// the stating sources hold (bounds, which the tightest meets, or closed sets that share a value), all of them decide,
+// firmest first; else the firmest rank's rules do. The rules that decide are combined as their kind says (see
+// Kind.combined): closed sets intersected, keeping the first rule's order, and the first rule's set when they share no
+// value (a conflict, see Conflicts); a lower bound the highest, an upper bound the lowest; values to try, and values
+// refused, joined; any other keyword the first rule's
+final class Deciding {
+
+    private Deciding() {
+    }
+
+    static Optional<Rule> of(final List<Rule> live) {
+        final List<Rule> deciding = deciding(live);
+        if (deciding.isEmpty()) {
+            return Optional.empty();
+        }
+        final Rule first = deciding.get(0);
+        return Optional.of(deciding.size() == 1 ? first
+                : first.kind().combined(deciding).map(Deciding::built).orElse(first));
+    }
+
+    private static List<Rule> deciding(final List<Rule> live) {
+        final List<Rule> stating = live.stream()
+                .filter(rule -> Conflicts.isStating(rule.getEvidence()))
+                .sorted(Comparator.comparingInt(rule -> rule.getEvidence().rank()))
+                .collect(Collectors.toList());
+        return stating.size() > 1 && stating.get(0).kind().canMeetAll(stating) ? stating : firmest(live);
+    }
+
+    private static List<Rule> firmest(final List<Rule> live) {
+        final int best = live.stream().mapToInt(rule -> rule.getEvidence().rank()).min().orElse(Integer.MAX_VALUE);
+        return live.stream().filter(rule -> rule.getEvidence().rank() == best).collect(Collectors.toList());
+    }
+
+    private static Rule built(final Combination<Rule> combination) {
+        final Rule kept = combination.getKept();
+        return kept.getValues().equals(combination.getValues()) ? kept
+                : kept.toBuilder().clearValues().values(combination.getValues()).build();
+    }
+}

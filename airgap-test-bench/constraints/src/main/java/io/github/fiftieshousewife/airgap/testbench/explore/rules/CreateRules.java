@@ -74,9 +74,8 @@ public final class CreateRules {
      *     for a field whose value refers to a table's rows, as they come from that table
      */
     public Optional<Rule> decided(final String path, final String keyword, final Map<String, String> body) {
-        final List<Rule> firmest = "examples".equals(keyword) && !firmest(path, "references", body).isEmpty()
-                ? Collections.<Rule>emptyList() : firmest(path, keyword, body);
-        return firmest.isEmpty() ? Optional.empty() : Optional.of(Combined.of(firmest));
+        return "examples".equals(keyword) && !holding(path, "references", body).isEmpty() ? Optional.empty()
+                : Deciding.of(holding(path, keyword, body));
     }
 
     /**
@@ -135,10 +134,10 @@ public final class CreateRules {
         return byPath;
     }
 
-    private List<Rule> firmest(final String path, final String keyword, final Map<String, String> body) {
-        return MeetBoth.deciding(rules.of(path, keyword).stream()
+    private List<Rule> holding(final String path, final String keyword, final Map<String, String> body) {
+        return rules.of(path, keyword).stream()
                 .filter(rule -> rule.holdsFor(body))
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList());
     }
 
     private static List<Object> key(final Conflict conflict) {

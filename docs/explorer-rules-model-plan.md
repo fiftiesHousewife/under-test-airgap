@@ -280,9 +280,9 @@ That step also makes each create's ruleset one that is built before the first tr
 | 5. Types (done, but for `TypeRules.plainOf`) | `Typed`, `Format`; `TypeRules.plainOf` moves onto them | `TypeRulesTest`, `ConflictsTest` |
 | 6. Patterns (done) | `Matching` | `MeetsAllTest` |
 | 7. Rules about the field (in part: the `Required` kind; `limitsByPath` and `Conflicts` read `isLimit` and `isComparedAcrossSources`) | `Required` (with `Required.unheld`), `NotTaken`, `References`; `limitsByPath`, `RulesShown` and `HeldRule` read `isLimit` and the kind | `ConflictsTest`, `RulesShownTest`, the mismatches tests |
-| 8. `sameAs` | `SameAs` kind; `CreateRules.candidates` reads `Offer.exact` | `SameAsTest`, `CreateRulesTest` |
+| 8. `sameAs` (the kind done; `parsedWith` still judged in `MeetsAll`) | `SameAs` kind; `CreateRules.candidates` reads `Offer.exact` | `SameAsTest`, `CreateRulesTest` |
 | 9. The builder | `RuleOf`; the readers write through it or through `Kinds` | Each reader's tests; `KindsTest` now finds no keyword literal outside `Kinds` |
-| 10. Old classes go | `Meets`, `Combined`, `Stricter` and `Required`, by now one-line calls, are removed. They have no tests of their own | The tests above, unchanged |
+| 10. Old classes go (done, but for `Required`, which finds the conflicts of its own kind) | `Meets` folds into `MeetsAll`, `Combined` and `MeetBoth` into `Deciding`, `Stricter` into `Conflicts`. They have no tests of their own | The tests above, unchanged |
 | 11. The schema | `RulesSchema` writes the `schema` line; the two schema files; the second-opinion test | `RulesSchemaTest` per row of the mapping table; the second-opinion test; the repo checks validate the new line against its schema |
 
 Until step 10, each old class stays and calls the kind, so the tests that reach it run unchanged against the new code.
