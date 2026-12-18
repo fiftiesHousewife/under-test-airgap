@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.data.DataFolder;
 import io.github.fiftieshousewife.airgap.dialects.data.TableRows;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
@@ -25,10 +26,8 @@ import java.util.Optional;
  * the state before the explorer's rows, and its test would start without them. Nothing is written out until the data
  * folder is made, as the stand-in writes nothing out.
  */
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record, in the loop's own folder")
 public final class WrittenOut {
 
-    private static final String RECORD_ENDING = "-sql.jsonl";
     private static final String BY = "by";
     private static final String EXPLORER = "explorer";
     private final Connection connection;
@@ -44,8 +43,8 @@ public final class WrittenOut {
     public WrittenOut(final Connection connection, final File record) {
         this.connection = connection;
         this.record = record;
-        this.data = new File(stemOf(record) + "-data");
-        this.log = new File(stemOf(record) + "-data.jsonl");
+        this.data = BesideRecord.of(record, "-data");
+        this.log = BesideRecord.of(record, "-data.jsonl");
     }
 
     /**
@@ -54,10 +53,6 @@ public final class WrittenOut {
      */
     public static boolean isExplorers(final Map<?, ?> line) {
         return EXPLORER.equals(line.get(BY));
-    }
-
-    private static String stemOf(final File record) {
-        return record.getPath().substring(0, record.getPath().length() - RECORD_ENDING.length());
     }
 
     /**

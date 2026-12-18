@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.tables;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +25,6 @@ import java.util.Optional;
         justification = "The agent's file in the loop's folder, and the jar of H2 the agent found")
 public final class StandInDatabases {
 
-    private static final String RECORD_ENDING = "-sql.jsonl";
 
     private StandInDatabases() {
     }
@@ -36,8 +36,7 @@ public final class StandInDatabases {
      * @throws IOException if the servers' file can't be read
      */
     public static List<StandInDatabase> beside(final File record) throws IOException {
-        final File servers = new File(record.getParentFile(), record.getName().replace(RECORD_ENDING,
-                "-h2-servers.jsonl"));
+        final File servers = BesideRecord.of(record, "-h2-servers.jsonl");
         if (!servers.isFile()) {
             return Collections.emptyList();
         }

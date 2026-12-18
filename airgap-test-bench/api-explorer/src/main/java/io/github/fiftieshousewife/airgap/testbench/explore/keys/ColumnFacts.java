@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.keys;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
@@ -39,12 +39,8 @@ public final class ColumnFacts {
      * @return the facts they hold, read again each time a log grows
      */
     public static ColumnFacts beside(final File record) {
-        return new ColumnFacts(besideAs(record, "-foreign-keys.jsonl"), besideAs(record, "-columns.jsonl"));
-    }
-
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record the loop names")
-    private static File besideAs(final File record, final String ending) {
-        return new File(record.getAbsoluteFile().getParentFile(), record.getName().replace("-sql.jsonl", ending));
+        return new ColumnFacts(BesideRecord.of(record, "-foreign-keys.jsonl"),
+                BesideRecord.of(record, "-columns.jsonl"));
     }
 
     /**

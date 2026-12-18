@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.tables;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.files.JsonLines;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
@@ -25,7 +25,6 @@ import java.util.regex.Pattern;
 public final class TableClasses {
 
     private static final Pattern STATE_PARTS = Pattern.compile("[/@]");
-    private static final String RECORD_ENDING = "-sql.jsonl";
 
     private TableClasses() {
     }
@@ -33,10 +32,8 @@ public final class TableClasses {
     /**
      * record: <report>-sql.jsonl; nothing is written if the stand-in kept no states at the start
      */
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record the loop names")
     public static void write(final File record, final File behaviours) throws IOException {
-        final String stem = record.getPath().substring(0, record.getPath().length() - RECORD_ENDING.length());
-        final List<String> start = JsonLines.texts(new File(stem + "-data-start.jsonl"), "data");
+        final List<String> start = JsonLines.texts(BesideRecord.of(record, "-data-start.jsonl"), "data");
         if (start.isEmpty() || !behaviours.isFile()) {
             return;
         }
@@ -48,7 +45,7 @@ public final class TableClasses {
         start.forEach(state -> tables.add(classed(state, reads, writes)));
         final Map<String, Object> file = new LinkedHashMap<>();
         file.put("tables", tables);
-        TextFiles.write(new File(stem + "-tables.json"), JsonWriting.of(file) + "\n");
+        TextFiles.write(BesideRecord.of(record, "-tables.json"), JsonWriting.of(file) + "\n");
     }
 
     // How many behaviours name each table under the key

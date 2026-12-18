@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.tabledata;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.WrittenOut;
 import io.github.fiftieshousewife.airgap.testbench.files.Folders;
@@ -29,7 +29,6 @@ import java.util.TreeSet;
 public final class TableStates {
 
     private static final String SCHEMA = "~schema";
-    private static final String RECORD_ENDING = "-sql.jsonl";
 
     private final GrowingFile log;
     private final Map<String, String> current = new HashMap<>();
@@ -45,20 +44,13 @@ public final class TableStates {
      * Beside the SQL record, calls-sql.jsonl: its folder made afresh, and its log emptied, so the stand-in starts
      * writing out the data from now
      */
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record, in the loop's own folder")
     public static TableStates fromNow(final File record) throws IOException {
-        final String stem = stemOf(record);
-        final File log = new File(stem + "-data.jsonl");
-        final Path folder = new File(stem + "-data").toPath();
+        final File log = BesideRecord.of(record, "-data.jsonl");
+        final Path folder = BesideRecord.of(record, "-data").toPath();
         Folders.removed(folder);
         Files.deleteIfExists(log.toPath());
         Files.createDirectories(folder);
         return new TableStates(log);
-    }
-
-    // The record's path without its ending, the report's own: <report>-sql.jsonl gives <report>
-    static String stemOf(final File record) {
-        return record.getPath().substring(0, record.getPath().length() - RECORD_ENDING.length());
     }
 
     /**
