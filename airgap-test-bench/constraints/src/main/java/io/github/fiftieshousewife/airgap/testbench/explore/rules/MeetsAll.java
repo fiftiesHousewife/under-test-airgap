@@ -2,10 +2,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 // Whether a value meets every rule a create's model decides for its field, the body holding it: not one of the values
 // refused, inside the closed set, bounds and lengths, of the type, and matching the pattern. A rule about the field
@@ -58,21 +58,21 @@ public final class MeetsAll {
      */
     public static boolean meets(final Rule rule, final Map<String, String> body) {
         return body.get(rule.getFieldPath()) == null || (rule.is(RuleKind.PARSED_WITH)
-                ? judged(rule, body).orElse(true) : rule.behaviour().valueMeets(rule, body));
+                ? verdict(rule, body) != Verdict.BREAKS : rule.behaviour().isMetBy(rule, body));
     }
 
     /**
      * @param rule a rule on one field, which names it by its path
      * @param body a body sent, by each field's path
      * @return whether the body meets the rule, by its kind, or for a date whether it parses as the other fields say
-     *     (see DocumentedDates); empty where that can't be told, as for a pattern or a field not sent
+     *     (see DocumentedDates); unknown where that can't be told, as for a pattern or a field not sent
      */
-    public static Optional<Boolean> judged(final Rule rule, final Map<String, String> body) {
+    public static Verdict verdict(final Rule rule, final Map<String, String> body) {
         if (!rule.is(RuleKind.PARSED_WITH)) {
-            return rule.behaviour().judged(rule, body);
+            return rule.behaviour().verdict(rule, body);
         }
         final String value = body.get(rule.getFieldPath());
-        return value == null || rule.getValues().isEmpty() ? Optional.empty()
-                : DocumentedDates.parses(rule, value, body);
+        return value == null || rule.getValues().isEmpty() ? Verdict.UNKNOWN
+                : Verdict.of(DocumentedDates.parses(rule, value, body));
     }
 }

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -7,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 // Each conflict among the sources that state a field's rules (see Conflict): the database schema, the Java classes,
@@ -40,10 +40,10 @@ final class Conflicts {
     }
 
     private static Resolution settledBy(final Conflict conflict, final Map<String, String> body) {
-        final Optional<Boolean> looser = MeetsAll.judged(conflict.getLooser(), body);
-        return MeetsAll.judged(conflict.getStricter(), body)
-                .flatMap(stricter -> looser.map(met -> resolution(stricter, met)))
-                .orElse(Resolution.OPEN);
+        final Verdict looser = MeetsAll.verdict(conflict.getLooser(), body);
+        final Verdict stricter = MeetsAll.verdict(conflict.getStricter(), body);
+        return looser == Verdict.UNKNOWN || stricter == Verdict.UNKNOWN ? Resolution.OPEN
+                : resolution(stricter == Verdict.MEETS, looser == Verdict.MEETS);
     }
 
     private static Resolution resolution(final boolean stricter, final boolean looser) {
@@ -90,7 +90,7 @@ final class Conflicts {
     }
 
     private static Conflict stricterFirst(final Rule one, final Rule other) {
-        return one.behaviour().ordered(one, other)
+        return one.behaviour().order(one, other)
                 .map(order -> conflict(order.getStricter(), order.getLooser(), order.getOnlyLooserTakes()))
                 .orElseGet(() -> other.getSource().firmness() < one.getSource().firmness() ? conflict(other, one,
                         null)

@@ -26,7 +26,7 @@ final class Joined implements Kind {
     }
 
     @Override
-    public boolean valueMeets(final Held rule, final Map<String, String> body) {
+    public boolean isMetBy(final Held rule, final Map<String, String> body) {
         return !refusing || !rule.getValues().contains(body.get(rule.getFieldPath()));
     }
 
@@ -36,7 +36,7 @@ final class Joined implements Kind {
     }
 
     @Override
-    public <T extends Held> Optional<Combination<T>> combined(final List<T> sameRank) {
+    public <T extends Held> Optional<Combination<T>> combination(final List<T> sameRank) {
         final Set<String> values = new LinkedHashSet<>();
         sameRank.forEach(rule -> values.addAll(rule.getValues()));
         return Optional.of(new Combination<>(sameRank.get(0), new ArrayList<>(values)));

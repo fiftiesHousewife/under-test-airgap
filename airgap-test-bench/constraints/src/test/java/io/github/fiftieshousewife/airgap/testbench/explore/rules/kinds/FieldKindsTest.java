@@ -14,10 +14,14 @@ class FieldKindsTest {
     @DisplayName("A number type takes only a number, text any value, and another type can't be judged")
     void judgesAValueByItsType() {
         assertAll(
-                () -> assertThat(RuleKind.TYPE.kind().judged(held("integer"), Map.of("term", "12"))).contains(true),
-                () -> assertThat(RuleKind.TYPE.kind().judged(held("number"), Map.of("term", "x"))).contains(false),
-                () -> assertThat(RuleKind.TYPE.kind().judged(held("string"), Map.of("term", "x"))).contains(true),
-                () -> assertThat(RuleKind.TYPE.kind().judged(held("boolean"), Map.of("term", "x"))).isEmpty());
+                () -> assertThat(RuleKind.TYPE.kind().verdict(held("integer"), Map.of("term", "12")))
+                        .isEqualTo(Verdict.MEETS),
+                () -> assertThat(RuleKind.TYPE.kind().verdict(held("number"), Map.of("term", "x")))
+                        .isEqualTo(Verdict.BREAKS),
+                () -> assertThat(RuleKind.TYPE.kind().verdict(held("string"), Map.of("term", "x")))
+                        .isEqualTo(Verdict.MEETS),
+                () -> assertThat(RuleKind.TYPE.kind().verdict(held("boolean"), Map.of("term", "x")))
+                        .isEqualTo(Verdict.UNKNOWN));
     }
 
     @Test
@@ -25,15 +29,15 @@ class FieldKindsTest {
     void ordersANumberTypeOverTextWithX() {
         final TestHeld number = new TestHeld("term", List.of("integer"), 0);
         final TestHeld text = new TestHeld("term", List.of("string"), 2);
-        assertThat(RuleKind.TYPE.kind().ordered(text, number)).contains(new Order<>(number, text, "x"));
+        assertThat(RuleKind.TYPE.kind().order(text, number)).contains(new Order<>(number, text, "x"));
     }
 
     @Test
     @DisplayName("Required is met by a body sending the field, or by any body where the rule holds false")
     void judgesRequiredByTheFieldSent() {
         assertAll(
-                () -> assertThat(RuleKind.REQUIRED.kind().judged(held(), Map.of())).contains(false),
-                () -> assertThat(RuleKind.REQUIRED.kind().judged(held("false"), Map.of())).contains(true),
+                () -> assertThat(RuleKind.REQUIRED.kind().verdict(held(), Map.of())).isEqualTo(Verdict.BREAKS),
+                () -> assertThat(RuleKind.REQUIRED.kind().verdict(held("false"), Map.of())).isEqualTo(Verdict.MEETS),
                 () -> assertThat(RuleKind.REQUIRED.kind().isComparedAcrossSources()).isFalse());
     }
 
@@ -41,11 +45,11 @@ class FieldKindsTest {
     @DisplayName("A value chosen must match a pattern and be none of the values refused; values to try judge nothing")
     void judgesAValueChosenByPatternAndRefusedValues() {
         assertAll(
-                () -> assertThat(RuleKind.PATTERN.kind().valueMeets(held("^[a-z]+$"), Map.of("term", "ab"))).isTrue(),
-                () -> assertThat(RuleKind.PATTERN.kind().valueMeets(held("^[a-z]+$"), Map.of("term", "A1"))).isFalse(),
-                () -> assertThat(RuleKind.PATTERN.kind().valueMeets(held("(["), Map.of("term", "A1"))).isTrue(),
-                () -> assertThat(RuleKind.NOT.kind().valueMeets(held("A1"), Map.of("term", "A1"))).isFalse(),
-                () -> assertThat(RuleKind.EXAMPLES.kind().valueMeets(held("A1"), Map.of("term", "B2"))).isTrue());
+                () -> assertThat(RuleKind.PATTERN.kind().isMetBy(held("^[a-z]+$"), Map.of("term", "ab"))).isTrue(),
+                () -> assertThat(RuleKind.PATTERN.kind().isMetBy(held("^[a-z]+$"), Map.of("term", "A1"))).isFalse(),
+                () -> assertThat(RuleKind.PATTERN.kind().isMetBy(held("(["), Map.of("term", "A1"))).isTrue(),
+                () -> assertThat(RuleKind.NOT.kind().isMetBy(held("A1"), Map.of("term", "A1"))).isFalse(),
+                () -> assertThat(RuleKind.EXAMPLES.kind().isMetBy(held("A1"), Map.of("term", "B2"))).isTrue());
     }
 
     @Test

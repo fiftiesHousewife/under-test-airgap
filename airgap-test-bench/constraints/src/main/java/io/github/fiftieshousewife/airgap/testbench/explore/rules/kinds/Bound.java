@@ -37,10 +37,10 @@ final class Bound implements Kind {
     }
 
     @Override
-    public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
+    public Verdict verdict(final Held rule, final Map<String, String> body) {
         final String value = body.get(rule.getFieldPath());
-        return value == null ? Optional.empty() : measured(value)
-                .flatMap(measure -> bound(rule).map(bound -> isWithin(measure.compareTo(bound))));
+        return value == null ? Verdict.UNKNOWN : Verdict.of(measured(value)
+                .flatMap(measure -> bound(rule).map(bound -> isWithin(measure.compareTo(bound)))));
     }
 
     @Override
@@ -49,7 +49,7 @@ final class Bound implements Kind {
     }
 
     @Override
-    public <T extends Held> Optional<Combination<T>> combined(final List<T> sameRank) {
+    public <T extends Held> Optional<Combination<T>> combination(final List<T> sameRank) {
         if (!sameRank.stream().allMatch(rule -> bound(rule).isPresent())) {
             return Optional.empty();
         }
@@ -64,12 +64,12 @@ final class Bound implements Kind {
     }
 
     @Override
-    public <T extends Held> Optional<Order<T>> ordered(final T one, final T other) {
-        return bound(one).flatMap(first -> bound(other).map(second -> order(one, other, first.compareTo(second))));
+    public <T extends Held> Optional<Order<T>> order(final T one, final T other) {
+        return bound(one).flatMap(first -> bound(other).map(second -> stricterOf(one, other, first.compareTo(second))));
     }
 
     // The two ordered by their bounds compared: a lower bound the higher, an upper the lower, is the stricter
-    private <T extends Held> Order<T> order(final T one, final T other, final int compared) {
+    private <T extends Held> Order<T> stricterOf(final T one, final T other, final int compared) {
         final boolean oneStricter = fromBelow ? compared > 0 : compared < 0;
         final T looser = oneStricter ? other : one;
         final String value = looser.getValues().get(0);

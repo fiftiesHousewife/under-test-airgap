@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,19 +24,19 @@ class DocumentedDatesTest {
         return model;
     }
 
-    private static Optional<Boolean> meets(final String date, final String locale) {
+    private static Verdict meets(final String date, final String locale) {
         final Map<String, String> body = Map.of("activationDate", date, "dateFormat", "dd MMMM yyyy", "locale", locale);
         return model().effectiveRule("activationDate", RuleKind.PARSED_WITH,
-                body).flatMap(rule -> MeetsAll.judged(rule, body));
+                body).map(rule -> MeetsAll.verdict(rule, body)).orElse(Verdict.UNKNOWN);
     }
 
     @Test
     @DisplayName("The date parses only with the pattern in the locale's language")
     void judgesTheDateByThePatternAndTheLocale() {
         assertAll(
-                () -> assertThat(meets("24 December 2026", "en")).contains(true),
-                () -> assertThat(meets("24 December 2026", "fr")).contains(false),
-                () -> assertThat(meets("agacsw", "en")).contains(false));
+                () -> assertThat(meets("24 December 2026", "en")).isEqualTo(Verdict.MEETS),
+                () -> assertThat(meets("24 December 2026", "fr")).isEqualTo(Verdict.BREAKS),
+                () -> assertThat(meets("agacsw", "en")).isEqualTo(Verdict.BREAKS));
     }
 
     @Test

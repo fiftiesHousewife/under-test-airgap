@@ -13,10 +13,11 @@ public interface Kind {
     /**
      * @param rule a rule of this kind
      * @param body the body being chosen, by each field's path
-     * @return whether the field's value in the body meets the rule, to settle a conflict; none where the kind can't say
+     * @return whether the field's value in the body meets the rule, to settle a conflict; unknown where the kind
+     *     can't say
      */
-    default Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
-        return Optional.empty();
+    default Verdict verdict(final Held rule, final Map<String, String> body) {
+        return Verdict.UNKNOWN;
     }
 
     /**
@@ -24,8 +25,8 @@ public interface Kind {
      * @param body the body being chosen, by each field's path
      * @return whether a value chosen for the field meets the rule; where the kind can't say, it does
      */
-    default boolean valueMeets(final Held rule, final Map<String, String> body) {
-        return judged(rule, body).orElse(true);
+    default boolean isMetBy(final Held rule, final Map<String, String> body) {
+        return verdict(rule, body) != Verdict.BREAKS;
     }
 
     /** @return whether the rule limits a field's value, as a bound or a type does, rather than offering values */
@@ -43,7 +44,7 @@ public interface Kind {
      * @param <T> the rules' type
      * @return the rule that stands for them all and the values it holds, where the kind can combine them
      */
-    default <T extends Held> Optional<Combination<T>> combined(final List<T> sameRank) {
+    default <T extends Held> Optional<Combination<T>> combination(final List<T> sameRank) {
         return Optional.empty();
     }
 
@@ -63,7 +64,7 @@ public interface Kind {
      * @param <T> the rules' type
      * @return which is the stricter, and a value only the looser takes, where the kind can order them
      */
-    default <T extends Held> Optional<Order<T>> ordered(final T one, final T other) {
+    default <T extends Held> Optional<Order<T>> order(final T one, final T other) {
         return Optional.empty();
     }
 }

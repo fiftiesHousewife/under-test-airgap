@@ -13,12 +13,12 @@ import java.util.Optional;
 final class ClosedSet implements Kind {
 
     @Override
-    public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
-        return Sent.judgeable(rule, body).map(rule.getValues()::contains);
+    public Verdict verdict(final Held rule, final Map<String, String> body) {
+        return Verdict.of(Sent.valueToCheck(rule, body).map(rule.getValues()::contains));
     }
 
     @Override
-    public <T extends Held> Optional<Combination<T>> combined(final List<T> sameRank) {
+    public <T extends Held> Optional<Combination<T>> combination(final List<T> sameRank) {
         final List<String> common = new ArrayList<>(sameRank.get(0).getValues());
         sameRank.forEach(rule -> common.retainAll(rule.getValues()));
         return common.isEmpty() ? Optional.empty() : Optional.of(new Combination<>(sameRank.get(0), common));
@@ -36,7 +36,7 @@ final class ClosedSet implements Kind {
     }
 
     @Override
-    public <T extends Held> Optional<Order<T>> ordered(final T one, final T other) {
+    public <T extends Held> Optional<Order<T>> order(final T one, final T other) {
         final boolean oneInside = other.getValues().containsAll(one.getValues());
         final boolean otherInside = one.getValues().containsAll(other.getValues());
         final boolean oneStricter = oneInside || !otherInside && one.firmness() <= other.firmness();

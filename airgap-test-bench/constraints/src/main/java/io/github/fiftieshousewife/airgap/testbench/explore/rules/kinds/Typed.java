@@ -15,8 +15,8 @@ final class Typed implements Kind {
     private static final String TEXT = "string";
 
     @Override
-    public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
-        return Sent.judgeable(rule, body).flatMap(value -> typed(rule.getValues().get(0), value));
+    public Verdict verdict(final Held rule, final Map<String, String> body) {
+        return Verdict.of(Sent.valueToCheck(rule, body).flatMap(value -> typed(rule.getValues().get(0), value)));
     }
 
     private static Optional<Boolean> typed(final String type, final String value) {
@@ -32,7 +32,7 @@ final class Typed implements Kind {
     }
 
     @Override
-    public <T extends Held> Optional<Order<T>> ordered(final T one, final T other) {
+    public <T extends Held> Optional<Order<T>> order(final T one, final T other) {
         final boolean otherFirmer = other.firmness() < one.firmness();
         final T stricter = otherFirmer ? other : one;
         final T looser = otherFirmer ? one : other;

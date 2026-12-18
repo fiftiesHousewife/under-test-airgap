@@ -9,7 +9,7 @@ final class Sent {
     private Sent() {
     }
 
-    static Optional<String> judgeable(final Held rule, final Map<String, String> body) {
+    static Optional<String> valueToCheck(final Held rule, final Map<String, String> body) {
         return rule.getValues().isEmpty() ? Optional.empty() : Optional.ofNullable(body.get(rule.getFieldPath()));
     }
 }

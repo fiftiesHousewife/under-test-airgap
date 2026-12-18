@@ -24,7 +24,7 @@ final class EffectiveRule {
         }
         final Rule first = deciding.get(0);
         return Optional.of(deciding.size() == 1 ? first
-                : first.behaviour().combined(deciding).map(EffectiveRule::built).orElse(first));
+                : first.behaviour().combination(deciding).map(EffectiveRule::built).orElse(first));
     }
 
     private static List<Rule> effectiveRules(final List<Rule> live) {

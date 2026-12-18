@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,8 +22,8 @@ class SameAsRulesTest {
         assertAll(
                 () -> assertThat(rules.candidates("repeatPassword", body)).containsExactly("agk2xp"),
                 () -> assertThat(rules.effectiveRules("repeatPassword", body).stream()
-                        .map(rule -> MeetsAll.judged(rule, body)))
-                        .containsExactly(Optional.of(false)));
+                        .map(rule -> MeetsAll.verdict(rule, body)))
+                        .containsExactly(Verdict.BREAKS));
     }
 
     private static Rule sameAs(final String path, final String other) {

@@ -8,8 +8,8 @@ import java.util.Optional;
 final class SameAs implements Kind {
 
     @Override
-    public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
-        return Sent.judgeable(rule, body)
-                .flatMap(value -> Optional.ofNullable(body.get(rule.getValues().get(0))).map(value::equals));
+    public Verdict verdict(final Held rule, final Map<String, String> body) {
+        return Verdict.of(Sent.valueToCheck(rule, body)
+                .flatMap(value -> Optional.ofNullable(body.get(rule.getValues().get(0))).map(value::equals)));
     }
 }

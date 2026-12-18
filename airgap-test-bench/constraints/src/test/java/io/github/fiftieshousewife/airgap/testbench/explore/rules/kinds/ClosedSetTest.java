@@ -16,24 +16,26 @@ class ClosedSetTest {
     @DisplayName("A value is judged by whether the set holds it")
     void judgesAValueByTheSet() {
         assertAll(
-                () -> assertThat(CLOSED.judged(set("DAILY", "WEEKLY"), Map.of("term", "DAILY"))).contains(true),
-                () -> assertThat(CLOSED.judged(set("DAILY", "WEEKLY"), Map.of("term", "YEARLY"))).contains(false),
-                () -> assertThat(CLOSED.judged(set("DAILY"), Map.of())).isEmpty());
+                () -> assertThat(CLOSED.verdict(set("DAILY", "WEEKLY"), Map.of("term", "DAILY")))
+                        .isEqualTo(Verdict.MEETS),
+                () -> assertThat(CLOSED.verdict(set("DAILY", "WEEKLY"), Map.of("term", "YEARLY")))
+                        .isEqualTo(Verdict.BREAKS),
+                () -> assertThat(CLOSED.verdict(set("DAILY"), Map.of())).isEqualTo(Verdict.UNKNOWN));
     }
 
     @Test
     @DisplayName("Sets of equal rank are intersected in the first's order; sets sharing nothing combine to none")
     void intersectsSetsOfEqualRank() {
         assertAll(
-                () -> assertThat(CLOSED.combined(List.of(set("A", "B", "C"), set("C", "B")))
+                () -> assertThat(CLOSED.combination(List.of(set("A", "B", "C"), set("C", "B")))
                         .map(Combination::getValues)).contains(List.of("B", "C")),
-                () -> assertThat(CLOSED.combined(List.of(set("A"), set("B")))).isEmpty());
+                () -> assertThat(CLOSED.combination(List.of(set("A"), set("B")))).isEmpty());
     }
 
     @Test
     @DisplayName("A set inside the other is the stricter, and the looser's first value outside it the looser's alone")
     void ordersASetInsideTheOtherAsTheStricter() {
-        assertThat(CLOSED.ordered(set("A", "B", "C"), set("B")))
+        assertThat(CLOSED.order(set("A", "B", "C"), set("B")))
                 .contains(new Order<>(set("B"), set("A", "B", "C"), "A"));
     }
 

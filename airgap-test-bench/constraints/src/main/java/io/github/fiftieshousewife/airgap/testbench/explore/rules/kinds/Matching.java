@@ -10,7 +10,7 @@ import java.util.regex.PatternSyntaxException;
 final class Matching implements Kind {
 
     @Override
-    public boolean valueMeets(final Held rule, final Map<String, String> body) {
+    public boolean isMetBy(final Held rule, final Map<String, String> body) {
         final String value = body.get(rule.getFieldPath());
         try {
             return value == null || rule.getValues().isEmpty()
