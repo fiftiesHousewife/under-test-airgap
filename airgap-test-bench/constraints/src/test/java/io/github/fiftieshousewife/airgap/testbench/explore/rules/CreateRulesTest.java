@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -120,7 +119,7 @@ class CreateRulesTest {
         rules.add(List.of(rule("maxLength", Evidence.BYTECODE, "12"), rule("maxLength", Evidence.API_DOCUMENT, "40"),
                 rule("enum", Evidence.BYTECODE, "A"), rule("required", Evidence.BYTECODE)));
         assertThat(rules.limitsByPath(List.of(TYPE, "other"), BODY))
-                .containsExactly(Map.entry(TYPE, new Declared(false, Map.of("maxLength", "12"), List.of())));
+                .containsExactly(Map.entry(TYPE, Map.of("maxLength", "12")));
     }
 
     @Test

@@ -38,7 +38,7 @@ class TriedRulesTest {
         assertAll(
                 () -> assertThat(model.candidatesByPath(List.of("kind"), Map.of()))
                         .containsExactly(Map.entry("kind", List.of("BUSINESS", "FARM"))),
-                () -> assertThat(model.limitsByPath(List.of("term"), Map.of()).get("term").getLimits())
+                () -> assertThat(model.limitsByPath(List.of("term"), Map.of()).get("term"))
                         .containsOnly(Map.entry("minimum", "1"), Map.entry("maximum", "12")),
                 () -> assertThat(next.getColumnConstraints()).isEmpty());
     }

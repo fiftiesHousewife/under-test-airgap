@@ -45,7 +45,7 @@ class StartingModelTest {
                 .build()
                 .fieldsOf(operation, declared);
         final CreateRules model = StartingRules.of(operation, declared, fields.keySet());
-        final Map<String, Declared> limits = model.limitsByPath(fields.keySet(), Collections.emptyMap());
+        final Map<String, Map<String, String>> limits = model.limitsByPath(fields.keySet(), Collections.emptyMap());
         compared.addAll(fields.values());
         final List<String> disagreements = new ArrayList<>();
         fields.forEach((path, field) -> disagreement(field, model, limits.get(path))
@@ -53,12 +53,11 @@ class StartingModelTest {
         return disagreements;
     }
 
-    private static Optional<String> disagreement(final Field field, final CreateRules model, final Declared limits) {
+    private static Optional<String> disagreement(final Field field, final CreateRules model,
+            final Map<String, String> limits) {
         final String path = field.getName();
         final boolean required = model.decided(path, "required", Collections.emptyMap()).isPresent();
-        final Map<String, String> modelLimits = Optional.ofNullable(limits)
-                .map(Declared::getLimits)
-                .orElse(Collections.emptyMap());
+        final Map<String, String> modelLimits = limits == null ? Collections.emptyMap() : limits;
         final List<String> closedSet = model.decided(path, "enum", Collections.emptyMap())
                 .map(Rule::getValues)
                 .orElse(Collections.emptyList());

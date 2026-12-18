@@ -1,9 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -112,8 +110,9 @@ public final class CreateRules {
      * @return the limits that decide each field's value, such as {@code maxLength} or {@code minimum}, by its path,
      *     for each field that has any
      */
-    public Map<String, Declared> limitsByPath(final Collection<String> paths, final Map<String, String> body) {
-        final Map<String, Declared> byPath = new LinkedHashMap<>();
+    public Map<String, Map<String, String>> limitsByPath(final Collection<String> paths,
+            final Map<String, String> body) {
+        final Map<String, Map<String, String>> byPath = new LinkedHashMap<>();
         paths.forEach(path -> {
             final Map<String, String> limits = new LinkedHashMap<>();
             rules.keywords(path).stream().filter(keyword -> Kinds.of(keyword).kind().isLimit())
@@ -121,7 +120,7 @@ public final class CreateRules {
                             .filter(rule -> !rule.getValues().isEmpty())
                             .ifPresent(rule -> limits.put(keyword, rule.getValues().get(0))));
             if (!limits.isEmpty()) {
-                byPath.put(path, new Declared(false, limits, Collections.emptyList()));
+                byPath.put(path, limits);
             }
         });
         return byPath;

@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.MeetsAll;
 import java.util.Collections;
@@ -132,9 +131,8 @@ public final class FieldValues {
     }
 
     private String fitted(final String path, final String value, final Map<String, String> body) {
-        final Declared declared = model.limitsByPath(Collections.singleton(path), body)
-                .getOrDefault(path, Declared.none());
-        return AllowedValues.fittedTo(types.get(path), declared.getLimits(), value);
+        return AllowedValues.fittedTo(types.get(path), model.limitsByPath(Collections.singleton(path), body)
+                .getOrDefault(path, Collections.emptyMap()), value);
     }
 
     private List<String> unsent(final String path, final String proposed, final Map<String, String> body) {
