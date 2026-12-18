@@ -25,7 +25,7 @@ class DocumentedDatesTest {
 
     private static Optional<Boolean> meets(final String date, final String locale) {
         final Map<String, String> body = Map.of("activationDate", date, "dateFormat", "dd MMMM yyyy", "locale", locale);
-        return model().decided("activationDate", "parsedWith", body).flatMap(rule -> Meets.of(rule, body));
+        return model().decided("activationDate", "parsedWith", body).flatMap(rule -> MeetsAll.judged(rule, body));
     }
 
     @Test

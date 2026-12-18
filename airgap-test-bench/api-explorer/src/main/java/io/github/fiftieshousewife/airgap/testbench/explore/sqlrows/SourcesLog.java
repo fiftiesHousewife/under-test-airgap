@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.ShownRules;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;

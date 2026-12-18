@@ -31,8 +31,8 @@ final class Conflicts {
 
     // The conflict's resolution by the body of a success: which of its rules the value sent met, where that can be told
     static Resolution settled(final Conflict conflict, final Map<String, String> body) {
-        final Optional<Boolean> looser = Meets.of(conflict.getLooser(), body);
-        return Meets.of(conflict.getStricter(), body)
+        final Optional<Boolean> looser = MeetsAll.judged(conflict.getLooser(), body);
+        return MeetsAll.judged(conflict.getStricter(), body)
                 .flatMap(stricter -> looser.map(met -> resolution(stricter, met)))
                 .orElse(Resolution.OPEN);
     }

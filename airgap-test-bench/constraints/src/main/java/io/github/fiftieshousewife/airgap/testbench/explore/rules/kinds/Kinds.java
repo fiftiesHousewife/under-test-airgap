@@ -25,7 +25,7 @@ public enum Kinds {
     MAX_ITEMS("maxItems", Bound.upper(Bound.Measure.ITEMS, false)),
     PATTERN("pattern", new Matching()),
     REFERENCES("references"),
-    SAME_AS("sameAs"),
+    SAME_AS("sameAs", new SameAs()),
     PARSED_WITH("parsedWith"),
     OTHER("");
 

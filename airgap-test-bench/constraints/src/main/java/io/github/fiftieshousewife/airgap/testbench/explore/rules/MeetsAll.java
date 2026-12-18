@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 // Whether a value meets every rule a create's model decides for its field, the body holding it: not one of the values
 // refused, inside the closed set, bounds and lengths, of the type, and matching the pattern. A rule about the field
@@ -55,6 +56,22 @@ public final class MeetsAll {
      *     for one that can't be judged from the value alone
      */
     public static boolean meets(final Rule rule, final Map<String, String> body) {
-        return body.get(rule.getPath()) == null || Meets.valueMeets(rule, body);
+        return body.get(rule.getPath()) == null || (DocumentedDates.KEYWORD.equals(rule.getKeyword())
+                ? judged(rule, body).orElse(true) : rule.kind().valueMeets(rule, body));
+    }
+
+    /**
+     * @param rule a rule on one field, which names it by its path
+     * @param body a body sent, by each field's path
+     * @return whether the body meets the rule, by its kind, or for a date whether it parses as the other fields say
+     *     (see DocumentedDates); empty where that can't be told, as for a pattern or a field not sent
+     */
+    public static Optional<Boolean> judged(final Rule rule, final Map<String, String> body) {
+        if (!DocumentedDates.KEYWORD.equals(rule.getKeyword())) {
+            return rule.kind().judged(rule, body);
+        }
+        final String value = body.get(rule.getPath());
+        return value == null || rule.getValues().isEmpty() ? Optional.empty()
+                : DocumentedDates.parses(rule, value, body);
     }
 }

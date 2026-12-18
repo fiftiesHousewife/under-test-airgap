@@ -14,9 +14,7 @@ final class ClosedSet implements Kind {
 
     @Override
     public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
-        final String value = body.get(rule.getPath());
-        return value == null || rule.getValues().isEmpty() ? Optional.empty()
-                : Optional.of(rule.getValues().contains(value));
+        return Sent.judgeable(rule, body).map(rule.getValues()::contains);
     }
 
     @Override

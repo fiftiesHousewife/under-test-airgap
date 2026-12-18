@@ -17,11 +17,10 @@ final class Typed implements Kind {
 
     @Override
     public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
-        final String value = body.get(rule.getPath());
-        if (value == null || rule.getValues().isEmpty()) {
-            return Optional.empty();
-        }
-        final String type = rule.getValues().get(0);
+        return Sent.judgeable(rule, body).flatMap(value -> typed(rule.getValues().get(0), value));
+    }
+
+    private static Optional<Boolean> typed(final String type, final String value) {
         if (NUMBERS.contains(type)) {
             return Optional.of(NUMBER.matcher(value).matches());
         }

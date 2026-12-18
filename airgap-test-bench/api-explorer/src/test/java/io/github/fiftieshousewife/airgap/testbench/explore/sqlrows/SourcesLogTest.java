@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.ShownRules;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

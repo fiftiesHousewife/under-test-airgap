@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -10,7 +11,7 @@ import java.util.Optional;
 // held round, b equal to a where a must equal b, is passed over, so the two fields settle on one value
 final class SameAsHeld {
 
-    static final String KEYWORD = "sameAs";
+    static final String KEYWORD = Kinds.SAME_AS.keyword();
 
     private SameAsHeld() {
     }

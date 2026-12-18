@@ -20,7 +20,8 @@ class SameAsRulesTest {
         final Map<String, String> body = Map.of("password", "agk2xp", "repeatPassword", "agq9ws");
         assertAll(
                 () -> assertThat(rules.candidates("repeatPassword", body)).containsExactly("agk2xp"),
-                () -> assertThat(rules.deciding("repeatPassword", body).stream().map(rule -> Meets.of(rule, body)))
+                () -> assertThat(rules.deciding("repeatPassword", body).stream()
+                        .map(rule -> MeetsAll.judged(rule, body)))
                         .containsExactly(Optional.of(false)));
     }
 

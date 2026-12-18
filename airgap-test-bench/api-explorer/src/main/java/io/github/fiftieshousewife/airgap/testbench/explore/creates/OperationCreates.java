@@ -20,7 +20,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.StartingRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.ShownRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.ShownRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;

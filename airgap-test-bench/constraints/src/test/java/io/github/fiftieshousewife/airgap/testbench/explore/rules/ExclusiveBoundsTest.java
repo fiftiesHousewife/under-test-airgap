@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ExclusiveBoundsTest {
 
     private static Optional<Boolean> meets(final String keyword, final String value) {
-        return Meets.of(Rule.builder().path("rate").keyword(keyword).values(List.of("0"))
+        return MeetsAll.judged(Rule.builder().path("rate").keyword(keyword).values(List.of("0"))
                 .evidence(Evidence.MESSAGE).where("a").build(), Map.of("rate", value));
     }
 
