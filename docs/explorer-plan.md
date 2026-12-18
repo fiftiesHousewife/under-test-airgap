@@ -1307,6 +1307,47 @@ Left:
   making a new version; a try's values are chosen from the version current when it is sent;
 - the `Offer` read by `Candidates`.
 
+#### The login before the first create
+
+Built after the nine creates that check steps 15 to 17, before step 19.
+
+**Why.** A creates-only drive on the trial application runs its login as one more create, in the order of the
+tables: the create that sends back a mailed code came 82nd. The 78 creates before it were refused with a 403, and
+none after it was. Pass 2 then sent them again, logged in. The drive took about as long either way, since a refused
+request ends at once, but pass 1's totals counted 78 failures that weren't, and a login the explorer broke showed only
+once the whole pass had ended. A login the application needs can be seen before any create:
+
+- the first request, sent with the settings' login, is refused;
+- a servlet filter the application's classes declare checks every request, before its route;
+- the API document holds the steps: one request that asks for a code, one that sends it back for a token.
+
+**Changes.**
+
+- Before pass 1, the explorer sends one request with the settings' login. A refusal there, a 401 or a 403, means a
+  login is still needed.
+- It then finds the login's steps, from the API document and the filter that refused the request, as `LoginSteps`
+  already reads them once a create reaches them, and runs them first: ask for the code, read it from the mail
+  stand-in, send it back, keep the token in its header.
+- The creates then run in the order of the tables, every one logged in.
+- Where no login is found, the explorer stops and says so, rather than sending every create to be refused.
+- Pass 2 sends again only the creates that waited for rows.
+
+**Tests.**
+
+- On the small lending API, with its two-factor login on: the login runs before the first create, and no create's
+  first try is refused with a 403.
+- A unit test of the probe: a refused request with the settings' login means a login is needed; an accepted one
+  means none is.
+- A unit test of the stop: a refused probe and no login steps found end the run with a message naming the refusal.
+
+**Succeeds when** the small lending API's creates all run in pass 1 logged in, and its pass 2 holds only the creates
+that waited for rows.
+
+**Live check.** A creates-only drive.
+
+**Expected on the trial application.** No create in pass 1 refused with a 403. At least the 67 POST endpoints of the
+last good drive reach a 2xx, and pass 2 sends a few creates, not some 70.
+
 #### Step 19. References with their conditions
 
 **Changes.**
@@ -1764,6 +1805,7 @@ each one.
 | 16. Ties by place | Place to field path, learned on the marker try; `avoiding`, `unheld`, `SharedExamples` and `SMALL_NUMBER` go. [Step 16](#step-16-ties-by-place) | Two fields sent 2; the keys-at-1 ceiling falls | The nine creates: the deposit's charge row kept |
 | 17. Rows made with SQL | Where each starting row came from; a create waits on a failed maker; `ServerFaults` blames the explorer for a row it made. [Step 17](#step-17-rows-made-with-sql) | A reschedule on a loan made with SQL writes no test expected to fail | A creates-only drive: no 500 from a filler row |
 | 18. One ruleset, with a class for each kind of rule | Steps 2 to 10 of the rules model plan; the ruleset built once, versioned, with the guesses moved out. [Step 18](#step-18-one-ruleset-with-a-class-for-each-kind-of-rule) | The lending sources the same, apart from versions | None: no change in behaviour |
+| The login first | A refused first request means a login is needed: its steps, from the API document and the filter that refused the request, run before the first create. [The login before the first create](#the-login-before-the-first-create) | No create's first try refused with a 403 | A creates-only drive: no 403 in pass 1, pass 2 only for rows |
 | 19. References with their conditions | A lookup tied by place writes a reference with its WHERE conditions; `EntityLookups` reads inherited tables and list items. [Step 19](#step-19-references-with-their-conditions) | A product in a table shared by single-table inheritance keeps its row | The nine creates |
 | 20. Row slots and relations | One query a create chooses every row it names. [Step 20](#step-20-row-slots-and-relations) | A loan's linked account, its charges' currency, its client's group, each right first time | A creates-only drive: the loan succeeds |
 | 21. Selectors | A field that picks which table another refers to. [Step 21](#step-21-selectors) | The standing orders' account types | With step 22 |
