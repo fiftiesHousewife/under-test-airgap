@@ -37,6 +37,35 @@ class CreatesInOrderOwnersTest {
     }
 
     @Test
+    @DisplayName("A create that needs a row of a table only a failed create's code saves in waits on that create, and"
+            + " no row is made with SQL")
+    void waitsOnTheFailedCreateWhoseCodeSavesTheTable() {
+        final Map<String, Next> ends = new CreatesInOrder(this::withSql, ignored -> 0).run(Arrays.asList(
+                new ScriptedCreate("POST /loans", "m_loan", needing("m_product"), Next.made("m_loan")),
+                new ScriptedCreate("POST /products", "", Next.stopped("a rule it broke")).saving("m_product")));
+
+        assertAll(
+                () -> assertThat(madeWithSql).isEmpty(),
+                () -> assertThat(ends.get("POST /loans")).isEqualTo(Next.blocked("POST /products")));
+    }
+
+    @Test
+    @DisplayName("A table the code of several failed creates saves in, as a record of each command, is made with SQL")
+    void makesARowWithSqlForATableSeveralCreatesCodeSavesIn() {
+        new CreatesInOrder(this::withSql, ignored -> 0).run(Arrays.asList(
+                new ScriptedCreate("POST /loans", "m_loan", needing("m_command"), Next.made("m_loan")),
+                new ScriptedCreate("POST /products", "", Next.stopped("a rule")).saving("m_command"),
+                new ScriptedCreate("POST /charges", "", Next.stopped("a rule")).saving("m_command")));
+
+        assertThat(madeWithSql).containsExactly("m_command");
+    }
+
+    private GivenRow withSql(final Lookup lookup) {
+        madeWithSql.add(lookup.getTable());
+        return GivenRow.made("41");
+    }
+
+    @Test
     @DisplayName("A create run again for a row, which fails then, keeps the success it had")
     void keepsTheSuccessOfACreateThatFailsWhenRunAgainForARow() {
         final Map<String, Next> ends = new CreatesInOrder(lookup -> {

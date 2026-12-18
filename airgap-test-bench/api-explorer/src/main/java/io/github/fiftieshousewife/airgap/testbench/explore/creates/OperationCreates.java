@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import lombok.Builder;
 
 // Each create of the API document as a create the work list runs, its body sent as CreateRequests sends it, with an
@@ -55,6 +56,7 @@ final class OperationCreates {
     private final Function<String, Map<String, String>> paths;
     private final Function<Fault, Map<String, String>> nullKeys;
     private final BiFunction<Fault, Set<String>, List<Rule>> codeValues;
+    @Builder.Default private final Supplier<Set<String>> savedByLast = Collections::emptySet;
     @Builder.Default private final Function<Fault, Map<String, Declared>> codeChecks =
             ignored -> Collections.emptyMap();
     @Builder.Default private final MadeRows made = new MadeRows();
@@ -74,7 +76,8 @@ final class OperationCreates {
                         new ShownRules(model.version(), RulesShown.of(model, body)),
                         logged(operation.key(), tries.sources(body), sent(operation.key(), requests, body))))
                 .reading(reading).states(states)
-                .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
+                .nullKeys(nullKeys).codeValues(codeValues).savedByLast(savedByLast).codeChecks(codeChecks)
+                .examples(examples::of)
                 .made(made).unreadMandatory(declared.unreadMandatory(operation)).build();
     }
 

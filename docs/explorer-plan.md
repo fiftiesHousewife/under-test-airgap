@@ -1248,12 +1248,16 @@ nine creates.
   NULL too, so the application's code that follows the relation finds a row (`CopiedRowsTest`, `ConditionRowsTest`).
   It sets every such foreign key, not only one the entity maps as a relation: reading the entity's columns would add
   a dependency on schema inference for a difference no case has shown.
+- A maker that failed before its INSERT is known by its code: `SavedTables` reads, in the methods each try entered,
+  each call of a repository's `save`, and the `@Table` of the entity the repository's type arguments hold, whether
+  or not the try reached the call. A table only one create's code saves in, and no create's INSERT reached, is that
+  create's, and a create that needs its row waits on it, blocked, as part 5 says, rather than getting a row made with
+  SQL; a table several creates' code saves in, as a record of each command, is no create's (`SavedTablesTest`,
+  `CreatesInOrderOwnersTest`, `TriedTablesTest`). Learning the maker from the entity the request built didn't work:
+  in the last trial run's record, none of the 60 loan creates that failed entered the loan's constructor, as each
+  failed before the code that builds the loan.
 
 Left:
-- a maker that never reached its INSERT, so it isn't known to be the table's maker yet. Learning it from the entity
-  the failed request built doesn't work: in the last trial run's record, none of the 60 loan creates that ended in a
-  400, 404 or 500 entered the loan's constructor. Each failed before the code that builds the loan, and every create
-  builds the same command record. Another source is needed;
 - removing the filler rows earlier drives left, which needs the trial application running.
 
 #### Step 18. One ruleset, with a class for each kind of rule

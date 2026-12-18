@@ -3,7 +3,11 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 // A create that follows its script: each lookup it needs handed to the rows, until it ends. One the rows end stays at
 // that step, so the create asks again when it runs again. A step after a row made with SQL that asks by that row's id
@@ -14,6 +18,7 @@ final class ScriptedCreate implements CreateRun {
     private final String table;
     private final Next[] script;
     private List<String> runs = new ArrayList<>();
+    private Set<String> savedIn = Collections.emptySet();
     private boolean madeFirst;
     private boolean made;
     private int at;
@@ -39,6 +44,12 @@ final class ScriptedCreate implements CreateRun {
         return this;
     }
 
+    // The tables its code saves a row in, as read from the methods its tries entered
+    ScriptedCreate saving(final String... tables) {
+        this.savedIn = new HashSet<>(Arrays.asList(tables));
+        return this;
+    }
+
     // The list each run adds the create's name to
     ScriptedCreate recordingIn(final List<String> list) {
         this.runs = list;
@@ -53,6 +64,11 @@ final class ScriptedCreate implements CreateRun {
     @Override
     public String reached() {
         return madeFirst && !made ? "" : table;
+    }
+
+    @Override
+    public Set<String> saves() {
+        return Collections.unmodifiableSet(savedIn);
     }
 
     @Override

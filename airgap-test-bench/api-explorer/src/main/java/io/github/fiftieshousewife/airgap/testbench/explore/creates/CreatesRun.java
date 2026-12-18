@@ -1,12 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 
 import io.github.fiftieshousewife.airgap.testbench.classpath.ProgramCommand;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.faults.FaultChecks;
-import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedFirst;
-import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparisonRecords;
-import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.EnteredRecords;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.faults.FaultCodeValues;
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.faults.FaultNullKeys;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.ActionStates;
@@ -17,13 +12,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.RowAct
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.SentActions;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.testbench.explore.declared.BodyConstraints;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.entities.EnumColumns;
-import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
-import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
-import io.github.fiftieshousewife.airgap.testbench.explore.plan.FrameRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.Fillers;
@@ -111,18 +102,13 @@ public final class CreatesRun {
     // Each create's tries, before the walk through the actions that puts a row in the state a try needs
     private OperationCreates tried(final Catalog catalog, final ConditionRows rows, final GrowingFile lines)
             throws IOException {
-        final ClassPathFiles files = new ClassPathFiles(classPath());
-        return OperationCreates.builder().rows(lookup -> SqlRows.found(rows, lookup))
+        return new CodeReaders(classPath(), record, faults).into(OperationCreates.builder())
+                .rows(lookup -> SqlRows.found(rows, lookup))
                 .firsts(new FirstBodies(new UniqueValueMarkers(), today, salt)).made(madeRows)
                 .reading(readingOf(catalog, lines)).sender(sender).record(lines).paths(paths).faults(faults)
                 .examples(new DocumentExamples(Stream.concat(creates.stream(), others.stream()).distinct()
                         .map(Operation::fields).collect(Collectors.toList())))
-                .nullKeys(new FaultNullKeys(classPath())).codeChecks(new FaultChecks(classPath()))
-                .codeValues(FrameRules.after(new ComparedFirst(FaultCodeValues.of(classPath(), record), faults,
-                        new ComparisonRecords(record.getParentFile())),
-                        new FrameRules(new ClassFiles(files), new EnteredRecords(record.getParentFile())
-                                .ofEach(faults::lastId))))
-                .declared(new BodyConstraints(files)).build();
+                .build();
     }
 
     private List<File> classPath() {

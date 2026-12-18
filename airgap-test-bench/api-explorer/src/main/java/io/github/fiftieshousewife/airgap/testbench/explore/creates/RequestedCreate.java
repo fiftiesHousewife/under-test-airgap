@@ -20,10 +20,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import lombok.Builder;
 
 /**
@@ -50,7 +50,8 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default private final Function<String, Optional<String>> examples = ignored -> Optional.empty();
     @Builder.Default private final MadeRows made = new MadeRows();
     @Builder.Default private final List<String> unreadMandatory = Collections.emptyList();
-    private final AtomicReference<String> tableReached = new AtomicReference<>("");
+    @Builder.Default private final Supplier<Set<String>> savedByLast = Collections::emptySet;
+    private final TriedTables tables = new TriedTables();
     @Builder.Default private final int mostTries = MOST_TRIES;
     private final AtomicInteger triesSent = new AtomicInteger();
 
@@ -61,7 +62,12 @@ public final class RequestedCreate implements CreateRun {
 
     @Override
     public String reached() {
-        return tableReached.get();
+        return tables.reached();
+    }
+
+    @Override
+    public Set<String> saves() {
+        return tables.saved();
     }
 
     // Run again after it ended needing a row, it sends its last body again, so its lookup asks for the row again. Once
@@ -90,9 +96,7 @@ public final class RequestedCreate implements CreateRun {
     private Next sent(final Next next) {
         final Map<String, String> body = made.pointed(next.getBody());
         final TryOutcome outcome = outcomeOf(sender.apply(body)).toBuilder().body(body).build();
-        if (outcome.getReached() != null) {
-            tableReached.set(outcome.getReached());
-        }
+        tables.after(outcome.getReached(), savedByLast);
         if (outcome.getStatus() / 100 == 2 && outcome.getMadeIn() != null) {
             made.made(outcome.getMadeIn(), route, this::madeAgain);
         }
