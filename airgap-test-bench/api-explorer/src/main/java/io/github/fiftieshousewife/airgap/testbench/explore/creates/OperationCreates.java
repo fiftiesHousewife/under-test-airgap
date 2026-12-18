@@ -20,6 +20,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.StartingRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
+import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.ShownRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
@@ -72,7 +73,7 @@ final class OperationCreates {
         return RequestedCreate.builder().route(operation.key()).tries(tries)
                 .sender(body -> ruled(
                         operation.key(),
-                        RulesShown.of(model, body),
+                        new ShownRules(model.version(), RulesShown.of(model, body)),
                         logged(operation.key(), tries.sources(body), sent(operation.key(), requests, body))))
                 .reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
@@ -116,7 +117,7 @@ final class OperationCreates {
         return given == null || given.isEmpty() ? examples.of(name).orElse(null) : given;
     }
 
-    private TrySent ruled(final String route, final Map<String, ?> rules, final TrySent sent) {
+    private TrySent ruled(final String route, final ShownRules rules, final TrySent sent) {
         sources.ruled(route, sent.getRequestId(), rules);
         return sent;
     }

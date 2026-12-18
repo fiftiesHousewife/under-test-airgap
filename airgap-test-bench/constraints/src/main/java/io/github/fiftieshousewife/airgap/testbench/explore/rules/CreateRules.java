@@ -6,21 +6,19 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * The model of one create's fields: every rule each source read for them. What one source reads of one field's keyword
  * over several tries is one rule, its values joined, as each try shows part of the same set. For a field and a keyword,
- * the rules from the firmest source not refuted decide; rules of equal rank are combined, closed sets intersected,
- * bounds the tighter one and values to try joined. Where the sources that state rules disagree (see {@link Conflict})
- * and a value can meet them all, they decide together, the tightest bound or the shared values; a failure that
- * contradicts a rule refutes it for this create, and the next firmest decides. A rule whose keyword is {@link
+ * the rules from the firmest source decide; rules of equal rank are combined, closed sets intersected, bounds the
+ * tighter one and values to try joined. Where the sources that state rules disagree (see {@link Conflict}) and a value
+ * can meet them all, they decide together, the tightest bound or the shared values. A failure never removes a rule.
+ * A rule whose keyword is {@link
  * #NOT_TAKEN} holds that the application doesn't take the field at all; one whose keyword is {@code not} holds values
  * it refuses, as in JSON Schema.
  */
@@ -28,17 +26,19 @@ public final class CreateRules {
 
     public static final String NOT_TAKEN = "notTaken";
     private final RuleIndex rules = new RuleIndex();
-    private final Set<List<Object>> refuted = new HashSet<>();
+    private int changes;
     private final Map<List<Object>, Resolution> settled = new HashMap<>();
 
-    /** @param read rules read from one source, each joined to the rule its source read before, if any */
+    /** @param read rules read from one source, each joined to the one it read before; anything new is a version */
     public void add(final Collection<Rule> read) {
-        read.stream().filter(rule -> SameAsHeld.isNew(rule, rules)).forEach(rules::join);
+        if (read.stream().filter(rule -> SameAsHeld.isNew(rule, rules)).filter(rules::join).count() > 0) {
+            changes++;
+        }
     }
 
-    /** @param rule a rule a failure contradicted */
-    public void refute(final Rule rule) {
-        refuted.add(RuleIndex.key(rule));
+    /** @return the version of the rules: 0 before any was added, one more for each addition that changed them */
+    public int version() {
+        return changes;
     }
 
     /**
@@ -70,7 +70,7 @@ public final class CreateRules {
      * @param path a field's whole path
      * @param keyword a keyword, such as {@code enum}
      * @param body the body being chosen, for rules that hold only under a condition
-     * @return the rule that decides, from the firmest source not refuted; none if no rule does, and no values to try
+     * @return the rule that decides, from the firmest source; none if no rule does, and no values to try
      *     for a field whose value refers to a table's rows, as they come from that table
      */
     public Optional<Rule> decided(final String path, final String keyword, final Map<String, String> body) {
@@ -137,7 +137,7 @@ public final class CreateRules {
 
     private List<Rule> firmest(final String path, final String keyword, final Map<String, String> body) {
         return MeetBoth.deciding(rules.of(path, keyword).stream()
-                .filter(rule -> !refuted.contains(RuleIndex.key(rule)) && rule.holdsFor(body))
+                .filter(rule -> rule.holdsFor(body))
                 .collect(Collectors.toList()));
     }
 

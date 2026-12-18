@@ -53,12 +53,13 @@
     },
     "rules": {
       "type": "object",
-      "required": ["line", "create", "request_id", "fields"],
+      "required": ["line", "create", "request_id", "version", "fields"],
       "additionalProperties": false,
       "properties": {
         "line": {"const": "rules"},
         "create": {"type": "string", "description": "The create that sent the try, as METHOD path."},
         "request_id": {"type": "string", "description": "The id of the try's request in explore.jsonl; empty if it has none."},
+        "version": {"type": "integer", "minimum": 0, "description": "The version of the create's rules the try's values were chosen from: 0 before any rule, one more for each source that added a rule or a value. Two tries with one version were chosen from the same rules."},
         "fields": {
           "type": "object",
           "description": "Each rule the create's model held for each field the try sent, as it stood when the try was sent, by the field's path. A rule a value broke has met false; a rule a failure taught shows that failure's request id in where on the next try's line.",

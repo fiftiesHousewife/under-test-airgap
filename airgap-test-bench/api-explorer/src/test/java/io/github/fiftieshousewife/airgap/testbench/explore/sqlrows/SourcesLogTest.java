@@ -34,14 +34,14 @@ class SourcesLogTest {
     }
 
     @Test
-    @DisplayName("A try's rules are a line of their own, by the request's id, each field with its rules")
+    @DisplayName("A try's rules are a line of their own, by the request's id, with their version and each field's")
     void writesALineOfEachTrysRules(@TempDir final Path folder) throws IOException {
         final SourcesLog log = new SourcesLog(folder.toFile());
-        log.ruled("POST /loans", "42", Collections.singletonMap("term", Collections.singletonList(
-                Collections.singletonMap("keyword", "maximum"))));
+        log.ruled("POST /loans", "42", new ShownRules(3, Collections.singletonMap("term", Collections.singletonList(
+                Collections.singletonMap("keyword", "maximum")))));
 
         assertThat(Files.readAllLines(new File(folder.toFile(), SourcesLog.FILE).toPath(), StandardCharsets.UTF_8))
                 .containsExactly("{\"line\":\"rules\",\"create\":\"POST /loans\",\"request_id\":\"42\","
-                        + "\"fields\":{\"term\":[{\"keyword\":\"maximum\"}]}}");
+                        + "\"version\":3,\"fields\":{\"term\":[{\"keyword\":\"maximum\"}]}}");
     }
 }

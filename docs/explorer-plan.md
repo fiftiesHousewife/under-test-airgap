@@ -1240,6 +1240,17 @@ behaviour.
 
 **Expected on the trial application.** No change.
 
+**Where it stands.** Built offline, in part:
+- the kinds for bounds, closed sets, values to try and refused, types, formats, patterns and `required`, steps 2, 3,
+  5 and 6 of the rules model's plan, with step 4's joining and part of step 7;
+- `refute`, which nothing called, removed, as a failure no longer removes a rule;
+- each `add` that brings a rule or a value makes a new version of the create's rules, and each try's rules line in
+  `explore-sources.jsonl` names the version its values were chosen from.
+
+Left: the `Offer` and `Candidates`, the `sameAs` kind, the builder and the readers' keyword strings, the old classes'
+removal, and the ruleset built once before the first try with later rules held apart. `settle` stays until conflicts
+are settled from the tries' outcomes.
+
 #### Step 19. References with their conditions
 
 **Changes.**

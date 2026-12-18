@@ -20,8 +20,8 @@ final class RuleIndex {
     private final Map<List<Object>, Rule> byKey = new LinkedHashMap<>();
     private final Map<String, Map<String, Set<List<Object>>>> byField = new HashMap<>();
 
-    // The rule added, or its values joined to the rule its source read before
-    void join(final Rule rule) {
+    // The rule added, or its values joined to the rule its source read before; whether the rules changed
+    boolean join(final Rule rule) {
         final List<Object> key = key(rule);
         final Rule kept = byKey.get(key);
         if (kept == null) {
@@ -29,11 +29,12 @@ final class RuleIndex {
             byField.computeIfAbsent(rule.getPath(), ignored -> new LinkedHashMap<>())
                     .computeIfAbsent(rule.getKeyword(), ignored -> new LinkedHashSet<>())
                     .add(key);
-            return;
+            return true;
         }
         final Set<String> values = new LinkedHashSet<>(kept.getValues());
-        values.addAll(rule.getValues());
+        final boolean grown = values.addAll(rule.getValues());
         byKey.put(key, kept.toBuilder().clearValues().values(values).build());
+        return grown;
     }
 
     List<Rule> of(final String path, final String keyword) {
@@ -54,7 +55,7 @@ final class RuleIndex {
     }
 
     // A rule's field, keyword, source and condition: what stays the same as its values grow
-    static List<Object> key(final Rule rule) {
+    private static List<Object> key(final Rule rule) {
         return Arrays.asList(rule.getPath(), rule.getKeyword(), rule.getEvidence(), rule.getWhen());
     }
 }

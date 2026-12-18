@@ -69,14 +69,15 @@ public final class SourcesLog {
     /**
      * @param create the create that sent the try
      * @param requestId the id of its request in the explorer's log of requests
-     * @param rules the rules the create's model held for each field sent, by the field's path (see RulesShown)
+     * @param rules the rules the create's model held for each field sent, and their version
      */
-    public void ruled(final String create, final String requestId, final Map<String, ?> rules) {
+    public void ruled(final String create, final String requestId, final ShownRules rules) {
         final Map<String, Object> line = new LinkedHashMap<>();
         line.put("line", "rules");
         line.put("create", create);
         line.put("request_id", requestId);
-        line.put("fields", new LinkedHashMap<>(rules));
+        line.put("version", rules.getVersion());
+        line.put("fields", new LinkedHashMap<>(rules.getFields()));
         written(line);
     }
 

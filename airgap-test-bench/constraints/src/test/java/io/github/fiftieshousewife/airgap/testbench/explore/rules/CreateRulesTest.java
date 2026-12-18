@@ -22,6 +22,17 @@ class CreateRulesTest {
                 .build();
     }
 
+    @Test
+    @DisplayName("Each addition that brings a rule or a value makes a new version; one that brings nothing new doesn't")
+    void makesANewVersionOnlyForARuleOrValueItLacked() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("enum", Evidence.SQL, "A")));
+        rules.add(List.of(rule("enum", Evidence.SQL, "A")));
+        final int afterTheSame = rules.version();
+        rules.add(List.of(rule("enum", Evidence.SQL, "B")));
+        assertAll(() -> assertThat(afterTheSame).isEqualTo(1), () -> assertThat(rules.version()).isEqualTo(2));
+    }
+
     private static Optional<List<String>> decided(final CreateRules rules, final String keyword,
             final Map<String, String> body) {
         return rules.decided(TYPE, keyword, body).map(Rule::getValues);
@@ -61,15 +72,6 @@ class CreateRulesTest {
     }
 
     @Test
-    void aRefutedRuleGivesWayToTheNextFirmest() {
-        final CreateRules rules = new CreateRules();
-        final Rule compared = rule("enum", Evidence.COMPARISON, "LOAN");
-        rules.add(List.of(compared, rule("enum", Evidence.API_DOCUMENT, "A")));
-        rules.refute(compared);
-        assertThat(decided(rules, "enum", BODY)).contains(List.of("A"));
-    }
-
-    @Test
     void aRuleUnderAConditionHoldsOnlyWhileTheBodyMeetsIt() {
         final CreateRules rules = new CreateRules();
         rules.add(List.of(rule("required", Evidence.BYTECODE).toBuilder()
@@ -93,16 +95,6 @@ class CreateRulesTest {
         rules.add(List.of(rule("enum", Evidence.COMPARISON, "A", "B")));
         rules.add(List.of(rule("enum", Evidence.COMPARISON, "C")));
         assertThat(decided(rules, "enum", BODY)).contains(List.of("A", "B", "C"));
-    }
-
-    @Test
-    void keepsARuleRefutedAsItsValuesGrow() {
-        final CreateRules rules = new CreateRules();
-        final Rule compared = rule("enum", Evidence.COMPARISON, "A");
-        rules.add(List.of(compared, rule("enum", Evidence.API_DOCUMENT, "D")));
-        rules.refute(compared);
-        rules.add(List.of(rule("enum", Evidence.COMPARISON, "B")));
-        assertThat(decided(rules, "enum", BODY)).contains(List.of("D"));
     }
 
     @Test
