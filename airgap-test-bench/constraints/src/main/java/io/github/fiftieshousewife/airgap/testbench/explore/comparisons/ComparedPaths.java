@@ -31,6 +31,14 @@ public final class ComparedPaths {
     }
 
     /**
+     * @param path a field's path, such as {@code rules[0].order}
+     * @return the last part of its name, {@code order}
+     */
+    public static String lastPart(final String path) {
+        return ComparedField.lastPart(path);
+    }
+
+    /**
      * @param comparisons the comparisons a try's request met
      * @param body the try's body, by each field's path
      * @return for each field's path the comparisons were of, its values by keyword, {@code enum} or {@code examples}

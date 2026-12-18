@@ -1,7 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.replay;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparisonRecords;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreateRequests;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.RecordedLogin;
@@ -9,7 +10,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSetting
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
 import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
-import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -23,7 +23,7 @@ import java.util.Map;
 /**
  * Sends one try of a create again, by the id the explorer sent it with, to the application the test bench keeps
  * running, with any field's value changed or the field left out, and writes what it got: its status, its response and
- * the values the comparisons its code made show for each field (see {@link ComparedValues}). One line of {@code
+ * the values the comparisons its code made show for each field (see {@link ComparedPaths}). One line of {@code
  * replays.jsonl} in the loop's folder for each replay, so a person or an assistant sees in seconds whether a value
  * clears a rule, without a drive. The try is built as the explorer builds it, from the API document the loop saved;
  * the login is the explore settings' headers, with the token a login by a mailed code got, so an application that logs
@@ -58,8 +58,7 @@ public final class ReplayTry {
         line.put("id", id);
         line.put("values", values);
         line.putAll(ReplaySending.send(request, login(settings, loop), id).shown(LONGEST));
-        line.put("compared", ComparedValues.of(new ComparisonRecords(loop).of(id), values,
-                TriedLine.lastParts(values.keySet())));
+        line.put("compared", ComparedPaths.byKeyword(new ComparisonRecords(loop).of(id), values));
         Files.write(new File(loop, FILE).toPath(), (JsonWriting.of(line) + "\n").getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }

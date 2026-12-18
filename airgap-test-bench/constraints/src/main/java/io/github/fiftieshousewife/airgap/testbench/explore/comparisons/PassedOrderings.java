@@ -1,9 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 // The values a field's orderings in one try offer: those past each ordering the try didn't pass (see OrderedSides),
@@ -33,20 +31,7 @@ final class PassedOrderings {
         return ordering.getValues().stream()
                 .filter(Objects::nonNull)
                 .filter(other -> !other.equals(sent))
-                .allMatch(other -> side(sent, other).equals(side(value, other)) || !side(sent, other).isPresent());
-    }
-
-    private static Optional<Integer> side(final String value, final String other) {
-        final Optional<Integer> days = OrderedSides.day(value)
-                .flatMap(day -> OrderedSides.day(other).map(day::compareTo));
-        return days.isPresent() ? days.map(Integer::signum) : numberSide(value, other);
-    }
-
-    private static Optional<Integer> numberSide(final String value, final String other) {
-        try {
-            return Optional.of(new BigDecimal(value).compareTo(new BigDecimal(other)));
-        } catch (NumberFormatException notNumbers) {
-            return Optional.empty();
-        }
+                .allMatch(other -> OrderedSides.side(sent, other).equals(OrderedSides.side(value, other))
+                        || !OrderedSides.side(sent, other).isPresent());
     }
 }

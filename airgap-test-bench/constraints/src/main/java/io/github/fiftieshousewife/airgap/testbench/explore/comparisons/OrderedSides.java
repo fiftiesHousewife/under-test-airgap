@@ -78,6 +78,17 @@ final class OrderedSides {
         return Stream.of(side < 0 ? steps.next.apply(other) : steps.previous.apply(other));
     }
 
+    // Which side of the other the value is, as a sign: by their days where both are dates, else as numbers; none
+    // where they can't be read
+    static Optional<Integer> side(final String value, final String other) {
+        final Optional<Integer> days = day(value).flatMap(day -> day(other).map(day::compareTo));
+        if (days.isPresent()) {
+            return days.map(Integer::signum);
+        }
+        return isNumber(value) && isNumber(other)
+                ? Optional.of(new BigDecimal(value).compareTo(new BigDecimal(other))) : Optional.empty();
+    }
+
     private static boolean isNumber(final String value) {
         return value != null && NUMBER.matcher(value).matches();
     }

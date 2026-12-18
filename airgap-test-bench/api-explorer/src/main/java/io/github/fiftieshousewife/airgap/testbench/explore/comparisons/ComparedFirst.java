@@ -50,7 +50,7 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
     public List<Rule> apply(final Fault fault, final Set<String> paths) {
         final List<Rule> rules = new ArrayList<>(compared(paths));
         if (fault != null) {
-            final Set<String> names = paths.stream().map(ComparedValues::lastPart)
+            final Set<String> names = paths.stream().map(ComparedPaths::lastPart)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
             rules.addAll(ReadRules.byLastPart(read.apply(fault, names), paths, Rule.builder().path("").kind(Kinds.OTHER)
                     .evidence(Evidence.BYTECODE).where(fault.getAt()).build()));

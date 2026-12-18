@@ -1,20 +1,18 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.replay;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
-import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedPaths;
+import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 // A try the explorer logged in explore.jsonl, found by the id it was sent with: its method, its path and the values
 // it sent by each field's path
@@ -53,7 +51,7 @@ final class TriedLine {
     Map<String, String> valuesWith(final Map<String, String> settings, final List<String> changes) {
         final Map<String, String> with = new LinkedHashMap<>();
         values.forEach((name, value) -> with.put(name, WITHHELD.equals(value)
-                ? settings.getOrDefault(ComparedValues.lastPart(name), value) : value));
+                ? settings.getOrDefault(ComparedPaths.lastPart(name), value) : value));
         changes.forEach(change -> changed(with, change));
         return with;
     }
@@ -81,11 +79,5 @@ final class TriedLine {
         }
         throw new MalformedURLException(String.format(Locale.ROOT, "no operation in the API document is %s %s", method,
                 path));
-    }
-
-    static Set<String> lastParts(final Set<String> paths) {
-        final Set<String> parts = new LinkedHashSet<>();
-        paths.forEach(each -> parts.add(ComparedValues.lastPart(each)));
-        return parts;
     }
 }

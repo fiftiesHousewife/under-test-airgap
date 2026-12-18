@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.AcceptedNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedPaths;
-import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.TriedComparisons;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
@@ -51,9 +50,9 @@ public final class ReadRules {
      */
     public static List<Rule> byLastPart(final Map<String, List<String>> values, final Collection<String> paths,
             final Rule about) {
-        return paths.stream().filter(path -> values.containsKey(ComparedValues.lastPart(path)))
+        return paths.stream().filter(path -> values.containsKey(ComparedPaths.lastPart(path)))
                 .map(path -> about.toBuilder().path(path).kind(Kinds.EXAMPLES).clearValues()
-                        .values(values.get(ComparedValues.lastPart(path))).build())
+                        .values(values.get(ComparedPaths.lastPart(path))).build())
                 .collect(Collectors.toList());
     }
 
