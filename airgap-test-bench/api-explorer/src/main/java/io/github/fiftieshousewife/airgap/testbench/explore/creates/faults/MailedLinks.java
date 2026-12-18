@@ -30,7 +30,8 @@ final class MailedLinks {
         return given;
     }
 
-    private static String unescaped(final String value) {
+    // A link's or a form's value URL-decoded; as it is where it can't be
+    static String unescaped(final String value) {
         try {
             return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
         } catch (UnsupportedEncodingException | IllegalArgumentException unreadable) {

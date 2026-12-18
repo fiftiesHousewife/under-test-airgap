@@ -6,9 +6,6 @@ import io.github.fiftieshousewife.airgap.testbench.servers.mail.MailServers;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.File;
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.AbstractMap;
@@ -91,7 +88,8 @@ public final class SentMessages {
         try {
             return texts(JsonText.parse(sent));
         } catch (IllegalArgumentException notJson) {
-            return Arrays.stream(sent.split("&")).map(pair -> decoded(pair.substring(pair.indexOf('=') + 1)));
+            return Arrays.stream(sent.split("&"))
+                    .map(pair -> MailedLinks.unescaped(pair.substring(pair.indexOf('=') + 1)));
         }
     }
 
@@ -103,14 +101,6 @@ public final class SentMessages {
             return ((List<?>) value).stream().flatMap(SentMessages::texts);
         }
         return value instanceof String ? Stream.of((String) value) : Stream.empty();
-    }
-
-    private static String decoded(final String value) {
-        try {
-            return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
-        } catch (UnsupportedEncodingException | IllegalArgumentException unreadable) {
-            return value;
-        }
     }
 
     private static List<Map<?, ?>> lines(final File log) {
