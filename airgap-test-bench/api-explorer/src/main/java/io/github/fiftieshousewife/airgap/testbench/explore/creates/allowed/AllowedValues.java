@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.testbench.words.Numbers;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,7 +23,6 @@ import java.util.regex.Pattern;
  */
 public final class AllowedValues {
 
-    private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
     private static final Pattern DIGITS = Pattern.compile("\\d+");
     private static final List<String> BOUNDS = Arrays.asList("minimum", "maximum", "exclusiveMinimum",
             "exclusiveMaximum");
@@ -63,7 +63,7 @@ public final class AllowedValues {
             constant.ifPresent(alreadySent::add);
             return constant;
         }
-        return Optional.of(NUMBERS.contains(type) && NUMBER.matcher(value).matches() ? inRange(value)
+        return Optional.of(NUMBERS.contains(type) && Numbers.isNumber(value) ? inRange(value)
                 : patterned(ofLength(value)));
     }
 
@@ -102,7 +102,7 @@ public final class AllowedValues {
     }
 
     private Optional<BigDecimal> numberAt(final String key) {
-        return Optional.ofNullable(limits.get(key)).filter(text -> NUMBER.matcher(text).matches())
+        return Optional.ofNullable(limits.get(key)).filter(Numbers::isNumber)
                 .map(text -> new BigDecimal(text).stripTrailingZeros());
     }
 
@@ -139,8 +139,8 @@ public final class AllowedValues {
     // The value fitted to the limits as a value of the type; as a number or text by its form where none is declared,
     // or where a number meets bounds, which hold only numbers, whatever type the document declares
     static String fittedTo(final String type, final Map<String, String> limits, final String value) {
-        final boolean bounded = TakenByType.isNumber(value) && limits.keySet().stream().anyMatch(BOUNDS::contains);
-        final String typed = type != null && !bounded ? type : TakenByType.isNumber(value) ? "number" : "string";
+        final boolean bounded = Numbers.isNumber(value) && limits.keySet().stream().anyMatch(BOUNDS::contains);
+        final String typed = type != null && !bounded ? type : Numbers.isNumber(value) ? "number" : "string";
         return new AllowedValues(typed, Collections.emptyList(), limits).fitted(value).orElse(value);
     }
 }

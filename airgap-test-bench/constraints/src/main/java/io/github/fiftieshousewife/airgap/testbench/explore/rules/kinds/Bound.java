@@ -1,12 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import io.github.fiftieshousewife.airgap.testbench.words.Numbers;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 // A bound on a field: lower or upper, inclusive or exclusive, on a number, a text's length or a list's items. A value
 // equal to the bound is within all but an exclusive bound. Of rules of equal rank the tightest stands for them all;
@@ -17,7 +17,6 @@ final class Bound implements Kind {
 
     enum Measure { NUMBER, LENGTH, ITEMS }
 
-    private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
 
     private final boolean fromBelow;
     private final boolean exclusive;
@@ -81,7 +80,7 @@ final class Bound implements Kind {
         if (measure == Measure.ITEMS) {
             return Optional.empty();
         }
-        return measure == Measure.LENGTH ? Optional.of(new BigDecimal(value.length())) : numberOf(value);
+        return measure == Measure.LENGTH ? Optional.of(new BigDecimal(value.length())) : Numbers.of(value);
     }
 
     private boolean isWithin(final int compared) {
@@ -90,12 +89,9 @@ final class Bound implements Kind {
     }
 
     private static Optional<BigDecimal> bound(final Held rule) {
-        return rule.getValues().size() == 1 ? numberOf(rule.getValues().get(0)) : Optional.empty();
+        return rule.getValues().size() == 1 ? Numbers.of(rule.getValues().get(0)) : Optional.empty();
     }
 
-    private static Optional<BigDecimal> numberOf(final String text) {
-        return text != null && NUMBER.matcher(text).matches() ? Optional.of(new BigDecimal(text)) : Optional.empty();
-    }
 
     private static String ofLength(final String bound) {
         return String.join("", Collections.nCopies(new BigDecimal(bound).intValue(), "x"));

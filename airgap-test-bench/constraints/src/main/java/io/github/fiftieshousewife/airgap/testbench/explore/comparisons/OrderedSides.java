@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
+import io.github.fiftieshousewife.airgap.testbench.words.Numbers;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -9,7 +10,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -22,7 +22,6 @@ final class OrderedSides {
 
     private static final List<String> DATED = Arrays.asList("isBefore", "isAfter", "isEqual", "before", "after");
     private static final List<String> ORDERING = Arrays.asList("compareTo", "compareToIgnoreCase");
-    private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
     private static final int DAY_LENGTH = 10;
 
     private OrderedSides() {
@@ -30,7 +29,7 @@ final class OrderedSides {
 
     static boolean compares(final Comparison comparison) {
         return DATED.contains(comparison.getKind()) || ORDERING.contains(comparison.getKind())
-                && comparison.getValues().stream().allMatch(value -> day(value).isPresent() || isNumber(value));
+                && comparison.getValues().stream().allMatch(value -> day(value).isPresent() || Numbers.isNumber(value));
     }
 
     static List<String> of(final Comparison comparison, final String sent) {
@@ -41,13 +40,12 @@ final class OrderedSides {
 
     private static List<String> numberSides(final List<String> values, final String sent) {
         final BigDecimal step = BigDecimal.ONE.movePointLeft(values.stream()
-                .filter(OrderedSides::isNumber)
+                .filter(Numbers::isNumber)
                 .mapToInt(value -> new BigDecimal(value).scale())
                 .max()
                 .orElse(0));
-        final Line<BigDecimal> numbers = new Line<>(
-                value -> isNumber(value) ? Optional.of(new BigDecimal(value)) : Optional.empty(),
-                number -> number.add(step), number -> number.subtract(step));
+        final Line<BigDecimal> numbers = new Line<>(Numbers::of, number -> number.add(step),
+                number -> number.subtract(step));
         return sides(values, sent, numbers).stream()
                 .map(number -> new BigDecimal(number).toPlainString())
                 .collect(Collectors.toList());
@@ -85,13 +83,9 @@ final class OrderedSides {
         if (days.isPresent()) {
             return days.map(Integer::signum);
         }
-        return isNumber(value) && isNumber(other)
-                ? Optional.of(new BigDecimal(value).compareTo(new BigDecimal(other))) : Optional.empty();
+        return Numbers.of(value).flatMap(number -> Numbers.of(other).map(number::compareTo));
     }
 
-    private static boolean isNumber(final String value) {
-        return value != null && NUMBER.matcher(value).matches();
-    }
 
     static Optional<LocalDate> day(final String text) {
         if (text == null || text.length() < DAY_LENGTH) {

@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import io.github.fiftieshousewife.airgap.testbench.words.Numbers;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 // A field's type: a number type takes only a number, text takes any value, and any other type can't be judged from
 // the value. Of two, the firmer source's is the stricter, and where it is a number type and the looser text, "x" is a
@@ -13,7 +13,6 @@ final class Typed implements Kind {
 
     private static final List<String> NUMBERS = Arrays.asList("integer", "number");
     private static final String TEXT = "string";
-    private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
 
     @Override
     public Optional<Boolean> judged(final Held rule, final Map<String, String> body) {
@@ -22,7 +21,7 @@ final class Typed implements Kind {
 
     private static Optional<Boolean> typed(final String type, final String value) {
         if (NUMBERS.contains(type)) {
-            return Optional.of(NUMBER.matcher(value).matches());
+            return Optional.of(Numbers.isNumber(value));
         }
         return TEXT.equals(type) ? Optional.of(true) : Optional.empty();
     }
