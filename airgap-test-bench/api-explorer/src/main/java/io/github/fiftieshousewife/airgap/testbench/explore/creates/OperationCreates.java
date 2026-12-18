@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.ClosedSets;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.MadeRows;
@@ -27,7 +26,6 @@ import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,9 +64,9 @@ final class OperationCreates {
     CreateRun of(final Operation operation) {
         final Map<String, Declared> code = declared.of(operation);
         final Map<String, Field> fields = fieldsOf(operation, code);
-        sources.fields(operation.key(), Field.described(fields));
-        final CreateRequests requests = new CreateRequests(operation);
         final CreateRules model = StartingRules.of(operation, code, fields.keySet());
+        sources.fields(operation.key(), Field.described(fields, model));
+        final CreateRequests requests = new CreateRequests(operation);
         final CreateTries tries = new CreateTries(fields, rows, firsts.of(operation.key(), fields.values(), model));
         return RequestedCreate.builder().route(operation.key()).tries(tries)
                 .sender(body -> ruled(
@@ -107,8 +105,8 @@ final class OperationCreates {
         return Field.builder().name(name).type(own.getLimits().getOrDefault("format",
                         own.getLimits().getOrDefault("type", operation.typeOf(name))))
                 .example(JavaTypes.isDated(format) ? null : exampleOf(operation, name))
-                .allowed(ClosedSets.combined(Arrays.asList(own.getAllowed(), operation.allowedOf(name))))
-                .limits(own.over(operation.limitsOf(name))).required(own.isRequired() || !operation.isOptional(name))
+                .allowed(operation.allowedOf(name))
+                .limits(operation.limitsOf(name)).required(!operation.isOptional(name))
                 .build();
     }
 

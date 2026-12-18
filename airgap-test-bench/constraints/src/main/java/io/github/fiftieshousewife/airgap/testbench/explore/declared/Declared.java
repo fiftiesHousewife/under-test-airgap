@@ -23,16 +23,6 @@ public class Declared {
     }
 
     /**
-     * @param others limits from another source, such as the API document
-     * @return those limits with this property's own over them
-     */
-    public Map<String, String> over(final Map<String, String> others) {
-        final Map<String, String> both = new HashMap<>(others);
-        both.putAll(limits);
-        return both;
-    }
-
-    /**
      * @param other what another constraint on the same property holds
      * @return both: required if either is, the other's limits over this one's, and the first closed set
      */

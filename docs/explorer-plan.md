@@ -146,7 +146,7 @@ values after the state was taken.
 | | `HeldMarkers.unheld` | The plain number moved up until no other field holds it |
 | | `ColumnFits.of` | `1` for a number column, or the value cut to the column |
 | Fitted values | `AllowedValues.fitted`, called from `SentBody.moveTo` and `FirstBodies` | Every value, rewritten to fit the field's constants and limits |
-| From a failure | `GivenValues.offered`, `ClosedSets.combined`, `OfferedValues.of`, `TypedMessages.listed`, `Rejections.mostCharacters` | A value a message lists or the code holds |
+| From a failure | `GivenValues.offered`, `OfferedValues.of`, `TypedMessages.listed`, `Rejections.mostCharacters` | A value a message lists or the code holds |
 | | `TakenValues.offers`, `TakenValues.after`, `CheckedOffers.of` | A value the code compares with, or one after it |
 | | `OtherValues.sentNext` | Each other value of a field's documented set, in turn |
 | | `FailureChanges.flipped`, `GivenValues.switchedOff` | A true-or-false value flipped |
@@ -1474,7 +1474,7 @@ most five. A field in a combination keeps its value until the combination is don
 
 | The constraints | The allowed values | The value sent |
 |---|---|---|
-| One or more closed sets | Their intersection (`ClosedSets`) | The example where it is in the intersection, else the first value |
+| One or more closed sets | Their intersection (the `ClosedSet` kind) | The example where it is in the intersection, else the first value |
 | A type with a range, a size or a pattern | Every value of the type that fits | A plain value that fits, or a marker that fits where the column isn't mapped yet |
 | Unique, by a key or by a lookup that must find no row | Values no row holds | A fresh marker |
 | A type alone | Open | A marker, or the type's plain value from `JavaTypes` where a marker can't fit the type |
