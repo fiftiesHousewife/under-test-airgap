@@ -1146,6 +1146,11 @@ first value back.
 
 The first try of a create has no earlier try, so it offers the values past each ordering, as the step expects.
 
+**The live check.** On a fresh start of the trial application on the current agent, with a creates-only drive first,
+the nine creates ran with `CreatesLive`. The loan kept `loanType` `individual` and no longer failed on the currency;
+it failed next on the repayment strategy of the product it was sent. The savings account succeeded, and so did its
+group form. The standing instruction no longer swept the locale.
+
 #### Step 16. Ties by place
 
 **Changes.**
@@ -1204,6 +1209,20 @@ another field sending the same id as it is (`PlacedLookupTest`), and a charge wh
 send gets one (`SharedKeyRowTest`). Left: the live check on the nine creates, which waits for a run on the trial
 application.
 
+**The live check.** The first drive on the current agent sent its two-factor login's token `true` or `false`: the
+branch on the one-time code's own `isValid()` is on the line that compares the token, so it was tied to the token by
+place and closed it to two values, and the mailed code was never sent. A comparison of a getter of a property the
+body lacks is now tied to no field by place, as it already was by value (`PlacedFieldsTest`). On the drive after the
+fix, and the nine creates on it:
+
+| Create | Expected | Live |
+|---|---|---|
+| Fixed deposit account | Fails next on the period | Fails on its terms, the maximum below the minimum (step 23) |
+| Standing instruction | The account types move off 1 | Still 1 and 1. It fails on `validFrom`'s date, which the date group fixes (step 22) |
+| Refund by transfer | Ids no longer 3 to 7 | Still 2 to 7, and the locale swept |
+
+The loan reassignment succeeded, which none of these steps expected.
+
 #### Step 17. Rows made with SQL
 
 **Changes.**
@@ -1257,8 +1276,17 @@ nine creates.
   in the last trial run's record, none of the 60 loan creates that failed entered the loan's constructor, as each
   failed before the code that builds the loan.
 
-Left:
-- removing the filler rows earlier drives left, which needs the trial application running.
+**The live check.** The creates-only drive after a fresh start ended with 69 of 146 POST endpoints succeeding, from
+2,618 requests; the drive before had 67, from 3,491. It gained the mail, the loan reassignment, the savings account
+and its group form, and the working capital loan, and lost the account transfer, the loan search at a date and the
+provisioning entries. A fresh start leaves no filler rows. The loans create wasn't sent: it waited on the loan
+products create, which fails now on the payment allocation its strategy needs, past the ledger account it failed on
+before.
+
+The refund by transfer and the loan reschedule don't wait on the loans create, as the step expected. Neither saves
+a loan: each reads one, by an id with no foreign key behind it, and learns of the table only from a failure's
+message, so no maker is known for what it needs. Step 19's references and step 20's row slots hold what such a
+create reads.
 
 #### Step 18. One ruleset, with a class for each kind of rule
 
