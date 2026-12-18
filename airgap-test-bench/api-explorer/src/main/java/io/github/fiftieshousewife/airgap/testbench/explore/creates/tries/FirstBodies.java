@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.BodyV
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SentDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -72,8 +73,10 @@ public final class FirstBodies {
     // Each field held equal to another sent the other's value; the fields with a format and the values sent kept
     private static FirstBody settled(final FirstBody first, final Collection<Field> fields) {
         first.rules().equalled(first.values()).forEach(first::example);
-        first.inSentPattern(fields.stream().filter(field -> field.getLimits().containsKey("format"))
-                .map(Field::getName).collect(Collectors.toSet()));
+        first.inSentPattern(fields.stream()
+                .map(Field::getName)
+                .filter(name -> first.rules().model().decided(name, Kinds.FORMAT, first.values()).isPresent())
+                .collect(Collectors.toSet()));
         first.values().forEach((name, value) -> first.rules().sent(name, value));
         return first;
     }
@@ -104,16 +107,15 @@ public final class FirstBodies {
     // document lists for the field, as a marker can't be one of them
     private static boolean given(final FirstBody first, final Field field, final Set<String> shared) {
         final String example = exampleOf(field);
-        final boolean given = example != null && isOwn(example, field, shared);
+        final boolean given = example != null && (!shared.contains(example) || first.rules().model()
+                .decided(field.getName(), Kinds.ENUM, first.values())
+                .filter(closed -> closed.getValues().contains(example))
+                .isPresent());
         if (given) {
             final String name = field.getName();
             first.example(name, first.rules().fitted(name, example, first.values()).orElse(example));
         }
         return given;
-    }
-
-    private static boolean isOwn(final String example, final Field field, final Set<String> shared) {
-        return !shared.contains(example) || field.getAllowed().contains(example);
     }
 
     // A field's marker, fitted to the limits the document gives it; its example instead where the marker is outside

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.BodyValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.FailureText;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.OfferedValues;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -34,7 +35,7 @@ final class TakenValues {
         final Set<String> named = namedSent(fields, sent, outcome);
         final Set<String> valued = new LinkedHashSet<>(offers.keySet());
         valued.addAll(OfferedValues.of(textOf(outcome), sent).keySet());
-        if (canChange(named, fields, valued)) {
+        if (canChange(named, sent, valued)) {
             offers.keySet().removeIf(name -> !named.contains(name) && !breaksARule(name, sent));
         }
         return offers;
@@ -102,9 +103,9 @@ final class TakenValues {
 
     // Whether a field the failure names can still change: left out, being optional, or offered values by the code or
     // the text
-    private static boolean canChange(final Set<String> named, final Map<String, Field> fields,
-            final Set<String> valued) {
-        return named.stream().anyMatch(name -> !fields.get(name).isRequired() || valued.contains(name));
+    private boolean canChange(final Set<String> named, final Map<String, String> sent, final Set<String> valued) {
+        return named.stream().anyMatch(name -> !rules.model().decided(name, Kinds.REQUIRED, sent).isPresent()
+                || valued.contains(name));
     }
 
     private static String textOf(final TryOutcome outcome) {

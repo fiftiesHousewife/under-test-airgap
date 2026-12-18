@@ -2,11 +2,15 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -67,14 +71,21 @@ final class OtherValues {
     private void take() {
         left.clear();
         values = 0;
-        sent.states().in(EnumSet.of(State.EXAMPLE, State.MARKER)).forEach(name -> Optional.ofNullable(fields.get(name))
-                .filter(field -> field.getAllowed().size() > 1 && name.indexOf('.') < 0).ifPresent(field -> {
+        sent.states().in(EnumSet.of(State.EXAMPLE, State.MARKER)).forEach(name -> Optional.of(closedSet(name))
+                .filter(closed -> fields.containsKey(name) && closed.size() > 1 && name.indexOf('.') < 0)
+                .ifPresent(closed -> {
                     final String value = sent.values().get(name);
-                    final Deque<String> others = new ArrayDeque<>(field.getAllowed());
+                    final Deque<String> others = new ArrayDeque<>(closed);
                     others.remove(value);
                     left.put(name, others);
                     first.put(name, value);
                     firstState.put(name, sent.states().isIn(name, State.EXAMPLE) ? State.EXAMPLE : State.MARKER);
                 }));
+    }
+
+    private List<String> closedSet(final String name) {
+        return sent.firstBody().rules().model().decided(name, Kinds.ENUM, sent.values())
+                .map(Rule::getValues)
+                .orElse(Collections.emptyList());
     }
 }
