@@ -6,9 +6,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.record.Got;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.RecordReader;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.RecordReader.Recorded;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.Lookups;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -144,6 +144,6 @@ public final class TryReading {
     }
 
     static List<String> pair(final String table, final String column) {
-        return Arrays.asList(LookupConditions.plain(table), LookupConditions.plain(column));
+        return Arrays.asList(SqlNames.plain(table), SqlNames.plain(column));
     }
 }

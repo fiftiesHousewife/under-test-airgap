@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.states;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.ConditionRows;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -25,8 +25,8 @@ final class FoundRows {
 
     // The rows of the table the try read
     static List<Lookup> of(final List<Lookup> reads, final String table) {
-        return reads.stream().filter(read -> LookupConditions.plain(read.getTable())
-                .equals(LookupConditions.plain(table))).collect(Collectors.toList());
+        return reads.stream().filter(read -> SqlNames.plain(read.getTable())
+                .equals(SqlNames.plain(table))).collect(Collectors.toList());
     }
 
     // The last row found whose column hasn't been set yet, marked as set in done

@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Got;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.ReadValue;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.StatementReader;
 import java.util.ArrayList;
@@ -40,7 +40,7 @@ final class OwnRows {
         if (!"update".equals(read.getKind()) || read.getTables().isEmpty()) {
             return;
         }
-        final String table = LookupConditions.plain(read.getTables().get(0));
+        final String table = SqlNames.plain(read.getTables().get(0));
         final int where = placeholdersBeforeWhere(ran.getSql());
         read.getComparisons().stream().filter(each -> each.getPlaceholder() < where)
                 .map(each -> TryReading.pair(table, each.getColumn().getColumn()))

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.endpointsql;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Got;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.ReadValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,7 +26,7 @@ final class ValueOrigins {
 
     // The column a result's value is in: a generated key's in the table the insert wrote, a read value's as named
     static String columnOf(final Got got, final ReadValue each, final String written) {
-        final String column = PlaceholderColumns.plain(each.getColumn());
+        final String column = SqlNames.plain(each.getColumn());
         return got.isGeneratedKeys() ? written + "." + column.substring(column.lastIndexOf('.') + 1) : column;
     }
 

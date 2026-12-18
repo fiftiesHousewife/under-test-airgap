@@ -7,8 +7,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -72,15 +72,15 @@ final class ReferencedRows {
     }
 
     private static boolean isRead(final TryOutcome read, final String column, final String value) {
-        final String table = LookupConditions.plain(column.substring(0, column.indexOf('.')));
+        final String table = SqlNames.plain(column.substring(0, column.indexOf('.')));
         return read.getLookups().stream()
                 .anyMatch(lookup -> value.equals(lookup.getValue()) && lookup.getTable() != null
-                        && table.equals(LookupConditions.plain(lookup.getTable())));
+                        && table.equals(SqlNames.plain(lookup.getTable())));
     }
 
     private static Lookup missing(final String column, final String value) {
         final int dot = column.indexOf('.');
-        final String table = LookupConditions.plain(column.substring(0, dot));
+        final String table = SqlNames.plain(column.substring(0, dot));
         final String key = column.substring(dot + 1);
         return Lookup.builder().table(table).column(key).value(value).found(false).referred(true)
                 .conditions(RowConditions.builder().table(table).lookedUpBy(key).build()).build();

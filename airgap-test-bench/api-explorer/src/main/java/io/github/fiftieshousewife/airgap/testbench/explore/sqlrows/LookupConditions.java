@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.Comparison;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.FixedCondition;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.Join;
@@ -13,7 +14,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -57,7 +57,7 @@ public final class LookupConditions {
     Optional<RowConditions> read(final Map<Integer, String> values, final String marker) {
         statement.getComparisons().forEach(each -> add(each, values.get(each.getPlaceholder() + 1), marker));
         StatementReader.fixedConditions(sql).forEach(this::fixed);
-        return Optional.ofNullable(looked).map(column -> of(tableOf(column), plain(column.getColumn())));
+        return Optional.ofNullable(looked).map(column -> of(tableOf(column), SqlNames.plain(column.getColumn())));
     }
 
     private void add(final Comparison comparison, final String value, final String marker) {
@@ -68,7 +68,7 @@ public final class LookupConditions {
         if (value.equals(marker)) {
             looked = comparison.getColumn();
         } else {
-            byTable.computeIfAbsent(table, ignored -> new LinkedHashMap<>()).put(plain(comparison.getColumn()
+            byTable.computeIfAbsent(table, ignored -> new LinkedHashMap<>()).put(SqlNames.plain(comparison.getColumn()
                     .getColumn()), value);
         }
     }
@@ -76,7 +76,7 @@ public final class LookupConditions {
     private void fixed(final FixedCondition condition) {
         final String table = tableOf(condition.getColumn());
         if (table != null) {
-            byTable.computeIfAbsent(table, ignored -> new LinkedHashMap<>()).put(plain(condition.getColumn()
+            byTable.computeIfAbsent(table, ignored -> new LinkedHashMap<>()).put(SqlNames.plain(condition.getColumn()
                     .getColumn()), condition.getValue());
         }
     }
@@ -95,8 +95,8 @@ public final class LookupConditions {
         final Reference other = leftIsRow ? join.getRight() : join.getLeft();
         final String otherTable = tableOf(other);
         if (table.equals(tableOf(own)) && isConditioned(table, otherTable)) {
-            joined.add(JoinedRow.builder().column(plain(own.getColumn())).table(otherTable)
-                    .refersTo(plain(other.getColumn())).conditions(byTable.get(otherTable)).build());
+            joined.add(JoinedRow.builder().column(SqlNames.plain(own.getColumn())).table(otherTable)
+                    .refersTo(SqlNames.plain(other.getColumn())).conditions(byTable.get(otherTable)).build());
         }
     }
 
@@ -107,19 +107,14 @@ public final class LookupConditions {
     private String tableOf(final Reference column) {
         if (column.getQualifier() != null) {
             final String table = statement.tableOf(column.getQualifier());
-            return table == null ? null : plain(table);
+            return table == null ? null : SqlNames.plain(table);
         }
         if (statement.getTables().size() == 1) {
-            return plain(statement.getTables().get(0));
+            return SqlNames.plain(statement.getTables().get(0));
         }
-        final Set<String> holders = holding.apply(plain(column.getColumn()));
-        final List<String> named = statement.getTables().stream().map(LookupConditions::plain).filter(holders::contains)
+        final Set<String> holders = holding.apply(SqlNames.plain(column.getColumn()));
+        final List<String> named = statement.getTables().stream().map(SqlNames::plain).filter(holders::contains)
                 .distinct().collect(Collectors.toList());
         return named.size() == 1 ? named.get(0) : null;
-    }
-
-    /** @param name a table or column as a statement names it @return the name lowercased, without quotes */
-    public static String plain(final String name) {
-        return name.replace("\"", "").replace("`", "").toLowerCase(Locale.ROOT);
     }
 }

@@ -1,13 +1,13 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.endpointsql;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.StatementReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -46,7 +46,7 @@ final class PlaceholderColumns {
         final ReadStatement read = StatementReader.read(sql);
         final List<String> named = new ArrayList<>();
         named.add(read.getKind());
-        read.getTables().forEach(table -> named.add(plain(table)));
+        read.getTables().forEach(table -> named.add(SqlNames.plain(table)));
         return named.size() > 1 ? named : new ArrayList<>();
     }
 
@@ -54,7 +54,7 @@ final class PlaceholderColumns {
         final ReadStatement read = StatementReader.read(sql);
         final Map<Integer, Column> columns = new HashMap<>();
         read.getComparisons().forEach(each -> columns.put(each.getPlaceholder() + 1,
-                new Column(tableOf(read, each.getColumn()) + "." + plain(each.getColumn().getColumn()),
+                new Column(tableOf(read, each.getColumn()) + "." + SqlNames.plain(each.getColumn().getColumn()),
                         each.getHow(), read.getKind())));
         return columns;
     }
@@ -63,13 +63,8 @@ final class PlaceholderColumns {
         final List<String> tables = read.getTables();
         final String table = column.getQualifier() == null ? null : read.tableOf(column.getQualifier());
         if (table != null) {
-            return plain(table);
+            return SqlNames.plain(table);
         }
-        return tables.size() == 1 ? plain(tables.get(0)) : "";
-    }
-
-    // Lower case, without quotes
-    static String plain(final String name) {
-        return name.replace("\"", "").replace("`", "").toLowerCase(Locale.ROOT);
+        return tables.size() == 1 ? SqlNames.plain(tables.get(0)) : "";
     }
 }

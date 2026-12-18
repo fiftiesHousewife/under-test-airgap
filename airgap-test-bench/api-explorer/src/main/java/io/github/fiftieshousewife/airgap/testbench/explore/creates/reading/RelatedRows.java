@@ -5,9 +5,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -64,7 +64,7 @@ final class RelatedRows {
         body.keySet().forEach(path -> model.decided(path, Kinds.REFERENCES, body)
                 .map(Rule::getValues)
                 .filter(values -> !values.isEmpty())
-                .ifPresent(values -> targets.put(path, LookupConditions.plain(values.get(0)))));
+                .ifPresent(values -> targets.put(path, SqlNames.plain(values.get(0)))));
         return targets;
     }
 

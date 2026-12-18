@@ -2,9 +2,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.ForeignKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.util.Collection;
 import java.util.HashMap;
@@ -31,9 +31,9 @@ final class MissingParents {
     }
 
     private static Lookup missing(final ForeignKey key, final String marker) {
-        return Lookup.builder().table(LookupConditions.plain(key.getRefersTo())).column(key.getReferredColumn())
+        return Lookup.builder().table(SqlNames.plain(key.getRefersTo())).column(key.getReferredColumn())
                 .value(marker).found(false).referred(true).conditions(RowConditions.builder()
-                        .table(LookupConditions.plain(key.getRefersTo())).lookedUpBy(key.getReferredColumn())
+                        .table(SqlNames.plain(key.getRefersTo())).lookedUpBy(key.getReferredColumn())
                         .build()).build();
     }
 }

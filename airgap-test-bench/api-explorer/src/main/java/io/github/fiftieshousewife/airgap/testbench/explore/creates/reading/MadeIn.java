@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.BoundValue;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Got;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.StatementReader;
 import java.util.Collection;
@@ -45,7 +45,7 @@ final class MadeIn {
             own.inserted(insertedIf(ran, true));
         }
         if (!isRecordOfTheRequest(ran, sent)) {
-            counted(LookupConditions.plain(read.getTables().get(0)), ran);
+            counted(SqlNames.plain(read.getTables().get(0)), ran);
         }
     }
 
@@ -67,7 +67,7 @@ final class MadeIn {
         }
         final Set<String> ownTables = own.tablesOf(got);
         return lookups.stream().filter(Lookup::isFound)
-                .filter(lookup -> !ownTables.contains(LookupConditions.plain(lookup.getTable())))
+                .filter(lookup -> !ownTables.contains(SqlNames.plain(lookup.getTable())))
                 .filter(lookup -> !ownKeys.contains(TryReading.pair(lookup.getTable(), lookup.getValue())))
                 .collect(Collectors.toList());
     }

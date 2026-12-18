@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.record.Got;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.ReadValue;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.RecordReader.Recorded;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.StatementReader;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
@@ -53,7 +53,7 @@ final class ReturnedKey {
             return Optional.empty();
         }
         final ReadStatement read = StatementReader.read(ran.getSql());
-        return MadeIn.isInsert(read) && isReturned(got) ? Optional.of(LookupConditions.plain(read.getTables().get(0)))
+        return MadeIn.isInsert(read) && isReturned(got) ? Optional.of(SqlNames.plain(read.getTables().get(0)))
                 : Optional.empty();
     }
 

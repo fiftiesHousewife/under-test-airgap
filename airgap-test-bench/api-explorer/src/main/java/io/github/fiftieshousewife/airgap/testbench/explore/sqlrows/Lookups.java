@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.util.Collection;
 import java.util.Collections;
@@ -20,8 +21,9 @@ public final class Lookups {
 
     /** @param tables the stand-in schema's tables */
     public Lookups(final Collection<Table> tables) {
-        tables.forEach(table -> table.getColumns().forEach(column -> holding.computeIfAbsent(LookupConditions
-                .plain(column.getName()), ignored -> new HashSet<>()).add(LookupConditions.plain(table.getName()))));
+        tables.forEach(table -> table.getColumns()
+                .forEach(column -> holding.computeIfAbsent(SqlNames.plain(column.getName()), ignored -> new HashSet<>())
+                        .add(SqlNames.plain(table.getName()))));
     }
 
     /**

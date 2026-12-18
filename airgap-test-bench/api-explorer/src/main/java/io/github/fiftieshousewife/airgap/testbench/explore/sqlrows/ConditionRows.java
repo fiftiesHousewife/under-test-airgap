@@ -5,6 +5,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.TableC
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.io.File;
 import java.sql.Connection;
@@ -127,7 +128,7 @@ public final class ConditionRows {
     public ConditionRows notingIn(final BiConsumer<String, String> noted, final File record) {
         final WrittenOut out = new WrittenOut(connection, record);
         this.written = (table, key) -> {
-            noted.accept(LookupConditions.plain(table), key);
+            noted.accept(SqlNames.plain(table), key);
             out.table(table);
         };
         return this;

@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Got;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.ReadValue;
-import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.ForeignKey;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
+import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.util.Collection;
 import java.util.Collections;
@@ -27,18 +27,18 @@ final class JoinTables {
     private final Map<String, Map<String, ForeignKey>> keys = new HashMap<>();
 
     JoinTables(final Collection<Table> tables) {
-        tables.stream().filter(JoinTables::isJoin).forEach(table -> keys.put(LookupConditions.plain(table.getName()),
-                table.getKeys().stream().collect(Collectors.toMap(key -> LookupConditions.plain(key.getColumn()),
+        tables.stream().filter(JoinTables::isJoin).forEach(table -> keys.put(SqlNames.plain(table.getName()),
+                table.getKeys().stream().collect(Collectors.toMap(key -> SqlNames.plain(key.getColumn()),
                         key -> key, (first, ignored) -> first, LinkedHashMap::new))));
     }
 
     private static boolean isJoin(final Table table) {
-        final List<String> keyed = table.getKeys().stream().map(key -> LookupConditions.plain(key.getColumn()))
+        final List<String> keyed = table.getKeys().stream().map(key -> SqlNames.plain(key.getColumn()))
                 .collect(Collectors.toList());
         final long unkeyed = table.getColumns().stream()
-                .filter(column -> !keyed.contains(LookupConditions.plain(column.getName())))
+                .filter(column -> !keyed.contains(SqlNames.plain(column.getName())))
                 .count();
-        return unkeyed <= 1 && table.getKeys().stream().map(key -> LookupConditions.plain(key.getRefersTo()))
+        return unkeyed <= 1 && table.getKeys().stream().map(key -> SqlNames.plain(key.getRefersTo()))
                 .distinct().count() >= 2;
     }
 
@@ -48,8 +48,8 @@ final class JoinTables {
     }
 
     private Optional<JoinRead> read(final Lookup lookup, final Got got) {
-        final Map<String, ForeignKey> table = keys.get(LookupConditions.plain(lookup.getTable()));
-        final ForeignKey key = table == null ? null : table.get(LookupConditions.plain(lookup.getColumn()));
+        final Map<String, ForeignKey> table = keys.get(SqlNames.plain(lookup.getTable()));
+        final ForeignKey key = table == null ? null : table.get(SqlNames.plain(lookup.getColumn()));
         if (key == null) {
             return Optional.empty();
         }
@@ -61,8 +61,8 @@ final class JoinTables {
         });
         final Map<String, Set<String>> held = new LinkedHashMap<>();
         others.forEach((column, target) -> heldIn(got, column, target).ifPresent(values -> held.put(column, values)));
-        return Optional.of(JoinRead.builder().table(LookupConditions.plain(lookup.getTable()))
-                .column(LookupConditions.plain(lookup.getColumn())).refersTo(referred(key)).value(lookup.getValue())
+        return Optional.of(JoinRead.builder().table(SqlNames.plain(lookup.getTable()))
+                .column(SqlNames.plain(lookup.getColumn())).refersTo(referred(key)).value(lookup.getValue())
                 .others(others).held(held).build());
     }
 
@@ -74,7 +74,7 @@ final class JoinTables {
         }
         final List<String> values = got.getValues() == null ? Collections.<String>emptyList() : got.getValues()
                 .stream()
-                .filter(value -> isOf(LookupConditions.plain(value.getColumn()), column, target))
+                .filter(value -> isOf(SqlNames.plain(value.getColumn()), column, target))
                 .map(ReadValue::getText)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
@@ -86,6 +86,6 @@ final class JoinTables {
     }
 
     private static String referred(final ForeignKey key) {
-        return LookupConditions.plain(key.getRefersTo()) + "." + LookupConditions.plain(key.getReferredColumn());
+        return SqlNames.plain(key.getRefersTo()) + "." + SqlNames.plain(key.getReferredColumn());
     }
 }
