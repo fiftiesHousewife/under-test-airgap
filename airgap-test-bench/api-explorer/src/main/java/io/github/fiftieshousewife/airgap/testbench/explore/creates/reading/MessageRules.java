@@ -33,13 +33,14 @@ final class MessageRules {
 
     static List<Rule> of(final TryOutcome read, final Map<String, String> body, final String route) {
         final MessageRules found = new MessageRules(route);
-        listed(read, body).forEach((path, values) -> found.add(path, "enum", values));
+        listed(read, body).forEach((path, values) -> found.add(path, Kinds.ENUM.keyword(), values));
         MessageLimits.takenOnlyOtherwise(read.getText(), body)
                 .forEach(path -> found.add(path, Kinds.NOT_TAKEN.keyword(), Collections.emptyList()));
         MessageLimits.of(read.getText(), body).forEach((path, limits) -> limits
                 .forEach((keyword, value) -> found.add(path, keyword, Collections.singleton(value))));
         Rejections.mostCharacters(read.getText(), body)
-                .forEach((path, most) -> found.add(path, "maxLength", Collections.singleton(String.valueOf(most))));
+                .forEach((path, most) -> found.add(path, Kinds.MAX_LENGTH.keyword(),
+                        Collections.singleton(String.valueOf(most))));
         found.rules.addAll(TypeRules.of(read, body, route));
         return found.rules;
     }
