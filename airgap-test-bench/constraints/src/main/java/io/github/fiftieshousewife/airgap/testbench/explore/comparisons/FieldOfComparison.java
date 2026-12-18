@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -52,7 +53,7 @@ final class FieldOfComparison {
     private static boolean readsAnotherProperty(final Comparison comparison, final Map<String, String> body) {
         final String read = comparison.getRead();
         return read != null && ComparedField.isGetter(read) && body.keySet().stream()
-                .noneMatch(path -> ComparedField.lastPart(path).equals(ComparedField.property(read)));
+                .noneMatch(path -> FieldPaths.lastName(path).equals(ComparedField.property(read)));
     }
 
     private static Optional<String> byRead(final Comparison comparison, final Map<String, String> body) {
@@ -60,7 +61,7 @@ final class FieldOfComparison {
             return Optional.empty();
         }
         final String name = ComparedField.property(comparison.getRead());
-        final List<String> fields = body.keySet().stream().filter(path -> ComparedField.lastPart(path).equals(name))
+        final List<String> fields = body.keySet().stream().filter(path -> FieldPaths.lastName(path).equals(name))
                 .collect(Collectors.toList());
         return fields.size() == 1 ? Optional.of(fields.get(0)) : Optional.empty();
     }

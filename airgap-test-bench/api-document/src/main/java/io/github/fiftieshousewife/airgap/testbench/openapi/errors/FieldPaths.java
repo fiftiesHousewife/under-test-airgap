@@ -84,8 +84,12 @@ public final class FieldPaths {
                 .max(Comparator.comparingInt(String::length));
     }
 
-    // The path's last name, its indexes left off: price for items[0].price, tags for order.tags[1]
-    private static String lastName(final String path) {
+    /**
+     * @param path a field's path
+     * @return its last name, its indexes left off: {@code price} for {@code items[0].price}, {@code tags} for {@code
+     *     order.tags[1]}
+     */
+    public static String lastName(final String path) {
         final int index = path.indexOf('[', path.lastIndexOf('.') + 1);
         final String last = path.substring(path.lastIndexOf('.') + 1);
         return index < 0 ? last : path.substring(path.lastIndexOf('.') + 1, index);

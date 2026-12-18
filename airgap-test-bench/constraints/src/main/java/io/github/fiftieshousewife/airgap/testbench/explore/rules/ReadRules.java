@@ -50,9 +50,9 @@ public final class ReadRules {
      */
     public static List<Rule> byLastPart(final Map<String, List<String>> values, final Collection<String> paths,
             final Rule about) {
-        return paths.stream().filter(path -> values.containsKey(ComparedPaths.lastPart(path)))
+        return paths.stream().filter(path -> values.containsKey(FieldPaths.lastName(path)))
                 .map(path -> about.toBuilder().path(path).kind(Kinds.EXAMPLES).clearValues()
-                        .values(values.get(ComparedPaths.lastPart(path))).build())
+                        .values(values.get(FieldPaths.lastName(path))).build())
                 .collect(Collectors.toList());
     }
 

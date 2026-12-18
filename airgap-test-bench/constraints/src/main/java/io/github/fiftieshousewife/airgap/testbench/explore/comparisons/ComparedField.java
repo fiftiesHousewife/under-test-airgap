@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-// What a getter or field a comparison read says of the field it was: the property it names, and a path's last part
+// What a getter or field a comparison read says of the field it was: the property it names
 final class ComparedField {
 
     private static final List<String> WOVEN = Arrays.asList("_persistence_get_", "$$_hibernate_read_");
@@ -34,11 +34,5 @@ final class ComparedField {
                 .filter(prefix -> read.length() > prefix.length() && read.startsWith(prefix)
                         && Character.isUpperCase(read.charAt(prefix.length())))
                 .findFirst();
-    }
-
-    static String lastPart(final String path) {
-        final String last = path.substring(path.lastIndexOf('.') + 1);
-        final int index = last.indexOf('[');
-        return index < 0 ? last : last.substring(0, index);
     }
 }

@@ -50,4 +50,12 @@ class FieldPathsTest {
                 List.of("appointments.startTime", "appointmentDefaults.startTime", "startTime")))
                 .hasValue("appointmentDefaults.startTime");
     }
+
+    @Test
+    void givesAPathsLastNameWithoutItsIndexes() {
+        assertAll(
+                () -> assertThat(FieldPaths.lastName("items[0].price")).isEqualTo("price"),
+                () -> assertThat(FieldPaths.lastName("order.tags[1]")).isEqualTo("tags"),
+                () -> assertThat(FieldPaths.lastName("rank")).isEqualTo("rank"));
+    }
 }

@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.replay;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
-import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedPaths;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -51,7 +51,7 @@ final class TriedLine {
     Map<String, String> valuesWith(final Map<String, String> settings, final List<String> changes) {
         final Map<String, String> with = new LinkedHashMap<>();
         values.forEach((name, value) -> with.put(name, WITHHELD.equals(value)
-                ? settings.getOrDefault(ComparedPaths.lastPart(name), value) : value));
+                ? settings.getOrDefault(FieldPaths.lastName(name), value) : value));
         changes.forEach(change -> changed(with, change));
         return with;
     }

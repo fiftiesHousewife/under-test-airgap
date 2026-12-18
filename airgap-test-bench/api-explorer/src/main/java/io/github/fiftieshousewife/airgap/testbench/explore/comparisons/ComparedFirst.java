@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
+import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -50,7 +51,7 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
     public List<Rule> apply(final Fault fault, final Set<String> paths) {
         final List<Rule> rules = new ArrayList<>(compared(paths));
         if (fault != null) {
-            final Set<String> names = paths.stream().map(ComparedPaths::lastPart)
+            final Set<String> names = paths.stream().map(FieldPaths::lastName)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
             rules.addAll(ReadRules.byLastPart(read.apply(fault, names), paths, Rule.builder().path("").kind(Kinds.OTHER)
                     .evidence(Evidence.BYTECODE).where(fault.getAt()).build()));
