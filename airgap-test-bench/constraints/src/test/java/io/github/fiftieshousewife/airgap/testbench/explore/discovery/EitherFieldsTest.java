@@ -2,9 +2,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.io.IOException;
 import java.util.List;
@@ -40,8 +41,8 @@ class EitherFieldsTest {
     @Test
     @DisplayName("A condition that a field is left out holds only while the body lacks it")
     void meetsANotSentConditionOnlyWithoutTheField() {
-        assertThat(List.of(Condition.notSent("clientId").isMetBy(Map.of()),
-                Condition.notSent("clientId").isMetBy(Map.of("clientId", "1")),
+        assertThat(List.of(Condition.notSent("clientId").isMetBy(RequestValues.none()),
+                Condition.notSent("clientId").isMetBy(RequestValues.of(Map.of("clientId", "1"))),
                 Condition.notSent("clientId").onPath("email.clientId").shown()))
                 .containsExactly(true, false, "email.clientId not sent");
     }

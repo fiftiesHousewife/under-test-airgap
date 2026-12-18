@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 // A closed set a field's value belongs to. Rules of equal rank are intersected, keeping the first rule's order; sets
@@ -13,8 +13,8 @@ import java.util.Optional;
 final class ClosedSet implements Kind {
 
     @Override
-    public Verdict verdict(final Held rule, final Map<String, String> body) {
-        return Verdict.of(Sent.valueToCheck(rule, body).map(rule.getValues()::contains));
+    public Verdict verdict(final Held rule, final RequestValues values) {
+        return Verdict.of(Sent.valueToCheck(rule, values).map(rule.getValues()::contains));
     }
 
     @Override

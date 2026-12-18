@@ -84,7 +84,7 @@ final class OtherValues {
     }
 
     private List<String> closedSet(final String name) {
-        return sent.firstBody().rules().model().effectiveRule(name, RuleKind.ENUM, sent.values())
+        return sent.firstBody().rules().effectiveRule(name, RuleKind.ENUM, sent.values())
                 .map(Rule::getValues)
                 .orElse(Collections.emptyList());
     }

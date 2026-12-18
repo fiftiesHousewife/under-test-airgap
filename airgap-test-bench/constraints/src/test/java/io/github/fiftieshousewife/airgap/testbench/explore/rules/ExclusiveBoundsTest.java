@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +15,7 @@ class ExclusiveBoundsTest {
 
     private static Verdict meets(final String keyword, final String value) {
         return MeetsAll.verdict(Rule.builder().fieldPath("rate").keyword(keyword).values(List.of("0"))
-                .source(RuleSource.MESSAGE).readAt("a").build(), Map.of("rate", value));
+                .source(RuleSource.MESSAGE).readAt("a").build(), RequestValues.of(Map.of("rate", value)));
     }
 
     @Test

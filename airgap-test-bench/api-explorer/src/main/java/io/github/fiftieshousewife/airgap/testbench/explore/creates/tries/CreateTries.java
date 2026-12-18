@@ -4,6 +4,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lists.G
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lists.ListItems;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.missing.DocumentedPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.missing.NullColumnFields;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -115,7 +117,8 @@ public final class CreateTries {
     }
 
     private boolean grown(final TryOutcome outcome) {
-        paths().forEach(path -> lists.take(path, model().candidates(path, sent.values())));
+        final RequestValues chosen = RequestValues.of(sent.values());
+        paths().forEach(path -> lists.take(path, model().candidates(FieldPath.of(path), chosen)));
         return lists.grow(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
     }

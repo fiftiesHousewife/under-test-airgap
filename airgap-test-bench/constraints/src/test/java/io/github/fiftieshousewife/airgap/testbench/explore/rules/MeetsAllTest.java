@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
@@ -12,8 +14,8 @@ import org.junit.jupiter.api.Test;
 @DisplayName("A value meets every rule the model decides for its field, or it doesn't")
 class MeetsAllTest {
 
-    private static final String RATE = "loan.rate";
-    private static final Map<String, String> BODY = Map.of("loan.kind", "FLOAT");
+    private static final FieldPath RATE = FieldPath.of("loan.rate");
+    private static final RequestValues BODY = RequestValues.of(Map.of("loan.kind", "FLOAT"));
 
     private static Rule rule(final String keyword, final String... values) {
         return Rule.builder().fieldPath(RATE).keyword(keyword).values(List.of(values)).source(RuleSource.BYTECODE)
@@ -59,7 +61,8 @@ class MeetsAllTest {
         final CreateRequestRules model = modelOf(rule("minimum", "10").toBuilder()
                 .onlyWhen(new Condition("loan.kind", List.of("FIXED"))).build());
         assertAll(
-                () -> assertThat(new MeetsAll(model).of(RATE, "3", Map.of("loan.kind", "FIXED"))).isFalse(),
+                () -> assertThat(new MeetsAll(model).of(RATE, "3", RequestValues.of(Map.of("loan.kind", "FIXED"))))
+                        .isFalse(),
                 () -> assertThat(new MeetsAll(model).of(RATE, "3", BODY)).isTrue());
     }
 

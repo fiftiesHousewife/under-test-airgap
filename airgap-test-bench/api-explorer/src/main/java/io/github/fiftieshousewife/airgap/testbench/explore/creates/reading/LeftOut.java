@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.LinkedHashMap;
@@ -30,7 +32,7 @@ final class LeftOut {
     private Set<String> leftOut() {
         final Set<String> notTaken = new LinkedHashSet<>();
         body.keySet().stream()
-                .filter(path -> model.effectiveRule(path, RuleKind.NOT_TAKEN, left).isPresent())
+                .filter(path -> isNotTaken(path, left))
                 .forEach(path -> {
                     notTaken.add(path);
                     left.remove(path);
@@ -39,11 +41,15 @@ final class LeftOut {
         return notTaken;
     }
 
+    private boolean isNotTaken(final String path, final Map<String, String> chosen) {
+        return model.effectiveRule(FieldPath.of(path), RuleKind.NOT_TAKEN, RequestValues.of(chosen)).isPresent();
+    }
+
     private boolean restored(final String path) {
         final Map<String, String> with = new LinkedHashMap<>(left);
         with.put(path, body.get(path));
         final boolean taken = with.keySet().stream()
-                .noneMatch(field -> model.effectiveRule(field, RuleKind.NOT_TAKEN, with).isPresent());
+                .noneMatch(field -> isNotTaken(field, with));
         if (taken) {
             left.put(path, body.get(path));
         }

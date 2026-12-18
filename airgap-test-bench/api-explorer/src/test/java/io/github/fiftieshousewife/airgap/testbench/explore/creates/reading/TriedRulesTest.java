@@ -10,6 +10,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.NotTaken;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
@@ -37,8 +39,9 @@ class TriedRulesTest {
                 .added(read, Map.of(), tries);
 
         assertAll(
-                () -> assertThat(model.candidates("kind", Map.of())).containsExactly("BUSINESS", "FARM"),
-                () -> assertThat(Rule.limitsOf(model.effectiveRules("term", Map.of())))
+                () -> assertThat(model.candidates(FieldPath.of("kind"), RequestValues.none()))
+                        .containsExactly("BUSINESS", "FARM"),
+                () -> assertThat(Rule.limitsOf(model.effectiveRules(FieldPath.of("term"), RequestValues.none())))
                         .containsOnly(Map.entry("minimum", "1"), Map.entry("maximum", "12")),
                 () -> assertThat(next.getColumnConstraints()).isEmpty());
     }
@@ -52,8 +55,8 @@ class TriedRulesTest {
         final CreateRequestRules model = new CreateRequestRules();
         new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of()).added(read, Map.of(), tries);
 
-        assertThat(Stream.of("term", "grace").map(path -> model.effectiveRules(path,
-                Map.of()))).allMatch(List::isEmpty);
+        assertThat(Stream.of("term", "grace").map(FieldPath::of).map(path -> model.effectiveRules(path,
+                RequestValues.none()))).allMatch(List::isEmpty);
     }
 
     @Test
@@ -65,7 +68,7 @@ class TriedRulesTest {
         final CreateRequestRules model = new CreateRequestRules();
         new TriedRules(model, "POST /glaccounts", (ignored, ignoredPaths) -> List.of()).added(read, Map.of(), tries);
 
-        assertThat(model.effectiveRules("manualEntriesAllowed", Map.of())).isEmpty();
+        assertThat(model.effectiveRules(FieldPath.of("manualEntriesAllowed"), RequestValues.none())).isEmpty();
     }
 
     @Test
@@ -94,43 +97,10 @@ class TriedRulesTest {
         rules.notTaken(List.of(new NotTaken("officeId", "7", "The parameter officeId is not supported.")));
 
         assertAll(
-                () -> assertThat(model.effectiveRule("officeId", RuleKind.NOT_TAKEN, Map.of())).get()
-                        .satisfies(rule -> assertThat(rule.getValues()).containsExactly("7")),
+                () -> assertThat(model.effectiveRule(FieldPath.of("officeId"), RuleKind.NOT_TAKEN, RequestValues.none())
+                        .map(Rule::getValues)).contains(List.of("7")),
                 () -> assertThat(rules.added(TryOutcome.builder().status(400).text("{}")
                         .missing(Map.of("officeId", "integer")).build(), Map.of(), tries).getRequired()).isEmpty());
-    }
-
-    private static Rule refusedKind() {
-        return Rule.builder().fieldPath("kind").keyword("not").values(Set.of("0")).source(RuleSource.BYTECODE)
-                .readAt("a.Validator.check").build();
-    }
-
-    @Test
-    @DisplayName("A value the code refuses leaves its field in the body, and out of the values offered it")
-    void keepsAFieldWhoseValueTheCodeRefuses() {
-        final CreateTries tries = tries(fields(field("kind", "integer", "0")));
-        final Rule refused = refusedKind();
-        final Rule offered = refused.toBuilder().keyword("examples").values(Set.of("0", "2")).build();
-
-        final TryOutcome next = new TriedRules(tries.model(), "POST /loans",
-                (ignored, ignoredPaths) -> List.of(refused, offered)).added(TryOutcome.builder().status(400)
-                .text("{}").build(), Map.of(), tries);
-
-        assertAll(
-                () -> assertThat(next.getNotTaken()).isEmpty(),
-                () -> assertThat(tries.model().candidates("kind", tries.body())).containsExactly("2"));
-    }
-
-    @Test
-    @DisplayName("A whole number the code refuses, with no other value to send, is offered the next one")
-    void offersTheNextNumberInPlaceOfOneRefused() {
-        final CreateTries tries = tries(fields(field("kind", "integer", "0")));
-        final Rule refused = refusedKind();
-
-        new TriedRules(tries.model(), "POST /loans", (ignored, ignoredPaths) -> List.of(refused))
-                .added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries);
-
-        assertThat(tries.model().candidates("kind", tries.body())).containsExactly("1");
     }
 
     @Test

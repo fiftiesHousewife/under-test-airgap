@@ -2,9 +2,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.NumberInputs;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
@@ -42,14 +43,15 @@ final class TypeRules {
     static Map<String, String> typed(final List<Rule> messages, final CreateRequestRules model,
             final Map<String, String> body) {
         final Map<String, String> typed = new LinkedHashMap<>();
+        final RequestValues chosen = RequestValues.of(body);
         messages.stream()
                 .filter(TypeRules::isAboutType)
                 .forEach(rule -> {
                     final Optional<String> firmest = model.effectiveRule(rule.getFieldPath(),
-                            RuleKind.of(rule.getKeyword()), body)
+                            rule.getKind(), chosen)
                             .flatMap(TypeRules::plainOf);
                     (firmest.isPresent() ? firmest : plainOf(rule))
-                            .ifPresent(plain -> typed.putIfAbsent(rule.getFieldPath(), plain));
+                            .ifPresent(plain -> typed.putIfAbsent(rule.getFieldPath().getText(), plain));
                 });
         return typed;
     }

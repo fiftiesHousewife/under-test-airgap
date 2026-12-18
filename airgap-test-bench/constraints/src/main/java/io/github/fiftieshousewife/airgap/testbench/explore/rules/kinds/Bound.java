@@ -1,11 +1,11 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.words.Numbers;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 // A bound on a field: lower or upper, inclusive or exclusive, on a number, a text's length or a list's items. A value
@@ -37,8 +37,8 @@ final class Bound implements Kind {
     }
 
     @Override
-    public Verdict verdict(final Held rule, final Map<String, String> body) {
-        final String value = body.get(rule.getFieldPath());
+    public Verdict verdict(final Held rule, final RequestValues values) {
+        final String value = values.valueOf(rule.getFieldPath()).orElse(null);
         return value == null ? Verdict.UNKNOWN : Verdict.of(measured(value)
                 .flatMap(measure -> bound(rule).map(bound -> isWithin(measure.compareTo(bound)))));
     }

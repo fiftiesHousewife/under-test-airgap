@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -69,13 +71,14 @@ final class DocumentedDates {
     private static List<Rule> under(final List<String> pair, final Rule date, final String example) {
         return Arrays.asList(date.toBuilder().kind(RuleKind.PARSED_WITH).clearValues().values(pair).build(),
                 date.toBuilder().kind(RuleKind.EXAMPLES).clearValues().value(example).build(),
-                neededBeside(date, pair.get(0), date.getFieldPath()),
-                neededBeside(date, pair.get(1), date.getFieldPath()));
+                neededBeside(date, pair.get(0), date.getFieldPath().getText()),
+                neededBeside(date, pair.get(1), date.getFieldPath().getText()));
     }
 
-    static Optional<Boolean> parses(final Rule rule, final String value, final Map<String, String> body) {
-        final String pattern = body.get(rule.getValues().get(0));
-        final String locale = rule.getValues().size() > 1 ? body.get(rule.getValues().get(1)) : null;
+    static Optional<Boolean> parses(final Rule rule, final String value, final RequestValues sent) {
+        final String pattern = sent.valueOf(FieldPath.of(rule.getValues().get(0))).orElse(null);
+        final String locale = rule.getValues().size() > 1
+                ? sent.valueOf(FieldPath.of(rule.getValues().get(1))).orElse(null) : null;
         return pattern == null || locale == null ? Optional.empty() : Optional.of(parses(value, pattern, locale));
     }
 

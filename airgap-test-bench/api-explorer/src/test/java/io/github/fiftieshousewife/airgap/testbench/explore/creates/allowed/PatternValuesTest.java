@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
@@ -41,6 +43,6 @@ class PatternValuesTest {
     @DisplayName("The value source sends a field text that matches its pattern")
     void choosesTextThatMatchesThePattern() {
         assertThat(FieldValuesTest.valuesOf(FieldValuesTest.rule("pattern", "^[A-Z]+$"))
-                .chosen("loan.term", "ab12", Map.of())).contains("A");
+                .chosen(FieldPath.of("loan.term"), "ab12", RequestValues.none())).contains("A");
     }
 }

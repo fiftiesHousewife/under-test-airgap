@@ -60,7 +60,7 @@ class ReadRulesTest {
                 new Comparison("branch", "isActive", List.of("true"), Collections.emptyList(), Outcome.NONE),
                 new Comparison("ints", null, Arrays.asList("m-3", "10"), Collections.emptyList(),
                         Outcome.NONE)), body))
-                .extracting(Rule::getFieldPath, Rule::getKeyword, Rule::getValues).containsExactly(
+                .extracting(rule -> rule.getFieldPath().getText(), Rule::getKeyword, Rule::getValues).containsExactly(
                         tuple("frequency", "enum", List.of("DAILY", "WEEKLY")),
                         tuple("code", "examples", List.of("A", "m-1")),
                         tuple("active", "enum", List.of("true", "false")),
@@ -71,7 +71,8 @@ class ReadRulesTest {
     void givesClassFilesValuesToEachPathWithThatLastPart() {
         final Rule about = Rule.builder().fieldPath("").keyword("").source(RuleSource.BYTECODE).readAt("a.B:1").build();
         assertThat(ReadRules.byLastPart(Map.of("type", List.of("LOAN")), List.of("loan.type", "fee.type", "code"),
-                about)).extracting(Rule::getFieldPath, Rule::getKeyword, Rule::getValues).containsExactly(
+                about)).extracting(rule -> rule.getFieldPath().getText(), Rule::getKeyword, Rule::getValues)
+                        .containsExactly(
                         tuple("loan.type", "examples", List.of("LOAN")),
                         tuple("fee.type", "examples", List.of("LOAN")));
     }
@@ -80,7 +81,7 @@ class ReadRulesTest {
     void readsAValidatorsChecksAsRulesOnTheFieldSentThatTheCodesNameFinds() {
         assertThat(ReadRules.checked(Map.of("$.frequency", new Declared(false, Map.of("maximum", "12"), List.of()),
                 "missing", new Declared(true, Map.of(), List.of())), List.of("rule.frequency", "code"), "a.B"))
-                .extracting(Rule::getFieldPath, Rule::getKeyword, Rule::getValues, Rule::getSource)
+                .extracting(rule -> rule.getFieldPath().getText(), Rule::getKeyword, Rule::getValues, Rule::getSource)
                 .containsExactly(tuple("rule.frequency", "maximum", List.of("12"), RuleSource.BYTECODE));
     }
 
@@ -106,7 +107,7 @@ class ReadRulesTest {
         final List<String> taken = List.of("name", "frequency");
         assertThat(compared(List.of(new Comparison("contains", null, List.of("name"), taken, Outcome.NONE),
                 new Comparison("contains", null, List.of("legacyFee"), taken, Outcome.NONE)), body))
-                .extracting(Rule::getFieldPath, Rule::getKeyword)
+                .extracting(rule -> rule.getFieldPath().getText(), Rule::getKeyword)
                 .containsExactly(tuple("legacyFee", RuleKind.NOT_TAKEN.keyword()));
     }
 

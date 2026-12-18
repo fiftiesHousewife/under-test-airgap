@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
 import java.util.List;
@@ -20,9 +22,10 @@ class SameAsRulesTest {
                 .source(RuleSource.COMPARISON).build()));
         final Map<String, String> body = Map.of("password", "agk2xp", "repeatPassword", "agq9ws");
         assertAll(
-                () -> assertThat(rules.candidates("repeatPassword", body)).containsExactly("agk2xp"),
-                () -> assertThat(rules.effectiveRules("repeatPassword", body).stream()
-                        .map(rule -> MeetsAll.verdict(rule, body)))
+                () -> assertThat(rules.candidates(FieldPath.of("repeatPassword"), RequestValues.of(body)))
+                        .containsExactly("agk2xp"),
+                () -> assertThat(rules.effectiveRules(FieldPath.of("repeatPassword"), RequestValues.of(body)).stream()
+                        .map(rule -> MeetsAll.verdict(rule, RequestValues.of(body))))
                         .containsExactly(Verdict.BREAKS));
     }
 
@@ -50,19 +53,22 @@ class SameAsRulesTest {
         rules.add(List.of(sameAs("a", "b"), sameAs("b", "a")));
         final Map<String, String> body = Map.of("a", "x", "b", "y");
         assertAll(
-                () -> assertThat(rules.candidates("a", body)).startsWith("y"),
-                () -> assertThat(rules.effectiveRule("b", RuleKind.SAME_AS, body)).isEmpty());
+                () -> assertThat(rules.candidates(FieldPath.of("a"), RequestValues.of(body))).startsWith("y"),
+                () -> assertThat(rules.effectiveRule(FieldPath.of("b"), RuleKind.SAME_AS, RequestValues.of(body)))
+                        .isEmpty());
     }
 
     @Test
     @DisplayName("A field that must equal another is offered its closed set after the other's value")
     void offersTheClosedSetAfterTheOtherFieldsValue() {
-        assertThat(equalOrClosed().candidates("a", Map.of("a", "x", "b", "q"))).containsExactly("q", "p");
+        assertThat(equalOrClosed().candidates(FieldPath.of("a"), RequestValues.of(Map.of("a", "x", "b", "q"))))
+                .containsExactly("q", "p");
     }
 
     @Test
     @DisplayName("A field that must equal one the body doesn't send is offered its own candidates")
     void offersItsOwnCandidatesWhileTheOtherFieldIsNotSent() {
-        assertThat(equalOrClosed().candidates("a", Map.of("a", "x"))).containsExactly("p", "q");
+        assertThat(equalOrClosed().candidates(FieldPath.of("a"), RequestValues.of(Map.of("a", "x"))))
+                .containsExactly("p", "q");
     }
 }

@@ -79,7 +79,7 @@ class ComparedFirstTest {
         written(String.format(Locale.ROOT, AFTER_TODAY, faults.nextId(Map.of("activationDate", "2026-12-13")),
                 "2026-12-13", "true"));
         assertThat(compared.apply(null, Set.of("activationDate")))
-                .extracting(Rule::getFieldPath, Rule::getKeyword, Rule::getValues)
+                .extracting(rule -> rule.getFieldPath().getText(), Rule::getKeyword, Rule::getValues)
                 .containsExactly(tuple("activationDate", "examples", List.of("2026-12-01")));
     }
 

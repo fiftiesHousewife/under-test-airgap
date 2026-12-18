@@ -1,12 +1,13 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import java.util.List;
 import lombok.Value;
 
 @Value
 class TestHeld implements Held {
 
-    String fieldPath;
+    FieldPath fieldPath;
     List<String> values;
     int ranked;
 
@@ -15,7 +16,7 @@ class TestHeld implements Held {
     }
 
     TestHeld(final String path, final List<String> values, final int ranked) {
-        this.fieldPath = path;
+        this.fieldPath = FieldPath.of(path);
         this.values = values;
         this.ranked = ranked;
     }

@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.MeetsAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
@@ -27,7 +29,7 @@ public final class FieldValues {
     private final CreateRequestRules model;
     private final MeetsAll meeting;
     private final Map<String, String> types;
-    private final Map<String, Set<String>> sentByPath = new HashMap<>();
+    private final Map<FieldPath, Set<String>> sentByPath = new HashMap<>();
 
     /**
      * @param model the create's model, which every source adds its rules to
@@ -43,74 +45,74 @@ public final class FieldValues {
     /**
      * @param path a field's whole path
      * @param proposed the value the explorer would send it; null for none
-     * @param body the body being chosen
+     * @param request the values being chosen
      * @return the value to send the field: the one proposed if it meets every rule decided for it; else the first
      *     candidate not yet sent that does; else the one proposed, fitted to its bounds and lengths, if that does;
      *     else the first candidate meeting the rules from the firmest evidence; empty if none is known to
      */
-    public Optional<String> chosen(final String path, final String proposed, final Map<String, String> body) {
-        if (proposed != null && meeting.of(path, proposed, body)) {
+    public Optional<String> chosen(final FieldPath path, final String proposed, final RequestValues request) {
+        if (proposed != null && meeting.of(path, proposed, request)) {
             return Optional.of(proposed);
         }
-        final List<String> unsent = unsent(path, proposed, body);
-        final Optional<String> candidate = first(unsent, value -> meeting.of(path, value, body));
+        final List<String> unsent = unsent(path, proposed, request);
+        final Optional<String> candidate = first(unsent, value -> meeting.of(path, value, request));
         if (candidate.isPresent()) {
             return candidate;
         }
         final Optional<String> fitted = Optional.ofNullable(proposed)
-                .map(value -> fitted(path, value, body))
-                .filter(value -> meeting.of(path, value, body));
-        return fitted.isPresent() ? fitted : first(unsent, value -> meeting.firmest(path, value, body));
+                .map(value -> fitted(path, value, request))
+                .filter(value -> meeting.of(path, value, request));
+        return fitted.isPresent() ? fitted : first(unsent, value -> meeting.firmest(path, value, request));
     }
 
     /**
      * @param path a field's whole path
      * @param proposed the value the explorer would send it
-     * @param body the body being chosen
+     * @param request the values being chosen
      * @return the value chosen (see {@link #chosen}); else, for a field with no candidates to choose from, the value
      *     proposed as it is, as no better one is known; empty once each candidate was sent
      */
-    public Optional<String> sendable(final String path, final String proposed, final Map<String, String> body) {
-        final Optional<String> chosen = chosen(path, proposed, body);
-        if (chosen.isPresent() || !candidates(path, proposed, body).isEmpty()) {
+    public Optional<String> sendable(final FieldPath path, final String proposed, final RequestValues request) {
+        final Optional<String> chosen = chosen(path, proposed, request);
+        if (chosen.isPresent() || !candidates(path, proposed, request).isEmpty()) {
             return chosen;
         }
         return Optional.ofNullable(proposed);
     }
 
-    /** @param path a field's path @param value a value @param body the body @return whether it meets every rule */
-    public boolean meets(final String path, final String value, final Map<String, String> body) {
-        return meeting.of(path, value, body);
+    /** @return whether the value meets every rule decided for the field, with the request holding it */
+    public boolean meets(final FieldPath path, final String value, final RequestValues request) {
+        return meeting.of(path, value, request);
     }
 
     /** @param path a field's whole path @param value a value a try sent it, so it isn't chosen again */
-    public void sent(final String path, final String value) {
+    public void sent(final FieldPath path, final String value) {
         sentByPath.computeIfAbsent(path, ignored -> new LinkedHashSet<>()).add(value);
     }
 
-    /** @param path a field's path @param body the body @return whether the model holds values its type takes */
-    public boolean hasCandidates(final String path, final Map<String, String> body) {
-        return !candidates(path, null, body).isEmpty();
+    /** @return whether the model holds values for the field that its type takes */
+    public boolean hasCandidates(final FieldPath path, final RequestValues request) {
+        return !candidates(path, null, request).isEmpty();
     }
 
-    /** @param path a field's whole path @param value a value @return whether the model holds it among the candidates */
-    public boolean isCandidate(final String path, final String value, final Map<String, String> body) {
-        return candidates(path, value, body).contains(value);
+    /** @return whether the model holds the value among the field's candidates */
+    public boolean isCandidate(final FieldPath path, final String value, final RequestValues request) {
+        return candidates(path, value, request).contains(value);
     }
 
-    /** @param path a field's path @param value a value @param body the body @return whether firm evidence holds it */
-    public boolean isKnownByTheCode(final String path, final String value, final Map<String, String> body) {
-        return firm(path, RuleKind.ENUM, body).isPresent() || firm(path, RuleKind.EXAMPLES, body)
+    /** @return whether firm evidence holds the value for the field, where it holds any */
+    public boolean isKnownByTheCode(final FieldPath path, final String value, final RequestValues request) {
+        return firm(path, RuleKind.ENUM, request).isPresent() || firm(path, RuleKind.EXAMPLES, request)
                 .map(rule -> rule.getValues().contains(value))
                 .orElse(true);
     }
 
-    private Optional<Rule> firm(final String path, final RuleKind kind, final Map<String, String> body) {
-        return model.effectiveRule(path, kind, body).filter(rule -> rule.getSource().firmness() == 0);
+    private Optional<Rule> firm(final FieldPath path, final RuleKind kind, final RequestValues request) {
+        return model.effectiveRule(path, kind, request).filter(rule -> rule.getSource().firmness() == 0);
     }
 
-    /** @param path a field's whole path @param value a value @return whether a try sent the field the value */
-    public boolean wasSent(final String path, final String value) {
+    /** @return whether a try sent the field the value */
+    public boolean wasSent(final FieldPath path, final String value) {
         return sentByPath.getOrDefault(path, Collections.emptySet()).contains(value);
     }
 
@@ -118,26 +120,24 @@ public final class FieldValues {
         return model;
     }
 
-    // The candidates for the field with the body holding the value proposed, as the next of a range follows it, of
+    // The candidates for the field with the request holding the value proposed, as the next of a range follows it, of
     // those its type takes (see TakenByType)
-    private List<String> candidates(final String path, final String proposed, final Map<String, String> body) {
-        final Map<String, String> holding = new HashMap<>(body);
-        if (proposed != null) {
-            holding.put(path, proposed);
-        }
-        final String type = types.getOrDefault(path, "");
+    private List<String> candidates(final FieldPath path, final String proposed, final RequestValues request) {
+        final RequestValues holding = proposed == null ? request : request.with(path, proposed);
+        final String type = types.getOrDefault(path.getText(), "");
         return model.candidates(path, holding).stream()
                 .filter(value -> TakenByType.takes(type, value))
                 .collect(Collectors.toList());
     }
 
-    private String fitted(final String path, final String value, final Map<String, String> body) {
-        return AllowedValues.fittedTo(types.get(path), Rule.limitsOf(model.effectiveRules(path, body)), value);
+    private String fitted(final FieldPath path, final String value, final RequestValues request) {
+        return AllowedValues.fittedTo(types.get(path.getText()), Rule.limitsOf(model.effectiveRules(path, request)),
+                value);
     }
 
-    private List<String> unsent(final String path, final String proposed, final Map<String, String> body) {
+    private List<String> unsent(final FieldPath path, final String proposed, final RequestValues request) {
         final Set<String> sent = sentByPath.getOrDefault(path, Collections.emptySet());
-        return candidates(path, proposed, body).stream()
+        return candidates(path, proposed, request).stream()
                 .filter(value -> !sent.contains(value))
                 .collect(Collectors.toList());
     }

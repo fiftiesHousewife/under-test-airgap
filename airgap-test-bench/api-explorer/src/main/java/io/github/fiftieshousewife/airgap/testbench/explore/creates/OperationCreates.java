@@ -13,13 +13,14 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declarations;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.RulesShown;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.StartingRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RulesShown;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.ShownRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.StartingRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.ShownRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
@@ -73,7 +74,7 @@ final class OperationCreates {
         return RequestedCreate.builder().route(operation.key()).tries(tries)
                 .sender(body -> ruled(
                         operation.key(),
-                        new ShownRules(model.version(), RulesShown.of(model, body)),
+                        new ShownRules(model.version(), RulesShown.of(model, RequestValues.of(body))),
                         logged(operation.key(), tries.sources(body), sent(operation.key(), requests, body))))
                 .reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).savedByLast(savedByLast).codeChecks(codeChecks)

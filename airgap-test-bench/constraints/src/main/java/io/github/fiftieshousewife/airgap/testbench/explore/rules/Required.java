@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,12 +26,12 @@ final class Required {
                 .collect(Collectors.toList());
     }
 
-    private static boolean documentsOptional(final List<Rule> stated, final String path) {
+    private static boolean documentsOptional(final List<Rule> stated, final FieldPath path) {
         return stated.stream().anyMatch(rule -> isDocuments(rule, path))
                 && stated.stream().noneMatch(rule -> isDocuments(rule, path) && rule.is(RuleKind.REQUIRED));
     }
 
-    private static Rule optional(final List<Rule> stated, final String path) {
+    private static Rule optional(final List<Rule> stated, final FieldPath path) {
         final Rule documented = stated.stream()
                 .filter(rule -> isDocuments(rule, path))
                 .findFirst()
@@ -42,7 +43,7 @@ final class Required {
                 .build();
     }
 
-    private static boolean isDocuments(final Rule rule, final String path) {
+    private static boolean isDocuments(final Rule rule, final FieldPath path) {
         return rule.getSource() == RuleSource.API_DOCUMENT && rule.getFieldPath().equals(path);
     }
 }

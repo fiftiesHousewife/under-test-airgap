@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -14,13 +15,13 @@ class BoundTest {
     @DisplayName("A value equal to a bound is within it, unless the bound is exclusive")
     void takesAValueEqualToAnInclusiveBoundOnly() {
         assertAll(
-                () -> assertThat(RuleKind.MINIMUM.kind().verdict(held("1"), Map.of("term", "1")))
+                () -> assertThat(RuleKind.MINIMUM.kind().verdict(held("1"), term("1")))
                         .isEqualTo(Verdict.MEETS),
-                () -> assertThat(RuleKind.EXCLUSIVE_MINIMUM.kind().verdict(held("1"), Map.of("term", "1")))
+                () -> assertThat(RuleKind.EXCLUSIVE_MINIMUM.kind().verdict(held("1"), term("1")))
                         .isEqualTo(Verdict.BREAKS),
-                () -> assertThat(RuleKind.MAX_LENGTH.kind().verdict(held("3"), Map.of("term", "abcd")))
+                () -> assertThat(RuleKind.MAX_LENGTH.kind().verdict(held("3"), term("abcd")))
                         .isEqualTo(Verdict.BREAKS),
-                () -> assertThat(RuleKind.MIN_ITEMS.kind().verdict(held("1"), Map.of("term", "a")))
+                () -> assertThat(RuleKind.MIN_ITEMS.kind().verdict(held("1"), term("a")))
                         .isEqualTo(Verdict.UNKNOWN));
     }
 
@@ -46,5 +47,9 @@ class BoundTest {
 
     private static TestHeld held(final String bound) {
         return new TestHeld("term", List.of(bound));
+    }
+
+    private static RequestValues term(final String value) {
+        return RequestValues.of(Map.of("term", value));
     }
 }

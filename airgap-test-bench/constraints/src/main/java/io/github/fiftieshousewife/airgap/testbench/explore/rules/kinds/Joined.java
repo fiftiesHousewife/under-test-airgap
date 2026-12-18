@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -26,8 +26,8 @@ final class Joined implements Kind {
     }
 
     @Override
-    public boolean isMetBy(final Held rule, final Map<String, String> body) {
-        return !refusing || !rule.getValues().contains(body.get(rule.getFieldPath()));
+    public boolean isMetBy(final Held rule, final RequestValues values) {
+        return !refusing || !values.valueOf(rule.getFieldPath()).filter(rule.getValues()::contains).isPresent();
     }
 
     @Override

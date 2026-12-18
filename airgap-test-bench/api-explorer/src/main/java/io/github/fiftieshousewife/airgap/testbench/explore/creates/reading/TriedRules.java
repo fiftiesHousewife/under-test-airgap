@@ -5,10 +5,12 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.NotTaken;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.Arrays;
@@ -121,9 +123,10 @@ public final class TriedRules {
     }
 
     private Set<String> requiredIn(final TryOutcome read, final Set<String> paths, final Map<String, String> body) {
+        final RequestValues chosen = RequestValues.of(body);
         return withLacked(paths, read).stream()
-                .filter(path -> model.effectiveRule(path, RuleKind.REQUIRED, body).isPresent())
-                .filter(path -> !model.effectiveRule(path, RuleKind.NOT_TAKEN, body).isPresent())
+                .filter(path -> model.effectiveRule(FieldPath.of(path), RuleKind.REQUIRED, chosen).isPresent())
+                .filter(path -> !model.effectiveRule(FieldPath.of(path), RuleKind.NOT_TAKEN, chosen).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

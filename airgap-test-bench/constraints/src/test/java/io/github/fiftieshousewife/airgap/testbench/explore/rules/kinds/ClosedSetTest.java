@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -16,11 +17,11 @@ class ClosedSetTest {
     @DisplayName("A value is judged by whether the set holds it")
     void judgesAValueByTheSet() {
         assertAll(
-                () -> assertThat(CLOSED.verdict(set("DAILY", "WEEKLY"), Map.of("term", "DAILY")))
+                () -> assertThat(CLOSED.verdict(set("DAILY", "WEEKLY"), term("DAILY")))
                         .isEqualTo(Verdict.MEETS),
-                () -> assertThat(CLOSED.verdict(set("DAILY", "WEEKLY"), Map.of("term", "YEARLY")))
+                () -> assertThat(CLOSED.verdict(set("DAILY", "WEEKLY"), term("YEARLY")))
                         .isEqualTo(Verdict.BREAKS),
-                () -> assertThat(CLOSED.verdict(set("DAILY"), Map.of())).isEqualTo(Verdict.UNKNOWN));
+                () -> assertThat(CLOSED.verdict(set("DAILY"), RequestValues.none())).isEqualTo(Verdict.UNKNOWN));
     }
 
     @Test
@@ -41,5 +42,9 @@ class ClosedSetTest {
 
     private static TestHeld set(final String... values) {
         return new TestHeld("term", List.of(values));
+    }
+
+    private static RequestValues term(final String value) {
+        return RequestValues.of(Map.of("term", value));
     }
 }

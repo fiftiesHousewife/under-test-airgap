@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,24 +20,24 @@ public final class RulesShown {
 
     /**
      * @param model the create's model
-     * @param body the body a try sent, by each field's path
+     * @param sent the values a try sent
      * @return each field the model holds rules for, with them, by its path
      */
-    public static Map<String, List<Map<String, Object>>> of(final CreateRequestRules model, final Map<String,
-            String> body) {
+    public static Map<String, List<Map<String, Object>>> of(final CreateRequestRules model,
+            final RequestValues sent) {
         final Map<String, List<Map<String, Object>>> shown = new LinkedHashMap<>();
-        body.keySet().forEach(path -> {
-            final List<Map<String, Object>> rules = model.effectiveRules(path, body).stream()
-                    .map(rule -> shown(rule, body))
+        sent.paths().forEach(path -> {
+            final List<Map<String, Object>> rules = model.effectiveRules(path, sent).stream()
+                    .map(rule -> shown(rule, sent))
                     .collect(Collectors.toList());
             if (!rules.isEmpty()) {
-                shown.put(path, rules);
+                shown.put(path.getText(), rules);
             }
         });
         return shown;
     }
 
-    private static Map<String, Object> shown(final Rule rule, final Map<String, String> body) {
+    private static Map<String, Object> shown(final Rule rule, final RequestValues sent) {
         final Map<String, Object> shown = new LinkedHashMap<>();
         shown.put("keyword", rule.getKeyword());
         shown.put("values", rule.getValues());
@@ -45,7 +46,7 @@ public final class RulesShown {
         if (rule.getOnlyWhen() != null) {
             shown.put("only_when", rule.getOnlyWhen().shown());
         }
-        shown.put("met", !rule.is(RuleKind.NOT_TAKEN) && MeetsAll.meets(rule, body));
+        shown.put("met", !rule.is(RuleKind.NOT_TAKEN) && MeetsAll.meets(rule, sent));
         return shown;
     }
 }

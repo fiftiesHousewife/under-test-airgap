@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import java.util.Optional;
 import lombok.Builder;
 import lombok.Value;
@@ -16,7 +17,7 @@ import lombok.Value;
 @Builder(toBuilder = true)
 public class Conflict {
 
-    String path;
+    FieldPath path;
     String keyword;
     Rule stricter;
     Rule looser;

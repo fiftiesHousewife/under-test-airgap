@@ -2,15 +2,16 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("A field's values offered weigh its closed set, values to try, values refused and the value held")
 class CandidatesTest {
 
-    private static final String KIND = "loan.kind";
+    private static final FieldPath KIND = FieldPath.of("loan.kind");
 
     private static Rule rule(final String keyword, final RuleSource evidence, final String... values) {
         return Rule.builder().fieldPath(KIND).keyword(keyword).values(List.of(values)).source(evidence).readAt("")
@@ -20,7 +21,7 @@ class CandidatesTest {
     private static List<String> candidates(final String held, final Rule... rules) {
         final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(rules));
-        return model.candidates(KIND, held == null ? Map.of() : Map.of(KIND, held));
+        return model.candidates(KIND, held == null ? RequestValues.none() : RequestValues.none().with(KIND, held));
     }
 
     @Test

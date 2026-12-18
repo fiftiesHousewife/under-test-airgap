@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
@@ -47,11 +49,12 @@ public class Field {
             final Map<String, Object> one = new LinkedHashMap<>();
             one.put("type", field.type);
             one.put("example", field.example);
-            one.put("allowed", model.effectiveRule(name, RuleKind.ENUM, Collections.emptyMap())
+            one.put("allowed", model.effectiveRule(FieldPath.of(name), RuleKind.ENUM, RequestValues.none())
                     .map(Rule::getValues)
                     .orElse(Collections.emptyList()));
-            one.put("limits", Rule.limitsOf(model.effectiveRules(name, Collections.emptyMap())));
-            one.put("required", model.effectiveRule(name, RuleKind.REQUIRED, Collections.emptyMap()).isPresent());
+            one.put("limits", Rule.limitsOf(model.effectiveRules(FieldPath.of(name), RequestValues.none())));
+            one.put("required", model.effectiveRule(FieldPath.of(name), RuleKind.REQUIRED, RequestValues.none())
+                    .isPresent());
             described.put(name, one);
         });
         return described;

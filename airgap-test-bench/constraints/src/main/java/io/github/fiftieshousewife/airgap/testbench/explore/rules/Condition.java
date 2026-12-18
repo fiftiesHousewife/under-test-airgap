@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 import lombok.Value;
 
 /**
@@ -56,14 +58,15 @@ public class Condition {
     }
 
     /**
-     * @param body the body being chosen, by each field's path
+     * @param sent the values being chosen for a request
      * @return whether that field is sent one of the values, or sent at all where the condition holds none
      */
-    public boolean isMetBy(final Map<String, String> body) {
+    public boolean isMetBy(final RequestValues sent) {
+        final Optional<String> value = sent.valueOf(FieldPath.of(path));
         if (left) {
-            return body.get(path) == null;
+            return !value.isPresent();
         }
-        return values.isEmpty() ? body.get(path) != null : values.contains(body.get(path));
+        return values.isEmpty() ? value.isPresent() : value.filter(values::contains).isPresent();
     }
 
     /**

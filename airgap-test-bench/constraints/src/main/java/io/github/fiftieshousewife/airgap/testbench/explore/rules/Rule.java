@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Held;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kind;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
@@ -22,7 +24,7 @@ import lombok.Value;
 @Builder(toBuilder = true)
 public class Rule implements Held {
 
-    String fieldPath;
+    FieldPath fieldPath;
     RuleKind kind;
     @Singular
     List<String> values;
@@ -51,11 +53,11 @@ public class Rule implements Held {
     }
 
     /**
-     * @param body the body being chosen, by each field's path
-     * @return whether the rule holds for it: always, unless it holds only under a condition the body doesn't meet
+     * @param values the values being chosen for a request
+     * @return whether the rule holds for them: always, unless it holds only under a condition they don't meet
      */
-    public boolean appliesTo(final Map<String, String> body) {
-        return onlyWhen == null || onlyWhen.isMetBy(body);
+    public boolean appliesTo(final RequestValues values) {
+        return onlyWhen == null || onlyWhen.isMetBy(values);
     }
 
     /**
@@ -70,8 +72,32 @@ public class Rule implements Held {
         return limits;
     }
 
-    /** Builds a rule, its kind given as a {@link RuleKind} or, where read as text, as its keyword. */
+    /**
+     * Builds a rule, its kind given as a {@link RuleKind} or, where read as text, as its keyword, and its field as a
+     * {@link FieldPath} or as the path's text. Its field path is declared here, as the two ways to set it would
+     * otherwise stop Lombok making it, and Lombok's {@code build} reads it.
+     */
     public static class RuleBuilder {
+
+        @SuppressWarnings({"PMD.UnusedPrivateField", "PMD.AvoidFieldNameMatchingMethodName"})
+        private FieldPath fieldPath;
+
+        /**
+         * @param path the field's whole path
+         * @return this builder, for that field
+         */
+        public RuleBuilder fieldPath(final FieldPath path) {
+            this.fieldPath = path;
+            return this;
+        }
+
+        /**
+         * @param text the field's whole path, as a request's values are keyed by it
+         * @return this builder, for that field
+         */
+        public RuleBuilder fieldPath(final String text) {
+            return fieldPath(FieldPath.of(text));
+        }
 
         /**
          * @param text a keyword as a source writes it, such as {@code maxLength}

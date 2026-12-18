@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -12,21 +12,21 @@ public interface Kind {
 
     /**
      * @param rule a rule of this kind
-     * @param body the body being chosen, by each field's path
+     * @param values the values of a request, the rule's field among them
      * @return whether the field's value in the body meets the rule, to settle a conflict; unknown where the kind
      *     can't say
      */
-    default Verdict verdict(final Held rule, final Map<String, String> body) {
+    default Verdict verdict(final Held rule, final RequestValues values) {
         return Verdict.UNKNOWN;
     }
 
     /**
      * @param rule a rule of this kind
-     * @param body the body being chosen, by each field's path
+     * @param values the values of a request, the rule's field among them
      * @return whether a value chosen for the field meets the rule; where the kind can't say, it does
      */
-    default boolean isMetBy(final Held rule, final Map<String, String> body) {
-        return verdict(rule, body) != Verdict.BREAKS;
+    default boolean isMetBy(final Held rule, final RequestValues values) {
+        return verdict(rule, values) != Verdict.BREAKS;
     }
 
     /** @return whether the rule limits a field's value, as a bound or a type does, rather than offering values */

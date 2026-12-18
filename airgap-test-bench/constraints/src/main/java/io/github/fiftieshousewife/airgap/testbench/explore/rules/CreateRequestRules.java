@@ -1,9 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -41,24 +42,24 @@ public final class CreateRequestRules {
 
     /**
      * @param path a field's whole path
-     * @param body the body being chosen, for rules that hold only under a condition
+     * @param chosen the values being chosen for the request, for rules that hold only under a condition
      * @return the values to send the field: the other field's value where it must equal one, then its closed set and
      *     its values to try, leaving out each value refused (see Candidates)
      */
-    public List<String> candidates(final String path, final Map<String, String> body) {
-        return SameAsHeld.first(effectiveRule(path, RuleKind.SAME_AS, body), body, new Candidates(
-                effectiveRule(path, RuleKind.ENUM, body), effectiveRule(path, RuleKind.NOT, body))
-                .with(effectiveRule(path, RuleKind.EXAMPLES, body), body.get(path)));
+    public List<String> candidates(final FieldPath path, final RequestValues chosen) {
+        return SameAsHeld.first(effectiveRule(path, RuleKind.SAME_AS, chosen), chosen, new Candidates(
+                effectiveRule(path, RuleKind.ENUM, chosen), effectiveRule(path, RuleKind.NOT, chosen))
+                .with(effectiveRule(path, RuleKind.EXAMPLES, chosen), chosen.valueOf(path).orElse(null)));
     }
 
     /**
      * @param path a field's whole path
-     * @param body the body being chosen, for rules that hold only under a condition
+     * @param chosen the values being chosen for the request, for rules that hold only under a condition
      * @return the effective rule of each kind the field has rules of, in the order the kinds were first read
      */
-    public List<Rule> effectiveRules(final String path, final Map<String, String> body) {
+    public List<Rule> effectiveRules(final FieldPath path, final RequestValues chosen) {
         return rules.kinds(path).stream()
-                .map(kind -> effectiveRule(path, kind, body))
+                .map(kind -> effectiveRule(path, kind, chosen))
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .collect(Collectors.toList());
@@ -66,31 +67,31 @@ public final class CreateRequestRules {
 
     /**
      * @param path a field's whole path
-     * @param body the body being chosen, for rules that hold only under a condition
+     * @param chosen the values being chosen for the request, for rules that hold only under a condition
      * @return the effective rule of that kind: the one rule that applies once every source's rules are combined, the
      *     firmest first; none if no rule applies, and no values to try for a field whose value refers to a table's
      *     rows, as they come from that table
      */
-    public Optional<Rule> effectiveRule(final String path, final RuleKind kind, final Map<String, String> body) {
-        return kind == RuleKind.EXAMPLES && !holding(path, RuleKind.REFERENCES, body).isEmpty()
-                ? Optional.empty() : EffectiveRule.of(holding(path, kind, body));
+    public Optional<Rule> effectiveRule(final FieldPath path, final RuleKind kind, final RequestValues chosen) {
+        return kind == RuleKind.EXAMPLES && !holding(path, RuleKind.REFERENCES, chosen).isEmpty()
+                ? Optional.empty() : EffectiveRule.of(holding(path, kind, chosen));
     }
 
     /**
-     * @param successes the bodies of the create's successes, in the order sent
+     * @param successes the values of the create's successful requests, in the order sent
      * @return each conflict among the sources that state the fields' rules, the database schema, the Java classes, the
      *     SQL and the code's comparisons, and the API document, the stricter rule first (see {@link Conflict}), each
      *     settled by the first success that shows which rule held (see {@link Resolution})
      */
-    public List<Conflict> conflicts(final List<Map<String, String>> successes) {
+    public List<Conflict> conflicts(final List<RequestValues> successes) {
         return Conflicts.of(rules.all()).stream()
                 .map(conflict -> conflict.toBuilder().resolution(Conflicts.settled(conflict, successes)).build())
                 .collect(Collectors.toList());
     }
 
-    private List<Rule> holding(final String path, final RuleKind kind, final Map<String, String> body) {
+    private List<Rule> holding(final FieldPath path, final RuleKind kind, final RequestValues chosen) {
         return (kind == RuleKind.EXAMPLES ? toTry : rules).of(path, kind).stream()
-                .filter(rule -> rule.appliesTo(body))
+                .filter(rule -> rule.appliesTo(chosen))
                 .collect(Collectors.toList());
     }
 }

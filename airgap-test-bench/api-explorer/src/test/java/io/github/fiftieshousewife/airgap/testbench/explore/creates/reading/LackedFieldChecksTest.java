@@ -8,6 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +32,7 @@ class LackedFieldChecksTest {
                 Map.of("frequency", new Declared(true, Map.of(), List.of("0", "1", "2"))),
                 tries);
 
-        assertThat(tries.model().candidates("frequency", tries.body())).containsExactly("0", "1", "2");
+        assertThat(tries.model().candidates(FieldPath.of("frequency"), RequestValues.of(tries.body())))
+                .containsExactly("0", "1", "2");
     }
 }

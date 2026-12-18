@@ -22,7 +22,7 @@ final class RuleOnPaths {
         final Optional<List<String>> values = rule.is(RuleKind.SAME_AS) && !rule.getValues().isEmpty()
                 ? onPath(rule.getValues().get(0), paths).map(Collections::singletonList)
                 : Optional.of(rule.getValues());
-        return onPath(rule.getFieldPath(), paths).flatMap(path -> values.map(onPaths -> rule.toBuilder()
+        return onPath(rule.getFieldPath().getText(), paths).flatMap(path -> values.map(onPaths -> rule.toBuilder()
                 .fieldPath(path)
                 .clearValues()
                 .values(onPaths)

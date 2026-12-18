@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
-import java.util.Map;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -10,8 +10,8 @@ import java.util.regex.PatternSyntaxException;
 final class Matching implements Kind {
 
     @Override
-    public boolean isMetBy(final Held rule, final Map<String, String> body) {
-        final String value = body.get(rule.getFieldPath());
+    public boolean isMetBy(final Held rule, final RequestValues values) {
+        final String value = values.valueOf(rule.getFieldPath()).orElse(null);
         try {
             return value == null || rule.getValues().isEmpty()
                     || Pattern.compile(rule.getValues().get(0)).matcher(value).find();

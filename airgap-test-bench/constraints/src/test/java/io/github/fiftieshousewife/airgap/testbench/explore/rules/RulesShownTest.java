@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +15,7 @@ class RulesShownTest {
     @Test
     @DisplayName("A value that breaks a rule shows it unmet beside the rules it meets; a field with none isn't shown")
     void showsEachRuleWithWhetherTheValueSentMetIt() {
-        assertThat(RulesShown.of(modelOfTerm(), Map.of("term", "90", "kind", "FIXED")))
+        assertThat(RulesShown.of(modelOfTerm(), RequestValues.of(Map.of("term", "90", "kind", "FIXED"))))
                 .containsExactly(Map.entry("term", List.of(
                         Map.of("keyword", "maximum", "values", List.of("12"), "source", "BYTECODE",
                                 "read_at", "a.TermValidator.check", "met", false),
@@ -55,7 +56,7 @@ class RulesShownTest {
                 .readAt("a.Loans.create")
                 .build()));
 
-        assertThat(RulesShown.of(model, Map.of("fee", "3")).get("fee"))
+        assertThat(RulesShown.of(model, RequestValues.of(Map.of("fee", "3"))).get("fee"))
                 .extracting(shown -> shown.get("met"))
                 .containsExactly(false);
     }

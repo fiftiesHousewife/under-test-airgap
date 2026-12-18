@@ -75,7 +75,7 @@ public final class FirstBodies {
         first.rules().equalled(first.values()).forEach(first::example);
         first.inSentPattern(fields.stream()
                 .map(Field::getName)
-                .filter(name -> first.rules().model().effectiveRule(name, RuleKind.FORMAT, first.values()).isPresent())
+                .filter(name -> first.rules().effectiveRule(name, RuleKind.FORMAT, first.values()).isPresent())
                 .collect(Collectors.toSet()));
         first.values().forEach((name, value) -> first.rules().sent(name, value));
         return first;
@@ -107,7 +107,7 @@ public final class FirstBodies {
     // document lists for the field, as a marker can't be one of them
     private static boolean given(final FirstBody first, final Field field, final Set<String> shared) {
         final String example = exampleOf(field);
-        final boolean given = example != null && (!shared.contains(example) || first.rules().model()
+        final boolean given = example != null && (!shared.contains(example) || first.rules()
                 .effectiveRule(field.getName(), RuleKind.ENUM, first.values())
                 .filter(closed -> closed.getValues().contains(example))
                 .isPresent());

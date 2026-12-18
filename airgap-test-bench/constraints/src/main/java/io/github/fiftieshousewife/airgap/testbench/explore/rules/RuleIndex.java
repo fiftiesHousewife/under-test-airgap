@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 final class RuleIndex {
 
     private final Map<List<Object>, Rule> byKey = new LinkedHashMap<>();
-    private final Map<String, Map<RuleKind, Set<List<Object>>>> byField = new HashMap<>();
+    private final Map<FieldPath, Map<RuleKind, Set<List<Object>>>> byField = new HashMap<>();
 
     // The rule added, or its values joined to the rule its source read before; whether the rules changed
     boolean join(final Rule rule) {
@@ -38,7 +39,7 @@ final class RuleIndex {
         return grown;
     }
 
-    List<Rule> of(final String path, final RuleKind kind) {
+    List<Rule> of(final FieldPath path, final RuleKind kind) {
         return byField.getOrDefault(path, Collections.emptyMap())
                 .getOrDefault(kind, Collections.emptySet())
                 .stream()
@@ -47,7 +48,7 @@ final class RuleIndex {
     }
 
     // The kinds a field has rules of, in the order first read
-    Set<RuleKind> kinds(final String path) {
+    Set<RuleKind> kinds(final FieldPath path) {
         return byField.getOrDefault(path, Collections.emptyMap()).keySet();
     }
 

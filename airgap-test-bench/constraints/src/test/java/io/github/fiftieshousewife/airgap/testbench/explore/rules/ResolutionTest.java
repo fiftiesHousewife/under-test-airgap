@@ -5,6 +5,8 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.rules.Referenc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +21,8 @@ class ResolutionTest {
     @DisplayName("A column shorter than the document allows decides the length sent, though the document ranks below")
     void sendsTheTighterBoundAcrossRanks() {
         assertThat(model(rule("maxLength", RuleSource.DATABASE_SCHEMA, "8"), rule("maxLength", RuleSource.API_DOCUMENT,
-                "5")).effectiveRule("loan.reference", RuleKind.MAX_LENGTH, Map.of()).map(Rule::getValues))
+                "5")).effectiveRule(FieldPath.of("loan.reference"), RuleKind.MAX_LENGTH, RequestValues.none())
+                        .map(Rule::getValues))
                 .contains(List.of("5"));
     }
 
@@ -29,11 +32,13 @@ class ResolutionTest {
         assertAll(
                 () -> assertThat(model(rule("enum", RuleSource.BYTECODE, "FLAT", "DECLINING"),
                         rule("enum", RuleSource.API_DOCUMENT, "DECLINING", "BALLOON"))
-                        .effectiveRule("loan.reference", RuleKind.ENUM, Map.of()).map(Rule::getValues))
+                        .effectiveRule(FieldPath.of("loan.reference"), RuleKind.ENUM, RequestValues.none())
+                                .map(Rule::getValues))
                         .contains(List.of("DECLINING")),
                 () -> assertThat(model(rule("enum", RuleSource.API_DOCUMENT, "BALLOON"),
                         rule("enum", RuleSource.BYTECODE, "FLAT"))
-                        .effectiveRule("loan.reference", RuleKind.ENUM, Map.of()).map(Rule::getValues))
+                        .effectiveRule(FieldPath.of("loan.reference"), RuleKind.ENUM, RequestValues.none())
+                                .map(Rule::getValues))
                         .contains(List.of("FLAT")));
     }
 
@@ -60,7 +65,7 @@ class ResolutionTest {
                         .containsExactly(Resolution.OPEN));
     }
 
-    private static Map<String, String> sent(final String reference) {
-        return Map.of("loan.reference", reference);
+    private static RequestValues sent(final String reference) {
+        return RequestValues.of(Map.of("loan.reference", reference));
     }
 }

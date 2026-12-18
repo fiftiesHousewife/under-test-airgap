@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
@@ -28,10 +30,13 @@ class SentValueRulesTest {
                 Lookup.builder().table("m_client").column("name").value("a3k9").unique(true).build());
 
         assertAll(
-                () -> assertThat(model.effectiveRule("officeId", RuleKind.REFERENCES, Map.of())).get()
+                () -> assertThat(model.effectiveRule(FieldPath.of("officeId"), RuleKind.REFERENCES,
+                        RequestValues.none()))
+                        .get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("m_office.id"),
                                 rule -> assertThat(rule.getSource()).isEqualTo(RuleSource.SQL)),
-                () -> assertThat(model.effectiveRule("name", RuleKind.REFERENCES, Map.of())).isEmpty());
+                () -> assertThat(model.effectiveRule(FieldPath.of("name"), RuleKind.REFERENCES, RequestValues.none()))
+                        .isEmpty());
     }
 
     @Test
@@ -40,7 +45,7 @@ class SentValueRulesTest {
         final CreateRequestRules model = read(tries(fields(field("officeId", "integer", "4"),
                 field("staffId", "integer", "4"))));
 
-        assertThat(model.effectiveRule("officeId", RuleKind.REFERENCES, Map.of())).isEmpty();
+        assertThat(model.effectiveRule(FieldPath.of("officeId"), RuleKind.REFERENCES, RequestValues.none())).isEmpty();
     }
 
     private static CreateRequestRules read(final CreateTries tries, final Lookup... others) {

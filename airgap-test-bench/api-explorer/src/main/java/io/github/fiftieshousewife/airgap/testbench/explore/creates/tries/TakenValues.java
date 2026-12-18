@@ -104,8 +104,9 @@ final class TakenValues {
     // Whether a field the failure names can still change: left out, being optional, or offered values by the code or
     // the text
     private boolean canChange(final Set<String> named, final Map<String, String> sent, final Set<String> valued) {
-        return named.stream().anyMatch(name -> !rules.model().effectiveRule(name, RuleKind.REQUIRED, sent).isPresent()
-                || valued.contains(name));
+        return named.stream()
+                .anyMatch(name -> valued.contains(name)
+                        || !rules.effectiveRule(name, RuleKind.REQUIRED, sent).isPresent());
     }
 
     private static String textOf(final TryOutcome outcome) {

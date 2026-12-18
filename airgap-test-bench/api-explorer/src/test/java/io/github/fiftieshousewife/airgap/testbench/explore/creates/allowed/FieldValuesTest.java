@@ -3,10 +3,12 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -15,8 +17,8 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Each value a field is sent meets every rule the model decides for it")
 class FieldValuesTest {
 
-    private static final String TERM = "loan.term";
-    private static final Map<String, String> BODY = Map.of("loan.kind", "FLOAT");
+    static final FieldPath TERM = FieldPath.of("loan.term");
+    static final RequestValues BODY = RequestValues.of(Map.of("loan.kind", "FLOAT"));
 
     static Rule rule(final String keyword, final String... values) {
         return Rule.builder()
@@ -36,7 +38,7 @@ class FieldValuesTest {
         return typed(Map.of(), rules);
     }
 
-    private static FieldValues typed(final Map<String, String> types, final Rule... rules) {
+    static FieldValues typed(final Map<String, String> types, final Rule... rules) {
         final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(rules));
         return new FieldValues(model, types);
@@ -76,7 +78,7 @@ class FieldValuesTest {
     @Test
     @DisplayName("A value the code refuses, with nothing else to send, is replaced by the next one")
     void replacesARefusedValue() {
-        assertThat(valuesOf(rule("not", "0")).chosen(TERM, "0", Map.of(TERM, "0"))).contains("1");
+        assertThat(valuesOf(rule("not", "0")).chosen(TERM, "0", RequestValues.none().with(TERM, "0"))).contains("1");
     }
 
     @Test
@@ -85,7 +87,8 @@ class FieldValuesTest {
         final FieldValues values = valuesOf(rule("minimum", "10").toBuilder()
                 .onlyWhen(new Condition("loan.kind", List.of("FIXED"))).build());
         assertAll(
-                () -> assertThat(values.chosen(TERM, "3", Map.of("loan.kind", "FIXED"))).contains("10"),
+                () -> assertThat(values.chosen(TERM, "3", RequestValues.of(Map.of("loan.kind", "FIXED"))))
+                        .contains("10"),
                 () -> assertThat(values.chosen(TERM, "3", BODY)).contains("3"));
     }
 
@@ -101,7 +104,7 @@ class FieldValuesTest {
     @Test
     @DisplayName("Digits sent to a text field are fitted to its lengths as text, not to bounds as a number")
     void fitsDigitsInATextFieldByItsLengths() {
-        final Map<String, String> text = Map.of(TERM, "string");
+        final Map<String, String> text = Map.of(TERM.getText(), "string");
         assertAll(
                 () -> assertThat(typed(text, rule("maxLength", "10")).chosen(TERM, "70412345678901", BODY))
                         .hasValueSatisfying(value -> assertThat(value).hasSizeLessThanOrEqualTo(10)),
@@ -119,7 +122,7 @@ class FieldValuesTest {
     @Test
     @DisplayName("A value proposed that the code refuses isn't sent, whatever value the body held before")
     void sendsNoValueTheCodeRefuses() {
-        assertThat(valuesOf(rule("not", "0")).sendable(TERM, "0", Map.of(TERM, "4417")))
+        assertThat(valuesOf(rule("not", "0")).sendable(TERM, "0", RequestValues.none().with(TERM, "4417")))
                 .hasValueSatisfying(value -> assertThat(value).isNotEqualTo("0"));
     }
 
@@ -132,19 +135,5 @@ class FieldValuesTest {
                 () -> assertThat(valuesOf(rule("pattern", "^\\d{4}-\\d{2}$")).sendable(TERM, "ab12", BODY))
                         .contains("ab12"),
                 () -> assertThat(listed.sendable(TERM, "ab12", BODY)).isEmpty());
-    }
-
-    @Test
-    @DisplayName("A number sent to a field the document types as text is brought into the code's bounds as a number")
-    void fitsANumberInATextFieldToItsBounds() {
-        assertThat(typed(Map.of(TERM, "string"), rule("maximum", "36")).chosen(TERM, "6037", BODY))
-                .hasValueSatisfying(value -> assertThat(Integer.parseInt(value)).isBetween(0, 36));
-    }
-
-    @Test
-    @DisplayName("A field of a type other than text, a number or a boolean isn't offered a closed set's names")
-    void offersNoConstantNameToADateField() {
-        assertThat(typed(Map.of(TERM, "date"), rule("enum", "ACTIVE")).chosen(TERM, "2026-12-17", BODY))
-                .isEmpty();
     }
 }

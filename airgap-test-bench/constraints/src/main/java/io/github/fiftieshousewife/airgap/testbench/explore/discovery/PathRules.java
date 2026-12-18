@@ -59,7 +59,7 @@ public final class PathRules {
     private static boolean isGuarded(final Rule rule, final List<Compared> onTheBody) {
         return rule.is(RuleKind.REQUIRED) && onTheBody.stream()
                 .skip(1)
-                .anyMatch(check -> check.getPath().equals(rule.getFieldPath()) && NextChecks.isSent(check));
+                .anyMatch(check -> check.getPath().equals(rule.getFieldPath().getText()) && NextChecks.isSent(check));
     }
 
     // A field sent on the way to the failure isn't taken only where its check is the path's nearest of all, under a

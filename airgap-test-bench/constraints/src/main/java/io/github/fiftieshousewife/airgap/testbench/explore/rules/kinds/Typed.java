@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.words.Numbers;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 // A field's type: a number type takes only a number, text takes any value, and any other type can't be judged from
@@ -15,8 +15,8 @@ final class Typed implements Kind {
     private static final String TEXT = "string";
 
     @Override
-    public Verdict verdict(final Held rule, final Map<String, String> body) {
-        return Verdict.of(Sent.valueToCheck(rule, body).flatMap(value -> typed(rule.getValues().get(0), value)));
+    public Verdict verdict(final Held rule, final RequestValues values) {
+        return Verdict.of(Sent.valueToCheck(rule, values).flatMap(value -> typed(rule.getValues().get(0), value)));
     }
 
     private static Optional<Boolean> typed(final String type, final String value) {

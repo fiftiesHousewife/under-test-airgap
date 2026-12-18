@@ -47,19 +47,20 @@ Two kinds of use stand out:
 ### One interface, one class for each family of keywords
 
 The kinds go in a new package, `explore/rules/kinds`. A kind sees a rule only through a small interface, `Held`, so the
-package imports no class from `rules` and the two packages form no cycle. `Rule` implements `Held`.
+package imports no class from `rules` and the two packages form no cycle. `Rule` implements `Held`. A field's path and a
+request's values are the types `FieldPath` and `RequestValues`, in `explore/request`, below both packages.
 
 ```java
 public interface Held {
-    String getPath();
+    FieldPath getFieldPath();
     List<String> getValues();
-    int rank();                                    // the evidence's rank, 0 firmest
+    int firmness();                                // the source's firmness, 0 firmest
 }
 
 public interface Kind {
     String keyword();
-    default Optional<Boolean> verdict(Held rule, Map<String, String> body) { return Optional.empty(); }
-    default boolean isMetBy(Held rule, Map<String, String> body) { return verdict(rule, body).orElse(true); }
+    default Verdict verdict(Held rule, RequestValues values) { return Verdict.UNKNOWN; }
+    default boolean isMetBy(Held rule, RequestValues values) { return verdict(rule, values) != Verdict.BREAKS; }
     default boolean isLimit() { return false; }
     default boolean isComparedAcrossSources() { return true; }
     default Combination combination(List<? extends Held> sameRank) { return Combination.first(sameRank); }
@@ -222,8 +223,8 @@ The second opinion is a test in `constraints`:
 ```java
 @ParameterizedTest
 @MethodSource("meetsAllCases")
-void theValidatorAgreesWithMeetsAll(final List<Rule> rules, final Map<String, String> body) {
-    final JsonNode schema = RulesSchema.of(model(rules), body.keySet());
+void theValidatorAgreesWithMeetsAll(final List<Rule> rules, final RequestValues body) {
+    final JsonNode schema = RulesSchema.of(model(rules), body.paths());
     assertEquals(MeetsAll.meets(...), Validated.field(schema, path, typed(body)).isValid());
 }
 ```

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,17 +32,17 @@ final class Conflicts {
     }
 
     // The conflict's resolution by the first success that settles it: which of its rules the value sent met
-    static Resolution settled(final Conflict conflict, final List<Map<String, String>> successes) {
+    static Resolution settled(final Conflict conflict, final List<RequestValues> successes) {
         return successes.stream()
-                .map(body -> settledBy(conflict, body))
+                .map(success -> settledBy(conflict, success))
                 .filter(resolution -> resolution != Resolution.OPEN)
                 .findFirst()
                 .orElse(Resolution.OPEN);
     }
 
-    private static Resolution settledBy(final Conflict conflict, final Map<String, String> body) {
-        final Verdict looser = MeetsAll.verdict(conflict.getLooser(), body);
-        final Verdict stricter = MeetsAll.verdict(conflict.getStricter(), body);
+    private static Resolution settledBy(final Conflict conflict, final RequestValues success) {
+        final Verdict looser = MeetsAll.verdict(conflict.getLooser(), success);
+        final Verdict stricter = MeetsAll.verdict(conflict.getStricter(), success);
         return looser == Verdict.UNKNOWN || stricter == Verdict.UNKNOWN ? Resolution.OPEN
                 : resolution(stricter == Verdict.MEETS, looser == Verdict.MEETS);
     }
@@ -67,8 +68,10 @@ final class Conflicts {
         final Map<List<String>, List<Rule>> grouped = new LinkedHashMap<>();
         rules.stream()
                 .filter(rule -> rule.behaviour().isComparedAcrossSources())
-                .forEach(rule -> grouped.computeIfAbsent(Arrays.asList(rule.getFieldPath(), rule.getKeyword()),
-                        ignored -> new ArrayList<>()).add(rule));
+                .forEach(rule -> grouped
+                        .computeIfAbsent(Arrays.asList(rule.getFieldPath().getText(), rule.getKeyword()),
+                                ignored -> new ArrayList<>())
+                        .add(rule));
         return grouped;
     }
 

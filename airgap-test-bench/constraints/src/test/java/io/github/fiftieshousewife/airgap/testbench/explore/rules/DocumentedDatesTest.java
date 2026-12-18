@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Verdict;
 import java.util.LinkedHashMap;
@@ -26,8 +28,9 @@ class DocumentedDatesTest {
 
     private static Verdict meets(final String date, final String locale) {
         final Map<String, String> body = Map.of("activationDate", date, "dateFormat", "dd MMMM yyyy", "locale", locale);
-        return model().effectiveRule("activationDate", RuleKind.PARSED_WITH,
-                body).map(rule -> MeetsAll.verdict(rule, body)).orElse(Verdict.UNKNOWN);
+        return model().effectiveRule(FieldPath.of("activationDate"), RuleKind.PARSED_WITH,
+                RequestValues.of(body))
+                        .map(rule -> MeetsAll.verdict(rule, RequestValues.of(body))).orElse(Verdict.UNKNOWN);
     }
 
     @Test
@@ -44,10 +47,15 @@ class DocumentedDatesTest {
     void needsThePatternAndTheLocaleBesideTheDate() {
         final Map<String, String> withDate = Map.of("activationDate", "17 December 2026");
         assertAll(
-                () -> assertThat(model().effectiveRule("dateFormat", RuleKind.REQUIRED, withDate)).isPresent(),
-                () -> assertThat(model().effectiveRule("locale", RuleKind.REQUIRED, withDate)).isPresent(),
-                () -> assertThat(model().effectiveRule("locale", RuleKind.REQUIRED, Map.of("name",
-                        "Smith"))).isEmpty());
+                () -> assertThat(model().effectiveRule(FieldPath.of("dateFormat"), RuleKind.REQUIRED,
+                        RequestValues.of(withDate)))
+                        .isPresent(),
+                () -> assertThat(model().effectiveRule(FieldPath.of("locale"), RuleKind.REQUIRED,
+                        RequestValues.of(withDate)))
+                        .isPresent(),
+                () -> assertThat(model().effectiveRule(FieldPath.of("locale"), RuleKind.REQUIRED,
+                        RequestValues.of(Map.of("name",
+                        "Smith")))).isEmpty());
     }
 
     @Test
@@ -61,7 +69,8 @@ class DocumentedDatesTest {
     @Test
     @DisplayName("The date's example is a value to try, so a date that doesn't parse is offered one that does")
     void offersTheDocumentedDate() {
-        assertThat(model().candidates("activationDate", Map.of("activationDate", "agacsw")))
+        assertThat(model().candidates(FieldPath.of("activationDate"), RequestValues.of(Map.of("activationDate",
+                "agacsw"))))
                 .containsExactly("17 December 2026");
     }
 

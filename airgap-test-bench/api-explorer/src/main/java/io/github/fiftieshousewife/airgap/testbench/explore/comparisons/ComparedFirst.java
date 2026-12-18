@@ -76,7 +76,7 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
             final TriedComparisons tried = triesByCreate.computeIfAbsent(new HashSet<>(paths),
                     ignored -> new CreateTries()).tried(id, records.of(id), body);
             return ReadRules.compared(tried, body, id).stream()
-                    .map(rule -> inPattern(rule, patterns.get(rule.getFieldPath())))
+                    .map(rule -> inPattern(rule, patterns.get(rule.getFieldPath().getText())))
                     .collect(Collectors.toList());
         } catch (IOException unread) {
             throw new UncheckedIOException(unread);

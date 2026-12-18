@@ -36,7 +36,7 @@ final class Equalities {
 
     private static Rule when(final Rule rule, final List<Compared> onTheBody) {
         return onTheBody.stream()
-                .filter(check -> !check.getPath().equals(rule.getFieldPath()))
+                .filter(check -> !check.getPath().equals(rule.getFieldPath().getText()))
                 .findFirst()
                 .flatMap(NextChecks::condition)
                 .map(condition -> rule.toBuilder().onlyWhen(condition).build())

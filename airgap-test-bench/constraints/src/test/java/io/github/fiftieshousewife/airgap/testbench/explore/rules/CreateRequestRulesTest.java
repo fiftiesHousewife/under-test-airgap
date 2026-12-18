@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +16,7 @@ import org.junit.jupiter.api.Test;
 // intersected and bounds the tighter; a rule under a condition holds only while the body meets it
 class CreateRequestRulesTest {
 
-    private static final String TYPE = "loan.type";
+    private static final FieldPath TYPE = FieldPath.of("loan.type");
     private static final Map<String, String> BODY = Map.of();
 
     private static Rule rule(final String keyword, final RuleSource evidence, final String... values) {
@@ -39,13 +41,13 @@ class CreateRequestRulesTest {
         final CreateRequestRules rules = new CreateRequestRules();
         rules.add(List.of(rule("examples", RuleSource.COMPARISON, "LOAN")));
         assertAll(() -> assertThat(rules.version()).isZero(),
-                () -> assertThat(rules.effectiveRules(TYPE, BODY)).isEmpty(),
-                () -> assertThat(rules.candidates(TYPE, BODY)).containsExactly("LOAN"));
+                () -> assertThat(rules.effectiveRules(TYPE, RequestValues.of(BODY))).isEmpty(),
+                () -> assertThat(rules.candidates(TYPE, RequestValues.of(BODY))).containsExactly("LOAN"));
     }
 
     private static Optional<List<String>> effectiveRule(final CreateRequestRules rules, final RuleKind kind,
             final Map<String, String> body) {
-        return rules.effectiveRule(TYPE, kind, body).map(Rule::getValues);
+        return rules.effectiveRule(TYPE, kind, RequestValues.of(body)).map(Rule::getValues);
     }
 
     @Test
@@ -87,9 +89,11 @@ class CreateRequestRulesTest {
         rules.add(List.of(rule("required", RuleSource.BYTECODE).toBuilder()
                 .onlyWhen(new Condition("loan.kind", List.of("FIXED"))).build()));
         assertAll(
-                () -> assertThat(rules.effectiveRule(TYPE, RuleKind.REQUIRED, Map.of("loan.kind", "FIXED")))
+                () -> assertThat(rules.effectiveRule(TYPE, RuleKind.REQUIRED, RequestValues.of(Map.of("loan.kind",
+                        "FIXED"))))
                         .isPresent(),
-                () -> assertThat(rules.effectiveRule(TYPE, RuleKind.REQUIRED, Map.of("loan.kind", "FLAT")))
+                () -> assertThat(rules.effectiveRule(TYPE, RuleKind.REQUIRED, RequestValues.of(Map.of("loan.kind",
+                        "FLAT"))))
                         .isEmpty());
     }
 
@@ -117,7 +121,7 @@ class CreateRequestRulesTest {
         rules.add(List.of(rule("examples", RuleSource.BYTECODE, "B", "X"), rule("enum", RuleSource.COMPARISON, "A",
                 "B"),
                 rule("examples", RuleSource.COMPARISON, "Y")));
-        assertThat(rules.candidates(TYPE, BODY)).containsExactly("B", "A", "X", "Y");
+        assertThat(rules.candidates(TYPE, RequestValues.of(BODY))).containsExactly("B", "A", "X", "Y");
     }
 
     @Test
@@ -125,7 +129,7 @@ class CreateRequestRulesTest {
     void leavesOutTheValueHeldWhenAClosedSetLeavesItOut() {
         final CreateRequestRules rules = new CreateRequestRules();
         rules.add(List.of(rule("examples", RuleSource.COMPARISON, "X"), rule("enum", RuleSource.COMPARISON, "A", "B")));
-        assertThat(rules.candidates(TYPE, Map.of(TYPE, "X"))).containsExactly("A", "B");
+        assertThat(rules.candidates(TYPE, RequestValues.none().with(TYPE, "X"))).containsExactly("A", "B");
     }
 
     @Test
@@ -134,11 +138,12 @@ class CreateRequestRulesTest {
         rules.add(List.of(rule("maxLength", RuleSource.BYTECODE, "12"), rule("maxLength", RuleSource.API_DOCUMENT,
                 "40"),
                 rule("enum", RuleSource.BYTECODE, "A"), rule("required", RuleSource.BYTECODE)));
-        assertThat(Rule.limitsOf(rules.effectiveRules(TYPE, BODY))).containsExactly(Map.entry("maxLength", "12"));
+        assertThat(Rule.limitsOf(rules.effectiveRules(TYPE, RequestValues.of(BODY))))
+                .containsExactly(Map.entry("maxLength", "12"));
     }
 
     @Test
     void decidesNothingForAFieldWithNoRule() {
-        assertThat(new CreateRequestRules().effectiveRule(TYPE, RuleKind.ENUM, BODY)).isEmpty();
+        assertThat(new CreateRequestRules().effectiveRule(TYPE, RuleKind.ENUM, RequestValues.of(BODY))).isEmpty();
     }
 }

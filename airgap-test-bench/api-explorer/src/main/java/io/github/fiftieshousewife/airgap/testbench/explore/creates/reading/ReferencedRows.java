@@ -3,9 +3,11 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
@@ -64,7 +66,7 @@ final class ReferencedRows {
     // The table and key column, as table.column, a bytecode rule refers the field to
     private static Optional<String> referred(final CreateRequestRules model, final String path,
             final Map<String, String> body) {
-        return model.effectiveRule(path, RuleKind.REFERENCES, body)
+        return model.effectiveRule(FieldPath.of(path), RuleKind.REFERENCES, RequestValues.of(body))
                 .filter(rule -> rule.getSource() == RuleSource.BYTECODE)
                 .map(Rule::getValues)
                 .filter(values -> !values.isEmpty())

@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
+import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
@@ -38,7 +40,8 @@ class TypeRulesTest {
         assertAll(
                 () -> assertThat(next.getTyped()).containsOnly(Map.entry("officeId", "1"),
                         Map.entry("reference", "00000000-0000-4000-8000-000000000001"), Map.entry("amount", "1")),
-                () -> assertThat(model.effectiveRule("officeId", RuleKind.TYPE, Map.of())).get()
+                () -> assertThat(model.effectiveRule(FieldPath.of("officeId"), RuleKind.TYPE, RequestValues.none()))
+                        .get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("integer"),
                                 rule -> assertThat(rule.getSource()).isEqualTo(RuleSource.MESSAGE)));
     }
