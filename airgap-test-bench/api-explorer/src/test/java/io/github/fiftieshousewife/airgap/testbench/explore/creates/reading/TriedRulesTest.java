@@ -93,7 +93,7 @@ class TriedRulesTest {
         rules.notTaken(List.of(new NotTaken("officeId", "7", "The parameter officeId is not supported.")));
 
         assertAll(
-                () -> assertThat(model.decided("officeId", Kinds.NOT_TAKEN.keyword(), Map.of())).get()
+                () -> assertThat(model.decided("officeId", Kinds.NOT_TAKEN, Map.of())).get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("7")),
                 () -> assertThat(rules.added(TryOutcome.builder().status(400).text("{}")
                         .missing(Map.of("officeId", "integer")).build(), Map.of(), tries).getRequired()).isEmpty());

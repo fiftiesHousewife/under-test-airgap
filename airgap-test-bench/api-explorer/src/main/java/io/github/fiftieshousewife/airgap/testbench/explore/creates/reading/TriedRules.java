@@ -123,7 +123,7 @@ public final class TriedRules {
     private Set<String> requiredIn(final TryOutcome read, final Set<String> paths, final Map<String, String> body) {
         return withLacked(paths, read).stream()
                 .filter(path -> model.decided(path, Kinds.REQUIRED, body).isPresent())
-                .filter(path -> !model.decided(path, Kinds.NOT_TAKEN.keyword(), body).isPresent())
+                .filter(path -> !model.decided(path, Kinds.NOT_TAKEN, body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

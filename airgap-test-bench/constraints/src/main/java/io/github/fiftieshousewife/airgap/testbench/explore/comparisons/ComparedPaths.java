@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -85,7 +86,11 @@ public final class ComparedPaths {
     }
 
     private static Set<String> examples(final Map<String, Set<String>> byKeyword) {
-        return byKeyword.computeIfAbsent("examples", ignored -> new LinkedHashSet<>());
+        return valuesOf(byKeyword, Kinds.EXAMPLES);
+    }
+
+    private static Set<String> valuesOf(final Map<String, Set<String>> byKeyword, final Kinds kind) {
+        return byKeyword.computeIfAbsent(kind.keyword(), ignored -> new LinkedHashSet<>());
     }
 
     private static Map<String, List<String>> kept(final Map<String, Set<String>> byKeyword) {
@@ -103,11 +108,11 @@ public final class ComparedPaths {
         if (MATCHES.equals(comparison.getKind())) {
             comparison.getValues().stream()
                     .filter(value -> value != null && !value.equals(sent))
-                    .forEach(byKeyword.computeIfAbsent("pattern", ignored -> new LinkedHashSet<>())::add);
+                    .forEach(valuesOf(byKeyword, Kinds.PATTERN)::add);
             return;
         }
         final boolean closed = Taken.closes(comparison);
-        byKeyword.computeIfAbsent(closed ? "enum" : "examples", ignored -> new LinkedHashSet<>())
+        valuesOf(byKeyword, closed ? Kinds.ENUM : Kinds.EXAMPLES)
                 .addAll(closed ? Taken.whole(comparison, sent) : Taken.of(comparison, sent));
     }
 }
