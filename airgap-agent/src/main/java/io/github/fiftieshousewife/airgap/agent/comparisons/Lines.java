@@ -19,9 +19,15 @@ final class Lines {
 
     static Json of(final int number, final List<String> values, final List<String> among) {
         final Place place = Places.get(number);
-        return new Json().field("id", ServedRequests.currentRequest()).field("at", place.getAt())
-                .field("kind", place.getKind()).field("read", place.getRead()).array("values", values)
-                .array("among", among).field("relation", place.getRelation());
+        return new Json()
+                .field("id", ServedRequests.currentRequest())
+                .field("at", place.getAt())
+                .number("comparison", place.getComparison())
+                .field("kind", place.getKind())
+                .field("read", place.getRead())
+                .array("values", values)
+                .array("among", among)
+                .field("relation", place.getRelation());
     }
 
     @SuppressWarnings("PMD.AvoidCatchingGenericException") // nothing the agent writes may fail the application

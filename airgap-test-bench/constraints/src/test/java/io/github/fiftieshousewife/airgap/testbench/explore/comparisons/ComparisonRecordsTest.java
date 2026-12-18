@@ -35,4 +35,16 @@ class ComparisonRecordsTest {
                 "{\"id\":\"run1-2\",\"kind\":\"equals\",\"values\":[\"a\",\"b\"]}"), StandardCharsets.UTF_8);
         assertThat(records.of("run1-2").get(0).getOutcome()).isEqualTo(Outcome.NONE);
     }
+
+    @Test
+    @DisplayName("A comparison's place is its line and which comparison of its method it is")
+    void readsTheComparisonsPlaceWithItsComparison() throws IOException {
+        final ComparisonRecords records = new ComparisonRecords(folder.toFile());
+        Files.write(folder.resolve(ComparisonRecords.FILE), Arrays.asList(
+                "{\"id\":\"run1-3\",\"at\":\"a.B.c:12\",\"comparison\":1,\"kind\":\"branch\",\"values\":[\"false\"],"
+                        + "\"relation\":\"ne\",\"outcome\":\"false\"}"), StandardCharsets.UTF_8);
+        assertThat(records.of("run1-3").get(0).getOutcome())
+                .extracting(Outcome::getAt, Outcome::getPlace)
+                .containsExactly("a.B.c:12", "a.B.c:12#1");
+    }
 }

@@ -20,6 +20,7 @@ final class ProbedMethod extends MethodVisitor {
     private final String descriptor;
     private final Reads reads = new Reads();
     private int line;
+    private int comparisons;
 
     ProbedMethod(final MethodVisitor next, final String method, final String descriptor) {
         super(OpenedClassReader.ASM_API, next);
@@ -119,7 +120,8 @@ final class ProbedMethod extends MethodVisitor {
     }
 
     private int place(final String kind, final String relation) {
-        return Places.add(new Place(method + ":" + line, new Compares(kind, relation), reads.name()));
+        return Places.add(new Place(new Site(method + ":" + line, comparisons++), new Compares(kind, relation),
+                reads.name()));
     }
 
     private void probe(final int copy, final int place, final Probe probe) {

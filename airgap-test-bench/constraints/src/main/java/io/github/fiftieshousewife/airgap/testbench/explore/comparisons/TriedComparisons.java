@@ -25,14 +25,15 @@ public class TriedComparisons {
 
     // Whether an earlier try got past the comparison's place the same way
     boolean isPassed(final Comparison comparison) {
-        return comparison.getOutcome().getAt() != null && passed.getSame().contains(comparison.getOutcome().getAt());
+        return comparison.getOutcome().getPlace() != null
+                && passed.getSame().contains(comparison.getOutcome().getPlace());
     }
 
     // The values an earlier try that came out otherwise at the comparison's place sent there and got past with; none
     // where no earlier try did
     List<String> gotPastWith(final Comparison comparison) {
-        return comparison.getOutcome().getAt() == null ? Collections.emptyList()
-                : passed.getOtherwise().getOrDefault(comparison.getOutcome().getAt(), Collections.emptyList());
+        return comparison.getOutcome().getPlace() == null ? Collections.emptyList()
+                : passed.getOtherwise().getOrDefault(comparison.getOutcome().getPlace(), Collections.emptyList());
     }
 
     // Whether no earlier try got past the comparison's place, either way

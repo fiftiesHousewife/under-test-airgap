@@ -64,6 +64,10 @@ public final class Product {
         return clientId == null ? "client" : "";
     }
 
+    public String checked(final String clientId) {
+        return isActive() || clientId != null ? "" : "client";
+    }
+
     public String typed(final String entity) {
         return kind(entity);
     }

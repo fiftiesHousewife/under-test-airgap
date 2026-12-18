@@ -17,8 +17,8 @@ import lombok.Value;
  * a comparison this try never reached. Code that stops at a failed check reaches nothing past it, so the earlier try
  * passed the check there. Where it came out the same way as this try, the check isn't where this try failed, and its
  * values aren't values to try. Where it came out otherwise, the value the earlier try sent there is the side that got
- * past, and is the value to try. A place is a comparison's {@code class.method:line}; a record the agent kept no place
- * or outcome for is got past by none.
+ * past, and is the value to try. A place is one comparison of the code (see Outcome#getPlace); a record the agent kept
+ * no place or outcome for is got past by none.
  */
 @Value
 public class PassedPlaces {
@@ -38,16 +38,16 @@ public class PassedPlaces {
         final Set<String> reached = places(now);
         final Set<String> same = now.stream()
                 .filter(each -> gotPast(earlier, each, reached).stream().anyMatch(past -> isSame(each, past)))
-                .map(each -> each.getOutcome().getAt())
+                .map(each -> each.getOutcome().getPlace())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         final Map<String, List<String>> otherwise = new LinkedHashMap<>();
         now.stream()
-                .filter(each -> !same.contains(each.getOutcome().getAt()))
+                .filter(each -> !same.contains(each.getOutcome().getPlace()))
                 .forEach(each -> gotPast(earlier, each, reached).stream()
                         .map(past -> sentOnlyIn(past, each))
                         .filter(values -> !values.isEmpty())
                         .findFirst()
-                        .ifPresent(values -> otherwise.putIfAbsent(each.getOutcome().getAt(), values)));
+                        .ifPresent(values -> otherwise.putIfAbsent(each.getOutcome().getPlace(), values)));
         return new PassedPlaces(same, otherwise);
     }
 
@@ -58,7 +58,7 @@ public class PassedPlaces {
             return Collections.emptyList();
         }
         return earlier.stream()
-                .map(other -> pastIn(other, comparison.getOutcome().getAt(), reached))
+                .map(other -> pastIn(other, comparison.getOutcome().getPlace(), reached))
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .collect(Collectors.toList());
@@ -88,7 +88,7 @@ public class PassedPlaces {
     private static int lastAt(final List<Comparison> comparisons, final String place) {
         int last = -1;
         for (int at = 0; at < comparisons.size(); at++) {
-            if (place.equals(comparisons.get(at).getOutcome().getAt())) {
+            if (place.equals(comparisons.get(at).getOutcome().getPlace())) {
                 last = at;
             }
         }
@@ -96,13 +96,13 @@ public class PassedPlaces {
     }
 
     private static boolean isPlaced(final Comparison comparison) {
-        return comparison.getOutcome().getAt() != null && comparison.getOutcome().getResult() != null;
+        return comparison.getOutcome().getPlace() != null && comparison.getOutcome().getResult() != null;
     }
 
     private static Set<String> places(final List<Comparison> comparisons) {
         final Set<String> places = new HashSet<>();
         comparisons.stream()
-                .map(each -> each.getOutcome().getAt())
+                .map(each -> each.getOutcome().getPlace())
                 .filter(Objects::nonNull)
                 .forEach(places::add);
         return places;

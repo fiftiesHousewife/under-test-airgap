@@ -16,6 +16,11 @@
       "type": "string",
       "description": "Where the comparison is, as class.method:line."
     },
+    "comparison": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Which comparison of its method it is, counted from 0 in the order the method's code holds them. One line can hold several comparisons, such as a check of a flag and a check of a value; at and comparison together tell each apart, and stay the same from run to run while the class does."
+    },
     "kind": {
       "type": "string",
       "minLength": 1,

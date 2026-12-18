@@ -21,6 +21,7 @@ final class FoundAmong {
     }
 
     private static boolean samePlace(final Comparison one, final Comparison other) {
-        return one.getOutcome().getAt() != null && Objects.equals(one.getOutcome().getAt(), other.getOutcome().getAt());
+        return one.getOutcome().getPlace() != null
+                && Objects.equals(one.getOutcome().getPlace(), other.getOutcome().getPlace());
     }
 }

@@ -39,9 +39,9 @@ class PlacedFieldsTest {
     void tiesNoBranchOnAnotherPropertyByPlace() {
         final PlacedFields places = new PlacedFields();
         final Comparison code = new Comparison("equalsIgnoreCase", "getToken", List.of("3X6XS", "m-7310"),
-                Collections.emptyList(), new Outcome(CODE, null, "false"));
+                Collections.emptyList(), new Outcome(CODE, null, "false").withPlace(CODE + "#0"));
         final Comparison valid = new Comparison("branch", "isValid", List.of("true"), Collections.emptyList(),
-                new Outcome(CODE, "eq", "false"));
+                new Outcome(CODE, "eq", "false").withPlace(CODE + "#1"));
         places.learn(List.of(code, valid), Map.of("token", "m-7310"));
         assertThat(ComparedPaths.byKeyword(new TriedComparisons(List.of(code, valid), PassedPlaces.NONE, places),
                 Map.of("token", "m-7310")))
@@ -53,9 +53,9 @@ class PlacedFieldsTest {
     void tiesNoBranchOnTheCodesOwnFlagByPlace() {
         final PlacedFields places = new PlacedFields();
         final Comparison date = new Comparison("null", null, List.of("2026-12-25"), Collections.emptyList(),
-                new Outcome(NOT_NULL, "nonnull", "true"));
+                new Outcome(NOT_NULL, "nonnull", "true").withPlace(NOT_NULL + "#1"));
         final Comparison flag = new Comparison("branch", null, List.of("false"),
-                Collections.emptyList(), new Outcome(NOT_NULL, "ne", "false"));
+                Collections.emptyList(), new Outcome(NOT_NULL, "ne", "false").withPlace(NOT_NULL + "#0"));
         places.learn(List.of(date, flag), Map.of("date", "2026-12-25"));
         assertThat(ComparedPaths.byKeyword(new TriedComparisons(List.of(date, flag), PassedPlaces.NONE, places),
                 Map.of("date", "2026-12-25")))

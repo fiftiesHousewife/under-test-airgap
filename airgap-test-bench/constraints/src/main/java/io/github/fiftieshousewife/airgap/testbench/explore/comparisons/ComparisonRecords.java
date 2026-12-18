@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -52,7 +53,16 @@ public final class ComparisonRecords {
     private static Comparison read(final Map<?, ?> compared) {
         return new Comparison(String.valueOf(compared.get("kind")), text(compared.get("read")),
                 texts(compared.get("values")), texts(compared.get("among")),
-                new Outcome(text(compared.get("at")), text(compared.get("relation")), text(compared.get("outcome"))));
+                new Outcome(text(compared.get("at")), text(compared.get("relation")), text(compared.get("outcome")))
+                        .withPlace(placeOf(compared)));
+    }
+
+    // The comparison's line and which comparison of its method it is; the line alone where the record holds no more
+    private static String placeOf(final Map<?, ?> compared) {
+        final String at = text(compared.get("at"));
+        final Object comparison = compared.get("comparison");
+        return at == null || !(comparison instanceof Number) ? at
+                : String.format(Locale.ROOT, "%s#%d", at, ((Number) comparison).intValue());
     }
 
     private static String text(final Object value) {
