@@ -19,12 +19,10 @@ import org.objectweb.asm.tree.analysis.BasicValue;
 public final class ControlFlow {
 
     private final List<Set<Integer>> successors;
-    private final BitSet reached;
     private final BitSet[] postDominators;
 
     private ControlFlow(final List<Set<Integer>> successors, final BitSet reached) {
         this.successors = successors;
-        this.reached = reached;
         this.postDominators = PostDominators.of(successors, reached);
     }
 
@@ -64,14 +62,6 @@ public final class ControlFlow {
      */
     public List<Integer> successorsOf(final int at) {
         return Collections.unmodifiableList(new ArrayList<>(successors.get(at)));
-    }
-
-    /**
-     * @param at an instruction's index
-     * @return whether any path from the method's start reaches it
-     */
-    public boolean isReached(final int at) {
-        return reached.get(at);
     }
 
     /**

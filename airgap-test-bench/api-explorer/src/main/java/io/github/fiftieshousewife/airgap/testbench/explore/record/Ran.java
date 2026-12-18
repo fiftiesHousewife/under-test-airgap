@@ -45,11 +45,6 @@ public class Ran implements Recorded {
         return is(DatabaseErrorKind.NOT_NULL);
     }
 
-    /** @return whether it failed as a value it bound broke a CHECK constraint */
-    public boolean isCheckBroken() {
-        return is(DatabaseErrorKind.CHECK);
-    }
-
     /** @return whether it failed as a value in a foreign key's column referred to no row */
     public boolean isKeyRefused() {
         return is(DatabaseErrorKind.PARENT_MISSING);
