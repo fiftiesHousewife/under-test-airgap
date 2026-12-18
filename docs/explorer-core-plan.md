@@ -67,6 +67,28 @@ once it has succeeded.
 | 5 | A failure on a rule the core didn't find is a defect in discovery. The endpoint stops, the failure is traced to the check in the code that raised it, and the fix goes in the bytecode or SQL readers. The core doesn't change values in the run. Other ways of finding rules are built only if the readers are stuck |
 | 16 | A 5xx is a failure like any other: the endpoint stops, the exception's frames are traced to the site, and it is reported as a reader defect (the site tests a field the rules missed) or an application error (no field's value reaches the site). No retries |
 
+### Sites and frameworks
+
+| # | Decision |
+|---|---|
+| 19 | A site is anything that makes a request fail, all read before the first request: a throw; a response returned with a status of 400 or more (`ResponseEntity.badRequest()`, a JAX-RS `Response`, `ResponseStatusException`); a status set on the servlet response (`sendError`, `setStatus`); an error added to a list the framework or the application reports (`BindingResult.rejectValue`, Struts `ActionErrors` and `addFieldError`, JSF `FacesMessage`, an application's own list); and a framework check read from declarations. Exception handlers and mappers show each throw's status |
+| 20 | The analysis is the same for every framework: the control flow, the conditions a site depends on, and each value followed back to the request. Each framework adds one adapter for each of five points: the method that handles the request, how a field's name becomes a value, failure in code, declarations (Bean Validation, Struts and Commons Validator XML, JSF views, Jackson's settings, JPA and Hibernate mappings), and how a failure becomes a response. Each adapter is tested on a small fixture application in its framework. Order: JAX-RS with Gson and Spring MVC with Jackson, then servlets, Struts 1 and 2, then JSF |
+| 21 | Success is the SQL inserting the record, not the status: a form shown again with a 200 is a failure, traced to the site whose condition held in what the agent recorded |
+
+Beyond the adapters, the readers have to deal with: calls chosen at run time (dependency injection, handlers found by name, reflection, listeners), from the methods the first request entered or the container's registry; proxies that refuse by values (`@PreAuthorize` over the arguments); rules held as data (configuration rows, code values), whose values come from the starting data; rules in the database (constraints from the schema; triggers and procedures in [the PL/SQL plan](plsql-without-oracle-plan.md)); Groovy's dynamic calls, which only the methods entered show; and classes older than Java 6, whose `jsr` and `ret` instructions ASM's `JSRInlinerAdapter` removes first. Validation that runs after the response, in a background job, is reported, not solved.
+
+### Secrets and logins
+
+| # | Decision |
+|---|---|
+| 22 | A secret is a rule: the field must equal a value from one of seven places: the settings, an earlier response (body, header, cookie, `Location`), a page fetched with a GET (a CSRF token, a form's hidden field), the mail stand-in (a mailed code, a confirmation or reset token), the database (a token stored as text), the configuration (an HMAC key, a TOTP secret), or computed from a key and the clock (TOTP, a signature, a hash by the application's own encoder run as in decision 14). The bytecode shows which: `PasswordEncoder.matches`, a read from the session, a comparison with a stored token, `Mac.doFinal`. A hash can't be reversed, so a password checked against one is the value the core set earlier in the chain |
+| 23 | The chain has four kinds of step: a request that adds a record, a GET (a CSRF token, a form page), a login as a given user (a role the request needs, maker-checker's second user approving), and a computed value. Logins cover Basic, API keys, form login with a session, OAuth tokens from the stand-in login server, JWTs signed with its key, and two-factor codes from the mail stand-in or TOTP; a session or token is sent again when it expires. A captcha, or single sign-on with no stand-in, is turned off by a [switch](../GLOSSARY.md#switch) or reported |
+| 24 | Secrets stay out of the logs and the generated tests, as the `passwords` setting already keeps the login's |
+
+The first application measured is the trial application's loan endpoint: its chain holds the loan product endpoint
+(the largest validator), an active client, selectors (the loan type, the repayment frequency), records in a state, and
+rules across records.
+
 ### What is written down
 
 | # | Decision |
