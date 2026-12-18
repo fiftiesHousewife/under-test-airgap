@@ -1226,12 +1226,17 @@ nine creates.
 | Loan | The currency mismatch goes: the product comes from the products create |
 | The drive | Fewer rows made with SQL; no create that succeeded before is lost |
 
-**Where it stands.** Deferred until step 18 is finished. `CreatesInOrder` already blocks a create on a maker that
-failed. What is left:
+**Where it stands.** In part, offline:
+- `CreatesInOrder` blocks a create on a maker that failed;
+- a server error is put down to a row made with SQL by row, not by table: `MadeWithSql` holds each row the explorer
+  made, by its table and key, and each table it set rows in with an update. A request that read one of those tables
+  and sent the key of a row made there met it, and so does one that read a table rows were set in; a request that
+  sent another row's key is the application's own fault, and keeps its test expected to fail (`BehaviourTest`).
+
+Left:
 - a maker that never reached its INSERT, so it isn't known to be the table's maker yet;
 - `RowValues` copying a row the application made, and setting a nullable foreign key the entity maps as a relation,
   which needs the entity's columns from schema inference;
-- `ServerFaults` checking the rows a request read, one by one, against the rows made with SQL;
 - removing the filler rows earlier drives left, which needs the trial application running.
 
 #### Step 18. One ruleset, with a class for each kind of rule

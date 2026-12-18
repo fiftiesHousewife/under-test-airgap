@@ -13,8 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * Rows of a stand-in database that meet a lookup's conditions: one found, or one made with SQL. A row made starts
@@ -30,7 +29,7 @@ public final class ConditionRows {
     private final MadeKeys keys;
     private final SchemaTables tables;
     private final Connection connection;
-    private Consumer<String> written = ignoredTable -> { };
+    private BiConsumer<String, String> written = (ignoredTable, ignoredKey) -> { };
 
     /**
      * @param connection a connection to the stand-in database, over its H2 server
@@ -98,7 +97,7 @@ public final class ConditionRows {
         }
         final String wanted = nameOf(table, column);
         final String made = queries.insertRow(table.getName(), row, wanted);
-        written.accept(table.getName());
+        written.accept(table.getName(), made);
         keys.identityAbove(table, row.keySet());
         keys.add(table, wanted, made);
         return made;
@@ -115,19 +114,20 @@ public final class ConditionRows {
         final int changed = queries.update(Sql.of("UPDATE {} SET {} = {} WHERE {}", Sql.name(table.getName()),
                 Sql.name(nameOf(table, column)), Sql.text(value == null ? values.fillerFor(table, column) : value),
                 Sql.joined(" AND ", tables.met(table, where))));
-        written.accept(table.getName());
+        written.accept(table.getName(), null);
         return changed;
     }
 
     /**
-     * @param noted where to note each table it makes or sets a row in, by its name
+     * @param noted told of each row it makes, by its table's plain name and its key, and of each table it sets rows
+     *     in, with no key
      * @param record the SQL record, beside which each such table's state is written out (see WrittenOut)
      * @return itself
      */
-    public ConditionRows notingIn(final Set<String> noted, final File record) {
+    public ConditionRows notingIn(final BiConsumer<String, String> noted, final File record) {
         final WrittenOut out = new WrittenOut(connection, record);
-        this.written = table -> {
-            noted.add(LookupConditions.plain(table));
+        this.written = (table, key) -> {
+            noted.accept(LookupConditions.plain(table), key);
             out.table(table);
         };
         return this;

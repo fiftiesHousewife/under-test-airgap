@@ -92,7 +92,7 @@ public final class CreatesRun {
     public Map<String, Next> run() throws IOException, SQLException {
         try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
             final Catalog catalog = Catalog.read(connection);
-            final ConditionRows rows = rowsIn(connection, catalog).notingIn(faults.madeWithSql(), record);
+            final ConditionRows rows = rowsIn(connection, catalog).notingIn(faults.madeWithSql()::note, record);
             final GrowingFile lines = new GrowingFile(record);
             final SourcesLog log = new SourcesLog(record.getAbsoluteFile().getParentFile());
             final OperationCreates tried = tried(catalog, rows, lines).toBuilder().sources(log).build();

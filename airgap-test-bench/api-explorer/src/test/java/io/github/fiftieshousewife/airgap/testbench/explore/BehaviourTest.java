@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.dates.RelativeDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.MadeWithSql;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
@@ -17,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -99,15 +101,23 @@ class BehaviourTest {
     }
 
     @Test
-    void saysAServerErrorReadATableTheExplorerMadeRowsInWithSql() {
+    @DisplayName("A server error met a row made with SQL where it sent the row's key, or read a table rows were set in;"
+            + " one that sent another row's key is the application's own")
+    void saysAServerErrorMetARowTheExplorerMadeWithSql() {
+        final MadeWithSql made = new MadeWithSql();
+        made.note("m_loan", "17");
+        made.note("m_client", null);
         final Behaviour failed = Behaviour.builder().method("POST").address("/search").status(500)
-                .reads(Arrays.asList("m_office", "m_loan")).reason("ArithmeticException").build();
+                .reads(Arrays.asList("m_office", "m_loan")).values(Map.of("loanId", "17"))
+                .reason("ArithmeticException").build();
         assertAll(
-                () -> assertThat(failed.readingRowsOf(Collections.singleton("m_loan")).getReason())
+                () -> assertThat(failed.readingRowsOf(made).getReason())
                         .isEqualTo("ArithmeticException; it read m_loan, where the explorer made rows with SQL"),
-                () -> assertThat(failed.readingRowsOf(Collections.singleton("m_client")).getReason())
-                        .isEqualTo("ArithmeticException"),
-                () -> assertThat(failed.toBuilder().status(200).build().readingRowsOf(Collections.singleton("m_loan"))
-                        .getReason()).isEqualTo("ArithmeticException"));
+                () -> assertThat(failed.toBuilder().values(Map.of("loanId", "18")).build().readingRowsOf(made)
+                        .getReason()).isEqualTo("ArithmeticException"),
+                () -> assertThat(failed.toBuilder().reads(List.of("m_client")).values(Map.of()).build()
+                        .readingRowsOf(made).getReason()).startsWith("ArithmeticException; it read m_client"),
+                () -> assertThat(failed.toBuilder().status(200).build().readingRowsOf(made).getReason())
+                        .isEqualTo("ArithmeticException"));
     }
 }

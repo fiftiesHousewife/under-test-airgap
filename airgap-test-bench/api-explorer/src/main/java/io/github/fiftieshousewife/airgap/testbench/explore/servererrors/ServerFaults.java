@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.servererrors;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
@@ -8,13 +7,11 @@ import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Why each request the explorer sends got a server error, from the exception the agent kept for it: the id each
@@ -33,7 +30,7 @@ public final class ServerFaults {
 
     private final ThrownExceptions thrown;
     private final List<CauseRule> rules;
-    private final Set<String> tablesMadeWithSql = new HashSet<>();
+    private final MadeWithSql rowsMadeWithSql = new MadeWithSql();
     private Map<String, String> bodySent = Collections.emptyMap();
     private final RequestIds ids;
 
@@ -66,10 +63,9 @@ public final class ServerFaults {
         return sent.toBuilder().headers(headers).build();
     }
 
-    /** @return the tables the explorer made or set rows in with SQL, so far; a request reading one met them */
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP", justification = "The run's row makers note their tables in it")
-    public Set<String> madeWithSql() {
-        return tablesMadeWithSql;
+    /** @return the rows the explorer made or set with SQL, so far, which the run's row makers note in it */
+    public MadeWithSql madeWithSql() {
+        return rowsMadeWithSql;
     }
 
     /** @return the prefix of a run inside this one, as an isolated run of one create, whose ids follow it */
