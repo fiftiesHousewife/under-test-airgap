@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -52,7 +53,7 @@ public final class StartingRules {
     private static Rule about(final String path, final Evidence evidence, final Operation operation) {
         return Rule.builder()
                 .path(path)
-                .keyword("")
+                .kind(Kinds.OTHER)
                 .evidence(evidence)
                 .where(operation.key())
                 .build();

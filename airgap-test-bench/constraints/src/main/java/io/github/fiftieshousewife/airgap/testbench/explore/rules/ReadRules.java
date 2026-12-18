@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedP
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.TriedComparisons;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -51,7 +52,7 @@ public final class ReadRules {
     public static List<Rule> byLastPart(final Map<String, List<String>> values, final Collection<String> paths,
             final Rule about) {
         return paths.stream().filter(path -> values.containsKey(ComparedValues.lastPart(path)))
-                .map(path -> about.toBuilder().path(path).keyword("examples").clearValues()
+                .map(path -> about.toBuilder().path(path).kind(Kinds.EXAMPLES).clearValues()
                         .values(values.get(ComparedValues.lastPart(path))).build())
                 .collect(Collectors.toList());
     }
@@ -66,7 +67,7 @@ public final class ReadRules {
             final String where) {
         final List<Rule> rules = new ArrayList<>();
         checks.forEach((name, declared) -> FieldPaths.in(name, sent).ifPresent(path -> rules.addAll(declared(declared,
-                Rule.builder().path(path).keyword("").evidence(Evidence.BYTECODE).where(where).build()))));
+                Rule.builder().path(path).kind(Kinds.OTHER).evidence(Evidence.BYTECODE).where(where).build()))));
         return rules;
     }
 
@@ -78,12 +79,12 @@ public final class ReadRules {
     public static List<Rule> declared(final Declared declared, final Rule about) {
         final List<Rule> rules = new ArrayList<>();
         if (declared.isRequired()) {
-            rules.add(about.toBuilder().keyword("required").clearValues().build());
+            rules.add(about.toBuilder().kind(Kinds.REQUIRED).clearValues().build());
         }
         declared.getLimits().forEach((keyword, value) -> rules.add(about.toBuilder().keyword(keyword).clearValues()
                 .values(Collections.singletonList(value)).build()));
         if (!declared.getAllowed().isEmpty()) {
-            rules.add(about.toBuilder().keyword("enum").clearValues().values(declared.getAllowed()).build());
+            rules.add(about.toBuilder().kind(Kinds.ENUM).clearValues().values(declared.getAllowed()).build());
         }
         return rules;
     }

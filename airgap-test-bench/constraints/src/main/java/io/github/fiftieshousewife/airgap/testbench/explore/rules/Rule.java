@@ -48,10 +48,30 @@ public class Rule implements Held {
     }
 
     /**
+     * @param of a kind of rule
+     * @return whether this rule's keyword is that kind's
+     */
+    public boolean is(final Kinds of) {
+        return of.keyword().equals(keyword);
+    }
+
+    /**
      * @param body the body being chosen, by each field's path
      * @return whether the rule holds for it: always, unless it holds only under a condition the body doesn't meet
      */
     public boolean holdsFor(final Map<String, String> body) {
         return when == null || when.isMetBy(body);
+    }
+
+    /** Builds a rule, its keyword given as a kind's (see {@link Kinds}) or, where read as text, as that text. */
+    public static class RuleBuilder {
+
+        /**
+         * @param of the kind of rule
+         * @return this builder, with the kind's keyword
+         */
+        public RuleBuilder kind(final Kinds of) {
+            return keyword(of.keyword());
+        }
     }
 }

@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.PresenceTests;
 import java.util.Arrays;
 import java.util.Collections;
@@ -40,7 +41,7 @@ final class NextChecks {
     // condition, such as an enum's own test whose constants aren't known: it is needed only under that unknown
     // condition, so not kept
     static boolean isNeededPastAnUnreadTest(final Rule rule, final List<Compared> onTheBody) {
-        return "required".equals(rule.getKeyword()) && onTheBody.size() > 1 && isUnreadTest(onTheBody.get(1),
+        return rule.is(Kinds.REQUIRED) && onTheBody.size() > 1 && isUnreadTest(onTheBody.get(1),
                 onTheBody.get(0));
     }
 

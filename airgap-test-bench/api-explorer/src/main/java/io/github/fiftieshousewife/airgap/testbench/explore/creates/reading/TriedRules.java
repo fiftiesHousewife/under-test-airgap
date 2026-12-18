@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.Arrays;
 import java.util.Collection;
@@ -58,7 +59,7 @@ public final class TriedRules {
      */
     public TriedRules requiredBy(final Collection<String> names, final Evidence evidence) {
         names.forEach(name -> model.add(Collections.singletonList(about(name, evidence).toBuilder()
-                .keyword("required")
+                .kind(Kinds.REQUIRED)
                 .build())));
         return this;
     }
@@ -141,6 +142,6 @@ public final class TriedRules {
     }
 
     private Rule about(final String path, final Evidence evidence) {
-        return Rule.builder().path(path).keyword("").evidence(evidence).where(route).build();
+        return Rule.builder().path(path).kind(Kinds.OTHER).evidence(evidence).where(route).build();
     }
 }

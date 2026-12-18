@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,12 +28,12 @@ final class SentValueRules {
                 .filter(lookup -> lookup.isReferred() && lookup.isFound())
                 .forEach(lookup -> onlyHolding(body, lookup.getValue())
                         .forEach(path -> rules.add(about(path, Evidence.SQL, route)
-                                .keyword("references")
+                                .kind(Kinds.REFERENCES)
                                 .value(referred(lookup))
                                 .build())));
         tries.sources(body).forEach((path, source) -> {
             if ("later_date".equals(source)) {
-                rules.add(about(path, Evidence.MESSAGE, route).keyword("minimum").value(body.get(path)).build());
+                rules.add(about(path, Evidence.MESSAGE, route).kind(Kinds.MINIMUM).value(body.get(path)).build());
             }
         });
         return rules;

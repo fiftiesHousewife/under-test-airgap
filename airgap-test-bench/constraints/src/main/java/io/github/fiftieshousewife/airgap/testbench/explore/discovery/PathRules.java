@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -57,7 +58,7 @@ public final class PathRules {
     // A field needed only on a path that tests it is sent, as a null check under parameterExists("x"), can't be
     // needed: left out, the path isn't taken
     private static boolean isGuarded(final Rule rule, final List<Compared> onTheBody) {
-        return "required".equals(rule.getKeyword()) && onTheBody.stream()
+        return rule.is(Kinds.REQUIRED) && onTheBody.stream()
                 .skip(1)
                 .anyMatch(check -> check.getPath().equals(rule.getPath()) && NextChecks.isSent(check));
     }

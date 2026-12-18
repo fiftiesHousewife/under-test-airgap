@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -48,7 +49,7 @@ final class ItemFields {
             rules.add(rule.path(onePath).keyword(CreateRules.NOT_TAKEN).build());
             return;
         }
-        rules.add(rule.path(otherPath).keyword("required").when(Condition.sent(onePath)).build());
+        rules.add(rule.path(otherPath).kind(Kinds.REQUIRED).when(Condition.sent(onePath)).build());
     }
 
     private String pathOf(final String list, final String field) {

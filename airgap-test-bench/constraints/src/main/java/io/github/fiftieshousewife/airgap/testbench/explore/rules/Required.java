@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -13,11 +14,11 @@ final class Required {
 
     static List<Conflict> unheld(final List<Rule> stated) {
         return stated.stream()
-                .filter(rule -> "required".equals(rule.getKeyword()) && rule.getEvidence().rank() == 0)
+                .filter(rule -> rule.is(Kinds.REQUIRED) && rule.getEvidence().rank() == 0)
                 .filter(rule -> documentsOptional(stated, rule.getPath()))
                 .map(rule -> Conflict.builder()
                         .path(rule.getPath())
-                        .keyword("required")
+                        .keyword(Kinds.REQUIRED.keyword())
                         .stricter(rule)
                         .looser(optional(stated, rule.getPath()))
                         .build())
@@ -26,7 +27,7 @@ final class Required {
 
     private static boolean documentsOptional(final List<Rule> stated, final String path) {
         return stated.stream().anyMatch(rule -> isDocuments(rule, path))
-                && stated.stream().noneMatch(rule -> isDocuments(rule, path) && "required".equals(rule.getKeyword()));
+                && stated.stream().noneMatch(rule -> isDocuments(rule, path) && rule.is(Kinds.REQUIRED));
     }
 
     private static Rule optional(final List<Rule> stated, final String path) {
@@ -35,7 +36,7 @@ final class Required {
                 .findFirst()
                 .orElseThrow(IllegalStateException::new);
         return documented.toBuilder()
-                .keyword("required")
+                .kind(Kinds.REQUIRED)
                 .clearValues()
                 .value("false")
                 .build();
