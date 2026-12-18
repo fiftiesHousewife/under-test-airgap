@@ -1241,15 +1241,17 @@ behaviour.
 **Expected on the trial application.** No change.
 
 **Where it stands.** Built offline, in part:
-- the kinds for bounds, closed sets, values to try and refused, types, formats, patterns and `required`, steps 2, 3,
-  5 and 6 of the rules model's plan, with step 4's joining and part of step 7;
-- `refute`, which nothing called, removed, as a failure no longer removes a rule;
+- the kinds for bounds, closed sets, values to try and refused, types, formats, patterns, `required` and `sameAs`:
+  steps 2, 3, 5, 6 and 8 of the rules model's plan, with step 4's joining and part of step 7;
+- the old classes folded into the kinds, `Deciding`, `MeetsAll` and `Conflicts`, step 10;
+- `Rule`'s builder takes a kind, and no reader writes a keyword as a literal, step 9 in part;
+- `refute` and `settled` removed: a failure no longer removes a rule, and a conflict is settled from the bodies of
+  the create's successes when its conflicts are asked for, not kept in the model;
 - each `add` that brings a rule or a value makes a new version of the create's rules, and each try's rules line in
   `explore-sources.jsonl` names the version its values were chosen from.
 
-Left: the `Offer` and `Candidates`, the `sameAs` kind, the builder and the readers' keyword strings, the old classes'
-removal, and the ruleset built once before the first try with later rules held apart. `settle` stays until conflicts
-are settled from the tries' outcomes.
+Left: the `Offer` read by `Candidates`, the values to try moved out of the rules into `ValueMaker`, and the ruleset
+built once before the first try, a rule found later making a new version rather than changing the one a try used.
 
 #### Step 19. References with their conditions
 

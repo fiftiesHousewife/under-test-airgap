@@ -42,18 +42,24 @@ class ResolutionTest {
     void settlesEachConflictByTheFirstSuccess() {
         final CreateRules both = model(rule("maxLength", Evidence.DATABASE_SCHEMA, "3"),
                 rule("maxLength", Evidence.API_DOCUMENT, "5"));
-        both.settle(Map.of("loan.reference", "abc"));
-        both.settle(Map.of("loan.reference", "abcde"));
         final CreateRules looser = model(rule("enum", Evidence.BYTECODE, "FLAT"),
                 rule("enum", Evidence.API_DOCUMENT, "FLAT", "BALLOON"));
-        looser.settle(Map.of("loan.reference", "BALLOON"));
+        final CreateRules unsettled = model(rule("required", Evidence.BYTECODE),
+                rule("maxLength", Evidence.API_DOCUMENT, "5"));
 
         assertAll(
-                () -> assertThat(both.conflicts()).extracting(Conflict::getResolution)
+                () -> assertThat(both.conflicts(List.of(sent("abc"), sent("abcde"))))
+                        .extracting(Conflict::getResolution)
                         .containsExactly(Resolution.MET_BY_BOTH),
-                () -> assertThat(looser.conflicts()).extracting(Conflict::getResolution)
+                () -> assertThat(looser.conflicts(List.of(sent("BALLOON"))))
+                        .extracting(Conflict::getResolution)
                         .containsExactly(Resolution.LOOSER_HELD),
-                () -> assertThat(model(rule("required", Evidence.BYTECODE), rule("maxLength", Evidence.API_DOCUMENT,
-                        "5")).conflicts()).extracting(Conflict::getResolution).containsExactly(Resolution.OPEN));
+                () -> assertThat(unsettled.conflicts(List.of()))
+                        .extracting(Conflict::getResolution)
+                        .containsExactly(Resolution.OPEN));
+    }
+
+    private static Map<String, String> sent(final String reference) {
+        return Map.of("loan.reference", reference);
     }
 }

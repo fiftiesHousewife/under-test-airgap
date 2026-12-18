@@ -58,7 +58,7 @@ class CreateRulesTest {
         final CreateRules rules = new CreateRules();
         rules.add(List.of(rule("enum", Evidence.BYTECODE, "A"), rule("enum", Evidence.SQL, "B")));
         assertAll(() -> assertThat(decided(rules, "enum", BODY)).contains(List.of("A")),
-                () -> assertThat(rules.conflicts()).singleElement()
+                () -> assertThat(rules.conflicts(List.of())).singleElement()
                         .satisfies(conflict -> assertThat(conflict.valueOnlyTheLooserTakes()).contains("B")));
     }
 
@@ -86,7 +86,7 @@ class CreateRulesTest {
         rules.add(List.of(rule("enum", Evidence.SQL, "A")));
         rules.add(List.of(rule("enum", Evidence.SQL, "A"), rule("enum", Evidence.BYTECODE, "A", "B")));
         assertAll(() -> assertThat(decided(rules, "enum", BODY)).contains(List.of("A")),
-                () -> assertThat(rules.conflicts()).isEmpty());
+                () -> assertThat(rules.conflicts(List.of())).isEmpty());
     }
 
     @Test

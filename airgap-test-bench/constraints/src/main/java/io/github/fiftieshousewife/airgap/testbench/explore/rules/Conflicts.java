@@ -30,8 +30,16 @@ final class Conflicts {
         return STATING.contains(evidence);
     }
 
-    // The conflict's resolution by the body of a success: which of its rules the value sent met, where that can be told
-    static Resolution settled(final Conflict conflict, final Map<String, String> body) {
+    // The conflict's resolution by the first success that settles it: which of its rules the value sent met
+    static Resolution settled(final Conflict conflict, final List<Map<String, String>> successes) {
+        return successes.stream()
+                .map(body -> settledBy(conflict, body))
+                .filter(resolution -> resolution != Resolution.OPEN)
+                .findFirst()
+                .orElse(Resolution.OPEN);
+    }
+
+    private static Resolution settledBy(final Conflict conflict, final Map<String, String> body) {
         final Optional<Boolean> looser = MeetsAll.judged(conflict.getLooser(), body);
         return MeetsAll.judged(conflict.getStricter(), body)
                 .flatMap(stricter -> looser.map(met -> resolution(stricter, met)))

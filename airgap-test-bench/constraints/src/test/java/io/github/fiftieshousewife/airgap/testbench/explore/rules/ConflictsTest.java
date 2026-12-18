@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class ConflictsTest {
 
     private static List<Conflict> conflicts(final Rule... rules) {
-        return model(rules).conflicts();
+        return model(rules).conflicts(List.of());
     }
 
     @Test

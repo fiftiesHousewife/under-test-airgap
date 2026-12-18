@@ -2,10 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +23,6 @@ public final class CreateRules {
 
     private final RuleIndex rules = new RuleIndex();
     private int changes;
-    private final Map<List<Object>, Resolution> settled = new HashMap<>();
 
     /** @param read rules read from one source, each joined to the one it read before; anything new is a version */
     public void add(final Collection<Rule> read) {
@@ -82,22 +79,15 @@ public final class CreateRules {
     }
 
     /**
+     * @param successes the bodies of the create's successes, in the order sent
      * @return each conflict among the sources that state the fields' rules, the database schema, the Java classes, the
-     *     SQL and the code's comparisons, and the API document, the stricter rule first (see {@link Conflict})
+     *     SQL and the code's comparisons, and the API document, the stricter rule first (see {@link Conflict}), each
+     *     settled by the first success that shows which rule held (see {@link Resolution})
      */
-    public List<Conflict> conflicts() {
+    public List<Conflict> conflicts(final List<Map<String, String>> successes) {
         return Conflicts.of(rules.all()).stream()
-                .map(conflict -> conflict.toBuilder()
-                        .resolution(settled.getOrDefault(key(conflict), Resolution.OPEN))
-                        .build())
+                .map(conflict -> conflict.toBuilder().resolution(Conflicts.settled(conflict, successes)).build())
                 .collect(Collectors.toList());
-    }
-
-    /** @param body the body of a success, which settles each conflict not settled yet (see {@link Resolution}) */
-    public void settle(final Map<String, String> body) {
-        Conflicts.of(rules.all()).stream()
-                .filter(conflict -> Conflicts.settled(conflict, body) != Resolution.OPEN)
-                .forEach(conflict -> settled.putIfAbsent(key(conflict), Conflicts.settled(conflict, body)));
     }
 
     /**
@@ -141,10 +131,5 @@ public final class CreateRules {
         return rules.of(path, keyword).stream()
                 .filter(rule -> rule.holdsFor(body))
                 .collect(Collectors.toList());
-    }
-
-    private static List<Object> key(final Conflict conflict) {
-        return Arrays.asList(conflict.getPath(), conflict.getKeyword(), conflict.getStricter().getEvidence(),
-                conflict.getLooser().getEvidence());
     }
 }

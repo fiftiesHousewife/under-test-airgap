@@ -88,7 +88,7 @@ public final class TriedRules {
         final List<Rule> messages = MessageRules.of(read, body, route);
         model.add(messages);
         model.add(ItemFields.of(read.getText(), tries.paths(), route));
-        addSent(read, tries, body);
+        model.add(SentValueRules.of(read, tries, route));
         return read.toBuilder()
                 .typed(TypeRules.typed(messages, model, body))
                 .clearRequired()
@@ -98,14 +98,6 @@ public final class TriedRules {
                 .lookups(ReferencedRows.of(model, read, tries))
                 .clearColumnConstraints()
                 .build();
-    }
-
-    // What the values sent showed, and, after a success, how each conflict between sources was settled
-    private void addSent(final TryOutcome read, final CreateTries tries, final Map<String, String> body) {
-        model.add(SentValueRules.of(read, tries, route));
-        if (read.getStatus() / 100 == 2) {
-            model.settle(body);
-        }
     }
 
     // What the schema holds on the column each value was written to, on the one field that sent it; not true or false,
