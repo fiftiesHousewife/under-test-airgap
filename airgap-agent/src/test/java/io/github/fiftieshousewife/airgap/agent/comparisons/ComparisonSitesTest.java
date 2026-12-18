@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.agent.requests.ServedRequests;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +16,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 @DisplayName("Each comparison is kept with which comparison of its method it is, so two on one line are told apart")
 class ComparisonSitesTest {
+
+    private static final Pattern SITE = Pattern.compile(
+            "\"at\":\"[^\"]*Product\\.checked:(\\d+)\",\"comparison\":(\\d+),\"kind\":\"(\\w+)\"");
 
     static {
         ServedRequests.whenEnded(Comparisons::ended);
@@ -27,21 +30,14 @@ class ComparisonSitesTest {
     @Test
     @DisplayName("A branch on a getter and a null check on one line are kept at one line, as two comparisons")
     void keepsTwoComparisonsOnOneLineApart() throws IOException, ReflectiveOperationException {
-        Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
-        final Class<?> rewritten = ComparisonsTest.rewritten();
-        ComparisonsTest.inRequest("r5", () -> {
-            final Object product = rewritten.getConstructor(String.class, List.class, boolean.class)
-                    .newInstance("standard", Collections.emptyList(), false);
-            rewritten.getMethod("checked", String.class).invoke(product, (Object) null);
-        });
+        final List<String> sites = ProductCalls.comparisonsOf(folder, (product, made) ->
+                        product.getMethod("checked", String.class).invoke(made, (Object) null)).stream()
+                .map(SITE::matcher)
+                .filter(Matcher::find)
+                .map(site -> String.format(Locale.ROOT, "line %s, comparison %s, %s", site.group(1), site.group(2),
+                        site.group(3)))
+                .collect(Collectors.toList());
 
-        assertThat(Files.readAllLines(folder.resolve("calls-comparisons.jsonl"), StandardCharsets.UTF_8).stream()
-                        .filter(line -> line.contains("Product.checked:"))
-                        .map(line -> line.replaceAll(".*(\"at\":\"[^\"]*\",\"comparison\":\\d+,\"kind\":\"\\w+\").*",
-                                "$1").replaceAll("\"at\":\"[^\"]*:", "line:"))
-                        .collect(Collectors.toList()))
-                .containsExactly(
-                        "line:68\",\"comparison\":0,\"kind\":\"branch\"",
-                        "line:68\",\"comparison\":1,\"kind\":\"null\"");
+        assertThat(sites).containsExactly("line 68, comparison 0, branch", "line 68, comparison 1, null");
     }
 }
