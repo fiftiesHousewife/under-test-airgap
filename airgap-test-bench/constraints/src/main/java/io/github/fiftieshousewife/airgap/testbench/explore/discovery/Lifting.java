@@ -2,15 +2,14 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origin;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origins;
+import io.github.fiftieshousewife.airgap.testbench.explore.validators.OwnFields;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
-import org.objectweb.asm.tree.VarInsnNode;
 
 // A callee's checks put in its caller's terms at one call site: a parameter becomes the value the site gives it, and a
 // field of the object called on becomes the value a call along the receiver chain set it from, each builder method
@@ -54,7 +53,7 @@ final class Lifting {
     // A call on the caller's own object leaves the field the caller's; else the receiver chain shows what set it
     private Optional<Origin> fieldOf(final CallSite site, final String field) {
         final Optional<AbstractInsnNode> receiver = site.objectCalledOn(origins);
-        return receiver.filter(Lifting::isThis).isPresent() ? Optional.of(Origin.builder().field(field).build())
+        return receiver.filter(OwnFields::isThis).isPresent() ? Optional.of(Origin.builder().field(field).build())
                 : stored(receiver, field, 0);
     }
 
@@ -82,9 +81,5 @@ final class Lifting {
 
     private static Origin unplaced(final Origin origin) {
         return Origin.builder().field(origin.getField()).calls(origin.getCalls()).build();
-    }
-
-    private static boolean isThis(final AbstractInsnNode loaded) {
-        return loaded.getOpcode() == Opcodes.ALOAD && ((VarInsnNode) loaded).var == 0;
     }
 }

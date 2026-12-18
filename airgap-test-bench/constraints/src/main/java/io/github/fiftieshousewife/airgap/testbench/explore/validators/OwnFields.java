@@ -6,9 +6,11 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-// A value read from a field of the object a method is called on, as a builder's check reads the value an earlier call
-// set; any other value no rule of Origins reads is checked
-final class OwnFields {
+/**
+ * A value read from a field of the object a method is called on, as a builder's check reads the value an earlier call
+ * set; any other value no rule of Origins reads is checked.
+ */
+public final class OwnFields {
 
     private OwnFields() {
     }
@@ -19,7 +21,8 @@ final class OwnFields {
         return own ? Origin.builder().field(((FieldInsnNode) made).name).build() : Origin.checked();
     }
 
-    private static boolean isThis(final AbstractInsnNode loaded) {
-        return loaded.getOpcode() == Opcodes.ALOAD && ((VarInsnNode) loaded).var == 0;
+    /** @param loaded an instruction that put a value on the stack @return whether it loaded {@code this} */
+    public static boolean isThis(final AbstractInsnNode loaded) {
+        return loaded instanceof VarInsnNode && loaded.getOpcode() == Opcodes.ALOAD && ((VarInsnNode) loaded).var == 0;
     }
 }
