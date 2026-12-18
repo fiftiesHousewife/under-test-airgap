@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.FailureT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.MissingIds;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.NumberInputs;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
@@ -63,7 +63,7 @@ final class ExampleOrOut {
     }
 
     private static boolean refersToRows(final SentBody sent, final String field) {
-        return sent.firstBody().rules().model().decided(field, Kinds.REFERENCES, sent.values()).isPresent();
+        return sent.firstBody().rules().model().effectiveRule(field, RuleKind.REFERENCES, sent.values()).isPresent();
     }
 
     // Whether a field blamed while it held its marker, with no example to send, was sent a plain value of its type

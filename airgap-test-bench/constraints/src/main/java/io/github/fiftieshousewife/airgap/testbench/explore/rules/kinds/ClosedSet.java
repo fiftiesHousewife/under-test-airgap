@@ -39,7 +39,7 @@ final class ClosedSet implements Kind {
     public <T extends Held> Optional<Order<T>> ordered(final T one, final T other) {
         final boolean oneInside = other.getValues().containsAll(one.getValues());
         final boolean otherInside = one.getValues().containsAll(other.getValues());
-        final boolean oneStricter = oneInside || !otherInside && one.rank() <= other.rank();
+        final boolean oneStricter = oneInside || !otherInside && one.firmness() <= other.firmness();
         final T stricter = oneStricter ? one : other;
         final T looser = oneStricter ? other : one;
         return Optional.of(new Order<>(stricter, looser, looser.getValues().stream()

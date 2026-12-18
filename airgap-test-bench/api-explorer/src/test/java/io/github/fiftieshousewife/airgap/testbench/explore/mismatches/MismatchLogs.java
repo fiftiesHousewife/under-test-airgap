@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.mismatches;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreateResults;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -24,12 +24,12 @@ final class MismatchLogs {
     private final List<Object> results = new ArrayList<>();
 
     static Map<String, Object> notTaken() {
-        final Map<String, Object> notTaken = broken(rule("POST /loans", Evidence.MESSAGE));
-        notTaken.put("keyword", Kinds.NOT_TAKEN.keyword());
+        final Map<String, Object> notTaken = broken(rule("POST /loans", RuleSource.MESSAGE));
+        notTaken.put("keyword", RuleKind.NOT_TAKEN.keyword());
         return notTaken;
     }
 
-    static Map<String, Object> rule(final String where, final Evidence evidence, final String... values) {
+    static Map<String, Object> rule(final String where, final RuleSource evidence, final String... values) {
         final Map<String, Object> rule = new LinkedHashMap<>();
         rule.put("keyword", "enum");
         rule.put("values", List.of(values));

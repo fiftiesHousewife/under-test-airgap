@@ -36,8 +36,7 @@ class GrownListsTest {
     @Test
     void sendsEachItemAfterTheFirstWithTheNextValueTheCodeTakesAndACountingNumber() {
         final GrownLists lists = lists();
-        lists.take(Collections.singletonMap("allocationRule",
-                Arrays.asList("DUE_FEE", "DUE_PENALTY", "IN_ADVANCE_FEE")));
+        lists.take("allocationRule", Arrays.asList("DUE_FEE", "DUE_PENALTY", "IN_ADVANCE_FEE"));
         final Map<String, String> sending = new LinkedHashMap<>();
         sending.put(RULE, "DUE_FEE");
         sending.put(POSITION, "1");

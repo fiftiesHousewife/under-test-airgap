@@ -5,17 +5,17 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
  * the database's schema and the bytecode together first, then the API document, then a failure's message, then a
  * field's name, which is a guess.
  */
-public enum Evidence {
+public enum RuleSource {
     COMPARISON(0), SQL(0), DATABASE_SCHEMA(0), BYTECODE(0), API_DOCUMENT(1), MESSAGE(2), NAME(3);
 
     private final int order;
 
-    Evidence(final int rank) {
+    RuleSource(final int rank) {
         this.order = rank;
     }
 
     /** @return 0 for the firmest sources, higher for weaker ones */
-    public int rank() {
+    public int firmness() {
         return order;
     }
 }

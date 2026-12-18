@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +47,7 @@ class EitherFieldsTest {
     }
 
     private static Rule notTaken(final Condition when) {
-        return Rule.builder().path("clientId").kind(Kinds.NOT_TAKEN).evidence(Evidence.BYTECODE)
+        return Rule.builder().path("clientId").kind(RuleKind.NOT_TAKEN).evidence(RuleSource.BYTECODE)
                 .where("validate").when(when).build();
     }
 }

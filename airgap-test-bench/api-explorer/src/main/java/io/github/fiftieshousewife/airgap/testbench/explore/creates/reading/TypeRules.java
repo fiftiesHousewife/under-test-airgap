@@ -2,10 +2,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.NumberInputs;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.util.ArrayList;
@@ -28,7 +28,7 @@ final class TypeRules {
         final String text = Objects.toString(read.getText(), "");
         final List<Rule> rules = new ArrayList<>();
         NumberInputs.named(text, body.keySet())
-                .forEach(path -> rules.add(about(path, route).kind(Kinds.TYPE).value("number").build()));
+                .forEach(path -> rules.add(about(path, route).kind(RuleKind.TYPE).value("number").build()));
         TypedMessages.types(text + "\n" + Objects.toString(read.getThrown(), ""), body)
                 .forEach((path, java) -> typeOf(java)
                         .ifPresent(type -> rules.add(about(path, route).keyword(type.getKeyword())
@@ -39,13 +39,14 @@ final class TypeRules {
 
     // The plain value of the type the model holds for each field this try's message typed, from the firmest source;
     // the message's own where that source's type has none, as text, the JSON a reader of a number still takes, does
-    static Map<String, String> typed(final List<Rule> messages, final CreateRules model,
+    static Map<String, String> typed(final List<Rule> messages, final CreateRequestRules model,
             final Map<String, String> body) {
         final Map<String, String> typed = new LinkedHashMap<>();
         messages.stream()
                 .filter(TypeRules::isAboutType)
                 .forEach(rule -> {
-                    final Optional<String> firmest = model.decided(rule.getPath(), rule.getKeyword(), body)
+                    final Optional<String> firmest = model.effectiveRule(rule.getPath(),
+                            RuleKind.of(rule.getKeyword()), body)
                             .flatMap(TypeRules::plainOf);
                     (firmest.isPresent() ? firmest : plainOf(rule))
                             .ifPresent(plain -> typed.putIfAbsent(rule.getPath(), plain));
@@ -54,7 +55,7 @@ final class TypeRules {
     }
 
     static boolean isAboutType(final Rule rule) {
-        return rule.is(Kinds.TYPE) || rule.is(Kinds.FORMAT);
+        return rule.is(RuleKind.TYPE) || rule.is(RuleKind.FORMAT);
     }
 
     // The value a field of the rule's type is sent with no example: a format's own, else a number's or a boolean's
@@ -63,7 +64,7 @@ final class TypeRules {
             return Optional.empty();
         }
         final String value = rule.getValues().get(0);
-        if (rule.is(Kinds.FORMAT)) {
+        if (rule.is(RuleKind.FORMAT)) {
             return JavaTypes.plainOf(value);
         }
         return "boolean".equals(value) ? Optional.of("true") : Optional.of(NumberInputs.PLAIN)
@@ -73,15 +74,15 @@ final class TypeRules {
     private static Optional<Rule> typeOf(final String java) {
         final Optional<String> json = JavaTypes.jsonOf(java);
         if (json.isPresent()) {
-            return Optional.of(about("", "").kind(Kinds.TYPE).value(json.get()).build());
+            return Optional.of(about("", "").kind(RuleKind.TYPE).value(json.get()).build());
         }
-        return JavaTypes.formatOf(java, false).map(format -> about("", "").kind(Kinds.FORMAT).value(format).build());
+        return JavaTypes.formatOf(java, false).map(format -> about("", "").kind(RuleKind.FORMAT).value(format).build());
     }
 
     private static Rule.RuleBuilder about(final String path, final String route) {
         return Rule.builder()
                 .path(path)
-                .evidence(Evidence.MESSAGE)
+                .evidence(RuleSource.MESSAGE)
                 .where(route);
     }
 }

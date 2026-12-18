@@ -12,5 +12,5 @@ public interface Held {
     List<String> getValues();
 
     /** @return the rank of the rule's evidence, 0 for the firmest */
-    int rank();
+    int firmness();
 }

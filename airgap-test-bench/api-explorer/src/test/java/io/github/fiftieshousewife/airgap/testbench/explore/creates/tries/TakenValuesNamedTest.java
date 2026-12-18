@@ -5,7 +5,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TakenValuesTest.takenFrom;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +20,7 @@ class TakenValuesNamedTest {
                 .path("count")
                 .keyword("examples")
                 .values(List.of("10"))
-                .evidence(Evidence.COMPARISON)
+                .evidence(RuleSource.COMPARISON)
                 .where("4")
                 .build();
     }
@@ -35,7 +35,7 @@ class TakenValuesNamedTest {
                 .path("accountingRule")
                 .keyword("maximum")
                 .values(List.of("3"))
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.Products.validate")
                 .build();
         final TryOutcome namingName = TryOutcome.builder().text("The parameter `name` is invalid").build();
@@ -73,13 +73,13 @@ class TakenValuesNamedTest {
                 .path("type")
                 .keyword("examples")
                 .values(List.of("CLIENT"))
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.Accounts.create")
                 .build();
         final Rule closed = constants.toBuilder()
                 .keyword("enum")
                 .values(List.of("LOAN", "CLIENT"))
-                .evidence(Evidence.DATABASE_SCHEMA)
+                .evidence(RuleSource.DATABASE_SCHEMA)
                 .build();
 
         assertThat(takenFrom(fields, constants, closed).offers(Map.of("type", "LOAN"), TryOutcome.builder().build()))
@@ -108,7 +108,7 @@ class TakenValuesNamedTest {
                 .path("repeatPassword")
                 .keyword("sameAs")
                 .values(List.of("password"))
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.Users.changePassword")
                 .build();
 
@@ -125,7 +125,7 @@ class TakenValuesNamedTest {
                 .path("validFrom")
                 .keyword("parsedWith")
                 .values(List.of("dateFormat", "locale"))
-                .evidence(Evidence.API_DOCUMENT)
+                .evidence(RuleSource.API_DOCUMENT)
                 .where("POST /standinginstructions")
                 .build();
         final Rule documented = parsed.toBuilder().keyword("examples").values(List.of("17 December 2026")).build();

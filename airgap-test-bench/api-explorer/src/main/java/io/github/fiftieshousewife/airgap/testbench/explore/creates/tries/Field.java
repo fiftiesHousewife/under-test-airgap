@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -41,18 +41,17 @@ public class Field {
      *     and whether it is required that the model decides
      */
     public static Map<String, Map<String, Object>> described(final Map<String, Field> fields,
-            final CreateRules model) {
-        final Map<String, Map<String, String>> limits = model.limitsByPath(fields.keySet(), Collections.emptyMap());
+            final CreateRequestRules model) {
         final Map<String, Map<String, Object>> described = new LinkedHashMap<>();
         fields.forEach((name, field) -> {
             final Map<String, Object> one = new LinkedHashMap<>();
             one.put("type", field.type);
             one.put("example", field.example);
-            one.put("allowed", model.decided(name, Kinds.ENUM, Collections.emptyMap())
+            one.put("allowed", model.effectiveRule(name, RuleKind.ENUM, Collections.emptyMap())
                     .map(Rule::getValues)
                     .orElse(Collections.emptyList()));
-            one.put("limits", limits.getOrDefault(name, Collections.emptyMap()));
-            one.put("required", model.decided(name, Kinds.REQUIRED, Collections.emptyMap()).isPresent());
+            one.put("limits", Rule.limitsOf(model.effectiveRules(name, Collections.emptyMap())));
+            one.put("required", model.effectiveRule(name, RuleKind.REQUIRED, Collections.emptyMap()).isPresent());
             described.put(name, one);
         });
         return described;

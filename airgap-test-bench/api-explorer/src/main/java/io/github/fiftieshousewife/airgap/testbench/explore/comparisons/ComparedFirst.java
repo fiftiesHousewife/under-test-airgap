@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SentDates;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
@@ -53,8 +53,9 @@ public final class ComparedFirst implements BiFunction<Fault, Set<String>, List<
         if (fault != null) {
             final Set<String> names = paths.stream().map(FieldPaths::lastName)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
-            rules.addAll(ReadRules.byLastPart(read.apply(fault, names), paths, Rule.builder().path("").kind(Kinds.OTHER)
-                    .evidence(Evidence.BYTECODE).where(fault.getAt()).build()));
+            rules.addAll(ReadRules.byLastPart(read.apply(fault, names), paths,
+                    Rule.builder().path("").kind(RuleKind.OTHER)
+                    .evidence(RuleSource.BYTECODE).where(fault.getAt()).build()));
         }
         return rules;
     }

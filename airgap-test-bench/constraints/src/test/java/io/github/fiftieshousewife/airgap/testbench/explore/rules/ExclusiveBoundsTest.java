@@ -14,7 +14,7 @@ class ExclusiveBoundsTest {
 
     private static Optional<Boolean> meets(final String keyword, final String value) {
         return MeetsAll.judged(Rule.builder().path("rate").keyword(keyword).values(List.of("0"))
-                .evidence(Evidence.MESSAGE).where("a").build(), Map.of("rate", value));
+                .evidence(RuleSource.MESSAGE).where("a").build(), Map.of("rate", value));
     }
 
     @Test

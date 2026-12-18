@@ -18,15 +18,15 @@ import java.util.stream.Collectors;
 // states a rule on it, doesn't
 final class Conflicts {
 
-    private static final List<Evidence> STATING = Arrays.asList(Evidence.COMPARISON, Evidence.SQL,
-            Evidence.DATABASE_SCHEMA, Evidence.BYTECODE, Evidence.API_DOCUMENT);
+    private static final List<RuleSource> STATING = Arrays.asList(RuleSource.COMPARISON, RuleSource.SQL,
+            RuleSource.DATABASE_SCHEMA, RuleSource.BYTECODE, RuleSource.API_DOCUMENT);
 
-    private static final List<Evidence> SEEN = Arrays.asList(Evidence.COMPARISON, Evidence.SQL);
+    private static final List<RuleSource> SEEN = Arrays.asList(RuleSource.COMPARISON, RuleSource.SQL);
 
     private Conflicts() {
     }
 
-    static boolean isStating(final Evidence evidence) {
+    static boolean isStating(final RuleSource evidence) {
         return STATING.contains(evidence);
     }
 
@@ -92,7 +92,8 @@ final class Conflicts {
     private static Conflict stricterFirst(final Rule one, final Rule other) {
         return one.kind().ordered(one, other)
                 .map(order -> conflict(order.getStricter(), order.getLooser(), order.getOnlyLooserTakes()))
-                .orElseGet(() -> other.getEvidence().rank() < one.getEvidence().rank() ? conflict(other, one, null)
+                .orElseGet(() -> other.getEvidence().firmness() < one.getEvidence().firmness() ? conflict(other, one,
+                        null)
                         : conflict(one, other, null));
     }
 

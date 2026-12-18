@@ -8,9 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +28,7 @@ class TypeRulesTest {
     @DisplayName("A reader's message naming a Java type, the JDK's naming a UUID, and a sentence saying a value isn't"
             + " a valid number")
     void typesEachFieldAMessageShowsTheTypeOf() {
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         final TryOutcome next = added(model, TryOutcome.builder().status(400)
                 .text("Amount is not a valid number.")
                 .thrown("Cannot deserialize value of type `java.lang.Long` from String \"a3k9\"\n"
@@ -37,20 +38,20 @@ class TypeRulesTest {
         assertAll(
                 () -> assertThat(next.getTyped()).containsOnly(Map.entry("officeId", "1"),
                         Map.entry("reference", "00000000-0000-4000-8000-000000000001"), Map.entry("amount", "1")),
-                () -> assertThat(model.decided("officeId", "type", Map.of())).get()
+                () -> assertThat(model.effectiveRule("officeId", RuleKind.TYPE, Map.of())).get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("integer"),
-                                rule -> assertThat(rule.getEvidence()).isEqualTo(Evidence.MESSAGE)));
+                                rule -> assertThat(rule.getEvidence()).isEqualTo(RuleSource.MESSAGE)));
     }
 
     @Test
     @DisplayName("A type the bytecode holds for the field outranks the type a message shows")
     void sendsThePlainValueOfTheFirmestType() {
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(Rule.builder()
                 .path("officeId")
                 .keyword("type")
                 .value("boolean")
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("PostOfficesRequest")
                 .build()));
 
@@ -63,12 +64,12 @@ class TypeRulesTest {
     @DisplayName("A document typing the field as text, which a reader of a number still takes, leaves the message's"
             + " type to decide its value")
     void sendsTheMessagesPlainValueWhereTheFirmerTypeIsText() {
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(Rule.builder()
                 .path("officeId")
                 .keyword("type")
                 .value("string")
-                .evidence(Evidence.API_DOCUMENT)
+                .evidence(RuleSource.API_DOCUMENT)
                 .where("POST /offices")
                 .build()));
 
@@ -77,7 +78,7 @@ class TypeRulesTest {
                 .build()).getTyped()).containsOnly(Map.entry("officeId", "1"));
     }
 
-    private TryOutcome added(final CreateRules model, final TryOutcome read) {
+    private TryOutcome added(final CreateRequestRules model, final TryOutcome read) {
         return new TriedRules(model, "POST /offices", (ignored, ignoredPaths) -> List.of())
                 .added(read, Map.of(), tries);
     }

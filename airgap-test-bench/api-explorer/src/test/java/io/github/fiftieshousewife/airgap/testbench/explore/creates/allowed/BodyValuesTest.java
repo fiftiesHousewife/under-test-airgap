@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.util.HashMap;
 import java.util.List;
@@ -16,12 +16,12 @@ import org.junit.jupiter.api.Test;
 class BodyValuesTest {
 
     private static BodyValues kinds() {
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(Rule.builder()
                 .path("kind")
                 .keyword("enum")
                 .values(List.of("FIXED", "FLOAT"))
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.Loans.create")
                 .build()));
         return BodyValues.of(Map.of("kind", "string"), model);

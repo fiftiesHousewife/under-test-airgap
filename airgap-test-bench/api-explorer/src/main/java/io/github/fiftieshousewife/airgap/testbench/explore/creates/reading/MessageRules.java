@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.ListedValues;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.MessageLimits;
@@ -33,13 +33,13 @@ final class MessageRules {
 
     static List<Rule> of(final TryOutcome read, final Map<String, String> body, final String route) {
         final MessageRules found = new MessageRules(route);
-        listed(read, body).forEach((path, values) -> found.add(path, Kinds.ENUM.keyword(), values));
+        listed(read, body).forEach((path, values) -> found.add(path, RuleKind.ENUM.keyword(), values));
         MessageLimits.takenOnlyOtherwise(read.getText(), body)
-                .forEach(path -> found.add(path, Kinds.NOT_TAKEN.keyword(), Collections.emptyList()));
+                .forEach(path -> found.add(path, RuleKind.NOT_TAKEN.keyword(), Collections.emptyList()));
         MessageLimits.of(read.getText(), body).forEach((path, limits) -> limits
                 .forEach((keyword, value) -> found.add(path, keyword, Collections.singleton(value))));
         Rejections.mostCharacters(read.getText(), body)
-                .forEach((path, most) -> found.add(path, Kinds.MAX_LENGTH.keyword(),
+                .forEach((path, most) -> found.add(path, RuleKind.MAX_LENGTH.keyword(),
                         Collections.singleton(String.valueOf(most))));
         found.rules.addAll(TypeRules.of(read, body, route));
         return found.rules;
@@ -50,7 +50,7 @@ final class MessageRules {
                 .path(path)
                 .keyword(keyword)
                 .values(values)
-                .evidence(Evidence.MESSAGE)
+                .evidence(RuleSource.MESSAGE)
                 .where(route)
                 .build());
     }

@@ -12,32 +12,32 @@ import java.util.stream.Collectors;
 // Kind.combined): closed sets intersected, keeping the first rule's order, and the first rule's set when they share no
 // value (a conflict, see Conflicts); a lower bound the highest, an upper bound the lowest; values to try, and values
 // refused, joined; any other keyword the first rule's
-final class Deciding {
+final class EffectiveRule {
 
-    private Deciding() {
+    private EffectiveRule() {
     }
 
     static Optional<Rule> of(final List<Rule> live) {
-        final List<Rule> deciding = deciding(live);
+        final List<Rule> deciding = effectiveRules(live);
         if (deciding.isEmpty()) {
             return Optional.empty();
         }
         final Rule first = deciding.get(0);
         return Optional.of(deciding.size() == 1 ? first
-                : first.kind().combined(deciding).map(Deciding::built).orElse(first));
+                : first.kind().combined(deciding).map(EffectiveRule::built).orElse(first));
     }
 
-    private static List<Rule> deciding(final List<Rule> live) {
+    private static List<Rule> effectiveRules(final List<Rule> live) {
         final List<Rule> stating = live.stream()
                 .filter(rule -> Conflicts.isStating(rule.getEvidence()))
-                .sorted(Comparator.comparingInt(rule -> rule.getEvidence().rank()))
+                .sorted(Comparator.comparingInt(rule -> rule.getEvidence().firmness()))
                 .collect(Collectors.toList());
         return stating.size() > 1 && stating.get(0).kind().canMeetAll(stating) ? stating : firmest(live);
     }
 
     private static List<Rule> firmest(final List<Rule> live) {
-        final int best = live.stream().mapToInt(rule -> rule.getEvidence().rank()).min().orElse(Integer.MAX_VALUE);
-        return live.stream().filter(rule -> rule.getEvidence().rank() == best).collect(Collectors.toList());
+        final int best = live.stream().mapToInt(rule -> rule.getEvidence().firmness()).min().orElse(Integer.MAX_VALUE);
+        return live.stream().filter(rule -> rule.getEvidence().firmness() == best).collect(Collectors.toList());
     }
 
     private static Rule built(final Combination<Rule> combination) {

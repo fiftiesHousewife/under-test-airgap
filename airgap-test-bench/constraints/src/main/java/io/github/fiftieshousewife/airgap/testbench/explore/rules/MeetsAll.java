@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,11 +13,11 @@ import java.util.Optional;
 // rule that can't be judged from the value alone. A rule under a condition is judged only while the body meets it
 public final class MeetsAll {
 
-    private final CreateRules model;
+    private final CreateRequestRules model;
 
     /** @param model a create's model */
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The create's own model, read as its rules grow")
-    public MeetsAll(final CreateRules model) {
+    public MeetsAll(final CreateRequestRules model) {
         this.model = model;
     }
 
@@ -30,7 +30,7 @@ public final class MeetsAll {
     public boolean of(final String path, final String value, final Map<String, String> body) {
         final Map<String, String> holding = new HashMap<>(body);
         holding.put(path, value);
-        return model.deciding(path, holding).stream().allMatch(rule -> meets(rule, holding));
+        return model.effectiveRules(path, holding).stream().allMatch(rule -> meets(rule, holding));
     }
 
     /**
@@ -43,10 +43,10 @@ public final class MeetsAll {
     public boolean firmest(final String path, final String value, final Map<String, String> body) {
         final Map<String, String> holding = new HashMap<>(body);
         holding.put(path, value);
-        final List<Rule> deciding = model.deciding(path, holding);
-        final int firmest = deciding.stream().mapToInt(rule -> rule.getEvidence().rank()).min().orElse(0);
+        final List<Rule> deciding = model.effectiveRules(path, holding);
+        final int firmest = deciding.stream().mapToInt(rule -> rule.getEvidence().firmness()).min().orElse(0);
         return deciding.stream()
-                .filter(rule -> rule.getEvidence().rank() == firmest)
+                .filter(rule -> rule.getEvidence().firmness() == firmest)
                 .allMatch(rule -> meets(rule, holding));
     }
 
@@ -57,7 +57,7 @@ public final class MeetsAll {
      *     for one that can't be judged from the value alone
      */
     public static boolean meets(final Rule rule, final Map<String, String> body) {
-        return body.get(rule.getPath()) == null || (rule.is(Kinds.PARSED_WITH)
+        return body.get(rule.getPath()) == null || (rule.is(RuleKind.PARSED_WITH)
                 ? judged(rule, body).orElse(true) : rule.kind().valueMeets(rule, body));
     }
 
@@ -68,7 +68,7 @@ public final class MeetsAll {
      *     (see DocumentedDates); empty where that can't be told, as for a pattern or a field not sent
      */
     public static Optional<Boolean> judged(final Rule rule, final Map<String, String> body) {
-        if (!rule.is(Kinds.PARSED_WITH)) {
+        if (!rule.is(RuleKind.PARSED_WITH)) {
             return rule.kind().judged(rule, body);
         }
         final String value = body.get(rule.getPath());

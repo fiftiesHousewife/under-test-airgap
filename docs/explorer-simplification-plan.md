@@ -123,7 +123,7 @@ says:
 
 The sources that state a field's rules can disagree: a column of 50 characters behind a field the API document allows
 100 for, an enum in the Java class narrower than the document's, a `NOT NULL` column behind a field the document holds
-optional. Each such disagreement is one `Conflict`, read in one place, `CreateRules.conflicts()`, from the rules the
+optional. Each such disagreement is one `Conflict`, read in one place, `CreateRequestRules.conflicts()`, from the rules the
 model holds:
 
 | Part | What it holds |
@@ -212,7 +212,7 @@ saying so.
 1. **Close the gaps in the tests.** Make the small lending API record the comparisons its own checks make, as it
    records its exceptions. Add tests for `ComparedFirst` and for `ComparedValues` (dropping the sent value, `size`,
    places past 50). Add a lending create whose 400 has no exception and whose closed set only a comparison shows.
-2. **The model's types.** `Rule`, `Evidence` and a model for each create, in `constraints`, with the ranking above.
+2. **The model's types.** `Rule`, `RuleSource` and a model for each create, in `constraints`, with the ranking above.
    Nothing reads it yet.
 3. **Comparisons from every try.** Read each try's comparisons by its request id, the marker try's included, into the
    model, matched by the marker's value alone. The new lending create reaches a 2xx on the first try after the marker.
@@ -236,7 +236,7 @@ saying so.
    firmest type that has one. A later date is a `minimum` rule at a message's rank, below the day past a date the
    code compared it with. A field whose value the SQL found by a referred-to column holds a `references` rule. The
    run's date written in a quoted pattern, a guess, goes only to a field nothing else changed in the try.
-   **Conflicts.** `Conflict` and `CreateRules.conflicts()`, from the model's rules, with the resolution strategy and
+   **Conflicts.** `Conflict` and `CreateRequestRules.conflicts()`, from the model's rules, with the resolution strategy and
    each conflict's resolution, as [Conflicts](#conflicts) says. Next: the run writes each create's conflicts to a file
    with its own schema, and the generated schema deficiency tests read it. Then
    [the database schema in the model](#the-database-schema-in-the-model), rule by rule.

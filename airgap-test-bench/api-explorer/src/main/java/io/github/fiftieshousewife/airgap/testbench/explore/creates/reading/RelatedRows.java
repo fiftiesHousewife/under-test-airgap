@@ -2,9 +2,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
@@ -26,7 +26,7 @@ final class RelatedRows {
     private RelatedRows() {
     }
 
-    static List<Lookup> of(final CreateRules model, final TryOutcome read, final Map<String, String> body) {
+    static List<Lookup> of(final CreateRequestRules model, final TryOutcome read, final Map<String, String> body) {
         final List<Lookup> lookups = new ArrayList<>();
         if (read.getStatus() / 100 == 5 || read.getJoinReads().isEmpty()) {
             return lookups;
@@ -59,9 +59,9 @@ final class RelatedRows {
     }
 
     // The table.column each field's value refers to, by the model's rules from any source
-    private static Map<String, String> targets(final CreateRules model, final Map<String, String> body) {
+    private static Map<String, String> targets(final CreateRequestRules model, final Map<String, String> body) {
         final Map<String, String> targets = new HashMap<>();
-        body.keySet().forEach(path -> model.decided(path, Kinds.REFERENCES, body)
+        body.keySet().forEach(path -> model.effectiveRule(path, RuleKind.REFERENCES, body)
                 .map(Rule::getValues)
                 .filter(values -> !values.isEmpty())
                 .ifPresent(values -> targets.put(path, SqlNames.plain(values.get(0)))));

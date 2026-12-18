@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.plan;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.discovery.EntityLookups;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.objectweb.asm.tree.ClassNode;
@@ -21,9 +21,9 @@ final class LookupRules {
         return lookups.of(method.getKey().name, method.getValue()).entrySet().stream()
                 .map(field -> Rule.builder()
                         .path(field.getKey())
-                        .kind(Kinds.REFERENCES)
+                        .kind(RuleKind.REFERENCES)
                         .value(field.getValue())
-                        .evidence(Evidence.BYTECODE)
+                        .evidence(RuleSource.BYTECODE)
                         .where(where)
                         .build());
     }

@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -67,8 +67,8 @@ final class DocumentedDates {
 
     // The rules on a date that parses with the pair's pattern and locale, the rule it is read for holding its path
     private static List<Rule> under(final List<String> pair, final Rule date, final String example) {
-        return Arrays.asList(date.toBuilder().kind(Kinds.PARSED_WITH).clearValues().values(pair).build(),
-                date.toBuilder().kind(Kinds.EXAMPLES).clearValues().value(example).build(),
+        return Arrays.asList(date.toBuilder().kind(RuleKind.PARSED_WITH).clearValues().values(pair).build(),
+                date.toBuilder().kind(RuleKind.EXAMPLES).clearValues().value(example).build(),
                 neededBeside(date, pair.get(0), date.getPath()),
                 neededBeside(date, pair.get(1), date.getPath()));
     }
@@ -80,7 +80,7 @@ final class DocumentedDates {
     }
 
     private static Rule neededBeside(final Rule about, final String needed, final String date) {
-        return about.toBuilder().path(needed).kind(Kinds.REQUIRED).clearValues().when(Condition.sent(date)).build();
+        return about.toBuilder().path(needed).kind(RuleKind.REQUIRED).clearValues().when(Condition.sent(date)).build();
     }
 
     private static List<String> fieldsMatching(final Map<String, String> examples, final Pattern shape) {

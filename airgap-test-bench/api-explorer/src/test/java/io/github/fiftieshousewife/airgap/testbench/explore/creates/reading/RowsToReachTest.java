@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
 import java.util.Arrays;
@@ -43,7 +43,7 @@ class RowsToReachTest {
     @DisplayName("A try that failed gets a row for each field the code looks up; one ended in a server error, none")
     void addsTheLookupsToAFailedTryButNotToAServerError() {
         final CreateTries tries = tries(fields(field("productId", "integer", "7586039")));
-        final TriedRules rules = new TriedRules(new CreateRules(), "POST /loans",
+        final TriedRules rules = new TriedRules(new CreateRequestRules(), "POST /loans",
                 (ignored, ignoredPaths) -> List.of(references("productId", "m_product_loan.id")));
         final String sent = tries.body().get("productId");
 
@@ -81,7 +81,8 @@ class RowsToReachTest {
     @DisplayName("A try that failed gets the row relating two ids a join table read didn't")
     void addsTheRelatingRowToAFailedTry() {
         final CreateTries tries = tries(fields(field("clientId", "integer", "1"), field("groupId", "integer", "3")));
-        final TriedRules rules = new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> List.of(
+        final TriedRules rules = new TriedRules(new CreateRequestRules(), "POST /loans", (ignored,
+                ignoredPaths) -> List.of(
                 references("clientId", "m_client.id"), references("groupId", "m_group.id")));
         final TryOutcome read = TryOutcome.builder().status(403).text("{}").joinRead(JoinRead.builder()
                 .table("m_group_client").column("group_id").refersTo("m_group.id").value(tries.body().get("groupId"))
@@ -108,11 +109,11 @@ class RowsToReachTest {
         return TryOutcome.builder().status(status).text("{}").build();
     }
 
-    private static CreateRules model() {
-        final CreateRules model = new CreateRules();
+    private static CreateRequestRules model() {
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(Arrays.asList(references("productId", "m_product_loan.id"), references("clientId", "m_client.id"),
                 references("groupId", "m_group.id"), Rule.builder().path("fundId").keyword("references")
-                        .value("m_fund.id").evidence(Evidence.SQL).where("POST /loans").build()));
+                        .value("m_fund.id").evidence(RuleSource.SQL).where("POST /loans").build()));
         return model;
     }
 
@@ -133,7 +134,7 @@ class RowsToReachTest {
     }
 
     private static Rule references(final String path, final String column) {
-        return Rule.builder().path(path).keyword("references").value(column).evidence(Evidence.BYTECODE)
+        return Rule.builder().path(path).keyword("references").value(column).evidence(RuleSource.BYTECODE)
                 .where("LoanAssembler.assemble").build();
     }
 }

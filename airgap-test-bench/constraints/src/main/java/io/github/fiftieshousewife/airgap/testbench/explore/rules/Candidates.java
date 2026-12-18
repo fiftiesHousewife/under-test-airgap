@@ -24,7 +24,7 @@ final class Candidates {
 
     Candidates(final Optional<Rule> closed, final Optional<Rule> refusing) {
         this.closedSet = closed.map(Rule::getValues).orElse(Collections.emptyList());
-        this.closedByTheCode = closed.filter(rule -> rule.getEvidence().rank() == 0).isPresent();
+        this.closedByTheCode = closed.filter(rule -> rule.getEvidence().firmness() == 0).isPresent();
         this.refused = refusing.map(Rule::getValues).orElse(Collections.emptyList());
     }
 

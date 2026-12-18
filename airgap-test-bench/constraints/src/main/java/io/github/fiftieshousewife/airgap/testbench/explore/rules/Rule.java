@@ -2,7 +2,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Held;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kind;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.Builder;
@@ -24,18 +26,18 @@ public class Rule implements Held {
     String keyword;
     @Singular
     List<String> values;
-    Evidence evidence;
+    RuleSource evidence;
     String where;
     Condition when;
 
     @Override
-    public int rank() {
-        return evidence.rank();
+    public int firmness() {
+        return evidence.firmness();
     }
 
     /** @return what the rule's keyword means */
     public Kind kind() {
-        return Kinds.of(keyword).kind();
+        return RuleKind.of(keyword).kind();
     }
 
     /**
@@ -47,11 +49,8 @@ public class Rule implements Held {
         return path.equals(field) && keyword.equals(word);
     }
 
-    /**
-     * @param of a kind of rule
-     * @return whether this rule's keyword is that kind's
-     */
-    public boolean is(final Kinds of) {
+    /** @return whether this rule is of the kind given */
+    public boolean is(final RuleKind of) {
         return of.keyword().equals(keyword);
     }
 
@@ -59,18 +58,27 @@ public class Rule implements Held {
      * @param body the body being chosen, by each field's path
      * @return whether the rule holds for it: always, unless it holds only under a condition the body doesn't meet
      */
-    public boolean holdsFor(final Map<String, String> body) {
+    public boolean appliesTo(final Map<String, String> body) {
         return when == null || when.isMetBy(body);
     }
 
-    /** Builds a rule, its keyword given as a kind's (see {@link Kinds}) or, where read as text, as that text. */
+    /**
+     * @param rules rules, such as a field's effective rules
+     * @return the first value of each that limits a value, such as {@code maxLength} or {@code minimum}, by its keyword
+     */
+    public static Map<String, String> limitsOf(final Collection<Rule> rules) {
+        final Map<String, String> limits = new LinkedHashMap<>();
+        rules.stream()
+                .filter(rule -> rule.kind().isLimit() && !rule.values.isEmpty())
+                .forEach(rule -> limits.put(rule.keyword, rule.values.get(0)));
+        return limits;
+    }
+
+    /** Builds a rule, its keyword given as a kind's (see {@link RuleKind}) or, where read as text, as that text. */
     public static class RuleBuilder {
 
-        /**
-         * @param of the kind of rule
-         * @return this builder, with the kind's keyword
-         */
-        public RuleBuilder kind(final Kinds of) {
+        /** @return this builder, with the keyword of the kind given */
+        public RuleBuilder kind(final RuleKind of) {
             return keyword(of.keyword());
         }
     }

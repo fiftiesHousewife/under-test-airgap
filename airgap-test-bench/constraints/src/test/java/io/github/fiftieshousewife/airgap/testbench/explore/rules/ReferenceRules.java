@@ -7,7 +7,7 @@ final class ReferenceRules {
     private ReferenceRules() {
     }
 
-    static Rule rule(final String keyword, final Evidence evidence, final String... values) {
+    static Rule rule(final String keyword, final RuleSource evidence, final String... values) {
         return Rule.builder()
                 .path("loan.reference")
                 .keyword(keyword)
@@ -17,8 +17,8 @@ final class ReferenceRules {
                 .build();
     }
 
-    static CreateRules model(final Rule... rules) {
-        final CreateRules model = new CreateRules();
+    static CreateRequestRules model(final Rule... rules) {
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(rules));
         return model;
     }

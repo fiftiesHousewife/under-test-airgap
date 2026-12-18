@@ -10,14 +10,15 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.NotTaken;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,14 +32,13 @@ class TriedRulesTest {
                 "PERSONAL", new Declared(false, Map.of(), List.of("BUSINESS", "FARM")),
                 "40", new Declared(false, Map.of("minimum", "1", "maximum", "12"), List.of())).entrySet()).build();
 
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         final TryOutcome next = new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of())
                 .added(read, Map.of(), tries);
 
         assertAll(
-                () -> assertThat(model.candidatesByPath(List.of("kind"), Map.of()))
-                        .containsExactly(Map.entry("kind", List.of("BUSINESS", "FARM"))),
-                () -> assertThat(model.limitsByPath(List.of("term"), Map.of()).get("term"))
+                () -> assertThat(model.candidates("kind", Map.of())).containsExactly("BUSINESS", "FARM"),
+                () -> assertThat(Rule.limitsOf(model.effectiveRules("term", Map.of())))
                         .containsOnly(Map.entry("minimum", "1"), Map.entry("maximum", "12")),
                 () -> assertThat(next.getColumnConstraints()).isEmpty());
     }
@@ -49,10 +49,11 @@ class TriedRulesTest {
         final TryOutcome read = TryOutcome.builder().status(400).text("{}").columnConstraints(Map.of(
                 "40", new Declared(false, Map.of("maximum", "12"), List.of())).entrySet()).build();
 
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of()).added(read, Map.of(), tries);
 
-        assertThat(model.limitsByPath(List.of("term", "grace"), Map.of())).isEmpty();
+        assertThat(Stream.of("term", "grace").map(path -> model.effectiveRules(path,
+                Map.of()))).allMatch(List::isEmpty);
     }
 
     @Test
@@ -61,19 +62,19 @@ class TriedRulesTest {
         final TryOutcome read = TryOutcome.builder().status(404).text("{}").columnConstraints(Map.of(
                 "true", new Declared(false, Map.of("maxLength", "1"), List.of())).entrySet()).build();
 
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         new TriedRules(model, "POST /glaccounts", (ignored, ignoredPaths) -> List.of()).added(read, Map.of(), tries);
 
-        assertThat(model.limitsByPath(List.of("manualEntriesAllowed"), Map.of())).isEmpty();
+        assertThat(model.effectiveRules("manualEntriesAllowed", Map.of())).isEmpty();
     }
 
     @Test
     @DisplayName("A field a source showed required stays required in later tries")
     void holdsAFieldRequiredFromTheTryItsSourceShowedItInOn() {
         final CreateTries tries = tries(fields(field("name", "string", "a3k9")));
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of())
-                .requiredBy(Set.of("officeId"), Evidence.BYTECODE)
+                .requiredBy(Set.of("officeId"), RuleSource.BYTECODE)
                 .added(TryOutcome.builder().status(400).text("{}").missing(Map.of("officeId", "integer")).build(),
                         Map.of(), tries);
 
@@ -87,20 +88,20 @@ class TriedRulesTest {
     @DisplayName("A field the application said it doesn't take is held so, and is required no more")
     void holdsAFieldNotTakenAndNoLongerRequired() {
         final CreateTries tries = tries(fields(field("name", "string", "a3k9")));
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         final TriedRules rules = new TriedRules(model, "POST /loans", (ignored, ignoredPaths) -> List.of())
-                .requiredBy(Set.of("officeId"), Evidence.MESSAGE);
+                .requiredBy(Set.of("officeId"), RuleSource.MESSAGE);
         rules.notTaken(List.of(new NotTaken("officeId", "7", "The parameter officeId is not supported.")));
 
         assertAll(
-                () -> assertThat(model.decided("officeId", Kinds.NOT_TAKEN, Map.of())).get()
+                () -> assertThat(model.effectiveRule("officeId", RuleKind.NOT_TAKEN, Map.of())).get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("7")),
                 () -> assertThat(rules.added(TryOutcome.builder().status(400).text("{}")
                         .missing(Map.of("officeId", "integer")).build(), Map.of(), tries).getRequired()).isEmpty());
     }
 
     private static Rule refusedKind() {
-        return Rule.builder().path("kind").keyword("not").values(Set.of("0")).evidence(Evidence.BYTECODE)
+        return Rule.builder().path("kind").keyword("not").values(Set.of("0")).evidence(RuleSource.BYTECODE)
                 .where("a.Validator.check").build();
     }
 
@@ -117,8 +118,7 @@ class TriedRulesTest {
 
         assertAll(
                 () -> assertThat(next.getNotTaken()).isEmpty(),
-                () -> assertThat(tries.model().candidatesByPath(List.of("kind"), tries.body()))
-                        .containsExactly(Map.entry("kind", List.of("2"))));
+                () -> assertThat(tries.model().candidates("kind", tries.body())).containsExactly("2"));
     }
 
     @Test
@@ -130,8 +130,7 @@ class TriedRulesTest {
         new TriedRules(tries.model(), "POST /loans", (ignored, ignoredPaths) -> List.of(refused))
                 .added(TryOutcome.builder().status(400).text("{}").build(), Map.of(), tries);
 
-        assertThat(tries.model().candidatesByPath(List.of("kind"), tries.body()))
-                .containsExactly(Map.entry("kind", List.of("1")));
+        assertThat(tries.model().candidates("kind", tries.body())).containsExactly("1");
     }
 
     @Test
@@ -139,7 +138,7 @@ class TriedRulesTest {
     void readsNoCodeRulesAfterASuccess() {
         final CreateTries tries = tries(fields(field("kind", "integer", "0")));
         final List<String> asked = new ArrayList<>();
-        new TriedRules(new CreateRules(), "POST /loans", (ignored, ignoredPaths) -> {
+        new TriedRules(new CreateRequestRules(), "POST /loans", (ignored, ignoredPaths) -> {
             asked.add("asked");
             return List.of();
         }).added(TryOutcome.builder().status(201).text("{}").build(), Map.of(), tries);

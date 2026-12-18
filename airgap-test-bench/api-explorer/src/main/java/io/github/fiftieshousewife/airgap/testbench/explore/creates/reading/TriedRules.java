@@ -5,11 +5,11 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.NotTaken;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.Arrays;
 import java.util.Collection;
@@ -24,10 +24,10 @@ import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 /**
- * What a try showed about a create's fields, added to its model (see {@link CreateRules}), and the values and limits
- * the model then holds for each field, for the next try: the code's values and comparisons, the checks its validators
- * make, what the schema holds on each column an INSERT wrote (the values a CHECK allows, the most characters a text
- * column takes), on the one field that sent the value bound there, and what a failure's message shows (see
+ * What a try showed about a create's fields, added to its model (see {@link CreateRequestRules}), and the values and
+ * limits the model then holds for each field, for the next try: the code's values and comparisons, the checks its
+ * validators make, what the schema holds on each column an INSERT wrote (the values a CHECK allows, the most characters
+ * a text column takes), on the one field that sent the value bound there, and what a failure's message shows (see
  * MessageRules, ItemFields), at a message's rank; the table a field's value refers to and a later day it was sent (see
  * SentValueRules); the plain value of each type a message showed, from the firmest source; and each row the code looks
  * a field up in that the try didn't reach, or two ids sent must be related by (see ReferencedRows). A success settles
@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 public final class TriedRules {
 
     private static final List<String> BOOLEANS = Arrays.asList("true", "false");
-    private final CreateRules model;
+    private final CreateRequestRules model;
     private final String route;
     private final BiFunction<Fault, Set<String>, List<Rule>> codeValues;
 
@@ -45,7 +45,7 @@ public final class TriedRules {
      * @param route the create's route, where its rules were read
      * @param codeValues the rules the code shows after a try, from its comparisons and class files */
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The create's own model, which it adds each try to")
-    public TriedRules(final CreateRules model, final String route,
+    public TriedRules(final CreateRequestRules model, final String route,
             final BiFunction<Fault, Set<String>, List<Rule>> codeValues) {
         this.model = model;
         this.route = route;
@@ -54,21 +54,20 @@ public final class TriedRules {
 
     /**
      * @param names fields a try lacked, each as the source that showed it holds it required
-     * @param evidence that source
      * @return these rules, each field's {@code required} rule added to the model
      */
-    public TriedRules requiredBy(final Collection<String> names, final Evidence evidence) {
+    public TriedRules requiredBy(final Collection<String> names, final RuleSource evidence) {
         names.forEach(name -> model.add(Collections.singletonList(about(name, evidence).toBuilder()
-                .kind(Kinds.REQUIRED)
+                .kind(RuleKind.REQUIRED)
                 .build())));
         return this;
     }
 
     /** @param fields each field a failure said the application doesn't take, held at a message's rank */
     public void notTaken(final Collection<NotTaken> fields) {
-        fields.forEach(field -> model.add(Collections.singletonList(about(field.getField(), Evidence.MESSAGE)
+        fields.forEach(field -> model.add(Collections.singletonList(about(field.getField(), RuleSource.MESSAGE)
                 .toBuilder()
-                .kind(Kinds.NOT_TAKEN)
+                .kind(RuleKind.NOT_TAKEN)
                 .values(field.getValue() == null ? Collections.emptySet() : Collections.singleton(field.getValue()))
                 .build())));
     }
@@ -107,7 +106,8 @@ public final class TriedRules {
         read.getColumnConstraints().forEach(each -> columns.put(each.getKey(), each.getValue()));
         body.forEach((path, value) -> Optional.ofNullable(columns.get(value))
                 .filter(ignored -> Collections.frequency(body.values(), value) == 1 && !BOOLEANS.contains(value))
-                .ifPresent(declared -> model.add(ReadRules.declared(declared, about(path, Evidence.DATABASE_SCHEMA)))));
+                .ifPresent(declared -> model.add(ReadRules.declared(declared, about(path,
+                        RuleSource.DATABASE_SCHEMA)))));
     }
 
     // The fields the model holds required, of those the create sends and those the try lacked, none it doesn't take;
@@ -122,8 +122,8 @@ public final class TriedRules {
 
     private Set<String> requiredIn(final TryOutcome read, final Set<String> paths, final Map<String, String> body) {
         return withLacked(paths, read).stream()
-                .filter(path -> model.decided(path, Kinds.REQUIRED, body).isPresent())
-                .filter(path -> !model.decided(path, Kinds.NOT_TAKEN, body).isPresent())
+                .filter(path -> model.effectiveRule(path, RuleKind.REQUIRED, body).isPresent())
+                .filter(path -> !model.effectiveRule(path, RuleKind.NOT_TAKEN, body).isPresent())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
@@ -133,7 +133,7 @@ public final class TriedRules {
         return all;
     }
 
-    private Rule about(final String path, final Evidence evidence) {
-        return Rule.builder().path(path).kind(Kinds.OTHER).evidence(evidence).where(route).build();
+    private Rule about(final String path, final RuleSource evidence) {
+        return Rule.builder().path(path).kind(RuleKind.OTHER).evidence(evidence).where(route).build();
     }
 }

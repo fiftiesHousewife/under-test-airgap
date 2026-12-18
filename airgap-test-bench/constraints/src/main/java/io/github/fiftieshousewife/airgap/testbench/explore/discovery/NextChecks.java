@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.PresenceTests;
 import java.util.Arrays;
 import java.util.Collections;
@@ -40,7 +40,7 @@ final class NextChecks {
     // condition, such as an enum's own test whose constants aren't known: it is needed only under that unknown
     // condition, so not kept
     static boolean isNeededPastAnUnreadTest(final Rule rule, final List<Compared> onTheBody) {
-        return rule.is(Kinds.REQUIRED) && onTheBody.size() > 1 && isUnreadTest(onTheBody.get(1),
+        return rule.is(RuleKind.REQUIRED) && onTheBody.size() > 1 && isUnreadTest(onTheBody.get(1),
                 onTheBody.get(0));
     }
 
@@ -48,7 +48,7 @@ final class NextChecks {
     // isn't taken: that test may go the other way, and the field be needed. A field sent where it isn't wanted is
     // refused with a message, so a required rule past such a test is kept
     static boolean isLeftOutPastATestOfState(final Rule rule, final List<Check> path) {
-        return rule.is(Kinds.NOT_TAKEN) && path.stream()
+        return rule.is(RuleKind.NOT_TAKEN) && path.stream()
                 .skip(1)
                 .anyMatch(Check::isOfState);
     }

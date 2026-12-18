@@ -36,11 +36,15 @@ public final class GrownLists {
         return fields;
     }
 
-    /** @param values the values the application's code takes for each field, by its path, kept by its last part */
-    public void take(final Map<String, List<String>> values) {
-        values.forEach((path, taken) -> this.taken.putIfAbsent(path.substring(path.lastIndexOf('.') + 1), taken));
+    /**
+     * @param path a field's whole path
+     * @param values the values the model holds for it, if any, kept for the field's last name
+     */
+    public void take(final String path, final List<String> values) {
+        if (!values.isEmpty()) {
+            taken.putIfAbsent(path.substring(path.lastIndexOf('.') + 1), values);
+        }
     }
-
     /** @return each item's field sent after a list's first item, by its indexed path */
     public Map<String, String> items() {
         return Collections.unmodifiableMap(sentItems);

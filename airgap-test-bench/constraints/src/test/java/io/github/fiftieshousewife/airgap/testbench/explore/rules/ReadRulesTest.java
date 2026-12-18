@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Compariso
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Outcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.TriedComparisons;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -25,7 +25,7 @@ class ReadRulesTest {
     }
 
     private static Rule examplesOf(final String path, final String... values) {
-        return Rule.builder().path(path).keyword("examples").values(List.of(values)).evidence(Evidence.COMPARISON)
+        return Rule.builder().path(path).keyword("examples").values(List.of(values)).evidence(RuleSource.COMPARISON)
                 .where("r-1").build();
     }
 
@@ -69,7 +69,7 @@ class ReadRulesTest {
 
     @Test
     void givesClassFilesValuesToEachPathWithThatLastPart() {
-        final Rule about = Rule.builder().path("").keyword("").evidence(Evidence.BYTECODE).where("a.B:1").build();
+        final Rule about = Rule.builder().path("").keyword("").evidence(RuleSource.BYTECODE).where("a.B:1").build();
         assertThat(ReadRules.byLastPart(Map.of("type", List.of("LOAN")), List.of("loan.type", "fee.type", "code"),
                 about)).extracting(Rule::getPath, Rule::getKeyword, Rule::getValues).containsExactly(
                         tuple("loan.type", "examples", List.of("LOAN")),
@@ -81,12 +81,12 @@ class ReadRulesTest {
         assertThat(ReadRules.checked(Map.of("$.frequency", new Declared(false, Map.of("maximum", "12"), List.of()),
                 "missing", new Declared(true, Map.of(), List.of())), List.of("rule.frequency", "code"), "a.B"))
                 .extracting(Rule::getPath, Rule::getKeyword, Rule::getValues, Rule::getEvidence)
-                .containsExactly(tuple("rule.frequency", "maximum", List.of("12"), Evidence.BYTECODE));
+                .containsExactly(tuple("rule.frequency", "maximum", List.of("12"), RuleSource.BYTECODE));
     }
 
     @Test
     void makesARuleOfEachDeclaredConstraint() {
-        final Rule about = Rule.builder().path("code").keyword("").evidence(Evidence.BYTECODE).where("a.B").build();
+        final Rule about = Rule.builder().path("code").keyword("").evidence(RuleSource.BYTECODE).where("a.B").build();
         assertThat(ReadRules.declared(new Declared(true, Map.of("maxLength", "8"), List.of("A", "B")), about))
                 .extracting(Rule::getKeyword, Rule::getValues).containsExactly(
                         tuple("required", List.of()),
@@ -102,7 +102,7 @@ class ReadRulesTest {
         assertThat(compared(List.of(new Comparison("contains", null, List.of("name"), taken, Outcome.NONE),
                 new Comparison("contains", null, List.of("legacyFee"), taken, Outcome.NONE)), body))
                 .extracting(Rule::getPath, Rule::getKeyword)
-                .containsExactly(tuple("legacyFee", Kinds.NOT_TAKEN.keyword()));
+                .containsExactly(tuple("legacyFee", RuleKind.NOT_TAKEN.keyword()));
     }
 
     private static List<Rule> compared(final List<Comparison> comparisons, final Map<String, String> body) {

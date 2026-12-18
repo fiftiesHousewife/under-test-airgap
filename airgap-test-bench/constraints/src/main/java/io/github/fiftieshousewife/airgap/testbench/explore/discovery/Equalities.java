@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.Origin;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
@@ -26,9 +26,9 @@ final class Equalities {
     static Optional<Rule> rule(final List<Check> path, final List<Compared> onTheBody, final String where) {
         return path.isEmpty() ? Optional.empty() : of(path.get(0)).map(pair -> Rule.builder()
                 .path(pair.getKey())
-                .kind(Kinds.SAME_AS)
+                .kind(RuleKind.SAME_AS)
                 .value(pair.getValue())
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where(where)
                 .build())
                 .map(rule -> when(rule, onTheBody));

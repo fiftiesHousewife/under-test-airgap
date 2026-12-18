@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -40,15 +40,15 @@ final class ItemFields {
     private void pair(final String list, final String one, final String other) {
         final String onePath = pathOf(list, one);
         final String otherPath = pathOf(list, other);
-        final Rule.RuleBuilder rule = Rule.builder().evidence(Evidence.MESSAGE).where(route);
+        final Rule.RuleBuilder rule = Rule.builder().evidence(RuleSource.MESSAGE).where(route);
         if (!paths.contains(onePath)) {
             return;
         }
         if (!paths.contains(otherPath)) {
-            rules.add(rule.path(onePath).kind(Kinds.NOT_TAKEN).build());
+            rules.add(rule.path(onePath).kind(RuleKind.NOT_TAKEN).build());
             return;
         }
-        rules.add(rule.path(otherPath).kind(Kinds.REQUIRED).when(Condition.sent(onePath)).build());
+        rules.add(rule.path(otherPath).kind(RuleKind.REQUIRED).when(Condition.sent(onePath)).build());
     }
 
     private String pathOf(final String list, final String field) {

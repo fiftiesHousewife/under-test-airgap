@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -22,21 +22,21 @@ class RulesShownTest {
                                 "where", "POST /loans", "when", "kind in [FIXED]", "met", true))));
     }
 
-    private static CreateRules modelOfTerm() {
-        final CreateRules model = new CreateRules();
+    private static CreateRequestRules modelOfTerm() {
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(
                 Rule.builder()
                         .path("term")
                         .keyword("maximum")
                         .values(List.of("12"))
-                        .evidence(Evidence.BYTECODE)
+                        .evidence(RuleSource.BYTECODE)
                         .where("a.TermValidator.check")
                         .build(),
                 Rule.builder()
                         .path("term")
                         .keyword("minimum")
                         .values(List.of("1"))
-                        .evidence(Evidence.API_DOCUMENT)
+                        .evidence(RuleSource.API_DOCUMENT)
                         .where("POST /loans")
                         .when(new Condition("kind", List.of("FIXED")))
                         .build()));
@@ -46,12 +46,12 @@ class RulesShownTest {
     @Test
     @DisplayName("A field sent that the code doesn't take shows that rule unmet")
     void showsAFieldTheCodeDoesNotTakeAsUnmet() {
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(Rule.builder()
                 .path("fee")
-                .kind(Kinds.NOT_TAKEN)
+                .kind(RuleKind.NOT_TAKEN)
                 .values(List.of())
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.Loans.create")
                 .build()));
 

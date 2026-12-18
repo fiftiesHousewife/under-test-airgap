@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.plan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +16,7 @@ class RuleOnPathsTest {
             .path("repeatPassword")
             .keyword("sameAs")
             .value("password")
-            .evidence(Evidence.BYTECODE)
+            .evidence(RuleSource.BYTECODE)
             .where("a.Users.changePassword")
             .build();
 

@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,13 +27,13 @@ final class SentValueRules {
         read.getLookups().stream()
                 .filter(lookup -> lookup.isReferred() && lookup.isFound())
                 .forEach(lookup -> onlyHolding(body, lookup.getValue())
-                        .forEach(path -> rules.add(about(path, Evidence.SQL, route)
-                                .kind(Kinds.REFERENCES)
+                        .forEach(path -> rules.add(about(path, RuleSource.SQL, route)
+                                .kind(RuleKind.REFERENCES)
                                 .value(referred(lookup))
                                 .build())));
         tries.sources(body).forEach((path, source) -> {
             if ("later_date".equals(source)) {
-                rules.add(about(path, Evidence.MESSAGE, route).kind(Kinds.MINIMUM).value(body.get(path)).build());
+                rules.add(about(path, RuleSource.MESSAGE, route).kind(RuleKind.MINIMUM).value(body.get(path)).build());
             }
         });
         return rules;
@@ -53,7 +53,7 @@ final class SentValueRules {
         return holding.size() == 1 ? holding : Collections.emptyList();
     }
 
-    private static Rule.RuleBuilder about(final String path, final Evidence evidence, final String route) {
+    private static Rule.RuleBuilder about(final String path, final RuleSource evidence, final String route) {
         return Rule.builder()
                 .path(path)
                 .evidence(evidence)

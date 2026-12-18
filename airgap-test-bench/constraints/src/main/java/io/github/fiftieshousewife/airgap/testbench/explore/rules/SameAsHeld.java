@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -11,13 +11,13 @@ import java.util.Optional;
 // held round, b equal to a where a must equal b, is passed over, so the two fields settle on one value
 final class SameAsHeld {
 
-    private static final String KEYWORD = Kinds.SAME_AS.keyword();
+    private static final String KEYWORD = RuleKind.SAME_AS.keyword();
 
     private SameAsHeld() {
     }
 
     static boolean isNew(final Rule rule, final RuleIndex held) {
-        if (!rule.is(Kinds.SAME_AS) || rule.getValues().isEmpty()) {
+        if (!rule.is(RuleKind.SAME_AS) || rule.getValues().isEmpty()) {
             return true;
         }
         final String other = rule.getValues().get(0);

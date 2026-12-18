@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Deque;
@@ -84,7 +84,7 @@ final class OtherValues {
     }
 
     private List<String> closedSet(final String name) {
-        return sent.firstBody().rules().model().decided(name, Kinds.ENUM, sent.values())
+        return sent.firstBody().rules().model().effectiveRule(name, RuleKind.ENUM, sent.values())
                 .map(Rule::getValues)
                 .orElse(Collections.emptyList());
     }

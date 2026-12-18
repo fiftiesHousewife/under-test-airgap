@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lists.G
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lists.ListItems;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.missing.DocumentedPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.missing.NullColumnFields;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -70,7 +70,7 @@ public final class CreateTries {
     }
 
     /** @return the create's model, which each try's reading adds its rules to and each value is chosen by */
-    public CreateRules model() {
+    public CreateRequestRules model() {
         return sent.firstBody().rules().model();
     }
 
@@ -115,7 +115,7 @@ public final class CreateTries {
     }
 
     private boolean grown(final TryOutcome outcome) {
-        lists.take(model().candidatesByPath(paths(), sent.values()));
+        paths().forEach(path -> lists.take(path, model().candidates(path, sent.values())));
         return lists.grow(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
     }

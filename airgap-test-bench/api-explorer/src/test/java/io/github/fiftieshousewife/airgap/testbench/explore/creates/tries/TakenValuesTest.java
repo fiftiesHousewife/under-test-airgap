@@ -4,8 +4,8 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.BodyValues;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,13 +21,13 @@ class TakenValuesTest {
                 .path(path)
                 .keyword("enum")
                 .values(List.of(values))
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.Charges.create")
                 .build();
     }
 
     static TakenValues takenFrom(final Map<String, Field> fields, final Rule... rules) {
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(rules));
         final Map<String, String> types = new LinkedHashMap<>();
         fields.forEach((name, field) -> types.put(name, field.getType()));
@@ -77,7 +77,7 @@ class TakenValuesTest {
         final Map<String, Field> fields = fieldsOf(
                 field("deliveryMethod", "string", null),
                 field("channel", "string", null));
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(
                 closedSet("deliveryMethod", "sms", "email"),
                 closedSet("channel", "sms", "email")));
@@ -114,7 +114,7 @@ class TakenValuesTest {
                 .path("validFrom")
                 .keyword("examples")
                 .values(List.of("29 June 2026"))
-                .evidence(Evidence.COMPARISON)
+                .evidence(RuleSource.COMPARISON)
                 .where("71")
                 .build();
 
@@ -128,9 +128,9 @@ class TakenValuesTest {
             + " with")
     void keepsTheRowAReferringFieldHoldsOverACodesComparison() {
         final Rule compared = Rule.builder().path("productId").keyword("examples").values(List.of("1"))
-                .evidence(Evidence.COMPARISON).where("73").build();
+                .evidence(RuleSource.COMPARISON).where("73").build();
         final Rule referred = Rule.builder().path("productId").keyword("references").values(List.of("m_product.id"))
-                .evidence(Evidence.BYTECODE).where("a.Assembler.assembleFrom").build();
+                .evidence(RuleSource.BYTECODE).where("a.Assembler.assembleFrom").build();
 
         assertThat(takenFrom(fieldsOf(field("productId", "integer", "1")), compared, referred)
                 .offers(Map.of("productId", "2"), TryOutcome.builder().text("submittedOnDate").build()))

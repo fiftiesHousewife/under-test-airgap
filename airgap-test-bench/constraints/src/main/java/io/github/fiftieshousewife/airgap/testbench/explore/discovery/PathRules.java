@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.discovery;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -57,7 +57,7 @@ public final class PathRules {
     // A field needed only on a path that tests it is sent, as a null check under parameterExists("x"), can't be
     // needed: left out, the path isn't taken
     private static boolean isGuarded(final Rule rule, final List<Compared> onTheBody) {
-        return rule.is(Kinds.REQUIRED) && onTheBody.stream()
+        return rule.is(RuleKind.REQUIRED) && onTheBody.stream()
                 .skip(1)
                 .anyMatch(check -> check.getPath().equals(rule.getPath()) && NextChecks.isSent(check));
     }
@@ -66,7 +66,7 @@ public final class PathRules {
     // test that another is sent: past a check of anything else, the failure is that check's
     private Optional<Rule> met(final Compared check, final Optional<Condition> when) {
         if (NextChecks.isSent(check)) {
-            return when.map(ignored -> rule(check, Kinds.NOT_TAKEN.keyword(), Collections.emptyList()));
+            return when.map(ignored -> rule(check, RuleKind.NOT_TAKEN.keyword(), Collections.emptyList()));
         }
         return met(check);
     }
@@ -80,7 +80,7 @@ public final class PathRules {
     }
 
     private Rule rule(final Compared check, final String keyword, final List<String> values) {
-        return Rule.builder().path(check.getPath()).keyword(keyword).values(values).evidence(Evidence.BYTECODE)
+        return Rule.builder().path(check.getPath()).keyword(keyword).values(values).evidence(RuleSource.BYTECODE)
                 .where(where).build();
     }
 

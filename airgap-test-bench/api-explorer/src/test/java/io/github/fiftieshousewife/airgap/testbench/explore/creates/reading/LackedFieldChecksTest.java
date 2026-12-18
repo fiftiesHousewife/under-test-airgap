@@ -30,7 +30,6 @@ class LackedFieldChecksTest {
                 Map.of("frequency", new Declared(true, Map.of(), List.of("0", "1", "2"))),
                 tries);
 
-        assertThat(tries.model().candidatesByPath(List.of("frequency"), tries.body()))
-                .containsExactly(Map.entry("frequency", List.of("0", "1", "2")));
+        assertThat(tries.model().candidates("frequency", tries.body())).containsExactly("0", "1", "2");
     }
 }

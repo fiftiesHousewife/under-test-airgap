@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.mismatches;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +33,7 @@ class HeldRule {
     // Whether the value broke it; a field the code doesn't take is shown unmet, but that's whether to send the
     // field, not which value
     boolean isBroken() {
-        return !met && !Kinds.NOT_TAKEN.keyword().equals(keyword);
+        return !met && !RuleKind.NOT_TAKEN.keyword().equals(keyword);
     }
 
     Map<String, Object> shown() {

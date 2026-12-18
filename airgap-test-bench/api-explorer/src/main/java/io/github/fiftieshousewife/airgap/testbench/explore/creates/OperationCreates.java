@@ -13,7 +13,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutc
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declarations;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.RulesShown;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.StartingRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
@@ -64,7 +64,7 @@ final class OperationCreates {
     CreateRun of(final Operation operation) {
         final Map<String, Declared> code = declared.of(operation);
         final Map<String, Field> fields = fieldsOf(operation, code);
-        final CreateRules model = StartingRules.of(operation, code, fields.keySet());
+        final CreateRequestRules model = StartingRules.of(operation, code, fields.keySet());
         sources.fields(operation.key(), Field.described(fields, model));
         final CreateRequests requests = new CreateRequests(operation);
         final CreateTries tries = new CreateTries(fields, rows, firsts.of(operation.key(), fields.values(), model));

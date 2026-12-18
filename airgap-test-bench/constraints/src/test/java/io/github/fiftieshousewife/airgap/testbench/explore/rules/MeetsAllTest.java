@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -16,12 +16,12 @@ class MeetsAllTest {
     private static final Map<String, String> BODY = Map.of("loan.kind", "FLOAT");
 
     private static Rule rule(final String keyword, final String... values) {
-        return Rule.builder().path(RATE).keyword(keyword).values(List.of(values)).evidence(Evidence.BYTECODE)
+        return Rule.builder().path(RATE).keyword(keyword).values(List.of(values)).evidence(RuleSource.BYTECODE)
                 .where("").build();
     }
 
-    private static CreateRules modelOf(final Rule... rules) {
-        final CreateRules model = new CreateRules();
+    private static CreateRequestRules modelOf(final Rule... rules) {
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(rules));
         return model;
     }
@@ -46,7 +46,7 @@ class MeetsAllTest {
     @Test
     @DisplayName("A value must meet all the rules at once, not just one")
     void needsEveryRuleMet() {
-        final CreateRules model = modelOf(rule("minimum", "1"), rule("maximum", "12"), rule("not", "5"));
+        final CreateRequestRules model = modelOf(rule("minimum", "1"), rule("maximum", "12"), rule("not", "5"));
         assertAll(
                 () -> assertThat(new MeetsAll(model).of(RATE, "5", BODY)).isFalse(),
                 () -> assertThat(new MeetsAll(model).of(RATE, "13", BODY)).isFalse(),
@@ -56,7 +56,7 @@ class MeetsAllTest {
     @Test
     @DisplayName("A rule under a condition on another field is judged only while the body meets the condition")
     void judgesARuleUnderAConditionOnlyWhenItHolds() {
-        final CreateRules model = modelOf(rule("minimum", "10").toBuilder()
+        final CreateRequestRules model = modelOf(rule("minimum", "10").toBuilder()
                 .when(new Condition("loan.kind", List.of("FIXED"))).build());
         assertAll(
                 () -> assertThat(new MeetsAll(model).of(RATE, "3", Map.of("loan.kind", "FIXED"))).isFalse(),
@@ -66,9 +66,9 @@ class MeetsAllTest {
     @Test
     @DisplayName("Rules about the field rather than its value, and a pattern that can't be read, turn no value away")
     void letsRulesAboutTheFieldPass() {
-        final CreateRules model = modelOf(
+        final CreateRequestRules model = modelOf(
                 rule("required", "true"),
-                rule(Kinds.NOT_TAKEN.keyword(), "x"),
+                rule(RuleKind.NOT_TAKEN.keyword(), "x"),
                 rule("examples", "9"),
                 rule("pattern", "[unclosed"));
         assertThat(new MeetsAll(model).of(RATE, "x", BODY)).isTrue();
@@ -77,6 +77,6 @@ class MeetsAllTest {
     @Test
     @DisplayName("A field with no rules takes any value")
     void takesAnyValueWithNoRules() {
-        assertThat(new MeetsAll(new CreateRules()).of(RATE, "anything", BODY)).isTrue();
+        assertThat(new MeetsAll(new CreateRequestRules()).of(RATE, "anything", BODY)).isTrue();
     }
 }

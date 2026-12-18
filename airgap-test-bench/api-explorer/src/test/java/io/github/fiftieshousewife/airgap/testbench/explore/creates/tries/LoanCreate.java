@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ReadRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.time.LocalDate;
@@ -64,14 +64,14 @@ public final class LoanCreate {
         return new FirstBodies(new UniqueValueMarkers(), today, "test").of(create, fields, documentRules(fields));
     }
 
-    public static CreateRules documentRules(final Collection<Field> fields) {
-        final CreateRules model = new CreateRules();
+    public static CreateRequestRules documentRules(final Collection<Field> fields) {
+        final CreateRequestRules model = new CreateRequestRules();
         fields.forEach(field -> model.add(ReadRules.declared(
                 new Declared(field.isRequired(), field.getLimits(), field.getAllowed()),
                 Rule.builder()
                         .path(field.getName())
                         .keyword("")
-                        .evidence(Evidence.API_DOCUMENT)
+                        .evidence(RuleSource.API_DOCUMENT)
                         .where("test")
                         .build())));
         return model;
@@ -82,7 +82,7 @@ public final class LoanCreate {
                 .path(path)
                 .keyword("examples")
                 .values(taken)
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.Loans.create")
                 .build())));
     }

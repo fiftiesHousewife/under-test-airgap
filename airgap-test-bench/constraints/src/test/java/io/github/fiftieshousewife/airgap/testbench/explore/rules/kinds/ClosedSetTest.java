@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class ClosedSetTest {
 
-    private static final Kind CLOSED = Kinds.ENUM.kind();
+    private static final Kind CLOSED = RuleKind.ENUM.kind();
 
     @Test
     @DisplayName("A value is judged by whether the set holds it")

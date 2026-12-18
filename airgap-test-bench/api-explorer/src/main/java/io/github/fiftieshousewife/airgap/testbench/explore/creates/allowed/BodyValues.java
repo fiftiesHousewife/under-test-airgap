@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,7 +27,7 @@ public final class BodyValues {
      * @param model the create's model
      * @return the values a body of those fields may hold under the model's rules
      */
-    public static BodyValues of(final Map<String, String> types, final CreateRules model) {
+    public static BodyValues of(final Map<String, String> types, final CreateRequestRules model) {
         return new BodyValues(types, new FieldValues(model, types));
     }
 
@@ -60,7 +60,7 @@ public final class BodyValues {
     }
 
     /** @return the create's model, which every source adds its rules to */
-    public CreateRules model() {
+    public CreateRequestRules model() {
         return values.rules();
     }
 
@@ -136,7 +136,7 @@ public final class BodyValues {
      */
     public Map<String, String> equalled(final Map<String, String> body) {
         final Map<String, String> equal = new LinkedHashMap<>();
-        body.keySet().forEach(field -> model().decided(field, Kinds.SAME_AS, body)
+        body.keySet().forEach(field -> model().effectiveRule(field, RuleKind.SAME_AS, body)
                 .map(rule -> body.get(rule.getValues().get(0)))
                 .ifPresent(value -> equal.put(field, value)));
         return equal;

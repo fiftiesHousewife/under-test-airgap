@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.util.List;
 import java.util.Map;
@@ -23,13 +23,13 @@ class FieldValuesTest {
                 .path(TERM)
                 .keyword(keyword)
                 .values(List.of(values))
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("")
                 .build();
     }
 
     private static Rule documented(final String keyword, final String value) {
-        return rule(keyword, value).toBuilder().evidence(Evidence.API_DOCUMENT).build();
+        return rule(keyword, value).toBuilder().evidence(RuleSource.API_DOCUMENT).build();
     }
 
     static FieldValues valuesOf(final Rule... rules) {
@@ -37,7 +37,7 @@ class FieldValuesTest {
     }
 
     private static FieldValues typed(final Map<String, String> types, final Rule... rules) {
-        final CreateRules model = new CreateRules();
+        final CreateRequestRules model = new CreateRequestRules();
         model.add(List.of(rules));
         return new FieldValues(model, types);
     }

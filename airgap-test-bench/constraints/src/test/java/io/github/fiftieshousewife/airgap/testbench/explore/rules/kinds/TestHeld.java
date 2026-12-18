@@ -21,7 +21,7 @@ class TestHeld implements Held {
     }
 
     @Override
-    public int rank() {
+    public int firmness() {
         return ranked;
     }
 }

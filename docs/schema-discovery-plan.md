@@ -301,7 +301,7 @@ Packages:
 
 | Package | Classes |
 |---|---|
-| `evidence` | `Evidence` (kind, rank, source id), `EvidenceKind`, `Source` |
+| `evidence` | `RuleSource` (kind, rank, source id), `EvidenceKind`, `Source` |
 | `sources` | `SqlRecordSource`, `HibernateScriptSource`, `EntitySource`, `MyBatisSource`, `TestScriptSource`, `CatalogSource` |
 | `parsing` | `StatementReader` (JSqlParser), `Aliases`, `Comparisons` |
 | `model` | `InferredSchema`, `InferredTable`, `InferredColumn`, `TypeGuess`, `KeyGuess` |

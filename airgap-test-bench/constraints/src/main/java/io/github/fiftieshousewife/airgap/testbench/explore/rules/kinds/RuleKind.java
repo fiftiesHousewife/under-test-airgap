@@ -7,7 +7,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Every keyword a rule can hold, each with its kind: {@link #of} finds one by its keyword. */
-public enum Kinds {
+public enum RuleKind {
     ENUM("enum", new ClosedSet()),
     EXAMPLES("examples", Joined.toTry()),
     NOT("not", Joined.refused()),
@@ -29,16 +29,16 @@ public enum Kinds {
     PARSED_WITH("parsedWith"),
     OTHER("");
 
-    private static final Map<String, Kinds> BY_KEYWORD = Collections.unmodifiableMap(Arrays.stream(values())
-            .collect(Collectors.toMap(Kinds::keyword, Function.identity())));
+    private static final Map<String, RuleKind> BY_KEYWORD = Collections.unmodifiableMap(Arrays.stream(values())
+            .collect(Collectors.toMap(RuleKind::keyword, Function.identity())));
     private final String word;
     private final Kind meaning;
 
-    Kinds(final String word) {
+    RuleKind(final String word) {
         this(word, new Other());
     }
 
-    Kinds(final String word, final Kind meaning) {
+    RuleKind(final String word, final Kind meaning) {
         this.word = word;
         this.meaning = meaning;
     }
@@ -47,7 +47,7 @@ public enum Kinds {
      * @param keyword a rule's keyword
      * @return its constant; {@link #OTHER} for a keyword no constant holds
      */
-    public static Kinds of(final String keyword) {
+    public static RuleKind of(final String keyword) {
         return BY_KEYWORD.getOrDefault(keyword, OTHER);
     }
 

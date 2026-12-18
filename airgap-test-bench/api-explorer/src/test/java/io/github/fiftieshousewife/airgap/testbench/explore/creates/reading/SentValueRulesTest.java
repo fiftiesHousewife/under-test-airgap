@@ -9,8 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -22,28 +23,28 @@ class SentValueRulesTest {
     @Test
     @DisplayName("The one field that sent the value refers to the table's column, from the SQL")
     void holdsTheFieldThatSentAFoundReferenceAsReferringToItsTable() {
-        final CreateRules model = read(tries(fields(field("officeId", "integer", "4"),
+        final CreateRequestRules model = read(tries(fields(field("officeId", "integer", "4"),
                 field("name", "string", "a3k9"))),
                 Lookup.builder().table("m_client").column("name").value("a3k9").unique(true).build());
 
         assertAll(
-                () -> assertThat(model.decided("officeId", "references", Map.of())).get()
+                () -> assertThat(model.effectiveRule("officeId", RuleKind.REFERENCES, Map.of())).get()
                         .satisfies(rule -> assertThat(rule.getValues()).containsExactly("m_office.id"),
-                                rule -> assertThat(rule.getEvidence()).isEqualTo(Evidence.SQL)),
-                () -> assertThat(model.decided("name", "references", Map.of())).isEmpty());
+                                rule -> assertThat(rule.getEvidence()).isEqualTo(RuleSource.SQL)),
+                () -> assertThat(model.effectiveRule("name", RuleKind.REFERENCES, Map.of())).isEmpty());
     }
 
     @Test
     @DisplayName("A value two fields sent is tied to neither")
     void tiesAFoundReferenceSeveralFieldsSentToNone() {
-        final CreateRules model = read(tries(fields(field("officeId", "integer", "4"),
+        final CreateRequestRules model = read(tries(fields(field("officeId", "integer", "4"),
                 field("staffId", "integer", "4"))));
 
-        assertThat(model.decided("officeId", "references", Map.of())).isEmpty();
+        assertThat(model.effectiveRule("officeId", RuleKind.REFERENCES, Map.of())).isEmpty();
     }
 
-    private static CreateRules read(final CreateTries tries, final Lookup... others) {
-        final CreateRules model = new CreateRules();
+    private static CreateRequestRules read(final CreateTries tries, final Lookup... others) {
+        final CreateRequestRules model = new CreateRequestRules();
         final TryOutcome.TryOutcomeBuilder read = TryOutcome.builder()
                 .status(400)
                 .text("{}")

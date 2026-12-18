@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.ArrayList;
@@ -53,7 +53,7 @@ class RequestedCreateTest {
     private void sentWithLocales(final Fault fault) {
         loans().sender(sending("{}", fault, 400, 200)).codeValues((ignored, paths) -> paths.contains("locale")
                 ? List.of(Rule.builder().path("locale").keyword("enum").values(List.of("en", "fr"))
-                        .evidence(Evidence.COMPARISON).where("r-1").build())
+                        .evidence(RuleSource.COMPARISON).where("r-1").build())
                 : List.of()).build().run(NO_ROWS);
     }
 

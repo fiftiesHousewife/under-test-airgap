@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.plan;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +18,7 @@ final class RuleOnPaths {
     }
 
     static Optional<Rule> of(final Rule rule, final Set<String> paths) {
-        final Optional<List<String>> values = rule.is(Kinds.SAME_AS) && !rule.getValues().isEmpty()
+        final Optional<List<String>> values = rule.is(RuleKind.SAME_AS) && !rule.getValues().isEmpty()
                 ? onPath(rule.getValues().get(0), paths).map(Collections::singletonList)
                 : Optional.of(rule.getValues());
         return onPath(rule.getPath(), paths).flatMap(path -> values.map(onPaths -> rule.toBuilder()

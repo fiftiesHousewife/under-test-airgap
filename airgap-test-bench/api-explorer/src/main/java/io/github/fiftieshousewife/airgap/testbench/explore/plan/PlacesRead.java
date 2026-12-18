@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.plan;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.nullkeys.EnumReads;
 import io.github.fiftieshousewife.airgap.testbench.explore.referencedata.EnumConstants;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -31,9 +31,9 @@ final class PlacesRead {
                 .flatMap(read -> EnumConstants.places(classes, read.getValue())
                         .map(places -> Stream.of(Rule.builder()
                                 .path(read.getKey())
-                                .kind(Kinds.ENUM)
+                                .kind(RuleKind.ENUM)
                                 .values(places)
-                                .evidence(Evidence.BYTECODE)
+                                .evidence(RuleSource.BYTECODE)
                                 .where(where)
                                 .build()))
                         .orElseGet(Stream::empty));

@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.time.LocalDate;
 import java.util.List;
@@ -20,12 +20,12 @@ class EqualFirstBodyTest {
         final List<Field> fields = List.of(
                 Field.builder().name("repeatPassword").type("string").build(),
                 Field.builder().name("password").type("string").build());
-        final CreateRules model = LoanCreate.documentRules(fields);
+        final CreateRequestRules model = LoanCreate.documentRules(fields);
         model.add(List.of(Rule.builder()
                 .path("repeatPassword")
                 .keyword("sameAs")
                 .value("password")
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.Users.changePassword")
                 .build()));
 

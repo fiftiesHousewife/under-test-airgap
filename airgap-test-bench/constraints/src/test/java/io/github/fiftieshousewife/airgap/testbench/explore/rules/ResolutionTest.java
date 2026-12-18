@@ -5,6 +5,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.rules.Referenc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -17,8 +18,8 @@ class ResolutionTest {
     @Test
     @DisplayName("A column shorter than the document allows decides the length sent, though the document ranks below")
     void sendsTheTighterBoundAcrossRanks() {
-        assertThat(model(rule("maxLength", Evidence.DATABASE_SCHEMA, "8"), rule("maxLength", Evidence.API_DOCUMENT,
-                "5")).decided("loan.reference", "maxLength", Map.of()).map(Rule::getValues))
+        assertThat(model(rule("maxLength", RuleSource.DATABASE_SCHEMA, "8"), rule("maxLength", RuleSource.API_DOCUMENT,
+                "5")).effectiveRule("loan.reference", RuleKind.MAX_LENGTH, Map.of()).map(Rule::getValues))
                 .contains(List.of("5"));
     }
 
@@ -26,13 +27,13 @@ class ResolutionTest {
     @DisplayName("Closed sets that share values decide together; ones that share none leave the firmest to decide")
     void sendsTheSharedValuesElseTheFirmestSet() {
         assertAll(
-                () -> assertThat(model(rule("enum", Evidence.BYTECODE, "FLAT", "DECLINING"),
-                        rule("enum", Evidence.API_DOCUMENT, "DECLINING", "BALLOON"))
-                        .decided("loan.reference", "enum", Map.of()).map(Rule::getValues))
+                () -> assertThat(model(rule("enum", RuleSource.BYTECODE, "FLAT", "DECLINING"),
+                        rule("enum", RuleSource.API_DOCUMENT, "DECLINING", "BALLOON"))
+                        .effectiveRule("loan.reference", RuleKind.ENUM, Map.of()).map(Rule::getValues))
                         .contains(List.of("DECLINING")),
-                () -> assertThat(model(rule("enum", Evidence.API_DOCUMENT, "BALLOON"),
-                        rule("enum", Evidence.BYTECODE, "FLAT"))
-                        .decided("loan.reference", "enum", Map.of()).map(Rule::getValues))
+                () -> assertThat(model(rule("enum", RuleSource.API_DOCUMENT, "BALLOON"),
+                        rule("enum", RuleSource.BYTECODE, "FLAT"))
+                        .effectiveRule("loan.reference", RuleKind.ENUM, Map.of()).map(Rule::getValues))
                         .contains(List.of("FLAT")));
     }
 
@@ -40,12 +41,12 @@ class ResolutionTest {
     @DisplayName("A success meeting both rules settles the conflict as met by both; one meeting only the looser shows"
             + " the stricter source is wrong")
     void settlesEachConflictByTheFirstSuccess() {
-        final CreateRules both = model(rule("maxLength", Evidence.DATABASE_SCHEMA, "3"),
-                rule("maxLength", Evidence.API_DOCUMENT, "5"));
-        final CreateRules looser = model(rule("enum", Evidence.BYTECODE, "FLAT"),
-                rule("enum", Evidence.API_DOCUMENT, "FLAT", "BALLOON"));
-        final CreateRules unsettled = model(rule("required", Evidence.BYTECODE),
-                rule("maxLength", Evidence.API_DOCUMENT, "5"));
+        final CreateRequestRules both = model(rule("maxLength", RuleSource.DATABASE_SCHEMA, "3"),
+                rule("maxLength", RuleSource.API_DOCUMENT, "5"));
+        final CreateRequestRules looser = model(rule("enum", RuleSource.BYTECODE, "FLAT"),
+                rule("enum", RuleSource.API_DOCUMENT, "FLAT", "BALLOON"));
+        final CreateRequestRules unsettled = model(rule("required", RuleSource.BYTECODE),
+                rule("maxLength", RuleSource.API_DOCUMENT, "5"));
 
         assertAll(
                 () -> assertThat(both.conflicts(List.of(sent("abc"), sent("abcde"))))

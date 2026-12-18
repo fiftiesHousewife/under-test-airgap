@@ -701,7 +701,7 @@ application's requirement. Part 3 of the design keeps them apart.
 
 **What the code does.** A field gets a `references` rule only from `EntityLookups`, which reads the bytecode for a
 body field passed to a repository's `findById`. A row the SQL lookups choose lives in `ChosenRows` and in the field's
-`ROW` state in `SentBody`. `CreateRules` and `FieldValues`, which the value chooser asks, never hear of it.
+`ROW` state in `SentBody`. `CreateRequestRules` and `FieldValues`, which the value chooser asks, never hear of it.
 
 **What follows.**
 
@@ -907,7 +907,7 @@ two fields is the same object.
 
 #### Part 3. One ruleset for each create, found before the first try and never changed
 
-Today `CreateRules` changes under the tries. Readers add rules after each failure, `refute` strikes a rule a try
+Today `CreateRequestRules` changes under the tries. Readers add rules after each failure, `refute` strikes a rule a try
 disproved, and `settled` keeps how each conflict was resolved. The values to try, the `examples` a comparison gives,
 are kept as rules beside what the code requires, at the same rank. So the model mixes three things that are not alike:
 what the application requires, the explorer's guesses, and what the tries showed. Because it changes as the tries go,
@@ -917,7 +917,7 @@ The design keeps the three apart:
 
 | What | Where it lives | How it changes |
 |---|---|---|
-| **The rules**: what the application requires of a value. A bound, a closed set, a type, a pattern, required, a reference with its conditions, a relation to a field or a row, a row's state, a selector, a group | One `CreateRules` for each create, built before the first try from the bytecode, the schema, the API document, and the marker try's comparisons and SQL, tied by place | Never changed. A rule found later, from a message or from a try that reached code the readers didn't, makes a new version holding the try as its evidence. Every version is kept, and each try records the version its body was chosen from |
+| **The rules**: what the application requires of a value. A bound, a closed set, a type, a pattern, required, a reference with its conditions, a relation to a field or a row, a row's state, a selector, a group | One `CreateRequestRules` for each create, built before the first try from the bytecode, the schema, the API document, and the marker try's comparisons and SQL, tied by place | Never changed. A rule found later, from a message or from a try that reached code the readers didn't, makes a new version holding the try as its evidence. Every version is kept, and each try records the version its body was chosen from |
 | **The guesses**: values to try, and the order to try them in | `ValueMaker`, worked out from the rules and the observations | Worked out again for each try. Never kept as rules |
 | **The observations**: each try's values, the outcome at each place it reached, its failure and the failure's site | The create's ledger, as [section 2](#2-a-ledger-of-each-creates-guesses) sets out | Only added to |
 
@@ -926,7 +926,7 @@ out, written through its builder `RuleOf`. A new kind, such as a reference with 
 state, a selector or a group, is one class with its own tests, not a keyword string read in several places. A rule
 from the SQL or the schema is added only through the builder.
 
-**What it replaces.** `CreateRules.add` after the first try; `refute`, `refuted` and `settled`; `examples` as a
+**What it replaces.** `CreateRequestRules.add` after the first try; `refute`, `refuted` and `settled`; `examples` as a
 kind of rule, which becomes the chooser's; and `FieldValues.isKnownByTheCode`.
 
 **What is hard.** Some rules can only be found after a failure: those in code the readers can't reach, and those only
@@ -936,7 +936,7 @@ how many there are.
 
 #### Part 4. One model of the rows a create names
 
-`CreateRules` gains a **row slot** for each id field, a list item's included. A slot holds:
+`CreateRequestRules` gains a **row slot** for each id field, a list item's included. A slot holds:
 
 | Part | From |
 |---|---|
@@ -1246,13 +1246,13 @@ Left:
 - Steps 2 to 10 of [the plan for one class for each kind of rule](explorer-rules-model-plan.md#the-steps): bounds,
   closed sets, values to try and refused, types, patterns, the rules about a field, `sameAs`, the builder `RuleOf`,
   and the old classes removed.
-- Then part 3 of the design. `CreateRules` is built once before the first try, and a later rule makes a new version.
+- Then part 3 of the design. `CreateRequestRules` is built once before the first try, and a later rule makes a new version.
   `refute` and `settled` go. Values to try move out of the rules into `ValueMaker`. Each try's line names the
   version it was chosen from.
 
 **Tests.**
 
-- Each of that plan's steps keeps every existing test as it is. `KindsTest` finds no keyword string outside `Kinds`.
+- Each of that plan's steps keeps every existing test as it is. `KindsTest` finds no keyword string outside `RuleKind`.
 - A test that a built ruleset can't be changed, and that a rule found after a failure makes a new version that holds
   the try.
 - The small lending API's `explore-sources.jsonl`, compared before and after.
@@ -1267,13 +1267,13 @@ behaviour.
 **Where it stands.** Built offline, in part:
 - the kinds for bounds, closed sets, values to try and refused, types, formats, patterns, `required` and `sameAs`:
   steps 2, 3, 5, 6 and 8 of the rules model's plan, with step 4's joining and part of step 7;
-- the old classes folded into the kinds, `Deciding`, `MeetsAll` and `Conflicts`, step 10;
+- the old classes folded into the kinds, `EffectiveRule`, `MeetsAll` and `Conflicts`, step 10;
 - `Rule`'s builder takes a kind, and no reader writes a keyword as a literal, step 9 in part;
 - `refute` and `settled` removed: a failure no longer removes a rule, and a conflict is settled from the bodies of
   the create's successes when its conflicts are asked for, not kept in the model;
 - each `add` that brings a rule or a value makes a new version of the create's rules, and each try's rules line in
   `explore-sources.jsonl` names the version its values were chosen from;
-- the values to try kept apart from the rules: `CreateRules` holds them in an index of their own, read only when
+- the values to try kept apart from the rules: `CreateRequestRules` holds them in an index of their own, read only when
   choosing values to offer. They make no version, judge no value, and aren't on a try's rules line;
 - one form for a field's rules: the explorer asks the model for a field's closed set, format, limits and whether it
   is required, rather than the copies its `Field` held; `Field` holds only what the API document gives, and the

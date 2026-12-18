@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -55,12 +55,12 @@ class TypedMarkerTest {
     @DisplayName("A bound the code holds shapes the first value, before any try fails")
     void meetsABoundTheCodeHolds() {
         final List<Field> fields = List.of(Field.builder().name("term").type("integer").build());
-        final CreateRules model = LoanCreate.documentRules(fields);
+        final CreateRequestRules model = LoanCreate.documentRules(fields);
         model.add(List.of(Rule.builder()
                 .path("term")
                 .keyword("maximum")
                 .values(List.of("12"))
-                .evidence(Evidence.BYTECODE)
+                .evidence(RuleSource.BYTECODE)
                 .where("a.TermValidator.check")
                 .build()));
 

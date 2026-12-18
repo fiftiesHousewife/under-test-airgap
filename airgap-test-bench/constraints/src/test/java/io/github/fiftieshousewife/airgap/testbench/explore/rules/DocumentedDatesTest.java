@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,16 +17,17 @@ class DocumentedDatesTest {
     private static final Map<String, String> EXAMPLES = Map.of("activationDate", "17 December 2026",
             "dateFormat", "dd MMMM yyyy", "locale", "en", "name", "Smith");
 
-    private static CreateRules model() {
-        final CreateRules model = new CreateRules();
-        model.add(DocumentedDates.of(EXAMPLES, Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT)
+    private static CreateRequestRules model() {
+        final CreateRequestRules model = new CreateRequestRules();
+        model.add(DocumentedDates.of(EXAMPLES, Rule.builder().path("").keyword("").evidence(RuleSource.API_DOCUMENT)
                 .where("POST /groups").build()));
         return model;
     }
 
     private static Optional<Boolean> meets(final String date, final String locale) {
         final Map<String, String> body = Map.of("activationDate", date, "dateFormat", "dd MMMM yyyy", "locale", locale);
-        return model().decided("activationDate", "parsedWith", body).flatMap(rule -> MeetsAll.judged(rule, body));
+        return model().effectiveRule("activationDate", RuleKind.PARSED_WITH,
+                body).flatMap(rule -> MeetsAll.judged(rule, body));
     }
 
     @Test
@@ -42,16 +44,17 @@ class DocumentedDatesTest {
     void needsThePatternAndTheLocaleBesideTheDate() {
         final Map<String, String> withDate = Map.of("activationDate", "17 December 2026");
         assertAll(
-                () -> assertThat(model().decided("dateFormat", "required", withDate)).isPresent(),
-                () -> assertThat(model().decided("locale", "required", withDate)).isPresent(),
-                () -> assertThat(model().decided("locale", "required", Map.of("name", "Smith"))).isEmpty());
+                () -> assertThat(model().effectiveRule("dateFormat", RuleKind.REQUIRED, withDate)).isPresent(),
+                () -> assertThat(model().effectiveRule("locale", RuleKind.REQUIRED, withDate)).isPresent(),
+                () -> assertThat(model().effectiveRule("locale", RuleKind.REQUIRED, Map.of("name",
+                        "Smith"))).isEmpty());
     }
 
     @Test
     @DisplayName("Without a pattern among the examples no field is tied to another")
     void readsNothingWithoutAPattern() {
         assertThat(DocumentedDates.of(Map.of("activationDate", "17 December 2026", "locale", "en"),
-                Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT).where("a").build()))
+                Rule.builder().path("").keyword("").evidence(RuleSource.API_DOCUMENT).where("a").build()))
                 .isEqualTo(List.of());
     }
 
@@ -72,7 +75,7 @@ class DocumentedDatesTest {
         examples.put("dateFormat", "dd MMMM yyyy");
         examples.put("locale", "en");
         examples.put("submittedOnDate", "17 December 2026");
-        assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT)
+        assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(RuleSource.API_DOCUMENT)
                 .where("POST /charges").build()).get(0).getValues()).containsExactly("dateFormat", "locale");
     }
 
@@ -87,7 +90,7 @@ class DocumentedDatesTest {
         examples.put("dateFormat", "dd MMMM yyyy");
         examples.put("locale", "en");
         examples.put("closeDate", "17 December 2026");
-        assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(Evidence.API_DOCUMENT)
+        assertThat(DocumentedDates.of(examples, Rule.builder().path("").keyword("").evidence(RuleSource.API_DOCUMENT)
                 .where("POST /accounts").build()).stream()
                 .filter(rule -> "parsedWith".equals(rule.getKeyword()))
                 .map(rule -> rule.getPath() + " " + rule.getValues()))

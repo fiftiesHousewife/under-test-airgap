@@ -17,8 +17,8 @@ optional `when` condition. Every class below tests the keyword string.
 |---|---|---|
 | `Meets` | constraints | Whether a body meets a rule: `required`, `sameAs`, `enum`, the four bounds, `type` |
 | `MeetsAll` | constraints | Whether a value meets every deciding rule: `examples`, `required`, `notTaken`, `references` always met; `not`, `pattern`; the rest through `Meets` |
-| `Candidates`, `CreateRules.candidates` | constraints | The values to offer: `sameAs` first, else `enum`, `examples`, less `not` |
-| `CreateRules.limitsByPath` | constraints | Which keywords are limits: all but the seven in `NOT_LIMITS` |
+| `Candidates`, `CreateRequestRules.candidates` | constraints | The values to offer: `sameAs` first, else `enum`, `examples`, less `not` |
+| `Rule.limitsOf` | constraints | Which keywords are limits: all but the seven in `NOT_LIMITS` |
 | `Combined` | constraints | Rules of equal rank as one: `enum` intersected, `examples` and `not` joined, bounds the tightest |
 | `MeetBoth` | constraints | Whether every stating source can be met at once: `enum` sharing a value, bounds |
 | `Stricter` | constraints | The stricter of two rules, and a value only the looser takes: `enum`, bounds, `type` |
@@ -75,7 +75,7 @@ public interface Kind {
   is today's `MeetsAll.meets`. The two differ for `not` and `pattern`, so both stay. Making them one is a separate,
   tested change.
 - `Combination` holds which rule to keep and its values. `Order` holds the stricter, the looser and the value only the
-  looser takes. `CreateRules` turns each into a `Rule` or a `Conflict`, so a kind builds no `Rule` itself.
+  looser takes. `CreateRequestRules` turns each into a `Rule` or a `Conflict`, so a kind builds no `Rule` itself.
 - `Offer` collects a field's values to try: an exact value (`sameAs`), a [closed set](../GLOSSARY.md#closed-set),
   values to try, values refused. `Candidates` reads the `Offer`, with its rules for the value held and the next value.
 
@@ -104,16 +104,16 @@ public interface Kind {
 | Finding a kind by its keyword | Needs a registry | `valueOf`-style lookup built in |
 | Behaviour shared by a family | One class with a field, such as `Bound.lower(LENGTH)` | Repeated, or a helper beside it |
 
-**Recommended: both, each for its strength.** The classes hold the behaviour. An enum, `Kinds`, is the registry: each
+**Recommended: both, each for its strength.** The classes hold the behaviour. An enum, `RuleKind`, is the registry: each
 constant holds its keyword and its kind, such as `MIN_LENGTH("minLength", Bound.lower(Measure.LENGTH))`.
-`Kinds.of("minLength")` finds it, and an unknown keyword finds `Other`. The package holds about 18 classes, under the
+`RuleKind.of("minLength")` finds it, and an unknown keyword finds `Other`. The package holds about 18 classes, under the
 limit of 20.
 
 `Rule` keeps its `keyword` string, so `RuleIndex`, the rules line and every test's `Rule.builder().keyword(...)` stay as
 they are. It gains one method:
 
 ```java
-public Kind kind() { return Kinds.of(keyword).kind(); }   // a lookup in a map built once
+public Kind kind() { return RuleKind.of(keyword).kind(); }   // a lookup in a map built once
 ```
 
 ### How the model uses a kind
@@ -122,15 +122,15 @@ public Kind kind() { return Kinds.of(keyword).kind(); }   // a lookup in a map b
 |---|---|
 | `Meets.of(rule, body)` | `rule.kind().judged(rule, body)` |
 | `MeetsAll.meets`'s three `if`s | `rule.kind().valueMeets(rule, body)` |
-| `Combined.of(rules)` | `first.kind().combined(rules)`, applied by `CreateRules` |
+| `Combined.of(rules)` | `first.kind().combined(rules)`, applied by `CreateRequestRules` |
 | `MeetBoth.canMeetAll` | `first.kind().canMeetAll(stating)` |
 | `Stricter.of(one, other)` | `one.kind().ordered(one, other)`, made a `Conflict` by `Conflicts` |
 | `NOT_LIMITS.contains(keyword)` | `!rule.kind().isLimit()` |
-| `CreateRules.candidates`' three `decided` calls | each deciding rule's `kind().offered(rule, offer)`, then `Candidates` |
+| `CreateRequestRules.candidates`' three `decided` calls | each deciding rule's `kind().offered(rule, offer)`, then `Candidates` |
 
 What stays outside the kinds:
 
-- **Evidence.** The ranking is the model's, the same for every kind: `CreateRules.firmest` filters refuted rules and
+- **Evidence.** The ranking is the model's, the same for every kind: `CreateRequestRules.firmest` filters refuted rules and
   rules whose `when` the body doesn't meet, `MeetBoth` keeps the firmest rank. A kind sees `rank()` only to break a tie
   in `ordered`.
 - **`when`.** The model filters by `Rule.holdsFor(body)` before a kind sees the rules, as now. `Conflicts` still leaves
@@ -140,20 +140,20 @@ What stays outside the kinds:
 ### How the value source and the readers use it
 
 - **The value source.** `FieldValues` and `TakenValues` keep their methods. `FieldValues.isKnownByTheCode` reads
-  `Kinds.ENUM` and `Kinds.EXAMPLES` rather than strings. `AllowedValues.fitted` moves onto `Bound.fitted(rule, value)`
+  `RuleKind.ENUM` and `RuleKind.EXAMPLES` rather than strings. `AllowedValues.fitted` moves onto `Bound.fitted(rule, value)`
   and `Matching`, in a later step, once `Declared`'s limit map is read as rules.
 - **The readers.** `ReadRules`, `ComparedPaths`, `SameAs`, `PathRules` (and through it `FrameRules`), `TypeRules`,
   `MessageRules`, `SentValueRules` and `TriedRules` write rules through the builder below. `ReadRules.declared` maps each
-  of `Declared`'s limit keys with `Kinds.of(key)`. `ConstraintLimits` and `CheckClauses` write `Declared`'s keys with
-  `Kinds.MINIMUM.keyword()` and the like.
-- **The rules line.** `RulesShown` and `HeldRule` read `NotTaken`'s behaviour through `Kinds.of`, so the writer and the
+  of `Declared`'s limit keys with `RuleKind.of(key)`. `ConstraintLimits` and `CheckClauses` write `Declared`'s keys with
+  `RuleKind.MINIMUM.keyword()` and the like.
+- **The rules line.** `RulesShown` and `HeldRule` read `NotTaken`'s behaviour through `RuleKind.of`, so the writer and the
   reader of `explore-sources.jsonl` agree.
 
 ## Each create's rules as a JSON Schema
 
 ### The mapping
 
-The model writes the rules that decide each field, as `CreateRules.deciding` returns them, as one JSON Schema
+The model writes the rules that decide each field, as `CreateRequestRules.deciding` returns them, as one JSON Schema
 (2020-12) for the create's body. A path such as `order.allocationRule` becomes nested `properties`. A list's items
 become `items`, which the writer reads from the field's type.
 
@@ -260,7 +260,7 @@ Rule bound = RuleOf.field("name").maxLength(50).from(Evidence.DATABASE_SCHEMA, "
   `type(text)`, `format(text)`, `required()`, `notTaken()`, `references(table, column)`, `sameAs(path)`.
 - Each returns a `Drafted`, with `when(condition)` and `from(evidence, where)`, which builds the `Rule`.
 - Readers that read a keyword at run time, such as `ReadRules.declared` from a limit key, keep
-  `Rule.builder().keyword(Kinds.of(key).keyword())`.
+  `Rule.builder().keyword(RuleKind.of(key).keyword())`.
 - New tests use the builder. Existing tests keep `Rule.builder()`.
 
 ## The steps
@@ -273,16 +273,16 @@ That step also makes each create's ruleset one that is built before the first tr
 
 | Step | What changes | What proves it |
 |---|---|---|
-| 1. The registry (done) | `Held`, `Kind` with its defaults, `Kinds` with every keyword mapped to `Other`; `Rule` implements `Held` and gains `kind()`. The model doesn't call them yet | `KindsTest`: each keyword in the rules line's schema description and each string literal the readers write has a constant |
+| 1. The registry (done) | `Held`, `Kind` with its defaults, `RuleKind` with every keyword mapped to `Other`; `Rule` implements `Held` and gains `kind()`. The model doesn't call them yet | `KindsTest`: each keyword in the rules line's schema description and each string literal the readers write has a constant |
 | 2. Bounds (done) | `Bound` holds what `Meets.within`, `Combined.tightest`, `MeetBoth`'s bounds and `Stricter.bounds` decide; those methods call it | `CreateRulesTest`, `ConflictsTest`, `MeetsAllTest`, which reach those classes; a new `BoundTest` |
 | 3. Closed sets (done) | `ClosedSet`, the same way, with `Conflicts.partOfTheSameSet` | As above; `ClosedSetTest` |
 | 4. Values to try and refused | `Examples`, `Refused`, `Offer`; `Candidates` reads the `Offer` | `CandidatesTest`, `CreateRulesTest`, `FieldValuesTest` |
 | 5. Types (done, but for `TypeRules.plainOf`) | `Typed`, `Format`; `TypeRules.plainOf` moves onto them | `TypeRulesTest`, `ConflictsTest` |
 | 6. Patterns (done) | `Matching` | `MeetsAllTest` |
-| 7. Rules about the field (in part: the `Required` kind; `limitsByPath` and `Conflicts` read `isLimit` and `isComparedAcrossSources`) | `Required` (with `Required.unheld`), `NotTaken`, `References`; `limitsByPath`, `RulesShown` and `HeldRule` read `isLimit` and the kind | `ConflictsTest`, `RulesShownTest`, the mismatches tests |
-| 8. `sameAs` (the kind done; `parsedWith` still judged in `MeetsAll`) | `SameAs` kind; `CreateRules.candidates` reads `Offer.exact` | `SameAsTest`, `CreateRulesTest` |
-| 9. The builder (in part: `Rule`'s builder takes `kind(Kinds)`, `Rule.is(Kinds)` asks a rule's kind, and no reader writes a keyword as a literal; the readers' other literals, such as `getLimits().get("format")`, remain) | `RuleOf`; the readers write through it or through `Kinds` | Each reader's tests; `KindsTest` now finds no keyword literal outside `Kinds` |
-| 10. Old classes go (done, but for `Required`, which finds the conflicts of its own kind) | `Meets` folds into `MeetsAll`, `Combined` and `MeetBoth` into `Deciding`, `Stricter` into `Conflicts`. They have no tests of their own | The tests above, unchanged |
+| 7. Rules about the field (in part: the `Required` kind; `Rule.limitsOf` and `Conflicts` read `isLimit` and `isComparedAcrossSources`) | `Required` (with `Required.unheld`), `NotTaken`, `References`; `Rule.limitsOf`, `RulesShown` and `HeldRule` read `isLimit` and the kind | `ConflictsTest`, `RulesShownTest`, the mismatches tests |
+| 8. `sameAs` (the kind done; `parsedWith` still judged in `MeetsAll`) | `SameAs` kind; `CreateRequestRules.candidates` reads `Offer.exact` | `SameAsTest`, `CreateRulesTest` |
+| 9. The builder (in part: `Rule`'s builder takes `kind(Kinds)`, `Rule.is(Kinds)` asks a rule's kind, and no reader writes a keyword as a literal; the readers' other literals, such as `getLimits().get("format")`, remain) | `RuleOf`; the readers write through it or through `RuleKind` | Each reader's tests; `KindsTest` now finds no keyword literal outside `RuleKind` |
+| 10. Old classes go (done, but for `Required`, which finds the conflicts of its own kind) | `Meets` folds into `MeetsAll`, `Combined` and `MeetBoth` into `EffectiveRule`, `Stricter` into `Conflicts`. They have no tests of their own | The tests above, unchanged |
 | 11. The schema | `RulesSchema` writes the `schema` line; the two schema files; the second-opinion test | `RulesSchemaTest` per row of the mapping table; the second-opinion test; the repo checks validate the new line against its schema |
 
 Until step 10, each old class stays and calls the kind, so the tests that reach it run unchanged against the new code.
@@ -296,7 +296,7 @@ is done, not as a keyword string before it.
 | Risk | What guards against it |
 |---|---|
 | A kind decides a little differently from the `if` it replaces, as `Meets` and `MeetsAll` do for `pattern` | Steps 2 to 8 change no test; `judged` and `valueMeets` stay apart |
-| `MeetsAll` runs for each candidate of each field on each try, so a slow `kind()` slows every create | `Kinds.of` is one lookup in a map built once; a field could cache it later if a recording shows the need |
+| `MeetsAll` runs for each candidate of each field on each try, so a slow `kind()` slows every create | `RuleKind.of` is one lookup in a map built once; a field could cache it later if a recording shows the need |
 | A cycle between `rules` and `rules/kinds` | Kinds see only `Held` and return `Combination` and `Order` |
 | A misspelt keyword string leaves a rule unread | `KindsTest` from step 1; the builder from step 9 |
 | The schema shows a body passing that the application refuses | The schema holds only what the model decides; the `rules` lines and the conflicts stay the record of the rest |

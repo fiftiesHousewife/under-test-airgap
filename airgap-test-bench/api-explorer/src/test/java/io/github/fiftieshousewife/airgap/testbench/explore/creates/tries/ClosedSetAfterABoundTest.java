@@ -6,7 +6,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.
 import static io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +28,7 @@ class ClosedSetAfterABoundTest {
                 .path(FROM)
                 .keyword("maximum")
                 .values(List.of("90"))
-                .evidence(Evidence.COMPARISON)
+                .evidence(RuleSource.COMPARISON)
                 .where("r-1")
                 .build()));
         tries.after(TryOutcome.builder().status(400).text("{\"errors\":[{\"developerMessage\":\"fromperiod.greater"

@@ -3,10 +3,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
 import java.util.ArrayList;
@@ -31,7 +31,7 @@ final class ReferencedRows {
     }
 
     // The rows the code looks up that the try didn't reach, and those two ids sent must be related by (RelatedRows)
-    static List<Lookup> of(final CreateRules model, final TryOutcome read, final CreateTries tries) {
+    static List<Lookup> of(final CreateRequestRules model, final TryOutcome read, final CreateTries tries) {
         final Map<String, String> body = tries.body();
         final List<Lookup> lookups = referenced(model, read, notFromRows(body, tries.sources(body)));
         lookups.addAll(RelatedRows.of(model, read, body));
@@ -39,7 +39,8 @@ final class ReferencedRows {
     }
 
     // sent: the fields a try sent no row's value, as notFromRows gives them
-    static List<Lookup> referenced(final CreateRules model, final TryOutcome read, final Map<String, String> sent) {
+    static List<Lookup> referenced(final CreateRequestRules model, final TryOutcome read, final Map<String,
+            String> sent) {
         final List<Lookup> lookups = new ArrayList<>();
         if (read.getStatus() / 100 == 5) {
             return lookups;
@@ -61,10 +62,10 @@ final class ReferencedRows {
     }
 
     // The table and key column, as table.column, a bytecode rule refers the field to
-    private static Optional<String> referred(final CreateRules model, final String path,
+    private static Optional<String> referred(final CreateRequestRules model, final String path,
             final Map<String, String> body) {
-        return model.decided(path, Kinds.REFERENCES, body)
-                .filter(rule -> rule.getEvidence() == Evidence.BYTECODE)
+        return model.effectiveRule(path, RuleKind.REFERENCES, body)
+                .filter(rule -> rule.getEvidence() == RuleSource.BYTECODE)
                 .map(Rule::getValues)
                 .filter(values -> !values.isEmpty())
                 .map(values -> values.get(0))

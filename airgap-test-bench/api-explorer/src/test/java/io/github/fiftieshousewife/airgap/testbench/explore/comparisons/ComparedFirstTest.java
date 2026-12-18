@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
@@ -44,8 +44,8 @@ class ComparedFirstTest {
     void takesTheLastRequestsComparisonsFirstThenTheClassFiles() throws IOException {
         assertThat(compared().apply(new Fault("", "x.Thrown", "a.B.c:1"), Set.of("code")))
                 .extracting(Rule::getKeyword, Rule::getValues, Rule::getEvidence).containsExactly(
-                        tuple("examples", List.of("LOAN"), Evidence.COMPARISON),
-                        tuple("examples", List.of("CLIENT", "LOAN"), Evidence.BYTECODE));
+                        tuple("examples", List.of("LOAN"), RuleSource.COMPARISON),
+                        tuple("examples", List.of("CLIENT", "LOAN"), RuleSource.BYTECODE));
     }
 
     @Test

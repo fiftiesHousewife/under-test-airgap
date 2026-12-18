@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.BodyValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.FailureText;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.OfferedValues;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -104,7 +104,7 @@ final class TakenValues {
     // Whether a field the failure names can still change: left out, being optional, or offered values by the code or
     // the text
     private boolean canChange(final Set<String> named, final Map<String, String> sent, final Set<String> valued) {
-        return named.stream().anyMatch(name -> !rules.model().decided(name, Kinds.REQUIRED, sent).isPresent()
+        return named.stream().anyMatch(name -> !rules.model().effectiveRule(name, RuleKind.REQUIRED, sent).isPresent()
                 || valued.contains(name));
     }
 

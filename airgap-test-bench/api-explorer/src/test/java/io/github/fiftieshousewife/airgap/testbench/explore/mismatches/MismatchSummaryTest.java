@@ -4,7 +4,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.mismatches.Mis
 import static io.github.fiftieshousewife.airgap.testbench.explore.mismatches.MismatchLogs.rule;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -20,7 +20,7 @@ class MismatchSummaryTest {
     @DisplayName("Shows how many of each kind, then each rule broken with how many tries broke it")
     void countsEachKindAndGroupsTheRulesBroken(@TempDir final Path folder) throws IOException {
         final Map<String, List<Map<String, Object>>> broke = Map.of("kind", List.of(
-                broken(rule("POST /loans", Evidence.BYTECODE, "A"))));
+                broken(rule("POST /loans", RuleSource.BYTECODE, "A"))));
 
         assertThat(new MismatchLogs().tried("1", 400, broke).tried("2", 400, broke)
                         .tried("3", 500, Map.of())

@@ -10,7 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import java.util.Collections;
@@ -111,8 +111,9 @@ public final class RequestedCreate implements CreateRun {
         return clashes.isEmpty() ? sent.getStatus() : sender.apply(tries.again(clashes)).getStatus();
     }
 
-    // The try read, with each field's values and limits from the create's rules (see CreateRules), which each try adds
-    // to, and the fields it lacked: those read at a fault's frame and those its validators require (CheckedRequired)
+    // The try read, with each field's values and limits from the create's rules (see CreateRequestRules), which each
+    // try adds to, and the fields it lacked: those read at a fault's frame and those its validators require
+    // (CheckedRequired)
     private TryOutcome outcomeOf(final TrySent sent) {
         final TryOutcome read = withTable(sent, reading.of(sent, tries.traced()));
         final Map<String, Declared> checks = read.getFault() == null ? Collections.emptyMap()
@@ -127,8 +128,8 @@ public final class RequestedCreate implements CreateRun {
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> examples.apply(name).ifPresent(example -> documented.put(name, example)));
         return new TriedRules(tries.model(), route, codeValues)
-                .requiredBy(lacked.byCode(), Evidence.BYTECODE)
-                .requiredBy(lacked.byMessage(), Evidence.MESSAGE)
+                .requiredBy(lacked.byCode(), RuleSource.BYTECODE)
+                .requiredBy(lacked.byMessage(), RuleSource.MESSAGE)
                 .added(read.toBuilder().missing(missing).documented(documented).build(), checks, tries);
     }
 

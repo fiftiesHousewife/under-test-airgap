@@ -9,9 +9,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Field;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -22,8 +22,8 @@ class PairedFieldsTest {
 
     private static final Rule NOT_BESIDE_TEAM = Rule.builder()
             .path("clientId")
-            .kind(Kinds.NOT_TAKEN)
-            .evidence(Evidence.BYTECODE)
+            .kind(RuleKind.NOT_TAKEN)
+            .evidence(RuleSource.BYTECODE)
             .where("a.SmsValidator.validate")
             .when(Condition.sent("teamId"))
             .build();

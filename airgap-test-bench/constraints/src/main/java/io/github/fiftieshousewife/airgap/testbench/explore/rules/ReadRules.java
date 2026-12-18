@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.AcceptedN
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.TriedComparisons;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** What each source reads about a create's fields, as rules for its {@link CreateRules}. */
+/** What each source reads about a create's fields, as rules for its {@link CreateRequestRules}. */
 public final class ReadRules {
 
     private ReadRules() {
@@ -30,13 +30,13 @@ public final class ReadRules {
             final String where) {
         final List<Rule> rules = new ArrayList<>();
         ComparedPaths.byKeyword(tried, body).forEach((path, byKeyword) -> byKeyword.forEach((keyword, values)
-                -> rules.add(Rule.builder().path(path).keyword(keyword).values(values).evidence(Evidence.COMPARISON)
+                -> rules.add(Rule.builder().path(path).keyword(keyword).values(values).evidence(RuleSource.COMPARISON)
                         .where(where).build())));
         AcceptedNames.refused(tried.getComparisons(), body).forEach(path -> rules.add(Rule.builder()
                 .path(path)
-                .kind(Kinds.NOT_TAKEN)
+                .kind(RuleKind.NOT_TAKEN)
                 .values(Collections.singleton(body.get(path)))
-                .evidence(Evidence.COMPARISON)
+                .evidence(RuleSource.COMPARISON)
                 .where(where)
                 .build()));
         return rules;
@@ -51,7 +51,7 @@ public final class ReadRules {
     public static List<Rule> byLastPart(final Map<String, List<String>> values, final Collection<String> paths,
             final Rule about) {
         return paths.stream().filter(path -> values.containsKey(FieldPaths.lastName(path)))
-                .map(path -> about.toBuilder().path(path).kind(Kinds.EXAMPLES).clearValues()
+                .map(path -> about.toBuilder().path(path).kind(RuleKind.EXAMPLES).clearValues()
                         .values(values.get(FieldPaths.lastName(path))).build())
                 .collect(Collectors.toList());
     }
@@ -66,7 +66,7 @@ public final class ReadRules {
             final String where) {
         final List<Rule> rules = new ArrayList<>();
         checks.forEach((name, declared) -> FieldPaths.in(name, sent).ifPresent(path -> rules.addAll(declared(declared,
-                Rule.builder().path(path).kind(Kinds.OTHER).evidence(Evidence.BYTECODE).where(where).build()))));
+                Rule.builder().path(path).kind(RuleKind.OTHER).evidence(RuleSource.BYTECODE).where(where).build()))));
         return rules;
     }
 
@@ -78,12 +78,12 @@ public final class ReadRules {
     public static List<Rule> declared(final Declared declared, final Rule about) {
         final List<Rule> rules = new ArrayList<>();
         if (declared.isRequired()) {
-            rules.add(about.toBuilder().kind(Kinds.REQUIRED).clearValues().build());
+            rules.add(about.toBuilder().kind(RuleKind.REQUIRED).clearValues().build());
         }
         declared.getLimits().forEach((keyword, value) -> rules.add(about.toBuilder().keyword(keyword).clearValues()
                 .values(Collections.singletonList(value)).build()));
         if (!declared.getAllowed().isEmpty()) {
-            rules.add(about.toBuilder().kind(Kinds.ENUM).clearValues().values(declared.getAllowed()).build());
+            rules.add(about.toBuilder().kind(RuleKind.ENUM).clearValues().values(declared.getAllowed()).build());
         }
         return rules;
     }

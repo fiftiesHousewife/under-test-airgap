@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.MeetsAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.Kinds;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  */
 public final class FieldValues {
 
-    private final CreateRules model;
+    private final CreateRequestRules model;
     private final MeetsAll meeting;
     private final Map<String, String> types;
     private final Map<String, Set<String>> sentByPath = new HashMap<>();
@@ -34,7 +34,7 @@ public final class FieldValues {
      * @param types each field's type, by its whole path, as the API document or the code declares it
      */
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The create's own model, read as its rules grow")
-    public FieldValues(final CreateRules model, final Map<String, String> types) {
+    public FieldValues(final CreateRequestRules model, final Map<String, String> types) {
         this.model = model;
         this.meeting = new MeetsAll(model);
         this.types = new HashMap<>(types);
@@ -100,13 +100,13 @@ public final class FieldValues {
 
     /** @param path a field's path @param value a value @param body the body @return whether firm evidence holds it */
     public boolean isKnownByTheCode(final String path, final String value, final Map<String, String> body) {
-        return firm(path, Kinds.ENUM, body).isPresent() || firm(path, Kinds.EXAMPLES, body)
+        return firm(path, RuleKind.ENUM, body).isPresent() || firm(path, RuleKind.EXAMPLES, body)
                 .map(rule -> rule.getValues().contains(value))
                 .orElse(true);
     }
 
-    private Optional<Rule> firm(final String path, final Kinds kind, final Map<String, String> body) {
-        return model.decided(path, kind, body).filter(rule -> rule.getEvidence().rank() == 0);
+    private Optional<Rule> firm(final String path, final RuleKind kind, final Map<String, String> body) {
+        return model.effectiveRule(path, kind, body).filter(rule -> rule.getEvidence().firmness() == 0);
     }
 
     /** @param path a field's whole path @param value a value @return whether a try sent the field the value */
@@ -114,7 +114,7 @@ public final class FieldValues {
         return sentByPath.getOrDefault(path, Collections.emptySet()).contains(value);
     }
 
-    CreateRules rules() {
+    CreateRequestRules rules() {
         return model;
     }
 
@@ -132,8 +132,7 @@ public final class FieldValues {
     }
 
     private String fitted(final String path, final String value, final Map<String, String> body) {
-        return AllowedValues.fittedTo(types.get(path), model.limitsByPath(Collections.singleton(path), body)
-                .getOrDefault(path, Collections.emptyMap()), value);
+        return AllowedValues.fittedTo(types.get(path), Rule.limitsOf(model.effectiveRules(path, body)), value);
     }
 
     private List<String> unsent(final String path, final String proposed, final Map<String, String> body) {

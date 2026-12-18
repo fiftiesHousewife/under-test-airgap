@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class KindsTest {
+class RuleKindTest {
 
     private static final Path TEST_BENCH = Paths.get("..");
     private static final Pattern DESCRIPTION = Pattern.compile("\"What the rule is about: ([^\"]*) and the like\\.\"");
@@ -36,7 +36,7 @@ class KindsTest {
     private static Set<String> written() throws IOException {
         try (Stream<Path> files = Files.walk(TEST_BENCH)) {
             return files.filter(file -> file.toString().endsWith(".java") && file.toString().contains("src/main"))
-                    .flatMap(KindsTest::keywordsIn)
+                    .flatMap(RuleKindTest::keywordsIn)
                     .collect(Collectors.toSet());
         }
     }
@@ -57,14 +57,14 @@ class KindsTest {
     @Test
     @DisplayName("Each keyword the rules line describes, and each a reader writes, has a constant of its own")
     void holdsEveryKeywordDescribedOrWritten() throws IOException {
-        assertThat(Stream.concat(described().stream(), written().stream()).map(Kinds::of))
+        assertThat(Stream.concat(described().stream(), written().stream()).map(RuleKind::of))
                 .isNotEmpty()
-                .doesNotContain(Kinds.OTHER);
+                .doesNotContain(RuleKind.OTHER);
     }
 
     @Test
     @DisplayName("A keyword no constant holds is found as other")
     void findsAnUnknownKeywordAsOther() {
-        assertThat(Kinds.of("misspelt")).isEqualTo(Kinds.OTHER);
+        assertThat(RuleKind.of("misspelt")).isEqualTo(RuleKind.OTHER);
     }
 }

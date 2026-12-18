@@ -33,7 +33,7 @@ final class Typed implements Kind {
 
     @Override
     public <T extends Held> Optional<Order<T>> ordered(final T one, final T other) {
-        final boolean otherFirmer = other.rank() < one.rank();
+        final boolean otherFirmer = other.firmness() < one.firmness();
         final T stricter = otherFirmer ? other : one;
         final T looser = otherFirmer ? one : other;
         final boolean breaks = NUMBERS.contains(first(stricter)) && TEXT.equals(first(looser));

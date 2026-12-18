@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRules;
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +22,8 @@ class EitherRequiredTest {
     @DisplayName("Of two fields the body must hold at least one of, the one needed while the other is left out stays")
     void keepsOneOfTwoFieldsTheBodyMustHoldAtLeastOneOf() {
         final CreateTries tries = tries(fields(field("clientId", "integer", "1"), field("staffId", "integer", "2")));
-        final CreateRules model = new CreateRules();
-        model.add(List.of(Rule.builder().path("staffId").keyword("required").evidence(Evidence.BYTECODE)
+        final CreateRequestRules model = new CreateRequestRules();
+        model.add(List.of(Rule.builder().path("staffId").keyword("required").evidence(RuleSource.BYTECODE)
                 .where("EmailValidator.validate").when(Condition.notSent("clientId")).build()));
 
         final TryOutcome next = new TriedRules(model, "POST /email", (ignored, ignoredPaths) -> List.of())

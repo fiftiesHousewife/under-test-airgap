@@ -8,7 +8,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.mismatches.Mis
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.Evidence;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -27,7 +27,7 @@ class ValueMismatchesTest {
     @DisplayName("A value that broke a rule the model decided is listed with the rule; a field not taken isn't")
     void listsAValueThatBrokeARule(@TempDir final Path folder) throws IOException {
         new MismatchLogs().tried("1", 400, Map.of(
-                        "kind", List.of(broken(rule("POST /loans", Evidence.COMPARISON, "A", "B"))),
+                        "kind", List.of(broken(rule("POST /loans", RuleSource.COMPARISON, "A", "B"))),
                         "id", List.of(notTaken())))
                 .ended("succeeded")
                 .written(folder);
@@ -43,8 +43,8 @@ class ValueMismatchesTest {
     @Test
     @DisplayName("The last try of a create that ended failed, meeting every rule, is unexplained; earlier tries aren't")
     void listsAFailedCreatesLastTryThatMetEveryRule(@TempDir final Path folder) throws IOException {
-        new MismatchLogs().tried("2", 400, Map.of("kind", List.of(rule("POST /loans", Evidence.API_DOCUMENT))))
-                .tried("3", 400, Map.of("kind", List.of(rule("2", Evidence.MESSAGE, "C"))))
+        new MismatchLogs().tried("2", 400, Map.of("kind", List.of(rule("POST /loans", RuleSource.API_DOCUMENT))))
+                .tried("3", 400, Map.of("kind", List.of(rule("2", RuleSource.MESSAGE, "C"))))
                 .ended("failed")
                 .written(folder);
 
