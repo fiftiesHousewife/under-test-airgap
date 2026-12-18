@@ -122,6 +122,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [Where the database schema, the Java classes and the API document disagree on a field, the explorer holds a conflict, and a generated test expected to fail sends the value only the looser takes](0126-where-the-database-schema-the-java-classes-and-the-api-document-disagree-on-a-field-the-explorer-holds-a-conflict-and-a-generated-test-expected-to-fail-sends-the-value-only-the-looser-takes.md) | proposed | Airgap maintainers |
 | [A create's next try starts from the body that got furthest, and a change that brings back a failure an earlier try got past is undone](0127-a-creates-next-try-starts-from-the-body-that-got-furthest-and-a-change-that-brings-back-a-failure-an-earlier-try-got-past-is-undone.md) | proposed | Airgap maintainers |
 | [Each create's rules are one ruleset, found before the first try and never changed, kept apart from the values to try and from what the tries showed](0128-each-creates-rules-are-one-ruleset-found-before-the-first-try-and-never-changed-kept-apart-from-the-values-to-try-and-from-what-the-tries-showed.md) | accepted | Airgap maintainers |
+| [The rules model's public methods take value types and are named for what they return, with "field" meaning a request's field](0129-the-rules-models-public-methods-take-value-types-and-are-named-for-what-they-return-with-field-meaning-a-requests-field.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 
