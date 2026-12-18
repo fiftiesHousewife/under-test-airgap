@@ -12,6 +12,7 @@ class PlacedFieldsTest {
 
     private static final String TERM = "Loans.validateTerm:31";
     private static final String POSITIVE = "Numbers.positive:12";
+    private static final String CODE = "Logins.validate:132";
 
     @Test
     @DisplayName("A place tied to a field by a marker keeps the tie when the field is later sent a small number")
@@ -30,6 +31,20 @@ class PlacedFieldsTest {
                 Map.of("term", "m-7310", "period", "m-7311"));
         assertThat(ComparedPaths.byKeyword(tried(places, at(POSITIVE, "2", "0")), Map.of("term", "2", "period", "3")))
                 .isEmpty();
+    }
+
+    @Test
+    @DisplayName("A branch on a getter of a property the body lacks is no field's, at a place tied to a field")
+    void tiesNoBranchOnAnotherPropertyByPlace() {
+        final PlacedFields places = new PlacedFields();
+        final Comparison code = new Comparison("equalsIgnoreCase", "getToken", List.of("3X6XS", "m-7310"),
+                Collections.emptyList(), new Outcome(CODE, null, "false"));
+        final Comparison valid = new Comparison("branch", "isValid", List.of("true"), Collections.emptyList(),
+                new Outcome(CODE, "eq", "false"));
+        places.learn(List.of(code, valid), Map.of("token", "m-7310"));
+        assertThat(ComparedPaths.byKeyword(new TriedComparisons(List.of(code, valid), PassedPlaces.NONE, places),
+                Map.of("token", "m-7310")))
+                .isEqualTo(Map.of("token", Map.of("examples", List.of("3X6XS"))));
     }
 
     private static TriedComparisons tried(final PlacedFields places, final Comparison comparison) {
