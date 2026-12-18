@@ -56,7 +56,8 @@ class AllowedValuesTest {
                         .fitted("ag3typ")).contains("ag3typag"),
                 () -> assertThat(new AllowedValues("string", Collections.emptyList(), limits("minLength", "3",
                         "maxLength", "2147483647")).fitted("ag3typ")).contains("ag3typ"),
-                () -> assertThat(AllowedValues.any("string").fitted("ag3typ")).isEqualTo(Optional.of("ag3typ")));
+                () -> assertThat(new AllowedValues("string", Collections.emptyList(), Map.of()).fitted("ag3typ"))
+                        .isEqualTo(Optional.of("ag3typ")));
     }
 
     @Test

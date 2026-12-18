@@ -14,10 +14,10 @@ import java.util.Optional;
  */
 public final class BodyValues {
 
-    private final Map<String, AllowedValues> types;
+    private final Map<String, String> types;
     private final FieldValues values;
 
-    BodyValues(final Map<String, AllowedValues> types, final FieldValues values) {
+    private BodyValues(final Map<String, String> types, final FieldValues values) {
         this.types = new HashMap<>(types);
         this.values = values;
     }
@@ -28,9 +28,7 @@ public final class BodyValues {
      * @return the values a body of those fields may hold under the model's rules
      */
     public static BodyValues of(final Map<String, String> types, final CreateRules model) {
-        final Map<String, AllowedValues> allowed = new HashMap<>();
-        types.forEach((name, type) -> allowed.put(name, AllowedValues.any(type)));
-        return new BodyValues(allowed, new FieldValues(model, types));
+        return new BodyValues(types, new FieldValues(model, types));
     }
 
     /**
@@ -38,7 +36,7 @@ public final class BodyValues {
      * @return its type, as the document or the code declares it
      */
     public String typeOf(final String field) {
-        return types.getOrDefault(field, AllowedValues.any(null)).getType();
+        return types.get(field);
     }
 
     /**

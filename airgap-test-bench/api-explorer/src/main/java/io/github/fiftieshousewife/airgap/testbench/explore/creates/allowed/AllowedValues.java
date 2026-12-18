@@ -43,15 +43,6 @@ public final class AllowedValues {
         this.limits = new HashMap<>(limits);
     }
 
-    /** @return the values of a field the document lists no constant or limit for */
-    public static AllowedValues any(final String type) {
-        return new AllowedValues(type, Collections.emptyList(), Collections.emptyMap());
-    }
-
-    public String getType() {
-        return type;
-    }
-
     /**
      * @param value a value a try would send the field
      * @return the value fitted to the field's constants and limits, or empty if every constant was sent already
