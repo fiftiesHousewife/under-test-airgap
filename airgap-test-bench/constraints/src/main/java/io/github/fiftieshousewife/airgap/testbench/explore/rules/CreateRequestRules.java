@@ -8,9 +8,9 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * The model of one create's fields: every rule each source read for them. What one source reads of one field's keyword
- * over several tries is one rule, its values joined, as each try shows part of the same set. For a field and a keyword,
- * the rules from the firmest source decide; rules of equal rank are combined, closed sets intersected, bounds the
+ * The model of one create's fields: every rule each source read for them. What one source reads of one field's kind
+ * of rule over several tries is one rule, its values joined, as each try shows part of the same set. For a field and a
+ * kind, the rules from the firmest source decide; rules of equal rank are combined, closed sets intersected, bounds the
  * tighter one and values to try joined. Where the sources that state rules disagree (see {@link Conflict}) and a value
  * can meet them all, they decide together, the tightest bound or the shared values. A failure never removes a rule.
  * A rule of the kind {@link RuleKind#NOT_TAKEN} holds that the application doesn't take the field at all; one whose
@@ -57,8 +57,8 @@ public final class CreateRequestRules {
      * @return the effective rule of each kind the field has rules of, in the order the kinds were first read
      */
     public List<Rule> effectiveRules(final String path, final Map<String, String> body) {
-        return rules.keywords(path).stream()
-                .map(keyword -> effectiveRule(path, keyword, body))
+        return rules.kinds(path).stream()
+                .map(kind -> effectiveRule(path, kind, body))
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .collect(Collectors.toList());
@@ -72,13 +72,8 @@ public final class CreateRequestRules {
      *     rows, as they come from that table
      */
     public Optional<Rule> effectiveRule(final String path, final RuleKind kind, final Map<String, String> body) {
-        return effectiveRule(path, kind.keyword(), body);
-    }
-
-    private Optional<Rule> effectiveRule(final String path, final String keyword, final Map<String, String> body) {
-        return RuleKind.EXAMPLES.keyword().equals(keyword)
-                && !holding(path, RuleKind.REFERENCES.keyword(), body).isEmpty()
-                ? Optional.empty() : EffectiveRule.of(holding(path, keyword, body));
+        return kind == RuleKind.EXAMPLES && !holding(path, RuleKind.REFERENCES, body).isEmpty()
+                ? Optional.empty() : EffectiveRule.of(holding(path, kind, body));
     }
 
     /**
@@ -93,8 +88,8 @@ public final class CreateRequestRules {
                 .collect(Collectors.toList());
     }
 
-    private List<Rule> holding(final String path, final String keyword, final Map<String, String> body) {
-        return (RuleKind.EXAMPLES.keyword().equals(keyword) ? toTry : rules).of(path, keyword).stream()
+    private List<Rule> holding(final String path, final RuleKind kind, final Map<String, String> body) {
+        return (kind == RuleKind.EXAMPLES ? toTry : rules).of(path, kind).stream()
                 .filter(rule -> rule.appliesTo(body))
                 .collect(Collectors.toList());
     }

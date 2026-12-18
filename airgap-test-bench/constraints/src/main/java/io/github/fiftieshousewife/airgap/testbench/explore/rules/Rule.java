@@ -23,7 +23,7 @@ import lombok.Value;
 public class Rule implements Held {
 
     String fieldPath;
-    String keyword;
+    RuleKind kind;
     @Singular
     List<String> values;
     RuleSource source;
@@ -35,23 +35,19 @@ public class Rule implements Held {
         return source.firmness();
     }
 
-    /** @return what the rule's keyword means */
-    public Kind kind() {
-        return RuleKind.of(keyword).kind();
+    /** @return the rule's keyword, as the API document's schema and the logs write it */
+    public String getKeyword() {
+        return kind.keyword();
     }
 
-    /**
-     * @param field a field's whole path
-     * @param word a keyword
-     * @return whether this rule is that field's, of that keyword
-     */
-    public boolean isOf(final String field, final String word) {
-        return fieldPath.equals(field) && keyword.equals(word);
+    // What the rule's kind does: how its rules combine and how a value is checked against one
+    Kind behaviour() {
+        return kind.kind();
     }
 
     /** @return whether this rule is of the kind given */
     public boolean is(final RuleKind of) {
-        return of.keyword().equals(keyword);
+        return kind == of;
     }
 
     /**
@@ -69,17 +65,20 @@ public class Rule implements Held {
     public static Map<String, String> limitsOf(final Collection<Rule> rules) {
         final Map<String, String> limits = new LinkedHashMap<>();
         rules.stream()
-                .filter(rule -> rule.kind().isLimit() && !rule.values.isEmpty())
-                .forEach(rule -> limits.put(rule.keyword, rule.values.get(0)));
+                .filter(rule -> rule.behaviour().isLimit() && !rule.values.isEmpty())
+                .forEach(rule -> limits.put(rule.kind.keyword(), rule.values.get(0)));
         return limits;
     }
 
-    /** Builds a rule, its keyword given as a kind's (see {@link RuleKind}) or, where read as text, as that text. */
+    /** Builds a rule, its kind given as a {@link RuleKind} or, where read as text, as its keyword. */
     public static class RuleBuilder {
 
-        /** @return this builder, with the keyword of the kind given */
-        public RuleBuilder kind(final RuleKind of) {
-            return keyword(of.keyword());
+        /**
+         * @param text a keyword as a source writes it, such as {@code maxLength}
+         * @return this builder, with the kind that keyword names; one no kind has is {@link RuleKind#OTHER}
+         */
+        public RuleBuilder keyword(final String text) {
+            return kind(RuleKind.of(text));
         }
     }
 }

@@ -11,8 +11,6 @@ import java.util.Optional;
 // held round, b equal to a where a must equal b, is passed over, so the two fields settle on one value
 final class SameAsHeld {
 
-    private static final String KEYWORD = RuleKind.SAME_AS.keyword();
-
     private SameAsHeld() {
     }
 
@@ -21,9 +19,9 @@ final class SameAsHeld {
             return true;
         }
         final String other = rule.getValues().get(0);
-        final boolean holdsAnother = held.of(rule.getFieldPath(), KEYWORD).stream()
+        final boolean holdsAnother = held.of(rule.getFieldPath(), RuleKind.SAME_AS).stream()
                 .anyMatch(each -> !each.getValues().contains(other));
-        return !holdsAnother && held.of(other, KEYWORD).stream()
+        return !holdsAnother && held.of(other, RuleKind.SAME_AS).stream()
                 .noneMatch(each -> each.getValues().contains(rule.getFieldPath()));
     }
 

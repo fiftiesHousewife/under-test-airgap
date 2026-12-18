@@ -66,7 +66,7 @@ final class Conflicts {
     private static Map<List<String>, List<Rule>> bySubject(final List<Rule> rules) {
         final Map<List<String>, List<Rule>> grouped = new LinkedHashMap<>();
         rules.stream()
-                .filter(rule -> rule.kind().isComparedAcrossSources())
+                .filter(rule -> rule.behaviour().isComparedAcrossSources())
                 .forEach(rule -> grouped.computeIfAbsent(Arrays.asList(rule.getFieldPath(), rule.getKeyword()),
                         ignored -> new ArrayList<>()).add(rule));
         return grouped;
@@ -76,7 +76,7 @@ final class Conflicts {
     // the other set is part of it, not a disagreement
     private static boolean partOfTheSameSet(final Rule one, final Rule other) {
         final boolean seen = SEEN.contains(one.getSource()) || SEEN.contains(other.getSource());
-        return seen && one.kind().isSeenInParts() && one.kind().canMeetAll(Arrays.asList(one, other));
+        return seen && one.behaviour().isSeenInParts() && one.behaviour().canMeetAll(Arrays.asList(one, other));
     }
 
     private static void pairs(final List<Rule> same, final List<Conflict> conflicts) {
@@ -90,7 +90,7 @@ final class Conflicts {
     }
 
     private static Conflict stricterFirst(final Rule one, final Rule other) {
-        return one.kind().ordered(one, other)
+        return one.behaviour().ordered(one, other)
                 .map(order -> conflict(order.getStricter(), order.getLooser(), order.getOnlyLooserTakes()))
                 .orElseGet(() -> other.getSource().firmness() < one.getSource().firmness() ? conflict(other, one,
                         null)

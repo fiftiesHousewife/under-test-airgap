@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.rules;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -12,13 +13,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// The rules of one create, each kept once by its field, keyword, source and condition, in the order first read, and
-// found by its field and keyword without reading the rest: a create of many fields reads its model for each field on
+// The rules of one create, each kept once by its field, kind, source and condition, in the order first read, and
+// found by its field and kind without reading the rest: a create of many fields reads its model for each field on
 // every try, and its rules grow with each try
 final class RuleIndex {
 
     private final Map<List<Object>, Rule> byKey = new LinkedHashMap<>();
-    private final Map<String, Map<String, Set<List<Object>>>> byField = new HashMap<>();
+    private final Map<String, Map<RuleKind, Set<List<Object>>>> byField = new HashMap<>();
 
     // The rule added, or its values joined to the rule its source read before; whether the rules changed
     boolean join(final Rule rule) {
@@ -27,7 +28,7 @@ final class RuleIndex {
         if (kept == null) {
             byKey.put(key, rule);
             byField.computeIfAbsent(rule.getFieldPath(), ignored -> new LinkedHashMap<>())
-                    .computeIfAbsent(rule.getKeyword(), ignored -> new LinkedHashSet<>())
+                    .computeIfAbsent(rule.getKind(), ignored -> new LinkedHashSet<>())
                     .add(key);
             return true;
         }
@@ -37,16 +38,16 @@ final class RuleIndex {
         return grown;
     }
 
-    List<Rule> of(final String path, final String keyword) {
+    List<Rule> of(final String path, final RuleKind kind) {
         return byField.getOrDefault(path, Collections.emptyMap())
-                .getOrDefault(keyword, Collections.emptySet())
+                .getOrDefault(kind, Collections.emptySet())
                 .stream()
                 .map(byKey::get)
                 .collect(Collectors.toList());
     }
 
-    // The keywords a field has rules for, in the order first read
-    Set<String> keywords(final String path) {
+    // The kinds a field has rules of, in the order first read
+    Set<RuleKind> kinds(final String path) {
         return byField.getOrDefault(path, Collections.emptyMap()).keySet();
     }
 
@@ -54,8 +55,8 @@ final class RuleIndex {
         return new ArrayList<>(byKey.values());
     }
 
-    // A rule's field, keyword, source and condition: what stays the same as its values grow
+    // A rule's field, kind, source and condition: what stays the same as its values grow
     private static List<Object> key(final Rule rule) {
-        return Arrays.asList(rule.getFieldPath(), rule.getKeyword(), rule.getSource(), rule.getOnlyWhen());
+        return Arrays.asList(rule.getFieldPath(), rule.getKind(), rule.getSource(), rule.getOnlyWhen());
     }
 }

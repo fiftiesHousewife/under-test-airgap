@@ -58,7 +58,7 @@ public final class MeetsAll {
      */
     public static boolean meets(final Rule rule, final Map<String, String> body) {
         return body.get(rule.getFieldPath()) == null || (rule.is(RuleKind.PARSED_WITH)
-                ? judged(rule, body).orElse(true) : rule.kind().valueMeets(rule, body));
+                ? judged(rule, body).orElse(true) : rule.behaviour().valueMeets(rule, body));
     }
 
     /**
@@ -69,7 +69,7 @@ public final class MeetsAll {
      */
     public static Optional<Boolean> judged(final Rule rule, final Map<String, String> body) {
         if (!rule.is(RuleKind.PARSED_WITH)) {
-            return rule.kind().judged(rule, body);
+            return rule.behaviour().judged(rule, body);
         }
         final String value = body.get(rule.getFieldPath());
         return value == null || rule.getValues().isEmpty() ? Optional.empty()

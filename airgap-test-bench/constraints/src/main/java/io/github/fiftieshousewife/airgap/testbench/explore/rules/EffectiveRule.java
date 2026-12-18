@@ -24,7 +24,7 @@ final class EffectiveRule {
         }
         final Rule first = deciding.get(0);
         return Optional.of(deciding.size() == 1 ? first
-                : first.kind().combined(deciding).map(EffectiveRule::built).orElse(first));
+                : first.behaviour().combined(deciding).map(EffectiveRule::built).orElse(first));
     }
 
     private static List<Rule> effectiveRules(final List<Rule> live) {
@@ -32,7 +32,7 @@ final class EffectiveRule {
                 .filter(rule -> Conflicts.isStating(rule.getSource()))
                 .sorted(Comparator.comparingInt(rule -> rule.getSource().firmness()))
                 .collect(Collectors.toList());
-        return stating.size() > 1 && stating.get(0).kind().canMeetAll(stating) ? stating : firmest(live);
+        return stating.size() > 1 && stating.get(0).behaviour().canMeetAll(stating) ? stating : firmest(live);
     }
 
     private static List<Rule> firmest(final List<Rule> live) {
