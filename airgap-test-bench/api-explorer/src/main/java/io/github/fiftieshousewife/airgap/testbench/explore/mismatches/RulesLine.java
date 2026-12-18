@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.mismatches;
 
+import io.github.fiftieshousewife.airgap.testbench.files.JsonLines;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
@@ -19,7 +20,7 @@ class RulesLine {
     Map<String, List<HeldRule>> fields;
 
     static List<RulesLine> in(final File sources) throws IOException {
-        return JsonLines.in(sources).stream()
+        return JsonLines.objects(sources).stream()
                 .filter(line -> "rules".equals(line.get("line")))
                 .map(RulesLine::of)
                 .collect(Collectors.toList());

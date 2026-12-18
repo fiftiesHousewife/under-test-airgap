@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreateResults;
+import io.github.fiftieshousewife.airgap.testbench.files.JsonLines;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -103,7 +104,7 @@ public final class ValueMismatches {
     }
 
     private static Set<String> failed(final File results) throws IOException {
-        return JsonLines.in(results).stream()
+        return JsonLines.objects(results).stream()
                 .filter(line -> "failed".equals(line.get("ended")))
                 .map(line -> String.valueOf(line.get("create")))
                 .collect(Collectors.toSet());
@@ -115,7 +116,7 @@ public final class ValueMismatches {
 
     private static Map<String, Map<?, ?>> byRequest(final File log) throws IOException {
         final Map<String, Map<?, ?>> tries = new HashMap<>();
-        JsonLines.in(log).stream()
+        JsonLines.objects(log).stream()
                 .filter(line -> line.get("request_id") != null)
                 .forEach(line -> tries.put(String.valueOf(line.get("request_id")), line));
         return tries;
