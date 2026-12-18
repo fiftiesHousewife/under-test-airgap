@@ -1,12 +1,14 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.BodyValues;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fitted;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValues;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SentDates;
-import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,8 +19,7 @@ import java.util.function.BiFunction;
 /** A create's first try (see {@link FirstBodies}): each field its example, the run's date as written, or its marker. */
 public final class FirstBody {
 
-    private static final Map<String, String> PLAIN_BY_TYPE = plainsByType();
-    private final Map<String, String> sent = new LinkedHashMap<>();
+    private final Map<String, SentValue> sent = new LinkedHashMap<>();
     private final Map<String, String> marked = new LinkedHashMap<>();
     private final Map<String, String> given = new LinkedHashMap<>();
 
@@ -45,24 +46,10 @@ public final class FirstBody {
         if (!"string".equals(type)) {
             return Optional.empty();
         }
-        final Map<String, String> dated = new LinkedHashMap<>(sent);
+        final Map<String, String> dated = new LinkedHashMap<>(values());
         dated.put(field, today.toString());
         SentDates.inSentPattern(dated);
         return Optional.of(dated.get(field));
-    }
-
-    // An example of a type the document gives none for: true, none for text, {} or [], a format's plain value, else 1
-    static String plainOfType(final String type) {
-        return PLAIN_BY_TYPE.containsKey(type) ? PLAIN_BY_TYPE.get(type) : JavaTypes.plainOf(type).orElse("1");
-    }
-
-    private static Map<String, String> plainsByType() {
-        final Map<String, String> plains = new HashMap<>();
-        plains.put("boolean", "true");
-        plains.put("string", null);
-        plains.put("object", "{}");
-        plains.put("array", "[]");
-        return plains;
     }
 
     // What each field may be sent, by the create's rules
@@ -94,6 +81,10 @@ public final class FirstBody {
     }
 
     Map<String, String> values() {
+        return SentValues.texts(sent);
+    }
+
+    Map<String, SentValue> sentValues() {
         return Collections.unmodifiableMap(sent);
     }
 
@@ -105,24 +96,32 @@ public final class FirstBody {
         return Collections.unmodifiableMap(given);
     }
 
-    void marker(final String field, final String marker) {
-        sent.put(field, marker);
-        marked.put(field, marker);
+    void marker(final String field, final Fitted marker) {
+        sent.put(field, SentValue.of(marker, ValueSource.MARKER));
+        marked.put(field, marker.getText());
     }
 
-    void example(final String field, final String example) {
-        sent.put(field, example);
-        given.put(field, example);
+    void example(final String field, final Fitted example) {
+        sent.put(field, SentValue.of(example, ValueSource.EXAMPLE));
+        given.put(field, example.getText());
+    }
+
+    // The value of the field it is held equal to
+    void copied(final String field, final String value) {
+        sent.put(field, SentValue.of(value, ValueSource.COPIED));
+        given.put(field, value);
     }
 
     // Each date written in the date pattern the body holds, if any, as an application taking a pattern reads each so
     void inSentPattern(final Set<String> kept) {
-        SentDates.inSentPattern(sent, kept);
+        final Map<String, String> texts = new LinkedHashMap<>(values());
+        SentDates.inSentPattern(texts, kept);
+        SentValues.rewrite(sent, texts);
     }
 
     // The run's date, written in the pattern of the field's example
     void dated(final String field, final LocalDate today, final String pattern) {
-        sent.put(field, SentDates.rewritten(today.toString(), pattern));
+        sent.put(field, SentValue.of(SentDates.rewritten(today.toString(), pattern), ValueSource.RUN_DATE));
         runDated.add(field);
     }
 

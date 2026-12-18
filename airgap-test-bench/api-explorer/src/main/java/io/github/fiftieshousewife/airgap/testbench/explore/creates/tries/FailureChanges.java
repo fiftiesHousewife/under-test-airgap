@@ -3,6 +3,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.PatternDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.PlainValues;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -81,7 +84,7 @@ final class FailureChanges {
                 .collect(Collectors.toList());
         if (inside.isEmpty()) {
             fields.computeIfAbsent(name, made -> Field.builder().name(made).type(type)
-                    .example(documented.getOrDefault(made, FirstBody.plainOfType(type))).build());
+                    .example(documented.getOrDefault(made, PlainValues.ofType(type))).build());
             inside.add(name);
         }
         inside.stream().filter(field -> !sent.sends(field) && !sent.changed().contains(field)).forEach(this::added);
@@ -96,7 +99,8 @@ final class FailureChanges {
             ExampleOrOut.of(sent, field, fields.get(field).getExample());
         } else if (sent.states().isIn(field, State.RUN_DATE) || sent.firstBody().isRunDate(sent.values().get(field))) {
             sent.firstBody().later(sent.values().get(field))
-                    .ifPresent(later -> sent.moveTo(field, State.LATER_DATE, later));
+                    .ifPresent(later -> sent.moveTo(field, State.LATER_DATE,
+                            SentValue.of(later, ValueSource.LATER_DATE)));
         } else {
             flippedOrOut(field);
         }
@@ -113,7 +117,7 @@ final class FailureChanges {
     // Whether the field, true or false and not flipped before, was sent the other value
     private boolean flipped(final String field) {
         return "boolean".equals(fields.get(field).getType()) && sent.moveTo(field, State.FLIPPED,
-                String.valueOf(!Boolean.parseBoolean(sent.values().get(field))));
+                SentValue.of(String.valueOf(!Boolean.parseBoolean(sent.values().get(field))), ValueSource.FLIPPED));
     }
 
     // A required field not sent: a row for the lookup it was left out after; else its value when dropped, a marker only
@@ -137,6 +141,6 @@ final class FailureChanges {
 
     private boolean exampleAgain(final String field) {
         final String example = ExampleOrOut.exampleFor(sent, field, fields.get(field).getExample());
-        return example != null && sent.moveTo(field, State.EXAMPLE, example);
+        return example != null && sent.moveTo(field, State.EXAMPLE, SentValue.of(example, ValueSource.EXAMPLE));
     }
 }

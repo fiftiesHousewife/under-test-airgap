@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fitted;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
@@ -41,17 +42,6 @@ public final class BodyValues {
      */
     public String typeOf(final String field) {
         return types.get(field);
-    }
-
-    /**
-     * @param field a field's name
-     * @param value the value the explorer would send it
-     * @param body the body being chosen
-     * @return the value chosen (see {@link #chosen}); else, for a field with no candidates to choose from, the value
-     *     proposed as it is, as no better one is known; empty once each candidate was sent. Not yet kept as sent
-     */
-    public Optional<String> sendable(final String field, final String value, final Map<String, String> body) {
-        return values.sendable(FieldPath.of(field), value, RequestValues.of(body));
     }
 
     /**
@@ -126,12 +116,14 @@ public final class BodyValues {
 
     /**
      * @param field a field's name
-     * @param value the value put in the body for it, and kept as sent, so it isn't chosen from the candidates again
-     * @param body the body being sent
+     * @param value the value the explorer would send it
+     * @param body the body being chosen
+     * @return the value chosen (see {@link #chosen}), with how it was fitted to the field's rules; else, for a field
+     *     with no candidates to choose from, the value proposed as it is, as no better one is known; empty once each
+     *     candidate was sent. Not yet kept as sent
      */
-    public void send(final String field, final String value, final Map<String, String> body) {
-        body.put(field, value);
-        values.sent(FieldPath.of(field), value);
+    public Optional<Fitted> toSend(final String field, final String value, final Map<String, String> body) {
+        return values.toSend(FieldPath.of(field), value, RequestValues.of(body));
     }
 
     /**

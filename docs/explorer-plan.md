@@ -119,65 +119,77 @@ need them to map keys. Stages follow. The ledger comes last, and only where it i
 
 ### Where values are made now
 
-Values are made or rewritten in about 70 places in about 40 classes, most under
-[`explore/creates/`](../airgap-test-bench/api-explorer/src/main/java/io/github/fiftieshousewife/airgap/testbench/explore/creates/). Each
-returns a plain `String`, and the body is a `Map<String, String>`, so the source of a value is lost as soon as the
-value is put in the body. `FieldStates` keeps a state per field, but not per value, and `MadeRows.pointed` rewrites
-values after the state was taken.
+A survey of the code found about 50 places in about 35 classes that make or rewrite a value a create sends. Each
+returns a plain `String`, and the body is a `Map<String, String>`, so a value's source is lost as soon as it is put
+in the body. Most of them don't write the body themselves: they hand the value to one of
+[`SentBody`](../airgap-test-bench/api-explorer/src/main/java/io/github/fiftieshousewife/airgap/testbench/explore/creates/tries/SentBody.java)'s
+methods that change a field (`moveTo`, `marked`, `offer`, `markerAgain`, `fresh`, `leaveOut`, `drop`, `restored`),
+each with the state the field moves to. The first body is built by `FirstBody`'s `marker`, `example`, `copied`,
+`dated` and `inSentPattern`, and every row's key goes through `LookupChanges.toRow`. Only a few places sit outside
+these:
 
-| Kind | Class and method | What it makes |
-|---|---|---|
-| Markers | `FirstBodies.marked`, `UniqueValueMarkers.forField` | Each field's first marker |
-| | `FirstBody.fresh`, `FirstBody.freshNumber` (through the function `FirstBodies.of` builds) | A new marker, for a clash or a field needed again |
-| | `SentBody.markerAgain`, `SentBody.fresh` | The first marker again, or a new one |
-| | `SharedExamples.again` | A number marker for a plain number several fields share |
-| | `FirstBody.freshFor` | A whole body with fresh markers, to make another row (`RequestedCreate.madeAgain`) |
-| | `UniqueValueMarkers.cut`, from `CreateTries.cut` and `GivenValues.cut` | A marker cut to a column's size |
-| Examples | `FirstBodies.given`, `FirstBodies.exampleOf` | The document's example; `true` for a true-or-false field; a type's plain value from `JavaTypes.plainOf` |
-| | `OperationCreates.exampleOf`, `DocumentExamples.of` | An example borrowed from a field of the same name elsewhere in the document |
-| | `RequestedCreate.exampleOf`, `CheckedRequired.example` | A value that meets a validator's checks, for a field the try lacked |
-| | `FailureChanges.missing`, `FirstBody.plainOfType` | A field the document lacks, with a plain value of its type |
-| | `FailureChanges.exampleAgain`, `ExampleOrOut.of` | The example again, after a marker was blamed |
-| Dates | `FirstBodies.dated`, `FirstBody.dated` | The run's date, in the example's pattern |
-| | `FirstBody.later` | A week after the run's date |
-| | `FirstBody.plain` (text) | The run's date, for a text field with no example |
-| | `GivenDates.of`, `PatternDates.of`, `SentDates.inSentPattern` | A date in a range a message states, or rewritten in a pattern another field sent |
-| Plain values | `FirstBody.plain` (number), `CreateTries.plain`, `NumberInputs.PLAIN`, `TypedMessages.plain` | `1`, or a type's plain value |
-| | `HeldMarkers.unheld` | The plain number moved up until no other field holds it |
-| | `ColumnFits.of` | `1` for a number column, or the value cut to the column |
-| Fitted values | `AllowedValues.fitted`, called from `SentBody.moveTo` and `FirstBodies` | Every value, rewritten to fit the field's constants and limits |
-| From a failure | `GivenValues.offered`, `OfferedValues.of`, `TypedMessages.listed`, `Rejections.mostCharacters` | A value a message lists or the code holds |
-| | `TakenValues.offers`, `TakenValues.after`, `CheckedOffers.of` | A value the code compares with, or one after it |
-| | `OtherValues.sentNext` | Each other value of a field's documented set, in turn |
-| | `FailureChanges.flipped`, `GivenValues.switchedOff` | A true-or-false value flipped |
-| Rows | `LookupChanges.toRow`, through `SqlRows.found` and `ConditionRows.find` | The key of a row that meets a lookup's conditions |
-| | `LookupChanges.rowMade`, from `CreatesInOrder.make` (`SqlRows.logged`, `ConditionRows.make`, or another create run) | The key of a row made for the field that asked |
-| | `MadeRows.pointed`, from `RequestedCreate.sent`; the pointer set by `ActionStates.fresh` | A fresh row's key in place of the key the field held |
-| Path values | `ParentRows.of`, `LastMade.rowOf`, `RowAction.values` | A parent row's key in the path, and an action's fixed values |
-| Kept values | `SentBody.drop`, `SentBody.restored` | A value left out and sent again |
-| List items | `GrownLists.items`, `GrownLists.grow`, `ListItems.of`, `ListCount` | Items of a list, from a message or the code's values |
+| Place | What it makes |
+|---|---|
+| `GrownLists.take`, `grow`, `items`; `ListItems.of` | A list's items |
+| `RequestedCreate.sent` through `MadeRows.pointed` | A fresh row's key in place of the key the field held, at send time |
+| `OperationCreates.sent` | The path's values, and an action's fixed values (`RowAction.values`), merged in at send time |
+| `GivenBody` | A body the settings give, sent as it is |
+| `NestedValues` | A list filled up to an index, with copies of a value, while the body is written as JSON |
+
+`FieldStates` keeps a state per field, but not per value.
 
 ### The design
 
-Each value a try sends is a `SentValue`, made only by a class `ValueMaker`, one per create:
+Each value a try sends is a `SentValue`, in the package `creates.values`:
 
-| Part of a `SentValue` | What it holds | Example |
+| Part | What it holds | Example |
 |---|---|---|
 | `text` | The text sent | `1466167` |
-| `source` | One of a closed list: `MARKER`, `EXAMPLE`, `BORROWED_EXAMPLE`, `RUN_DATE`, `LATER_DATE`, `PLAIN`, `FITTED`, `OFFERED`, `OTHER`, `FLIPPED`, `ROW`, `ROW_MADE_WITH_SQL`, `FRESH_ROW`, `PATH`, `ITEM`, `GIVEN` | `ROW` |
-| `row` | For a row's key: the table, the key column and the key. Empty for any other value | `m_office`, `id`, `1` |
-| `from` | The value it replaced or was fitted from, if any | The marker a fitted value came from |
-| `rule` | The rule that chose it, by class and method | `LookupChanges.referenced` |
-| `unique` | Whether the text is unique in the run: true for a marker, false for `1`, `true` or a date | `false` |
+| `source` | One of a closed list: `MARKER`, `EXAMPLE`, `COPIED`, `RUN_DATE`, `LATER_DATE`, `PLAIN`, `OFFERED`, `OTHER`, `FLIPPED`, `ROW`, `ROW_MADE_WITH_SQL`, `FRESH_ROW`, `PATH`, `ITEM`, `GIVEN` | `ROW` |
+| `fit` | How the value was fitted to the field's rules: `AS_PROPOSED`, `RESHAPED` (cut or rewritten to meet a limit), `ALLOWED_VALUE` (one of the field's allowed values in place of the value proposed), or `UNMET` (sent though it breaks a rule, as nothing else was known to meet it) | `AS_PROPOSED` |
+| `row` | For a row's key: the table, the key column and the key, and for a row made with SQL, the statement | `m_office`, `id`, `1` |
 
-The rules for the maker:
+A value fitted to the rules keeps its source: a marker the rules cut to a maximum length is still a `MARKER`,
+`RESHAPED`. The `fit` says only what the rules did: a value cut or moved before it reached them, as a marker cut to a
+column's size after a database error is, is as proposed. A value swapped for one of the field's allowed values is `OFFERED`, as the rules chose it. Whether a value is unique in
+the run follows from its source and text: a `MARKER` whose text is still a marker.
 
-- The body becomes `Map<String, SentValue>`. Only the sender turns it into text. A rule can't put a plain string in a
-  body, so the compiler finds every place that makes a value outside the maker.
-- Every place in the table above calls the maker, with its reason. `AllowedValues.fitted` runs inside the maker, so a
-  fitted value keeps its source and `from`.
+No new class makes values. They are made where they are made now, and each place says the source:
+
+- Each place that changes a field hands `SentBody.moveTo` a `SentValue` with its source, beside the state the field
+  moves to; the state stays for the bound of once per state. `SentBody`'s map becomes `Map<String, SentValue>`.
+  Fitting to the rules (`BodyValues`) runs inside `moveTo`, and gives the `fit`. A value it changes keeps its source
+  but is no longer a row's key.
+- `FirstBody` makes the first body's values: `MARKER`, `EXAMPLE`, `RUN_DATE`, and `COPIED` for a field held equal to
+  another.
+- `LookupChanges.toRow` makes a `ROW`, or a `ROW_MADE_WITH_SQL`, with the lookup's table and column.
+- `GrownLists` makes each `ITEM`, `RequestedCreate.sent` each `FRESH_ROW`, `OperationCreates` each `PATH`, and a body
+  the settings give is `GIVEN`.
+
+`Next`, the sender and `RequestedCreate` take `Map<String, SentValue>`, and the body becomes text only in the sender,
+after the path's values are merged in. Below that point (`CreatesRun.Sender`, `TriesFile`, `explore.jsonl`, replay,
+behaviours and the generated tests) everything stays text. A rule can't put a plain string in a body, so the compiler
+finds every place that makes a value without saying its source. The copies `NestedValues` makes while writing JSON
+are below that point, and carry no source.
+
+`SentValue` has no `equals` of its own: every comparison of values stays on their texts, as `GrownLists.grow` and
+`FallBacks` compare bodies, so no rule starts comparing sources by accident.
+
+Not yet, as nothing reads them: the rule or class that chose a value, the value it replaced, and the request or
+statement that made a row found in the database (step 17 gives every starting row its origin). The login's secrets,
+its token and its mailed code, never become a `SentValue`, and the log never writes a value's text.
+
+The log's `try` line holds an object for each field in place of a word:
+`{"state": "marker_again", "source": "marker", "fit": "as_proposed"}`, with `row` for a row's key. `state` is the
+word the line held before, so a run before and after the change can be compared by it.
+
+`MadeRows.pointed` stays shared across the run until stages make a fresh row the create's own
+([section 7](#state-kept-for-the-whole-run)).
+
+Later steps read the sources in place of equal values ([step 6](#the-steps)):
+
 - A rule that needs the field of a value reads the provenance:
-  - a lookup in the SQL record is tied to a field only if the field's `SentValue` is `unique`, or is a `ROW` of the
+  - a lookup in the SQL record is tied to a field only if the field's `SentValue` is a `MARKER` whose text is still a marker, or is a `ROW` of the
     lookup's table with that key;
   - a value that is not unique and is held by two fields, or by a field and a row read for another reason, is
     **ambiguous**. The rule writes `AMBIGUOUS` in the ledger and doesn't guess. The next try may send one of the fields
@@ -186,9 +198,6 @@ The rules for the maker:
   them by comparing two tries of the same POST endpoint whose bodies differ only in markers: a row both read is not
   tied to any field, with any value a field sends. A request that changes nothing, sent before the first create,
   gives the first list.
-
-`MadeRows.pointed` goes. A fresh row is a `SentValue` with source `FRESH_ROW` and its own `row`, put in the body by
-the create that made it, for that create only.
 
 ## 2. A ledger of each create's guesses
 
@@ -201,7 +210,7 @@ field:
 |---|---|
 | The try | Its number and the request's id |
 | The field | The field's name |
-| The value | The `SentValue`, with its source, row and rule |
+| The value | The `SentValue`, with its source, fit and row |
 | The outcome | What the application did with the value, read from the SQL record, the exception and the response |
 
 The outcomes are a closed list, each with its evidence:
@@ -255,8 +264,8 @@ A guess stays in the create's ledger. It passes to the next [stage](../GLOSSARY.
 
 `explore-sources.jsonl` ([schema](../schema/airgap-explore-sources.schema.json)) changes:
 
-- The `try` line's `sources` becomes an object per field: `source`, `rule`, and `row` (table, column and key) where
-  there is one. Values from the settings stay withheld, as in `explore.jsonl`.
+- The `try` line's `sources` is an object per field: `state`, `source`, `fit`, and `row` (table, column and key)
+  where there is one ([step 5](#the-steps)). Values from the settings stay withheld, as in `explore.jsonl`.
 - A new `outcome` line per try holds each field's outcome and its evidence.
 - A new `fact` line is written when a guess is proved, with the create and the try that proved it.
 
@@ -493,7 +502,7 @@ A drive's budget is set once the learning tests have measured these on the trial
 | **Shuffled orders.** `CreatesOnLending` runs each stage's creates in five seeded shuffles, and in reverse | The same POST endpoints succeed in every order, and the same maker for each table |
 | **Keys that start at 1.** The small lending API runs twice: once with every table's identity starting at 1, once with each table's starting at its own hundred | The same POST endpoints succeed both times. The first run puts equal plain values in many fields and rows, as the trial application has |
 | **Each create in isolation.** Each create runs in isolation from its stage's starting rows | It ends as it does in the full run |
-| **No plain strings in a body.** The body's type is `Map<String, SentValue>` | Compiles only if every value comes from `ValueMaker` |
+| **No plain strings in a body.** The body's type is `Map<String, SentValue>` | Compiles only if every place that makes a value says its source |
 | **The ledger chooses.** A recorded ledger and a recorded outcome, as data | The next try is the same each time: the choice is a function of the ledger |
 | **A guess stays local.** A create that makes a fresh row, followed by a create whose field sends the old row's key | The second create sends the old key |
 
@@ -918,7 +927,7 @@ The design keeps the three apart:
 | What | Where it lives | How it changes |
 |---|---|---|
 | **The rules**: what the application requires of a value. A bound, a closed set, a type, a pattern, required, a reference with its conditions, a relation to a field or a row, a row's state, a selector, a group | One `CreateRequestRules` for each create, built before the first try from the bytecode, the schema, the API document, and the marker try's comparisons and SQL, tied by place | Never changed. A rule found later, from a message or from a try that reached code the readers didn't, makes a new version holding the try as its evidence. Every version is kept, and each try records the version its body was chosen from |
-| **The guesses**: values to try, and the order to try them in | `ValueMaker`, worked out from the rules and the observations | Worked out again for each try. Never kept as rules |
+| **The guesses**: values to try, and the order to try them in | Worked out from the rules and the observations, where values are made ([section 1](#1-one-maker-of-values)) | Worked out again for each try. Never kept as rules |
 | **The observations**: each try's values, the outcome at each place it reached, its failure and the failure's site | The create's ledger, as [section 2](#2-a-ledger-of-each-creates-guesses) sets out | Only added to |
 
 Each kind of rule is a class, as [the plan for one class for each kind of rule](explorer-rules-model-plan.md) sets
@@ -977,7 +986,7 @@ fault as the default for a `NullPointerException`.
 
 #### Part 6. Fields changed together, and each failure traced to its site
 
-- **Groups.** Fields one call reads together, as a date with its pattern and locale, form a group. `ValueMaker` writes
+- **Groups.** Fields one call reads together, as a date with its pattern and locale, form a group. The first body writes
   a date in its group's pattern and locale, and a group changes together. A message that names one member doesn't
   sweep it.
 - **Sums.** A field used only in arithmetic before a comparison is sent a small plain number after its marker try, not
@@ -1296,7 +1305,7 @@ create reads.
   closed sets, values to try and refused, types, patterns, the rules about a field, `sameAs`, the builder `RuleOf`,
   and the old classes removed.
 - Then part 3 of the design. `CreateRequestRules` is built once before the first try, and a later rule makes a new version.
-  `refute` and `settled` go. Values to try move out of the rules into `ValueMaker`. Each try's line names the
+  `refute` and `settled` go. Values to try move out of the rules, to where values are made. Each try's line names the
   version it was chosen from.
 
 **Tests.**
@@ -1448,7 +1457,7 @@ accounts.
 
 #### Step 22. Groups
 
-**Changes.** Part 6's groups. Fields one call reads together form a group. `ValueMaker` writes a date in its group's
+**Changes.** Part 6's groups. Fields one call reads together form a group. The first body writes a date in its group's
 pattern and locale, and a group changes together. A message naming one member doesn't sweep it.
 
 **Tests.** The standing orders: no try sends an English date with another locale.
@@ -1515,9 +1524,8 @@ after step 17's drive, after step 20's drive, and after step 23's full drive. Ea
 
 The explorer maps each field through the layers it passes, collects the [constraints](../GLOSSARY.md#constraint) each
 layer holds into one set of [allowed values](../GLOSSARY.md#allowed-values), and lets each failure narrow that set.
-Names, examples and the words of error messages come last. Every value a try sends comes from `ValueMaker`, as a
-`SentValue` that holds its source and the rule that chose it ([One maker of values](#1-one-maker-of-values)). Each
-rule below lives in the maker, or calls the maker with its reason.
+Names, examples and the words of error messages come last. Every value a try sends is a `SentValue`
+that holds its source and how it was fitted to the rules ([One maker of values](#1-one-maker-of-values)).
 
 ### The layers a field passes
 
@@ -1819,7 +1827,7 @@ each one.
 | 2. The first learning tests | The tests in [Learning tests](#6-learning-tests), each result written to a file, with a recorded fixture and a case on the small lending API for each | Each case passes against its fixture | Each result written, and read before the rules it sets are changed |
 | 3. The test for each POST endpoint, from stage 0 | `EndpointTests`, with stage 0 only: each POST endpoint run in isolation from stage 0's copy, its folder written, its outcome compared with the approved one. One that needs a prerequisite stage 0 lacks is listed as waiting for it. The shared sender. `running.json`'s new fields. The run's date is fixed with the salt, so two runs send the same dates | The test runs on the small lending API in `check`, with approved outcomes. Toggling a fix off makes the endpoint it helps fail | Two runs from stage 0 agree, endpoint by endpoint |
 | 4. The order tests | The test run in five seeded shuffles and in reverse, and the small lending API with every table's keys starting at 1, on today's code. Each holds the number of endpoints whose outcome differs as a ceiling | The tests pass at the ceilings measured | The test on the POST endpoints whose results changed in the last four drives |
-| 5. `SentValue` and `ValueMaker` | Every place in [the table of values](#where-values-are-made-now) goes through the maker, with no change to what is sent. Each value from a row carries its table and the request or statement that made it. The log's new `try` line. The login's secrets, its token and its mailed code, are no source of a value. An example borrowed by a field's name stays with its create. The counts in [Measuring the mapping](#measuring-the-mapping) come from the `try` lines' sources | Every existing test passes. The small lending API's `explore-sources.jsonl` holds the same sources as before, plus rows | The test for each POST endpoint passes against the outcomes approved before the step |
+| 5. `SentValue`: each value with its source | Each value a create sends is a `SentValue` holding its source, how it was fitted to the rules and, for a row's key, its table, column and key, and the statement for a row made with SQL ([the design](#the-design)). In four parts, each sending what was sent before: the type, the first body and every change through `SentBody`; row keys; list items, path values, fresh rows and bodies the settings give; then `Next` and the sender take only `SentValue`s. The log's `try` line holds an object for each field, its old word as `state`. The login's secrets, its token and its mailed code, are no source of a value. Of the counts in [Measuring the mapping](#measuring-the-mapping), only the fields sent a guess come from the `try` lines; the others need ties by place | Every existing test passes, its assertions changed only where the code it tested was removed. A test of the requests each of the creates tests sends, the same before and after. In the sandbox, the create tests run as each part is built | Each endpoint's `tries.jsonl` of the small lending API, run twice on the code before the step to show two runs match, is the same byte for byte after it, ports aside, and each `try` line's `state` the same word |
 | 6. Provenance in place of equality | The rules in [Matched by an equal value](#matched-by-an-equal-value), one class at a time. The reads every request makes, from the explorer's own request with no writes, checked by the learning test. A field name that means different tables in two creates, such as a product's id, is matched per create, not across the run. A walk on a read row starts only once a lookup ties the row to a field, and walks are bounded | The keys-at-1 ceiling is zero. A test for each class with two fields sending `1` | The test on the POST endpoints the three examples in [Why](#why) broke |
 | 7. Stages | Finding each POST endpoint's stage; each run in isolation from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; the test's containers for stages after stage 0. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | In two drives the same POST endpoints succeed, compared endpoint by endpoint |
 | 8. The ledger, where still needed | The `outcome` line first. A class's own state moves onto `CreateLedger` only where it causes a failure a test shows | The ledger-choice test | Two runs of the test write the same `tries.jsonl` for each endpoint |

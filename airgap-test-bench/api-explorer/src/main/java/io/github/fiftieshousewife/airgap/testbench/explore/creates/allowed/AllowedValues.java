@@ -3,72 +3,32 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.words.Numbers;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * The values one field of a create's body may be sent, from the API document: the constants its enum lists, and the
- * minimum, maximum, lengths and pattern its schema holds. Each value a try sends is fitted to them first: a value
- * that isn't one of the constants becomes the next constant not yet sent, a number out of range the nearest bound,
- * text too long or too short cut or repeated to fit, and text outside a pattern made to match it. A value no rule can
- * fit is sent as it is, as the explorer has none better.
- */
-public final class AllowedValues {
+// A value fitted to one field's limits: the minimum, maximum, lengths and pattern its rules hold. A number out of
+// range becomes the nearest bound, text too long or too short is cut or repeated to fit, and text outside a pattern is
+// made to match it. A value no limit can fit is left as it is, as the explorer has none better
+final class AllowedValues {
 
     private static final Pattern DIGITS = Pattern.compile("\\d+");
     private static final List<String> BOUNDS = Arrays.asList("minimum", "maximum", "exclusiveMinimum",
             "exclusiveMaximum");
     private static final List<String> NUMBERS = Arrays.asList("integer", "number");
     private final String type;
-    private final List<String> constants;
     private final Map<String, String> limits;
-    private final Set<String> alreadySent = new LinkedHashSet<>();
 
-    /**
-     * @param type the field's JSON type, such as integer
-     * @param constants the values its enum lists; none if it lists none
-     * @param limits its schema's limits, each by its key: minimum, maximum, minLength, maxLength and pattern
-     */
-    public AllowedValues(final String type, final List<String> constants, final Map<String, String> limits) {
+    private AllowedValues(final String type, final Map<String, String> limits) {
         this.type = type;
-        this.constants = new ArrayList<>(constants);
         this.limits = new HashMap<>(limits);
     }
 
-    /**
-     * @param value a value a try would send the field
-     * @return the value fitted to the field's constants and limits, or empty if every constant was sent already
-     */
-    public Optional<String> fitted(final String value) {
-        if (!constants.isEmpty()) {
-            final Optional<String> constant = constants.contains(value) ? Optional.of(value)
-                    : constants.stream().filter(each -> !alreadySent.contains(each)).findFirst();
-            constant.ifPresent(alreadySent::add);
-            return constant;
-        }
-        return Optional.of(NUMBERS.contains(type) && Numbers.isNumber(value) ? inRange(value)
-                : patterned(ofLength(value)));
-    }
-
-    /** @param value a value the field was sent, so a value it may not be sent isn't fitted to it again */
-    public void sent(final String value) {
-        alreadySent.add(value);
-    }
-
-    /**
-     * @param value a value the field may be sent
-     * @return whether it meets the field's pattern, if it has one
-     */
-    public boolean matches(final String value) {
-        return !limits.containsKey("pattern") || Pattern.compile(limits.get("pattern")).matcher(value).find();
+    private String fitted(final String value) {
+        return NUMBERS.contains(type) && Numbers.isNumber(value) ? inRange(value) : patterned(ofLength(value));
     }
 
     // A number below the lowest value allowed, that value; above the highest, the lowest too where there is one, else
@@ -132,6 +92,6 @@ public final class AllowedValues {
     static String fittedTo(final String type, final Map<String, String> limits, final String value) {
         final boolean bounded = Numbers.isNumber(value) && limits.keySet().stream().anyMatch(BOUNDS::contains);
         final String typed = type != null && !bounded ? type : Numbers.isNumber(value) ? "number" : "string";
-        return new AllowedValues(typed, Collections.emptyList(), limits).fitted(value).orElse(value);
+        return new AllowedValues(typed, limits).fitted(value);
     }
 }

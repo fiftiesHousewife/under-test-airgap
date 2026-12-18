@@ -5,6 +5,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.MissingI
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.NumberInputs;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
@@ -37,7 +39,7 @@ final class ExampleOrOut {
     // The fields whose values a failure quotes (see MissingIds), less those sent a number, or left out once they were
     static Set<String> quoted(final SentBody sent, final String text, final String thrown) {
         final Set<String> numbers = NumberInputs.in(thrown, sent.values());
-        numbers.stream().filter(field -> !sent.plain(field, NumberInputs.PLAIN))
+        numbers.stream().filter(field -> !GivenValues.plain(sent, field, NumberInputs.PLAIN))
                 .forEach(sent::leaveOut);
         final Set<String> quoted = MissingIds.orQuoted(text, sent.held().unconfirmed(), sent.values());
         quoted.removeAll(numbers);
@@ -46,7 +48,8 @@ final class ExampleOrOut {
 
     static void of(final SentBody sent, final String field, final String example) {
         final boolean moved = refersToRows(sent, field) ? rowOrMarker(sent, field)
-                : example != null && sent.moveTo(field, State.EXAMPLE, example) || plainMarker(sent, field);
+                : example != null && sent.moveTo(field, State.EXAMPLE, SentValue.of(example, ValueSource.EXAMPLE))
+                || plainMarker(sent, field);
         if (!moved) {
             sent.leaveOut(field);
         }
@@ -70,6 +73,6 @@ final class ExampleOrOut {
     private static boolean plainMarker(final SentBody sent, final String field) {
         final Optional<String> plain = sent.firstBody().plain(field);
         return sent.states().isIn(field, State.MARKER) && plain.isPresent()
-                && sent.plain(field, plain.get());
+                && GivenValues.plain(sent, field, plain.get());
     }
 }

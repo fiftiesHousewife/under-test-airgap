@@ -10,6 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBo
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.FieldSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declarations;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
@@ -75,7 +76,7 @@ final class OperationCreates {
                 .sender(body -> ruled(
                         operation.key(),
                         new ShownRules(model.version(), RulesShown.of(model, RequestValues.of(body))),
-                        logged(operation.key(), tries.sources(body), sent(operation.key(), requests, body))))
+                        logged(operation.key(), tries.shown(body), sent(operation.key(), requests, body))))
                 .reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).savedByLast(savedByLast).codeChecks(codeChecks)
                 .examples(examples::of)
@@ -124,7 +125,7 @@ final class OperationCreates {
         return sent;
     }
 
-    private TrySent logged(final String route, final Map<String, String> fieldSources, final TrySent sent) {
+    private TrySent logged(final String route, final Map<String, FieldSource> fieldSources, final TrySent sent) {
         sources.tried(route, sent.getRequestId(), fieldSources);
         return sent;
     }

@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fit;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fitted;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Condition;
@@ -122,18 +124,21 @@ class FieldValuesTest {
     @Test
     @DisplayName("A value proposed that the code refuses isn't sent, whatever value the body held before")
     void sendsNoValueTheCodeRefuses() {
-        assertThat(valuesOf(rule("not", "0")).sendable(TERM, "0", RequestValues.none().with(TERM, "4417")))
+        assertThat(valuesOf(rule("not", "0")).toSend(TERM, "0", RequestValues.none().with(TERM, "4417"))
+                .map(Fitted::getText))
                 .hasValueSatisfying(value -> assertThat(value).isNotEqualTo("0"));
     }
 
     @Test
-    @DisplayName("With no candidates the value proposed is sent as it is; once every candidate was sent, none is")
+    @DisplayName("With no candidates the value proposed is sent though it breaks a rule; once every candidate was "
+            + "sent, none is")
     void sendsTheProposedValueOnlyWhereThereAreNoCandidates() {
         final FieldValues listed = valuesOf(rule("enum", "A"), rule("pattern", "^[0-9]+$"));
         listed.sent(TERM, "A");
         assertAll(
-                () -> assertThat(valuesOf(rule("pattern", "^\\d{4}-\\d{2}$")).sendable(TERM, "ab12", BODY))
-                        .contains("ab12"),
-                () -> assertThat(listed.sendable(TERM, "ab12", BODY)).isEmpty());
+                () -> assertThat(valuesOf(rule("pattern", "^\\d{4}-\\d{2}$"))
+                        .toSend(TERM, "ab12", BODY))
+                        .contains(Fitted.of("ab12", Fit.UNMET)),
+                () -> assertThat(listed.toSend(TERM, "ab12", BODY)).isEmpty());
     }
 }

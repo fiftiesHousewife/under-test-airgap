@@ -4,6 +4,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.FailureT
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.kinds.RuleKind;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Deque;
@@ -28,7 +30,7 @@ final class OtherValues {
     private static final int MOST_SWEEPS = 3;
     private final Set<String> failures = new HashSet<>();
     private final Map<String, Deque<String>> left = new LinkedHashMap<>();
-    private final Map<String, String> first = new LinkedHashMap<>();
+    private final Map<String, SentValue> first = new LinkedHashMap<>();
     private final Map<String, State> firstState = new LinkedHashMap<>();
     private final SentBody sent;
     private final Map<String, Field> fields;
@@ -55,7 +57,7 @@ final class OtherValues {
             if (value == null) {
                 left.remove(field);
                 sentInstead(field, firstState.get(field), first.get(field));
-            } else if (sentInstead(field, State.OTHER, value)) {
+            } else if (sentInstead(field, State.OTHER, SentValue.of(value, ValueSource.OTHER))) {
                 values++;
                 return true;
             }
@@ -63,7 +65,7 @@ final class OtherValues {
         return false;
     }
 
-    private boolean sentInstead(final String field, final State state, final String value) {
+    private boolean sentInstead(final String field, final State state, final SentValue value) {
         sent.states().reopen(field, state);
         return sent.moveTo(field, state, value);
     }
@@ -78,7 +80,7 @@ final class OtherValues {
                     final Deque<String> others = new ArrayDeque<>(closed);
                     others.remove(value);
                     left.put(name, others);
-                    first.put(name, value);
+                    first.put(name, sent.sentValues().get(name));
                     firstState.put(name, sent.states().isIn(name, State.EXAMPLE) ? State.EXAMPLE : State.MARKER);
                 }));
     }

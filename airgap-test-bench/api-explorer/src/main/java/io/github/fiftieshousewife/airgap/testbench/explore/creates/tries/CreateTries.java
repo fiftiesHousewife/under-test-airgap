@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lists.G
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.lists.ListItems;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.missing.DocumentedPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.missing.NullColumnFields;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.FieldSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
@@ -69,6 +70,11 @@ public final class CreateTries {
     /** @param sending a try's body @return where each value came from: its field's state, or a fresh row */
     public Map<String, String> sources(final Map<String, String> sending) {
         return sent.states().sources(sending, body());
+    }
+
+    /** @param sending a try's body @return where each value came from: its state, and its source where it is known */
+    public Map<String, FieldSource> shown(final Map<String, String> sending) {
+        return FieldSource.of(sources(sending), sending, sent.sentValues());
     }
 
     /** @return the create's model, which each try's reading adds its rules to and each value is chosen by */

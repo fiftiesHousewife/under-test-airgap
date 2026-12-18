@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.NoneFound;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -58,7 +60,7 @@ final class LookupChanges {
     }
 
     private void toRow(final String field, final String id, final Lookup lookup) {
-        if (sent.moveTo(field, State.ROW, id)) {
+        if (sent.moveTo(field, State.ROW, SentValue.of(id, ValueSource.ROW))) {
             chosen.chose(field, lookup);
         }
     }
@@ -141,7 +143,8 @@ final class LookupChanges {
         if (sent.states().isRequired(field)) {
             return Optional.of(ask(field, lookup));
         }
-        sent.leaveOut(field, lookup);
+        sent.moveTo(field, State.LEFT_OUT, null);
+        sent.states().leftOutAfter(field, lookup);
         return Optional.empty();
     }
 }

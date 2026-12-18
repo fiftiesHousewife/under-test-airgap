@@ -1,0 +1,15 @@
+SEND {productId=8326763, groupId=5305471, externalId=agj7rn, locale=en_GB, dateFormat=dd MMMM yyyy, submittedOnDate=11 December 2026, enableDownPayment=false, loanType=individual, role=PAYER}
+SEND {productId=8326763, groupId=5305471, locale=en_GB, dateFormat=dd MMMM yyyy, submittedOnDate=11 December 2026, enableDownPayment=false, loanType=individual, role=PAYER, externalId=agwxws}
+SEND {productId=8326763, groupId=5305471, locale=en_GB, submittedOnDate=11 December 2026, enableDownPayment=false, loanType=individual, role=PAYER, externalId=agwxws}
+SEND {groupId=5305471, locale=en_GB, submittedOnDate=11 December 2026, enableDownPayment=false, loanType=individual, role=PAYER, externalId=agwxws, productId=1}
+SEND {locale=en_GB, submittedOnDate=11 December 2026, enableDownPayment=false, loanType=individual, role=PAYER, externalId=agwxws, productId=1, groupId=2}
+SEND {locale=en_GB, submittedOnDate=11 December 2026, loanType=individual, role=PAYER, externalId=agwxws, productId=1, groupId=2}
+SEND {locale=en_GB, loanType=individual, role=PAYER, externalId=agwxws, productId=1, groupId=2, submittedOnDate=18 December 2026}
+SEND {locale=en_GB, role=PAYER, externalId=agwxws, productId=1, groupId=2, submittedOnDate=18 December 2026}
+SEND {locale=en_GB, externalId=agwxws, productId=1, groupId=2, submittedOnDate=18 December 2026, role=PAYEE}
+SEND {locale=en_GB, productId=1, groupId=2, submittedOnDate=18 December 2026, role=PAYEE}
+SEND {groupId=2}
+FAILED {}
+FAILED {}
+FAILED {}
+FAILED {}

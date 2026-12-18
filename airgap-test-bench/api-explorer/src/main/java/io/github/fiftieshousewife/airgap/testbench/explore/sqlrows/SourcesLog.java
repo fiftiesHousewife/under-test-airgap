@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.FieldSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.ShownRules;
 import java.io.File;
 import java.io.IOException;
@@ -17,7 +18,8 @@ import java.util.function.Supplier;
  * explorer's log of requests (schema/airgap-explore-sources.schema.json). A create's fields line holds what each
  * field may be sent: its type, example, the constants it is limited to, its limits and whether it is required, so a
  * value fitted to them shows why. A try's line holds the create, the id of its request in that log, and the source of
- * each field's value, as the state the field was in: its marker, its example, a plain value, a row's id and so on. A
+ * each field's value: the state the field was in (its marker, its example, a plain value, a row's id and so on), and
+ * where the tries hold it, the value's source, how it was fitted to the field's rules, and a row's key's row. A
  * try's rules line holds each rule the create's model held for each field sent, where it was read and whether the
  * value sent met it (see RulesShown). A row's line holds a row the explorer made with SQL: the create that asked, the
  * table, the conditions the row was made to meet, and the key the database gave it, or why the database didn't take
@@ -56,14 +58,16 @@ public final class SourcesLog {
     /**
      * @param create the create that sent the try
      * @param requestId the id of its request in the explorer's log of requests
-     * @param sources the source of each field's value, by the field's name
+     * @param sources where each field's value came from, by the field's name
      */
-    public void tried(final String create, final String requestId, final Map<String, String> sources) {
+    public void tried(final String create, final String requestId, final Map<String, FieldSource> sources) {
         final Map<String, Object> line = new LinkedHashMap<>();
         line.put("line", "try");
         line.put("create", create);
         line.put("request_id", requestId);
-        line.put("sources", new LinkedHashMap<>(sources));
+        final Map<String, Object> shown = new LinkedHashMap<>();
+        sources.forEach((field, source) -> shown.put(field, source.shown()));
+        line.put("sources", shown);
         written(line);
     }
 

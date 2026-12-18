@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed.BodyValues;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fit;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fitted;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SentDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
@@ -72,7 +74,7 @@ public final class FirstBodies {
 
     // Each field held equal to another sent the other's value; the fields with a format and the values sent kept
     private static FirstBody settled(final FirstBody first, final Collection<Field> fields) {
-        first.rules().equalled(first.values()).forEach(first::example);
+        first.rules().equalled(first.values()).forEach(first::copied);
         first.inSentPattern(fields.stream()
                 .map(Field::getName)
                 .filter(name -> first.rules().effectiveRule(name, RuleKind.FORMAT, first.values()).isPresent())
@@ -112,8 +114,8 @@ public final class FirstBodies {
                 .filter(closed -> closed.getValues().contains(example))
                 .isPresent());
         if (given) {
-            final String name = field.getName();
-            first.example(name, first.rules().sendable(name, example, first.values()).orElse(example));
+            first.example(field.getName(), first.rules().toSend(field.getName(), example, first.values())
+                    .orElse(Fitted.of(example, Fit.UNMET)));
         }
         return given;
     }
@@ -123,14 +125,14 @@ public final class FirstBodies {
     private void marked(final FirstBody first, final String create, final Field field) {
         if (isMarked(field.getType())) {
             markers.forField(create + " " + field.getName(), field.getType(), "").stream().findFirst()
-                    .flatMap(marker -> first.rules().sendable(field.getName(), marker, first.values()))
+                    .flatMap(marker -> first.rules().toSend(field.getName(), marker, first.values()))
                     .ifPresent(marker -> markedOrExample(first, field, marker));
         }
     }
 
-    private static void markedOrExample(final FirstBody first, final Field field, final String marker) {
-        if (field.getExample() != null && !first.rules().meets(field.getName(), marker, first.values())) {
-            first.example(field.getName(), field.getExample());
+    private static void markedOrExample(final FirstBody first, final Field field, final Fitted marker) {
+        if (field.getExample() != null && !first.rules().meets(field.getName(), marker.getText(), first.values())) {
+            first.example(field.getName(), Fitted.of(field.getExample(), Fit.AS_PROPOSED));
         } else {
             first.marker(field.getName(), marker);
         }

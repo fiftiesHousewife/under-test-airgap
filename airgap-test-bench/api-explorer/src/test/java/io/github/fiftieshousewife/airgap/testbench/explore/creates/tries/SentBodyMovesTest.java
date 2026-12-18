@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
 import java.time.LocalDate;
@@ -26,9 +28,9 @@ class SentBodyMovesTest {
         final SentBody sent = bodyOf(Field.builder().name("role").type("string")
                 .example("PAYER").allowed(Arrays.asList("PAYER", "PAYEE")).build());
 
-        final boolean moved = sent.moveTo("role", SentBody.State.FRESH, "ags157");
+        final boolean moved = sent.moveTo("role", SentBody.State.FRESH, SentValue.of("ags157", ValueSource.MARKER));
         final String role = sent.values().get("role");
-        final boolean movedAgain = sent.moveTo("role", SentBody.State.PLAIN, "1");
+        final boolean movedAgain = sent.moveTo("role", SentBody.State.PLAIN, SentValue.of("1", ValueSource.PLAIN));
 
         assertAll(
                 () -> assertThat(moved).isTrue(),
@@ -41,7 +43,7 @@ class SentBodyMovesTest {
     @Test
     void sendsAFieldLeftOutTheValueThatReplacedItsMarker() {
         final SentBody sent = bodyOf(Field.builder().name("locale").type("string").build());
-        sent.moveTo("locale", SentBody.State.PLAIN, "en");
+        sent.moveTo("locale", SentBody.State.PLAIN, SentValue.of("en", ValueSource.PLAIN));
         sent.leaveOut("locale");
 
         sent.restored("locale");
@@ -57,10 +59,10 @@ class SentBodyMovesTest {
         final SentBody sent = bodyOf(Field.builder().name("order").type("integer").build(),
                 Field.builder().name("rank").type("integer").build(),
                 Field.builder().name("originatorId").type("integer").build());
-        sent.plain("order", "1");
-        sent.plain("rank", "2");
+        GivenValues.plain(sent, "order", "1");
+        GivenValues.plain(sent, "rank", "2");
 
-        sent.plain("originatorId", "1");
+        GivenValues.plain(sent, "originatorId", "1");
 
         assertAll(() -> assertThat(sent.values()).containsEntry("order", "1"),
                 () -> assertThat(sent.values()).containsEntry("originatorId", "3"));
@@ -71,7 +73,7 @@ class SentBodyMovesTest {
     void givesEachFieldsSourceAsTheStateItIsIn() {
         final SentBody sent = bodyOf(Field.builder().name("locale").type("string").example("en").build(),
                 Field.builder().name("officeId").type("integer").build());
-        sent.plain("officeId", "1");
+        GivenValues.plain(sent, "officeId", "1");
 
         assertThat(sent.states().sources(Arrays.asList("locale", "officeId", "charges[1]"))).containsExactly(
                 entry("locale", "example"), entry("officeId", "plain"), entry("charges[1]", "item"));
@@ -84,7 +86,7 @@ class SentBodyMovesTest {
                 Field.builder().name("type").type("integer").build());
         sent.offer("parentId", "2", "the code's comparisons");
         sent.offer("type", "3", "the code's checks");
-        sent.plain("type", "1");
+        GivenValues.plain(sent, "type", "1");
 
         assertThat(sent.states().sources(Arrays.asList("parentId", "type"))).containsExactly(
                 entry("parentId", "offered by the code's comparisons"), entry("type", "plain"));
@@ -95,8 +97,8 @@ class SentBodyMovesTest {
             + " value, it is sent its marker again, never the document's example, and is left out when blamed again")
     void sendsAReferringFieldItsMarkerAgainInPlaceOfTheDocumentsExample() {
         final SentBody sent = referringBody();
-        sent.moveTo("productId", SentBody.State.ROW, "2");
-        sent.moveTo("officeId", SentBody.State.PLAIN, "1");
+        sent.moveTo("productId", SentBody.State.ROW, SentValue.of("2", ValueSource.ROW));
+        sent.moveTo("officeId", SentBody.State.PLAIN, SentValue.of("1", ValueSource.PLAIN));
 
         ExampleOrOut.of(sent, "productId", "1");
         ExampleOrOut.of(sent, "officeId", "1");

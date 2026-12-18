@@ -6,6 +6,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.OtherSys
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.PatternDates;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -35,7 +37,8 @@ final class GivenValues {
         }
         sent.values().entrySet().stream().filter(entry -> "true".equals(entry.getValue()))
                 .map(Map.Entry::getKey).filter(field -> "boolean".equals(fields.get(field).getType()))
-                .collect(Collectors.toList()).forEach(field -> sent.moveTo(field, State.FLIPPED, "false"));
+                .collect(Collectors.toList())
+                .forEach(field -> sent.moveTo(field, State.FLIPPED, SentValue.of("false", ValueSource.FLIPPED)));
         return true;
     }
 
@@ -43,7 +46,7 @@ final class GivenValues {
     // field holding a value longer than its column holds sent it cut to the column's size, held as its marker
     static void fromColumns(final TryOutcome outcome, final SentBody sent) {
         outcome.getOverflows().forEach(value -> Optional.ofNullable(sent.fieldHolding(value))
-                .ifPresent(field -> sent.plain(field, "1")));
+                .ifPresent(field -> plain(sent, field, "1")));
         outcome.getTooLong().forEach((value, size) -> Optional.ofNullable(sent.fieldHolding(value))
                 .ifPresent(field -> sent.marked(field, State.OFFERED, UniqueValueMarkers.cut(value, size))));
     }
@@ -54,7 +57,7 @@ final class GivenValues {
         final String text = outcome.getText();
         outcome.getTyped().forEach((field, plain) -> {
             if (fields.containsKey(field) && !sent.changed().contains(field)) {
-                sent.plain(field, plain);
+                plain(sent, field, plain);
             }
         });
         GivenDates.of(text, sent.values(), sent.firstBody().runDate()).forEach((field, day) -> {
@@ -64,7 +67,8 @@ final class GivenValues {
         });
         PatternDates.of(text, sent.values(), sent.firstBody().runDate()).entrySet().stream()
                 .filter(guess -> !sent.changed().contains(guess.getKey()))
-                .forEach(guess -> sent.moveTo(guess.getKey(), State.RUN_DATE, guess.getValue()));
+                .forEach(guess -> sent.moveTo(guess.getKey(), State.RUN_DATE,
+                        SentValue.of(guess.getValue(), ValueSource.RUN_DATE)));
         ColumnFits.of(text, sent.values()).forEach((field, fit) -> sent.offer(field, fit, "a column the text shows"));
     }
 
@@ -93,5 +97,11 @@ final class GivenValues {
             }
             sent.offer(field, value, by);
         }
+    }
+
+    // A plain value in place of a marker the application rejected: a number no other field holds (see HeldMarkers)
+    static boolean plain(final SentBody sent, final String field, final String value) {
+        return sent.moveTo(field, State.PLAIN,
+                SentValue.of(HeldMarkers.unheld(field, value, sent.values()), ValueSource.PLAIN));
     }
 }

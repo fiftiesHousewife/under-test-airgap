@@ -77,7 +77,7 @@ final class FallBacks {
             final Map<String, String> before = new HashMap<>(sent.values());
             failure = FailureText.withoutTimes(text);
             leftOut = new HashSet<>(sent.held().unconfirmed().keySet());
-            sent.keepUniqueMarkers();
+            sent.held().releaseUnconfirmed(sent.states()::isRequired).forEach(sent::drop);
             if (!sent.values().equals(before)) {
                 return true;
             }

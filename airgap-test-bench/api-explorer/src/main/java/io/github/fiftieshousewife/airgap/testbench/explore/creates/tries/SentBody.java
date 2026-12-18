@@ -1,5 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fitted;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValues;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -13,15 +17,15 @@ final class SentBody {
     enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED, PLAIN, OFFERED, OTHER, RUN_DATE,
         LATER_DATE, NUMBER }
 
-    private final Map<String, String> sending;
+    private final Map<String, SentValue> sending;
     private final HeldMarkers markers = new HeldMarkers();
     private final FirstBody first;
     private final FieldStates fieldStates = new FieldStates();
     private final Set<String> changedInTry = new LinkedHashSet<>();
-    private final Map<String, String> dropped = new LinkedHashMap<>();
+    private final Map<String, SentValue> dropped = new LinkedHashMap<>();
 
     SentBody(final FirstBody first) {
-        this.sending = new LinkedHashMap<>(first.values());
+        this.sending = new LinkedHashMap<>(first.sentValues());
         first.markers().forEach(markers::hold);
         fieldStates.start(first.markers().keySet(), State.MARKER);
         fieldStates.start(first.examples().keySet(), State.EXAMPLE);
@@ -38,6 +42,10 @@ final class SentBody {
     }
 
     Map<String, String> values() {
+        return SentValues.texts(sending);
+    }
+
+    Map<String, SentValue> sentValues() {
         return new LinkedHashMap<>(sending);
     }
 
@@ -50,17 +58,11 @@ final class SentBody {
     }
     // The field left out if sent and not required; a value that replaced its marker is kept to send again (restored)
     void leaveOut(final String field) {
-        final Optional<String> corrected = Optional.ofNullable(sending.get(field)).filter(ignored -> first.markers()
+        final Optional<SentValue> corrected = Optional.ofNullable(sending.get(field)).filter(ignored -> first.markers()
                 .containsKey(field) && !markers.unconfirmed().containsKey(field));
         if (sends(field) && !fieldStates.isRequired(field) && moveTo(field, State.LEFT_OUT, null)) {
             corrected.ifPresent(value -> dropped.put(field, value));
         }
-    }
-
-    // The field left out as no row met its marker's lookup; it asks for a row of that table if it turns out required
-    void leaveOut(final String field, final Lookup lookup) {
-        moveTo(field, State.LEFT_OUT, null);
-        fieldStates.leftOutAfter(field, lookup);
     }
 
     // Whether the field was sent its first marker again, or a new one if it had none, as it's needed after all
@@ -77,8 +79,8 @@ final class SentBody {
     }
 
     boolean marked(final String field, final State state, final String marker) {
-        final boolean sent = moveTo(field, state, marker);
-        if (sent && marker.equals(sending.get(field))) {
+        final boolean sent = moveTo(field, state, SentValue.of(marker, ValueSource.MARKER));
+        if (sent && marker.equals(values().get(field))) {
             markers.hold(field, marker);
         }
         return sent;
@@ -93,45 +95,39 @@ final class SentBody {
     }
 
     String fieldHolding(final String value) {
-        return fieldStates.onlyHolding(value, markers.holding(value), sending);
+        return fieldStates.onlyHolding(value, markers.holding(value), values());
     }
 
     Collection<String> traced() {
-        return fieldStates.traced(sending);
-    }
-
-    // A plain value in place of a marker the application rejected: a number no other field holds (see HeldMarkers)
-    boolean plain(final String field, final String value) {
-        return moveTo(field, State.PLAIN, HeldMarkers.unheld(field, value, sending));
+        return fieldStates.traced(values());
     }
 
     // The field offered the value, by what offered it, as "the create's rules"
     boolean offer(final String field, final String value, final String by) {
-        return moveTo(field, State.OFFERED, value) && fieldStates.offeredBy(field, by);
+        return moveTo(field, State.OFFERED, SentValue.of(value, ValueSource.OFFERED))
+                && fieldStates.offeredBy(field, by);
     }
 
     // Whether the field moved to the state, its value fitted to the rules (BodyValues), each once; not to the held
-    boolean moveTo(final String field, final State state, final String value) {
-        final Optional<String> fit = value == null ? Optional.empty() : first.rules().sendable(field, value, sending);
-        if (value != null && !fit.isPresent()
-                || !fieldStates.enter(field, state, FieldStates.offersTheHeld(state, fit, sending.get(field)))) {
+    boolean moveTo(final String field, final State state, final SentValue value) {
+        final Map<String, String> texts = values();
+        final Optional<Fitted> fit = value == null ? Optional.empty()
+                : first.rules().toSend(field, value.getText(), texts);
+        if (value != null && !fit.isPresent() || !fieldStates.enter(field, state,
+                FieldStates.offersTheHeld(state, fit.map(Fitted::getText), texts.get(field)))) {
             return false;
         }
         markers.release(field);
         changedInTry.add(field);
         sending.remove(field);
-        fit.ifPresent(each -> first.rules().send(field, each, sending));
+        fit.ifPresent(each -> sending.put(field, value.fittedTo(each)));
+        fit.ifPresent(each -> first.rules().sent(field, each.getText()));
         return true;
-    }
-
-    // Leaves out each field holding a marker, but those unique or required, kept to send again (see restored)
-    void keepUniqueMarkers() {
-        markers.releaseUnconfirmed(fieldStates::isRequired).forEach(this::drop);
     }
 
     // Leaves the field out at once, whatever states it has been in, keeping the value it held; whether it was sent
     boolean drop(final String field) {
-        final Optional<String> held = Optional.ofNullable(sending.remove(field));
+        final Optional<SentValue> held = Optional.ofNullable(sending.remove(field));
         held.ifPresent(value -> dropped.put(field, value));
         markers.keep(field);
         return held.isPresent();
@@ -139,7 +135,7 @@ final class SentBody {
 
     // Whether the field was sent again the value it held when dropped, as leaving it out showed it was not the fault
     boolean restored(final String field) {
-        final String value = dropped.remove(field);
+        final SentValue value = dropped.remove(field);
         if (value != null) {
             sending.put(field, value);
             changedInTry.add(field);

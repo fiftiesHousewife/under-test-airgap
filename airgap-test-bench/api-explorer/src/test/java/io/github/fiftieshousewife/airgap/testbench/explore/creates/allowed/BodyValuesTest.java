@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fitted;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
@@ -32,13 +33,14 @@ class BodyValuesTest {
     void usesUpAValueOnlyOnceSent() {
         final BodyValues values = kinds();
         final Map<String, String> body = new HashMap<>();
-        final String first = values.sendable("kind", "x", body).orElseThrow();
-        final String again = values.sendable("kind", "x", body).orElseThrow();
-        values.send("kind", first, body);
+        final String first = values.toSend("kind", "x", body).map(Fitted::getText).orElseThrow();
+        final String again = values.toSend("kind", "x", body).map(Fitted::getText).orElseThrow();
+        values.sent("kind", first);
+        body.put("kind", first);
 
         assertAll(
                 () -> assertThat(again).isEqualTo(first),
                 () -> assertThat(body).containsEntry("kind", first),
-                () -> assertThat(values.sendable("kind", "x", body)).contains("FLOAT"));
+                () -> assertThat(values.toSend("kind", "x", body).map(Fitted::getText)).contains("FLOAT"));
     }
 }

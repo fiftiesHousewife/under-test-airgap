@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.allowed;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fit;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.Fitted;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.FieldPath;
 import io.github.fiftieshousewife.airgap.testbench.explore.request.RequestValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.CreateRequestRules;
@@ -34,26 +36,36 @@ final class FieldValues {
     }
 
     Optional<String> chosen(final FieldPath path, final String proposed, final RequestValues request) {
+        return fitting(path, proposed, request).map(Fitted::getText);
+    }
+
+    // The value chosen, with how it was fitted; else, with no candidates, the one proposed though it breaks a rule
+    Optional<Fitted> toSend(final FieldPath path, final String proposed, final RequestValues request) {
+        final Optional<Fitted> chosen = fitting(path, proposed, request);
+        if (chosen.isPresent() || !candidates(path, proposed, request).isEmpty()) {
+            return chosen;
+        }
+        return Optional.ofNullable(proposed).map(value -> Fitted.of(value, Fit.UNMET));
+    }
+
+    private Optional<Fitted> fitting(final FieldPath path, final String proposed, final RequestValues request) {
         if (proposed != null && meeting.of(path, proposed, request)) {
-            return Optional.of(proposed);
+            return Optional.of(Fitted.of(proposed, Fit.AS_PROPOSED));
         }
         final List<String> unsent = unsent(path, proposed, request);
         final Optional<String> candidate = first(unsent, value -> meeting.of(path, value, request));
         if (candidate.isPresent()) {
-            return candidate;
+            return candidate.map(FieldValues::allowed);
         }
-        final Optional<String> fitted = Optional.ofNullable(proposed)
-                .map(value -> fitted(path, value, request))
+        final Optional<String> reshaped = Optional.ofNullable(proposed)
+                .map(value -> reshaped(path, value, request))
                 .filter(value -> meeting.of(path, value, request));
-        return fitted.isPresent() ? fitted : first(unsent, value -> meeting.firmest(path, value, request));
+        return reshaped.isPresent() ? reshaped.map(value -> Fitted.of(value, Fit.RESHAPED))
+                : first(unsent, value -> meeting.firmest(path, value, request)).map(FieldValues::allowed);
     }
 
-    Optional<String> sendable(final FieldPath path, final String proposed, final RequestValues request) {
-        final Optional<String> chosen = chosen(path, proposed, request);
-        if (chosen.isPresent() || !candidates(path, proposed, request).isEmpty()) {
-            return chosen;
-        }
-        return Optional.ofNullable(proposed);
+    private static Fitted allowed(final String value) {
+        return Fitted.of(value, Fit.ALLOWED_VALUE);
     }
 
     boolean meets(final FieldPath path, final String value, final RequestValues request) {
@@ -100,7 +112,7 @@ final class FieldValues {
                 .collect(Collectors.toList());
     }
 
-    private String fitted(final FieldPath path, final String value, final RequestValues request) {
+    private String reshaped(final FieldPath path, final String value, final RequestValues request) {
         return AllowedValues.fittedTo(types.get(path.getText()), Rule.limitsOf(model.effectiveRules(path, request)),
                 value);
     }
