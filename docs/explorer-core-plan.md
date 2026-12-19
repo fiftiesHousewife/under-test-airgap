@@ -13,15 +13,29 @@ marker strings that tie fields to the SQL. Every later step of the explorer plan
 guesses, one set of rules before the first request, tracing a failure to its site) has added certainty to that search
 from outside, touching about 50 places that change values.
 
-The evidence readers now find most of an endpoint's rules before the first request. A spike on the trial
-application's loan endpoint read 10 of its 14 kinds of failure fully from the bytecode, and 2 more in part, in under
-2 seconds. So the core can work the other way round:
+Two spikes on the trial application showed the core can work the other way round, with nothing learned from a failed
+request:
 
 ```
-evidence  ->  the endpoint's rules  ->  the request's values  ->  send
-                                                                   |
-                         a failure: a defect in the readers  <-----+
+the handler's bytecode  ->  every path to an error site  ->  the body no path reaches  ->  send once
+                                                                                            |
+                               a failure: a gap in the analysis, fixed in general  <--------+
 ```
+
+- **Every rule up front.** From the method handling each request alone, before any request, the second spike found
+  all 38 kinds of failure the last search-based run met on the loan, loan product and client endpoints, each tied to
+  its field, in under 4 seconds an endpoint.
+- **A 2xx on the first request.** Solving those paths into a body and sending it once, the client, the loan product
+  and the loan each succeeded, the loan's solve taking 45 seconds. Each failure on the way was a gap in the analysis,
+  fixed in general, so the next run of the same analysis succeeds on its first request.
+
+No published tool does this. [EvoMaster](https://github.com/WebFuzzing/EvoMaster) reads the bytecode of a REST API
+too, but searches with many requests; [Respector](https://par.nsf.gov/servlets/purl/10537946) reads parameter
+constraints from Spring code into an API document but solves no body; [JAEX](https://yinzhicao.org/JAEX/JAEX.pdf) and
+[SWAT](https://www.its.uni-luebeck.de/en/research/tools/swat) solve path conditions for web requests, but to reach a
+vulnerability, iterating on live requests; IDLReasoner solves dependencies between parameters, but only ones written
+by hand. The parts exist apart;
+the core joins them.
 
 ## Words
 
@@ -29,11 +43,193 @@ evidence  ->  the endpoint's rules  ->  the request's values  ->  send
 |---|---|
 | [body](../GLOSSARY.md#body) | The JSON a request sends |
 | [request's values](../GLOSSARY.md#request-s-values) | Every value a request sends: in its path, its query and its body |
+| [error site](../GLOSSARY.md#error-site) | An instruction that ends a request in an error |
+| path | The conditions under which one error site runs, from the method handling the request: a conjunction of conditions, each a comparison of two values in terms of the request |
+| fires, clear, undecided | A path fires for a body when every condition holds; it is clear when one is false; it is undecided when none is false and the core can't evaluate one |
 | [selector](../GLOSSARY.md#selector) | A field whose value selects which other fields apply, and which tables they refer to |
 | [case](../GLOSSARY.md#case) | One value of a selector: the fields it requires, the fields it forbids, and the tables it switches other fields to |
+| [switch](../GLOSSARY.md#switch) | A setting the code branches on that no request sends, such as the business date |
 
 The core works on a POST endpoint, not a [create](../GLOSSARY.md#create): an endpoint is only known to be a create
 once it has succeeded.
+
+## How it works
+
+### Reading the paths
+
+The analysis starts at the method handling the request and follows every call, with ASM (the bytecode library the
+explorer already uses), to a bound. For each method it keeps a summary: each path to an error site in that method or
+any it calls, the value it returns, and the values it stores in its own fields. A caller lifts a callee's paths into
+its own terms, putting its arguments in place of the callee's parameters, until each condition is in terms of the
+request. A value is an expression over the request:
+
+| Value | Example |
+|---|---|
+| A body field, an item of a list, each key of the body | `body[principal]`, `body[charges][].id` |
+| A constant, a static field, an enum constant's field read from its class's static initializer | `"advanced-payment-allocation-strategy"`, `LoanType.INDIVIDUAL.value` |
+| A call on values, left as a call | `JsonParserHelper.localeFromString(body[locale])` |
+| A field of a value, through the calls that made it: a builder's field, the value a constructor stored | `DataValidatorBuilder.value` as the value passed to `value(...)` |
+| A merged value: one of several, each with the condition of the branch that made it | `isLinked = exists && extractBoolean(...)` as `1` when both hold, else `0` |
+| A lambda, run where it is made or where a caller binds it | `orElseThrow(() -> new NotFound(id))` runs when the optional is empty |
+| The contents of a collection a method made | The errors a validator adds to its list |
+
+What makes a site, each found in every framework the same way and named by a code read as text:
+
+| Site | Example |
+|---|---|
+| A `throw` not caught in its own method (one caught there is only the catch block's) | `throw new LoanProductGeneralRuleException(...)` |
+| An add to a list the same method throws for when it isn't empty | `errors.add(error)` before `if (!errors.isEmpty()) throw ...` |
+| Making an item of the application's error type: the items of a list one of its exceptions is made with, read from the constructor's generic signature, wherever that exception is thrown | `ApiParameterError.parameterError(...)` in a validator's builder, thrown later as `PlatformApiDataValidationException(List<ApiParameterError>)` |
+| A catch block, holding "this call in the try block throws" | A date that doesn't parse |
+| A read of a body value as an object, an array or a number, which throws on a value of another type | Gson's `getAsJsonObject` on text |
+| A field not on the list the endpoint allows | `checkForUnsupportedParameters` |
+
+Where an interface call has many implementations, as through a command bus, the analysis keeps those whose
+annotations match the constants the handler sets (`@CommandType(entity = "LOAN", action = "CREATE")`).
+
+A callee's paths are lifted in two passes over each value. Its parameters become the caller's values, and then each
+call in it is read again, now that its receiver and arguments are the caller's. A helper that loops over its parameter
+knows nothing of JSON. Once that parameter is the body's `charges`, the loop is a loop over `body[charges][]`, and the
+read of each item as an object is a wrong-type site. A lambda given to `orElseThrow` doesn't throw: it returns the
+exception, so the sites of a method that returns an exception it made are kept apart, and lifted only where a lambda
+is given to `orElseThrow` or `orElseGet`, under the condition that the optional is empty.
+
+What keeps it within bounds and still exact:
+
+| Rule | Why |
+|---|---|
+| A branch that can only end in a throw is no way to reach later code | That throw is its own error site, and the core keeps every site clear; without this the ways to reach a late check multiply with every check before it |
+| Two paths to one site with the same conditions on parameters and the body are one | Paths that differ only in the user's rights or the tenant choose the same body |
+| A condition on nothing from the request holds | The user's rights, the tenant, a batch: the generated test runs in the same context |
+| A value past a size bound is unknown; a merged value past it keeps its values but not their conditions | Memory, on the largest endpoints |
+| 16 calls deep, a bound on paths for each site, each bound logged when it is reached | A bound reached is a reason a rule may be missed, not a silent loss |
+
+### Evaluating a path
+
+The paths are read outside the application, once for each endpoint, and written to a file. The body is chosen inside
+the running application: the agent hooks the method handling the request, and a request carrying a marker runs the
+core in place of the handler, with the handler's real arguments, its real object, the logged-in user, the tenant and
+the database the test bench started. Each call in a condition is then the application's own call on its own objects:
+a repository reads the real row, a service's injected state is there, and a Spring proxy is unwrapped to the object
+behind it. The response holds the chosen body and the log; the core then sends that body as an ordinary request.
+
+The core evaluates each condition on a body: true, false or unknown. Values come from:
+
+| Source | Example |
+|---|---|
+| The body | `body[numberOfRepayments]` is 12 |
+| The JSON library's own reading | Gson's `getAsBoolean` of `1` is false, of `"true"` true |
+| A row read by id, from the chain | `clientRepository.findById(5)` is a row if the chain made client 5, else none |
+| The application's own method run on known values, in a JVM on its class path | `JsonParserHelper.localeFromString("en_GB")`, an enum's `fromInt(2)`, a number's parse |
+| An instance method on the application's own objects, reached from the handler's object | `loanProductRepository.findById(1)`, a validator's private method |
+| A switch, read from the running application | The business date |
+| A final field of an object a path makes | `new Context(wrapper, command, flag).wrapper` is `wrapper`, whatever `flag` is |
+
+A method that throws when no argument depends on the body failed for want of the application's context (a tenant,
+the business date): its value is unknown, not an error. A method that throws on the body's value is that value's
+failure: a catch block's site holds, and a path whose condition throws on the body's values, every condition before it
+holding, fails there, as a lookup of an id the body left out does.
+
+A merged value whose branches lost their conditions is known only when every branch that gives a value gives the same
+one, numbers compared by value. A list the body leaves out has no items: the code loops over it only when it is there.
+
+Each condition and call is evaluated once for each body the choice tries, and the last few bodies keep what was
+evaluated for them, since the choice often goes back to one.
+
+### Choosing the body
+
+1. Start from the API document's example body.
+2. While a path fires, take the first: for each field its true or throwing conditions read, try leaving the field
+   out, or setting it to a value the conditions suggest: the constants compared and one either side, each quoted text
+   in the condition (the `"x"` of `"x".equals(field)`), an enum's names and values, the ids the chain made, what a row
+   the chain made holds under the same name (a loan's number of repayments from its product's), each date the
+   condition compares the field's date with and one day either side, in the body's own date format and locale (a
+   product's start date, a disbursal date plus the minimum days to the first repayment), a locale. A field of a
+   list's items is not left out alone, since the item kept would lack it: the whole list is left out instead.
+3. Keep the edit that clears the path with the fewest paths firing, even when more paths then fire: a valid value lets
+   the request reach later checks, so the total rising is progress. An edit costs more for each clear path it makes
+   undecided, as leaving out a mandatory field does when its check reads a list of errors the core can't follow, and
+   an edit that only makes the path undecided comes after every edit that clears it. Never keep one that makes a path
+   the request meets earlier fire, where it was clear: that moves the failure forward and repairs nothing. A path the
+   edit only decides, such as a date check once the client is chosen, doesn't count. Never return to a body already
+   tried.
+4. An edit that makes another check on the same field fire is kept only with a second edit that clears both, as
+   moving a loan's submitted date after its product's start date moves its disbursal date too. A second edit that
+   clears both comes before one that leaves them undecided.
+5. Once no path fires, set the fields of each undecided path where an edit clears it and leaves fewer undecided and
+   no more firing, as an object's member a check reads is given a value. A field of the example stays in the body
+   unless a firing path says otherwise: an undecided path is no reason to leave out a field the API document's
+   example sends.
+6. Send once. The log holds, for each field, the edit and the path that made it, and for each field left out, why.
+
+The same analysis on the same bytecode gives the same body every run.
+
+## What the spikes found
+
+**Measuring first.** The repo's analysis (`FrameRules`), run before any request from the method handling each
+endpoint, found no rules: the handler reaches the validator only through the command bus. Run from every method the
+last search-based run's requests entered, it found 2 of the loan's 12 kinds of failure, none of the loan product's 12
+and none of the client's 6, and some of its rules contradicted the failures (a field checked only when sent read as
+required).
+
+**Every rule up front.** The second spike, kept outside the repo, found every kind from the handler alone:
+
+| Endpoint | Kinds | Found | From the bytecode | Needs the application's method run | Needs the application's state | Time |
+|---|---|---|---|---|---|---|
+| Loan | 18 | 18 | 9 | 5 | 4 | 4 s |
+| Loan product | 14 | 14 | 4 | 0 | 10 | 2 s |
+| Client | 6 | 6 | 3 | 1 | 2 | under 1 s |
+
+**A 2xx on the first request.** The spike's paths, solved into a body and sent once to the trial application on a
+fresh database, its two-factor login working:
+
+| Endpoint | Result | Paths: fire, undecided, clear |
+|---|---|---|
+| Client | 2xx | 0, 39, 900 |
+| Loan product | 2xx | 0, 178, 3,816 |
+| Loan | 2xx | 3, 52, 26,068 |
+
+The client and the loan product were solved outside the application, with its objects emulated from the rows the
+chain made; the loan, inside the running application (decision 27). The loan's three firing paths don't fire in the
+real request: their conditions were lost in merges (see "Open work").
+
+It took these general fixes, each found by one failed request and traced to its site. Each becomes a test on a small
+fixture in the core:
+
+| Failure | Gap in the analysis | Fix |
+|---|---|---|
+| 500, `Not a JSON Object` | The document's example sends text where the code reads an object | A wrong-type site at each typed read of the body |
+| Locale check undecided | The application's method was run without its libraries; array items not evaluated | Its whole class path; arrays indexed |
+| A boolean sent as `1` | Gson's `getAsBoolean` taken as returning the value | Left as a call, evaluated as Gson does |
+| 403, fixed length needs a strategy | A merged value forgot which branch made each of its values; the ways to reach a late check spent on branches that only throw | Merged values keep each branch's condition; a branch that only throws is no way to reach later code |
+| A caught `ParseException` as a site | A throw caught in its own method | Only its catch block is a site |
+| 400, number of repayments out of range | One half of `a < min \|\| a > max` dropped as a duplicate | Paths are duplicates only with the same conditions on parameters and the body |
+| 400, principal fixing | A conversion no method run could evaluate left a path undecided | Leave out fields undecided paths read |
+| 403, multiple disbursals | An entity's constructor checks its own fields, read through the accessors JPA weaving adds | A field read is the value the method stored in it earlier; `_persistence_get_x()` is a field read |
+| A date sent as `0` | A parse's throw not run; the business date's lookup failing outside the application flowed on as a value | Every call that can be run is checked for a throw; one that throws with no body in its arguments is unknown |
+| Out of memory | Merged values' conditions not counted in the size bound | Counted; past the bound a merge keeps only its values |
+| 403, client not active | A path holding only the user's rights and the tenant judged clear outside the application | Judged inside it, with the real user and rows; one that fires whatever the body is reported apart, not repaired |
+| Product's flags unknown | A field read on an object made with an undecided argument | A final field of a made object is the argument its constructor stored there |
+| 403, submitted before the product's start | No candidate from the product's start date; `en_GB` read as no locale, so dates written `Jul` | Dates from each part of a condition that doesn't read the field, ±1 day, in the body's format; `en_GB` read as `en-GB` |
+| 400, a date left out with its format | A pair repair took the first second edit, one that left both checks undecided | A second edit that clears both comes first |
+| 400, `loanType` and `principal` mandatory | Undecided paths' fields left out at the end | The example's fields stay unless a firing path says otherwise |
+| 400, `interestCalculationPeriodType` mandatory | An edit that made the mandatory check undecided counted as clearing it | An edit costs more for each clear path it makes undecided |
+| 403, `The given id must not be null` | A list item's id left out, the item kept | A list's item field is never left out alone; a condition whose call throws on the body fails its path; an absent list has no items |
+| 403, days to the first repayment | The first repayment date, past the size bound, became unknown whole | Past the bound a value keeps its outer shape, each part sharing the room, so a merge of the body's date with a long derivation still reads the date |
+| A merge read as today's date | A merge with no branch conditions gave its first value | Known only when its branches agree |
+
+The speed, measured with Java Flight Recorder on the loan's 26,000 paths:
+
+| Found | Fix |
+|---|---|
+| The same calls into the application run once for each path holding them | Each call and condition evaluated once for each body tried |
+| Half the time spent writing the body as JSON to key each path's verdict | The body's text written once for each body; maps hashed directly |
+| Each path classified on every evaluation by rendering its conditions as text | Classified once, by its structure |
+| The heap full after a few solves: caches never cleared, each new copy of the core's classes keeping the old copy's paths | Cleared after each solve; the old copy released before a new one loads |
+| A time limit read before the body's argument was known, so never set | Read after; the solve stops at it |
+
+Left undecided: loops over a library's iterator (Guava's `Splitter`), a `switch` over an enum, calls into services
+with injected state, and the business date, which is a switch.
 
 ## The decisions
 
@@ -46,61 +242,69 @@ once it has succeeded.
 | 3 | Each endpoint gets fresh prerequisites of its own: no id is reused across endpoints, so each chain of requests replays alone as one generated test |
 | 4 | Which endpoint adds records to a table is read from the bytecode before the first request (the entities or tables each endpoint's code saves), and confirmed by the SQL of its first 2xx. The words of the path are only a last guess, where the code shows nothing |
 | 12 | A rule that needs a stored record in a state (an active savings account) or tied to another (the loan's client): the chain includes the command requests that move it there (approve, then activate), found from the bytecode as the commands that set the state column to the value the check tests |
+| 15 | The core is built beside the current explorer and chosen by a test bench setting, until it becomes the default |
 | 13 | Reference data, a table no POST endpoint adds to: the first starting record that meets the rules, shared by every endpoint. Only where none meets them is a record inserted with SQL that meets the table's schema and the rules, kept in the baseline |
 
-### Rules and values
+### Paths and values
 
 | # | Decision |
 |---|---|
-| 6 | Each kind of rule is a small class of our own. It tests a value, narrows the values a field can hold, and holds where it was found: a class and line, a foreign key, the schema. A field's value comes from all its rules together. JSON Schema is an output, for the log and for a validator in the tests, not the model |
-| 7 | The value sent is the API document's example where it meets every rule; else the first value the narrowing leaves (the lowest number, the shortest text, the first in a list). A column with a unique index gets a value no stored record holds, from a counter fixed for the run. The same values every run |
-| 8 | No marker strings. Fields are tied to checks and columns from the bytecode, by the name the code reads. The first request's values meet the rules and differ from field to field wherever the rules allow, so its recorded comparisons and SQL, and the methods it entered, confirm the ties and fill gaps. A tie found by neither is a defect in the readers |
-| 9 | The request sends every field the document or the bytecode shows whose rules can be met together. A field left out is logged with the rule that excludes it. This replaces the groups of optional fields and halving |
-| 10 | A selector's cases are read from the branch in the bytecode that each check sits on |
+| 6 | The model is the paths to error sites, each a conjunction of conditions over values in terms of the request, evaluated three ways. A rule's kind (required, a range, one of a set, a type, a row that must exist) is read from a path's conditions for the log and for the JSON Schema written beside it; it is not the model. This replaces one class for each kind of rule |
+| 7 | The body starts from the API document's example and is edited only where a path fires, by the steps in "Choosing the body". A column with a unique index gets a value no stored record holds, from a counter fixed for the run. The same body every run |
+| 8 | No marker strings. Fields are tied to checks by the name the code reads, followed through every call. The request's recorded comparisons and SQL, and the methods it entered, confirm the ties; a tie found by neither is a gap in the analysis |
+| 9 | The request sends each field of the example whose paths are all clear. A field an undecided path reads is left out where that settles the path, and logged with the path. This replaces the groups of optional fields and halving |
+| 10 | A selector's cases are read from the conditions on its paths: each value a condition compares the field with is a case |
 | 11 | One request for each case of each selector, with the other selectors at their first case, each with fresh prerequisites and each its own generated test. The number of requests grows by addition, not multiplication |
-| 14 | Values only code computes (an enum's lookup by name, a set of constants built in a static initializer, an array built from an enum) come from running just those methods in a separate JVM on the application's class path, under the airgap agent, and only methods whose bytecode shows no database, file or network use. Results are kept by the class file's hash |
+| 14 | Values only the application's code computes come from running that method on known values, inside the running application (decision 27). Outside it, as for a fixture, they come from a separate JVM on the application's class path, under the airgap agent, and only methods whose bytecode shows no database, file or network use. A method that throws with no argument from the body is unknown |
+| 27 | The body is chosen inside the running application: the agent hooks each handler, and a request carrying a marker runs the core with the handler's real arguments, user, tenant and database. The paths are read outside it, once, and written to a file, so the application's memory holds only one endpoint's paths at a time. Each solve has a time limit, and what is undecided at it is logged as such |
+| 25 | A condition on nothing from the request holds: the generated test runs as the same user and tenant |
+| 26 | Every bound the analysis has (calls deep, paths for each site, a value's size) is logged when an endpoint reaches it, as a place a rule may be missed |
 
 ### Failures
 
 | # | Decision |
 |---|---|
-| 5 | A failure on a rule the core didn't find is a defect in discovery. The endpoint stops, the failure is traced to the check in the code that raised it, and the fix goes in the bytecode or SQL readers. The core doesn't change values in the run. Other ways of finding rules are built only if the readers are stuck |
-| 16 | A 5xx is a failure like any other: the endpoint stops, the exception's frames are traced to the site, and it is reported as a reader defect (the site tests a field the rules missed) or an application error (no field's value reaches the site). No retries |
+| 5 | A failure the paths didn't predict is a gap in the analysis. The endpoint stops, the failure is traced to its site, and the fix goes in the analysis, in general, with a fixture test. The core doesn't change values in the run |
+| 16 | A 5xx is a failure like any other: the endpoint stops, the exception's frames are traced to the site, and it is reported as a gap in the analysis (a site the paths missed, such as a typed read) or an application error (no value from the request reaches the site). No retries |
 
 ### Sites and frameworks
 
 | # | Decision |
 |---|---|
-| 19 | A site is anything that makes a request fail, all read before the first request: a throw; a response returned with a status of 400 or more (`ResponseEntity.badRequest()`, a JAX-RS `Response`, `ResponseStatusException`); a status set on the servlet response (`sendError`, `setStatus`); an error added to a list the framework or the application reports (`BindingResult.rejectValue`, Struts `ActionErrors` and `addFieldError`, JSF `FacesMessage`, an application's own list); and a framework check read from declarations. Exception handlers and mappers show each throw's status |
-| 20 | The analysis is the same for every framework: the control flow, the conditions a site depends on, and each value followed back to the request. Each framework adds one adapter for each of five points: the method that handles the request, how a field's name becomes a value, failure in code, declarations (Bean Validation, Struts and Commons Validator XML, JSF views, Jackson's settings, JPA and Hibernate mappings), and how a failure becomes a response. Each adapter is tested on a small fixture application in its framework. Order: JAX-RS with Gson and Spring MVC with Jackson, then servlets, Struts 1 and 2, then JSF |
+| 19 | A site is anything that makes a request fail, all read before the first request: a throw not caught in its own method; a response returned with a status of 400 or more (`ResponseEntity.badRequest()`, a JAX-RS `Response`, `ResponseStatusException`); a status set on the servlet response (`sendError`, `setStatus`); an error added to a list the framework or the application reports (`BindingResult.rejectValue`, Struts `ActionErrors` and `addFieldError`, JSF `FacesMessage`, an application's own list); a typed read of the body; and a framework check read from declarations. Exception handlers and mappers show each throw's status |
+| 20 | The analysis is the same for every framework. Each framework adds one adapter for each of five points: the method that handles the request, how a field's name becomes a value (Gson, Jackson, a form), failure in code, declarations (Bean Validation, Struts and Commons Validator XML, JSF views, Jackson's settings, JPA and Hibernate mappings and their woven accessors), and how a failure becomes a response. Each adapter is tested on a small fixture application in its framework. Order: JAX-RS with Gson and Spring MVC with Jackson, then servlets, Struts 1 and 2, then JSF |
 | 21 | Success is the SQL inserting the record, not the status: a form shown again with a 200 is a failure, traced to the site whose condition held in what the agent recorded |
 
-Beyond the adapters, the readers have to deal with: calls chosen at run time (dependency injection, handlers found by name, reflection, listeners), from the methods the first request entered or the container's registry; proxies that refuse by values (`@PreAuthorize` over the arguments); rules held as data (configuration rows, code values), whose values come from the starting data; rules in the database (constraints from the schema; triggers and procedures in [the PL/SQL plan](plsql-without-oracle-plan.md)); Groovy's dynamic calls, which only the methods entered show; and classes older than Java 6, whose `jsr` and `ret` instructions ASM's `JSRInlinerAdapter` removes first. Validation that runs after the response, in a background job, is reported, not solved.
+Beyond the adapters, the analysis has to deal with: calls chosen at run time (dependency injection, a command bus,
+reflection, listeners), from annotations, the container's registry or the methods the first request entered; proxies
+that block by values (`@PreAuthorize` over the arguments); rules held as data (configuration rows, code values), whose
+values come from the starting data; rules in the database (constraints from the schema; triggers and procedures in
+[the PL/SQL plan](plsql-without-oracle-plan.md)); Groovy's dynamic calls, which only the methods entered show; and
+classes older than Java 6, whose `jsr` and `ret` instructions ASM's `JSRInlinerAdapter` removes first. Validation that
+runs after the response, in a background job, is reported, not solved.
 
 ### Secrets and logins
 
 | # | Decision |
 |---|---|
 | 22 | A secret is a rule: the field must equal a value from one of seven places: the settings, an earlier response (body, header, cookie, `Location`), a page fetched with a GET (a CSRF token, a form's hidden field), the mail stand-in (a mailed code, a confirmation or reset token), the database (a token stored as text), the configuration (an HMAC key, a TOTP secret), or computed from a key and the clock (TOTP, a signature, a hash by the application's own encoder run as in decision 14). The bytecode shows which: `PasswordEncoder.matches`, a read from the session, a comparison with a stored token, `Mac.doFinal`. A hash can't be reversed, so a password checked against one is the value the core set earlier in the chain |
-| 23 | The chain has four kinds of step: a request that adds a record, a GET (a CSRF token, a form page), a login as a given user (a role the request needs, maker-checker's second user approving), and a computed value. Logins cover Basic, API keys, form login with a session, OAuth tokens from the stand-in login server, JWTs signed with its key, and two-factor codes from the mail stand-in or TOTP; a session or token is sent again when it expires. A captcha, or single sign-on with no stand-in, is turned off by a [switch](../GLOSSARY.md#switch) or reported |
+| 23 | The chain has four kinds of step: a request that adds a record, a GET (a CSRF token, a form page), a login as a given user (a role the request needs, maker-checker's second user approving), and a computed value. Logins cover Basic, API keys, form login with a session, OAuth tokens from the stand-in login server, JWTs signed with its key, and two-factor codes from the mail stand-in or TOTP; a session or token is sent again when it expires. A captcha, or single sign-on with no stand-in, is turned off by a switch or reported |
 | 24 | Secrets stay out of the logs and the generated tests, as the `passwords` setting already keeps the login's |
-
-The first application measured is the trial application's loan endpoint: its chain holds the loan product endpoint
-(the largest validator), an active client, selectors (the loan type, the repayment frequency), records in a state, and
-rules across records.
+| 28 | Where the login can't be done, the explorer can have the agent stand in for it: the agent marks each request as made by a stored user of the application, so the login itself is skipped. The user's rights are still checked by the application as that user's, so a permission rule is met, not passed over. Off by default; the generated tests record that the login was stood in for |
 
 ### What is written down
 
 | # | Decision |
 |---|---|
-| 18 | For each endpoint, its rules, in `rules.json`: each rule's kind and where it was found, also as a JSON Schema. For each request, each value with how it was chosen (the document's example, the first value left, a unique counter, or the id an earlier named request in the chain returned) and the rules it meets. For each stopped endpoint, the failure traced to its site, as a reader defect or an application error. `SentValue` (its source and fit) is reshaped to this; it replaces the states on the log's `try` line |
+| 18 | For each endpoint, in `paths.json`: each path to an error site, with the site's class, line and code, its conditions as text, and its state for the body sent; the rules read from them, also as a JSON Schema; each bound reached. For each request, each value with how it was chosen (the document's example, an edit and the path that made it, a unique counter, or the id an earlier named request in the chain returned) and each field left out with its path. For each stopped endpoint, the failure traced to its site, as a gap in the analysis or an application error. `SentValue` (its source and fit) is reshaped to this; it replaces the states on the log's `try` line |
 
 ## What stays and what goes
 
 | Stays | Goes when the core is switched on |
 |---|---|
 | The evidence readers: the comparisons and methods entered recorded by the agent, the exceptions each request met, the SQL record, the endpoints' SQL, tables and foreign keys, routes, login, prerequisites, rows made with SQL | The search: `creates/tries`, `creates/states`, `creates/faults`, `binarychop`, `struck`, `offers`, `mismatches`, and the parts of `creates/text` nothing else uses |
-| Fitting a value to a type, bounds, lengths and a pattern (`AllowedValues`, `PatternValues`): these become the narrowing of the rule kinds | Marker strings and `HeldMarkers` |
+| The general flow code (control flow, post-dominators), rebuilt on the new model of a value | `FrameRules` and the readers that read a rule from the nearest check, once the analysis replaces them |
+| Fitting a value to a type, bounds, lengths and a pattern (`AllowedValues`, `PatternValues`): the edits the body's choice tries | Marker strings and `HeldMarkers` |
 | `SentValue`, reshaped by decision 18 | The 13 field states and the bound of once per state |
 | The logs' schemas, replay, the generated tests, the small lending API and its tests | |
 
@@ -108,45 +312,85 @@ Login, the order the run takes endpoints in, replay and the generated tests are 
 
 ## The steps
 
-Discovery is built first, since the core can only send what discovery finds; then the core, as a new package beside
-the current one, chosen by a test bench setting (decision 15).
+The spike is rebuilt in the repo as a new package of the test bench, a slice at a time, each slice tested on small
+fixture classes compiled in the tests, so each of the spike's fixes is a test that fails if it breaks. The core is
+then built beside the current explorer, chosen by a test bench setting (decision 15), and measured on the trial
+application against the spike's results.
 
-**Measuring first.** An hour, offline: the existing analysis run before any request from the method that handles the
-trial application's loan endpoint, and from those of its chain (the loan product, the client and its activation). What
-it finds and misses sets the order of the discovery steps.
-
-**Discovery.** A new package that starts from the method handling a request and runs before the first request. It
-reuses the general `flow` code (control flow, post-dominators); the readers are written again against the new model
-of a site. Each step is tested on small fixture applications.
+**The analysis.** In the order each depends on the one before:
 
 | Step | What | Done when |
 |---|---|---|
-| D1. Sites | Every kind of site (decision 19), the conditions each depends on, each value followed back to the request | A fixture holding each kind of site gives each its rule |
-| D2. Adapters | The five points (decision 20) for JAX-RS with Gson and Spring MVC with Jackson; exception handlers and mappers giving each failure's status | The trial application's loan endpoint and the small lending API each give their rules from their handlers |
-| D3. Which endpoint adds to which table | From the entities or tables each endpoint's code saves (decision 4) | Each create of the small lending API is matched to its table before any request |
-| D4. Reference data | Tables no endpoint adds to, and the starting records meeting the rules (decision 13) | A fixture endpoint needing a reference record finds one in the starting data |
-| D5. Secrets | Where each secret's value has to come from (decision 22) | A fixture with each of the seven places gives each its rule |
+| A1. Values | The model of a value (body fields, constants, calls, fields through their makers, merged values with their branch conditions, lambdas, collections) and its size bound | Each kind of value has a test building it from a fixture method's bytecode |
+| A2. Paths in a method | Control flow, post-dominators with branches that only throw left out, the conditions on the way to each instruction, catch blocks | A fixture with nested checks, a check that throws early and a try block gives each site its exact conditions |
+| A3. Sites | Each kind of site (decision 19), with its code read as text: concatenations, builder fields, exception constructors, a mapper's `toResponse` | A fixture holding each kind of site gives each its code |
+| A4. Calls | Summaries, lifting a callee's paths into the caller, fields through receivers and constructors, woven accessors, lambdas, enum constants' fields, dispatch by annotation, duplicates, every bound logged | The fixtures for each fix in "What the spikes found" pass, and the trial application's three endpoints give their 38 kinds |
+| A5. Adapters | The five points (decision 20) for JAX-RS with Gson and Spring MVC with Jackson | The small lending API's endpoints give their paths from their handlers |
 
-**The core.** Each step is a thin slice, end to end on the small lending API, and passes before the next starts. Each
-step adds the rule kinds it needs.
+**Evaluating and choosing.**
 
 | Step | What | Done when |
 |---|---|---|
-| 1. One endpoint | An endpoint with no prerequisites: rules from the schema and the bytecode, values chosen, one request | It reaches the 2xx the current explorer reaches on the small lending API, and its `rules.json` lists each rule with where it was found |
-| 2. Chains | Fields holding a stored record's id, with fresh prerequisites for each endpoint | Every endpoint of the small lending API with prerequisites reaches its 2xx, each chain replaying alone |
-| 3. Selectors and cases | Cases from the bytecode's branches; one request for each case | A test endpoint with two selectors sends one request for each case, and each succeeds |
-| 4. Records in a state | Command requests in the chain | An endpoint needing an active record reaches its 2xx through the commands |
-| 5. Reference data | Starting records, else SQL kept in the baseline | An endpoint needing a record of a table no endpoint adds to reaches its 2xx |
-| 6. Values code computes | Methods run in a separate JVM under the agent | An enum's lookup by name gives the field's allowed values |
-| 7. Switch | The core becomes the default; the search is deleted in the same change | The small lending API reaches every 2xx it reached before; the trial application's loan endpoint is measured |
+| E1. Evaluating | Three-way evaluation of a condition: the body, the JSON library's reading, rows from the chain, conditions on nothing from the request | A fixture's paths evaluate as expected for a set of bodies |
+| E2. Running the application's methods | Inside the running application (decision 27): the hook on each handler, the paths file read once, the real arguments bound to the handler's parameters, the application's objects reached from the handler's, proxies unwrapped, private methods called; the time limit; caches for each body tried. A separate JVM for fixtures (decision 14) | An enum's lookup, a number's parse with a locale, a date's parse and a row read through a repository each decide their paths |
+| E3. Choosing the body | The steps in "Choosing the body", with the log of decision 18 | The small lending API's endpoints with no prerequisites reach their 2xx on the first request |
 
-**The bar.** After step 6, the trial application's loan chain is sent on a fresh database, its login working: how much
-of it succeeds with nothing learned from failures. Each failure is a reader defect, traced to its site.
+**The core.**
+
+| Step | What | Done when |
+|---|---|---|
+| 1. Chains | Fields holding a stored record's id, with fresh prerequisites for each endpoint | Every endpoint of the small lending API with prerequisites reaches its 2xx on the first request, each chain replaying alone |
+| 2. Selectors and cases | Cases from the values each path compares a field with; one request for each case | A test endpoint with two selectors sends one request for each case, and each succeeds |
+| 3. Records in a state | Command requests in the chain | An endpoint needing an active record reaches its 2xx through the commands |
+| 4. Reference data | Starting records, else SQL kept in the baseline | An endpoint needing a record of a table no endpoint adds to reaches its 2xx |
+| 5. Switches | The running application's value for each switch a path reads, such as the business date | A date compared with the business date is decided |
+| 6. Switch over | The core becomes the default; the search is deleted in the same change | The small lending API reaches every 2xx it reached before; the trial application's loan chain is measured |
+
+**The bar.** After step 5, the trial application's loan chain is sent on a fresh database, its login working: how much
+of it succeeds on the first request. Each failure is a gap in the analysis, traced to its site and fixed in general.
 
 ## Open work
 
-- **The spike's gaps** (decision 8): a check inside a lambda loses its link to the field; a field of a list's item
-  loses the list; following every call doesn't end, so the walk is bounded by the methods a request entered; the
-  column a field is written to by SQL the code builds itself needs data followed from the request into the statement.
-- **Login on the trial application.** The last creates-only drive left every request with a 403 after the run's
-  creates. The work on logging in before the first create is kept in a stash, to be redone for the new core.
+- **Merges and collections.** A merged value whose branches lose their conditions, and a list of errors a validator
+  fills item by item, often leave a path undecided or firing where the request passes: three of the loan's paths fire
+  that way. Keeping each branch's condition through every merge, and following each add to a list of errors, are the
+  next fixes to the analysis; until then the choice works round them (whole lists left out, an edit costing more for
+  each clear path it makes undecided).
+- **The spike's fixes still to port.** Judging inside the running application (decision 27), and the fixes in the
+  tables above from "403, client not active" on, each with a fixture test.
+- **What the repo's analysis holds so far.** `explore.paths` in the constraints module holds A1, A2 and most of A3 and
+  A4, each fix a fixture test: values and merged values, conditions with throw-only branches left out, throw sites and
+  catches in the same method, codes read from concatenation and builders, lifting through calls with each call read
+  again, interfaces, the command bus, objects made and passed, returned values, stored and woven fields, enum
+  constants' fields, lambdas made and called, `orElseThrow`, lists of errors, the error type, JSON reads with their
+  wrong-type sites, the body's keys, and a collection's constant contents, so the unsupported-field check reads as
+  `[name, amount].contains(each key of json(p1)) == 0`. Catch blocks hold that a call in the try block threw, and an exception's code may
+  come from the constructor chain, as `super("error.msg.loan.id.invalid", id)`. An exception mapper's code goes to a site with none, and each
+  limit reached (a site with more than 16 ways, a method deeper than 16 calls) is kept for the run to report. A lambda
+  passed to the application's own helper runs where the helper calls it, under the helper's conditions, and a call
+  on an interface a method is passed is kept for its callers, so a lambda passed down several helpers is followed. Evaluating (E1) is begun in `explore.paths.evaluate`: a
+  path's verdict for a body from the body's members and items, constants, arithmetic, text, the JDK's common calls,
+  merged values, each key of a loop over the body, and rows the chain made, read by id through a repository and their
+  getters as what their creates sent. Choosing (E3) is in `explore.paths.choose`, by the steps in "Choosing the body",
+  with undecided paths' fields set where that clears them before any is left out. Running the application's methods (E2) is
+  in `explore.paths.run`: a call only its code decides goes as a recipe (its calls, static fields and objects made
+  with no arguments kept, every other part evaluated), so a chain of calls on objects runs where they live, to one JVM
+  kept running on the application's class path; what it throws on the request's values decides a catch block's path.
+  An enum's lookup, a number's parse with a locale and a date's parse each decide their paths. A row's dates are read in
+  its create's own format, and a date the body must not send before a row's is set to it in the body's format.
+  The core is wired into the explorer behind the setting `explore.chosen_bodies`, off by default: `RouteTable` keeps
+  each route's handler from the routes file (`RouteHandlers`, a document's path variables given 1 as the file's are);
+  `HandlerMethod` finds the method by name, the overload with most parameters; `ChosenBodies` reads the application's
+  classes under the handler's top two packages once; `CreatesRun` starts the method runs' JVM with `ProgramCommand.of`
+  for the run and stops it after; and `OperationCreates` gives each first body to `ChosenFirstBodies`, which puts the
+  chosen values in with the source `chosen` and leaves out the fields the core left out. A create whose handler isn't
+  known, or whose bytecode can't be read, keeps the usual body. Still to come: the chain's rows (from `LastMade`'s
+  bodies and the newest row's key, `ChainRows.NONE` for now), the choice's log in `explore-sources.jsonl`, a test on
+  the small lending API end to end, and a row's members followed to the rows they name (a client's office is the
+  office row its create sent as `officeId`), which the loan needs.
+- **Undecided paths.** Loops over a library's iterator, a `switch` over an enum, and calls into services with
+  injected state stay undecided; leaving out the fields they read works while those fields are optional.
+- **Selectors.** The spike sends one case of each selector, the one the example's values or the first edit chose.
+  Reading every case and sending one request for each is the core's second step.
+- **Login on the trial application.** The two-factor login the spike used (a mailed code, then a token header) is to
+  be redone in the test bench for the new core.
