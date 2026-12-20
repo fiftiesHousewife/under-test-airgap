@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Makers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Reflections;
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -26,6 +27,7 @@ import java.util.function.Function;
 public final class InAppSolver implements Function<Map<String, Object>, String>, AutoCloseable {
 
     final DbRows rows = new DbRows(() -> this.walker);
+    final Makers writers = new Makers(rows);
     final Reflections reflections = new Reflections();
     Walker walker;
     private final Map<String, Object[]> pathsRead = new HashMap<>();

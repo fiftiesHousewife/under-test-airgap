@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Examp
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.MadeRows;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.UniqueValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Outcomes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Reflecting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
@@ -82,6 +83,12 @@ final class Solve {
         return v == null ? null : String.valueOf(v);
     }
 
+    // The request's constants are read from the handler, so its command's handler is the one a call dispatches to
+    private int handled() {
+        walker.handling(call.handler());
+        return bodySlot(call.getOwner(), call.getMethod(), call.getDescriptor());
+    }
+
     int bodySlot(final String owner, final String name, final String desc) {
         final MethodNode m = walker.method(owner, name, desc);
         return m == null ? -1 : BodySlots.of(m, desc);
@@ -98,14 +105,14 @@ final class Solve {
                     + " code, which may throw anything")
     String run() throws Exception {
         forgetEarlierSolves();
-        bodyAt = bodySlot(call.getOwner(), call.getMethod(), call.getDescriptor());
+        bodyAt = handled();
         deadline = deadlineSet();
         final long began = System.nanoTime();
         final List<PathTo> all = option("paths") != null ? lasting.readPaths(Paths.get(option("paths")))
                 : walker.paths(call.getOwner(), call.getMethod(), call.getDescriptor());
         out.printf(Locale.ROOT, "paths ready after %.1f s%n", (System.nanoTime() - began) / 1e9);
         final List<PathTo> paths = solvedFrom(all, Paths.get(call.getDocument()));
-        final String solved = Json.write(body);
+        final String solved = Json.write(withFreshUniqueValues());
         out.printf(Locale.ROOT, "solved after %.1f s%n", (System.nanoTime() - began) / 1e9);
         if (System.nanoTime() > deadline) {
             out.println("stopped at the time limit: what is undecided may be only for want of time");
@@ -115,6 +122,11 @@ final class Solve {
         deadline = Long.MAX_VALUE;
         forgetEarlierSolves();
         return solved;
+    }
+
+    private Map<String, Object> withFreshUniqueValues() {
+        body = new UniqueValues(rows).freshFor(call.handler(), body, out);
+        return body;
     }
 
     private long deadlineSet() {

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import java.util.Map;
 import lombok.Builder;
 import lombok.Value;
@@ -18,4 +19,8 @@ class HandlerCall {
     String owner;
     String method;
     String descriptor;
+
+    MethodRef handler() {
+        return new MethodRef(owner, method, descriptor);
+    }
 }
