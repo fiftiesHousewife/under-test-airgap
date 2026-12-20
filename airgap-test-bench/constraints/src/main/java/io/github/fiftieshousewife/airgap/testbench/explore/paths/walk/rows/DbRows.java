@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import java.sql.Connection;
@@ -30,8 +31,8 @@ public final class DbRows {
     private static final Sql ID = Sql.plain("ID");
     final Map<String, List<Object>> idsByTable = new HashMap<>();
     final Entities entities;
-  @SuppressFBWarnings(value = "UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR",
-          justification = "Set by open, before the solve reads any row")
+    @SuppressFBWarnings(value = "UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR",
+            justification = "Set by open, before the solve reads any row")
     Connection db;
     private final Supplier<Walker> classes;
     private String openUrl;
@@ -138,5 +139,10 @@ public final class DbRows {
         return Stream.of(c.getLeft(), c.getRight())
                 .flatMap(Terms::within)
                 .anyMatch(t -> t instanceof CallTo && entities.entityOf(((CallTo) t).getOwner()) != null);
+    }
+
+    // Whether a call finds rows: a method of a repository, or of a class that holds one, called on one held in a field
+    boolean isFind(final CallTo call) {
+        return call.getReceiver() instanceof FieldRead && entities.entityOf(call.getOwner()) != null;
     }
 }

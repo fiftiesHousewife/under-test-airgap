@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.hook;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
@@ -11,10 +10,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
 
 /**
  * Writes the paths from a handler to each site as the spike writes them, to compare the two.
@@ -32,15 +29,7 @@ public final class WalkDumpProgram {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "A program run by hand: it reads and writes the files its own arguments name")
     public static void main(final String... arguments) throws IOException {
-        final List<File> classPath = Arrays.stream(new String(Files.readAllBytes(new File(arguments[0]).toPath()),
-                        StandardCharsets.UTF_8).trim().split("[:\\s]+"))
-                .map(File::new)
-                .collect(Collectors.toList());
-        final ClassPathFiles files = new ClassPathFiles(classPath);
-        final List<String> classes = files.classesUnder(arguments[1]).stream()
-                .map(path -> path.substring(0, path.length() - ".class".length()))
-                .collect(Collectors.toList());
-        final Walker walker = new Walker(files, classes);
+        final Walker walker = ProgramClasses.of(arguments[0], arguments[1]).walker;
         final long start = System.nanoTime();
         final List<String> dump = dump(walker.paths(arguments[2], arguments[3], arguments[4]));
         final long took = (System.nanoTime() - start) / 1_000_000;

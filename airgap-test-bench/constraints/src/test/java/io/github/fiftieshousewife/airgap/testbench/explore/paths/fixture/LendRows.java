@@ -17,6 +17,10 @@ public final class LendRows {
     public interface Repository<T, I> {
 
         Optional<T> findById(I id);
+
+        T save(T row);
+
+        T saveAndFlush(T row);
     }
 
     public interface ProductRepository extends Repository<Product, Long> {

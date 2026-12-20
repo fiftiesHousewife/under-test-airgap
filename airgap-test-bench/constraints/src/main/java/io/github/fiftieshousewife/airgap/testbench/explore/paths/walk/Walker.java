@@ -60,11 +60,7 @@ public final class Walker {
         this.exceptionCodes = new ExceptionCodes(this.classes, mappers, this::superCall);
     }
 
-    /**
-     * @param text the folders, separated by white space
-     * @return a walker over the classes in them
-     * @throws IOException if a class can't be read
-     */
+    /** @return a walker over the classes in the folders the text lists, separated by white space */
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Reads the class folders the test bench names")
     public static Walker ofFolderList(final String text) throws IOException {
         return ofFolders(Arrays.stream(text.trim().split("\\s+"))
@@ -110,6 +106,16 @@ public final class Walker {
     /** @return the method the class declares, or null if it declares none by that name and descriptor */
     public MethodNode method(final String owner, final String name, final String desc) {
         return classes.method(owner, name, desc);
+    }
+
+    /** Reads the constants a handler's request loads, which choose among the many classes a call may run. */
+    public void handling(final MethodRef handler) {
+        requestConstants.readFrom(handler.getOwner(), handler.getName(), handler.getDesc());
+    }
+
+    /** @return each method a call may run, as its class, name and descriptor */
+    public List<MethodRef> targets(final String owner, final String name, final String desc) {
+        return dispatch.targets(owner, name, desc);
     }
 
     /** @return whether a class's field, or the field it inherits by that name, is final */
