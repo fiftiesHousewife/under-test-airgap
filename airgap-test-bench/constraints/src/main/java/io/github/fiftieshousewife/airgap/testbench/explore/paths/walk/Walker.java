@@ -118,11 +118,6 @@ public final class Walker {
         return dispatch.targets(owner, name, desc);
     }
 
-    /** @return whether a class's field, or the field it inherits by that name, is final */
-    public boolean isFinal(final String owner, final String field) {
-        return classes.isFinal(owner, field);
-    }
-
     /** @return what the method returns, stores and fails with, by its parameters, walked {@code depth} calls deep */
     public MethodSummary summary(final MethodRef method, final int depth) {
         return summaries.of(method, depth);

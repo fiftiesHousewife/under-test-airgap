@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.objectweb.asm.Type;
 
-// The argument a constructor stores in a final field, so a read of that field on the object it made is the argument
+// The argument a constructor stores in a field, so a read of that field on the object it made is the argument
 final class StoredFields {
 
     private final Map<FieldRead, Optional<Term>> stored = new HashMap<>();
@@ -34,7 +34,7 @@ final class StoredFields {
         try {
             final MethodSummary summary = s.walker.summary(new MethodRef(c.getOwner(), "<init>", c.getDescriptor()), 0);
             final Term kept = summary.getStores().get(g.getField());
-            if (!(kept instanceof Param) || !s.walker.isFinal(c.getOwner(), g.getField())) {
+            if (!(kept instanceof Param)) {
                 return Optional.empty();
             }
             return argumentAt(c, ((Param) kept).getSlot());

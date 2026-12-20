@@ -85,21 +85,6 @@ public final class ClassIndex {
         return f == null ? null : f.value;
     }
 
-    /** @return whether a class's field, or the field it inherits by that name, is final */
-    public boolean isFinal(final String owner, final String field) {
-        for (String t = owner; t != null; t = superclasses.get(t)) {
-            final ClassNode n = node(t);
-            if (n == null) {
-                return false;
-            }
-            final FieldNode f = fieldOf(n, field);
-            if (f != null) {
-                return (f.access & Opcodes.ACC_FINAL) != 0;
-            }
-        }
-        return false;
-    }
-
     private static FieldNode fieldOf(final ClassNode n, final String field) {
         return n.fields.stream()
                 .filter(f -> f.name.equals(field))

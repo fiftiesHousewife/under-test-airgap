@@ -45,7 +45,8 @@ public final class Examples {
         return (Map<String, Object>) ((Map<String, Object>) components.get("schemas")).get(name);
     }
 
-    // An object made of its properties' examples, or a list of one item made of the item's
+    // An object made of its properties' examples, or a list of one item made of the item's; left out when it
+    // would be empty, as a value no document shows
     @SuppressWarnings("unchecked")
     private static Object made(final Map<String, Object> doc, final Map<String, Object> schema, final int depth) {
         if (schema.containsKey("properties")) {
@@ -53,7 +54,7 @@ public final class Examples {
             ((Map<String, Object>) schema.get("properties")).forEach((k, v) -> Optional
                     .ofNullable(exampleOf(doc, (Map<String, Object>) v, depth + 1))
                     .ifPresent(e -> made.put(k, e)));
-            return made;
+            return made.isEmpty() ? null : made;
         }
         if (!"array".equals(schema.get("type"))) {
             return null;

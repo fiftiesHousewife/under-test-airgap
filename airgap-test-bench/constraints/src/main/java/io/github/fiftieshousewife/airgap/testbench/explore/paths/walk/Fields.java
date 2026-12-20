@@ -79,7 +79,7 @@ final class Fields {
         if (!s.isReturnsThis() && !isMade(c)) {
             return new FieldRead(f, c);
         }
-        if (keeps(s, c, f)) {
+        if (keeps(s, f)) {
             return stored(s.getStores().get(f), c, f);
         }
         return s.isReturnsThis() ? throughReceiver(f, c, hops) : new FieldRead(f, c);
@@ -100,8 +100,10 @@ final class Fields {
         return "<init>".equals(c.getName());
     }
 
-    private boolean keeps(final MethodSummary s, final CallTo c, final String f) {
-        return s.getStores().containsKey(f) && (!isMade(c) || w.g.isFinal(c.getOwner(), f));
+    // A field of an object just made holds what its constructor stored, final or not: a setter called on it before
+    // the read is not seen, and a body chosen on that reading is checked in the application
+    private static boolean keeps(final MethodSummary s, final String f) {
+        return s.getStores().containsKey(f);
     }
 
     private static Term stored(final Term stored, final CallTo c, final String f) {

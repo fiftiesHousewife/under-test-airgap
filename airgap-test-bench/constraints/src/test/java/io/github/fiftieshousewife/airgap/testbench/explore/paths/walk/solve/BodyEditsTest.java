@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Examples;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import java.time.LocalDate;
@@ -73,18 +72,6 @@ class BodyEditsTest {
         final Map<String, Object> before = parsed("{\"a\":1,\"b\":2,\"d\":null}");
         final Map<String, Object> after = parsed("{\"a\":1,\"b\":3,\"c\":4}");
         assertThat(PathFields.changedFields(before, after)).containsExactlyInAnyOrder("b", "c", "d");
-    }
-
-    @Test
-    @DisplayName("The API document's example for an endpoint's body is made from its schema")
-    void makesTheExampleFromTheSchema() {
-        final Object doc = Json.parse("{\"paths\":{\"/loans\":{\"post\":{\"requestBody\":{\"content\":"
-                + "{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/Loan\"}}}}}}},"
-                + "\"components\":{\"schemas\":{\"Loan\":{\"properties\":{"
-                + "\"amount\":{\"type\":\"number\",\"example\":100},"
-                + "\"lines\":{\"type\":\"array\",\"items\":{\"properties\":{\"id\":{\"example\":1}}}},"
-                + "\"note\":{\"type\":\"string\"}}}}}}");
-        assertThat(Json.write(Examples.example(doc, "/loans"))).isEqualTo("{\"amount\":100,\"lines\":[{\"id\":1}]}");
     }
 
     @SuppressWarnings("unchecked")

@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Code
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.AbstractMap;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,9 +25,11 @@ public final class PathFields {
         return e == null ? new HashSet<>() : e.fields();
     }
 
+    // Whether the path's error is about the field: a whole word of its code, or text among its arguments
     public static boolean namesField(final PathTo q, final String f) {
-        return Codes.render(q.getSite().getCode()).contains(f)
-                || String.valueOf(q.getSite().getArguments()).contains("\"" + f + "\"");
+        return Arrays.asList(Codes.render(q.getSite().getCode()).split("[^A-Za-z0-9_]+")).contains(f)
+                || q.getSite().getArguments().stream()
+                        .anyMatch(a -> a != null && a.text().contains("\"" + f + "\""));
     }
 
     public static String id(final PathTo p) {

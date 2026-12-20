@@ -396,48 +396,41 @@ At each step the document mismatches are recorded as the endpoints are solved (d
 **The bar.** After step 5, the trial application's loan chain is sent on a fresh database, its login working: how much
 of it succeeds on the first request. Each failure is a gap in the analysis, traced to its site and fixed in general.
 
-## Open work
+## Where it stands
 
-- **Merges and collections.** A merged value whose branches lose their conditions, and a list of errors a validator
-  fills item by item, often leave a path undecided or firing where the request passes: three of the loan's paths fire
-  that way. Keeping each branch's condition through every merge, and following each add to a list of errors, are the
-  next fixes to the analysis; until then the choice works round them (whole lists left out, an edit costing more for
-  each clear path it makes undecided).
-- **The spike's fixes still to port.** Judging inside the running application (decision 27), and the fixes in the
-  tables above from "403, client not active" on, each with a fixture test.
-- **What the repo's analysis holds so far.** `explore.paths` in the constraints module holds A1, A2 and most of A3 and
-  A4, each fix a fixture test: values and merged values, conditions with throw-only branches left out, throw sites and
-  catches in the same method, codes read from concatenation and builders, lifting through calls with each call read
-  again, interfaces, the command bus, objects made and passed, returned values, stored and woven fields, enum
-  constants' fields, lambdas made and called, `orElseThrow`, lists of errors, the error type, JSON reads with their
-  wrong-type sites, the body's keys, and a collection's constant contents, so the unsupported-field check reads as
-  `[name, amount].contains(each key of json(p1)) == 0`. Catch blocks hold that a call in the try block threw, and an exception's code may
-  come from the constructor chain, as `super("error.msg.loan.id.invalid", id)`. An exception mapper's code goes to a site with none, and each
-  limit reached (a site with more than 16 ways, a method deeper than 16 calls) is kept for the run to report. A lambda
-  passed to the application's own helper runs where the helper calls it, under the helper's conditions, and a call
-  on an interface a method is passed is kept for its callers, so a lambda passed down several helpers is followed. Evaluating (E1) is begun in `explore.paths.evaluate`: a
-  path's verdict for a body from the body's members and items, constants, arithmetic, text, the JDK's common calls,
-  merged values, each key of a loop over the body, and rows the chain made, read by id through a repository and their
-  getters as what their creates sent. Choosing (E3) is in `explore.paths.choose`, by the steps in "Choosing the body",
-  with undecided paths' fields set where that clears them before any is left out. Running the application's methods (E2) is
-  in `explore.paths.run`: a call only its code decides goes as a recipe (its calls, static fields and objects made
-  with no arguments kept, every other part evaluated), so a chain of calls on objects runs where they live, to one JVM
-  kept running on the application's class path; what it throws on the request's values decides a catch block's path.
-  An enum's lookup, a number's parse with a locale and a date's parse each decide their paths. A row's dates are read in
-  its create's own format, and a date the body must not send before a row's is set to it in the body's format.
-  The core is wired into the explorer behind the setting `explore.chosen_bodies`, off by default: `RouteTable` keeps
-  each route's handler from the routes file (`RouteHandlers`, a document's path variables given 1 as the file's are);
-  `HandlerMethod` finds the method by name, the overload with most parameters; `ChosenBodies` reads the application's
-  classes under the handler's top two packages once; `CreatesRun` starts the method runs' JVM with `ProgramCommand.of`
-  for the run and stops it after; and `OperationCreates` gives each first body to `ChosenFirstBodies`, which puts the
-  chosen values in with the source `chosen` and leaves out the fields the core left out. A create whose handler isn't
-  known, or whose bytecode can't be read, keeps the usual body. Still to come: the chain's rows (from `LastMade`'s
-  bodies and the newest row's key, `ChainRows.NONE` for now), the choice's log in `explore-sources.jsonl`, a test on
-  the small lending API end to end, and a row's members followed to the rows they name (a client's office is the
-  office row its create sent as `officeId`), which the loan needs.
-- **Undecided paths.** Loops over a library's iterator, a `switch` over an enum, and calls into services with
-  injected state stay undecided; leaving out the fields they read works while those fields are optional.
-- **Selectors.** The spike sends one case of each selector, the one the example's values or the first edit chose.
-  Reading every case and sending one request for each is the core's second step.
-- **Login on the trial application.** The two-factor login the spike used (a mailed code, then a token header) is to
-  be redone in the test bench for the new core.
+Path reading and the solve are in `explore.paths.walk`, each fix a fixture test:
+
+| Part | State |
+|---|---|
+| Path reading (A1 to A4) | Reads every way to each error site of the trial application's loan product, client and loan, with the conditions on each in terms of the body. Equal terms are kept as one object, and each repeated part is counted once against the size bound. A catch of a checked exception is reached only through a call that declares it. A field of an object the handler just made reads as what its constructor stored |
+| Prerequisites found before the solve (decision 36) | Behind the setting `"rows": "made"`. A handler counts as a maker only of the rows it makes (step C2, begun) |
+| The solve in the application (E2, E3, N6) | The judge runs inside the trial application through the spike's hook on its JAX-RS handlers. The loan's solve takes about 30 seconds |
+| Results on the trial application | The client reached a 2xx. The loan product's body passes validation and meets a rule across fields on the entity it builds, which path reading now reads. The loan's paths fail only on the loan product's id, which the chain will give |
+| The explorer | Still wired to the earlier engine (`explore.paths.calls`, `bytecode`, `evaluate`, `choose`, `run`, `expressions`) through `ChosenBodies`. The census is counted on that engine too |
+
+## The order from here
+
+Each step is tested offline on fixture classes first, and measured on the trial application only after its tests
+pass. Timings are taken on mains power with nothing else running, and recorded with JFR.
+
+| Step | What | Done when |
+|---|---|---|
+| R1. Finish the review's fixes | Path reading's speed measured against the last commit. The review's smaller fixes, each measured: `Summaries` keyed by `MethodRef`, a term interned before it is measured, `Branches.each` copying a list only at the first change, and `Unknown` interned. A check that a constant's hash is the same in every JVM, so a term read from a file equals the one the solve builds | The loan product's and the loan's path reading take no longer than before the review, and the loan's solve no longer than 30 seconds |
+| R2. Prerequisites found and made | The run's settings, made once before any endpoint: the login (two-factor included), the tenant, the locale and the date format (N2). Then the chains by foreign key (C2 and step 1): each POST endpoint's makers, the maker with fewest prerequisites chosen, each new row's id kept from the insert the agent saw | On a fresh database, the loan create reaches its 2xx on its first request, its loan product and active client made by the chain |
+| R3. Calls by reflection | `Method.invoke`, `Class.forName` with `newInstance`, and a bean found by name: each call's targets read from the constants it is given (a class or method name, an annotation), else from the methods the first request entered | A fixture calling a validator by reflection gives the validator's sites, and the trial application's calls by reflection are counted, with how many are followed |
+| R4. One way to rebuild a term | `Term` gets `parts()` and `withParts(...)`, and one helper maps a term over its parts: it keeps each result for the term it was given, returns the same object when nothing changed, and interns what it makes. Substitution, renaming, sizes, slots and pruning become short uses of it, so their cost grows with the shared parts, not with the tree they stand for. The seven walks over a term by its kind go | Every fixture's paths are unchanged, and the loan product's path reading takes no longer than R1 measured |
+| R5. The explorer on path reading | `ChosenBodies` and the census read paths from `explore.paths.walk`. The earlier engine's packages and the old `discovery` package are deleted | The explorer's tests and the census run on the new engine, and the deleted packages have no users |
+| R6. Paths simplified into rules | Each endpoint's paths reduced before the solve: duplicates dropped, a path whose conditions hold another's dropped, near-twins (the same site and conditions but one constant) merged, and the rest grouped by site and the kind of rule they check. This is the rules view of decision 0130 and N2, written with the census | The loan's 26,000 ways are hundreds of rules, and solving from them gives the same body |
+| R7. The solve from rules | The solve meets each rule by its kind (a field required, a range, a set of values, fields that go together, a row that must exist) and judges the paths only to check the body chosen. The repairs made path by path go | The three endpoints reach their 2xx with the same or fewer requests, and two runs send identical bodies |
+| R8. The hook where requests enter | Step C3: the hook in the agent, on a servlet's `service`, the filter chain and the JDK's `HttpHandler.handle`, so no framework's handlers are named in it. The handler found from the routes the agent reads. Then the fixture applications (C4) | The trial application's loan chain gives the same result through the new hook, and each fixture application's endpoints reach their 2xx from an empty database |
+| R9. Variations recorded, and a test for each | Selectors and their cases (step 2), states (step 3), and each maker a prerequisite could use (decision 34). The generated tests get one test for each significant variation, with its body and chain | A test endpoint with two selectors and two states gives a generated test for each case, and each passes on replay |
+| R10. Document mismatches as tests | Decision 35, with a failing example narrowed to its cause: where the document's example is refused, the parts of the example are put back one at a time into a body that succeeds until the smallest part that is refused is found. Each mismatch becomes a generated test expected to fail, holding only that part | The loan product's example gives a test holding only the part the code refuses, and the test fails as expected |
+| R11. Reference data, switches and switch over | Steps 4, 5 and 6 | As those steps say |
+
+Why this order:
+
+- R1 and R2 finish what is open and reach the plan's goal: a loan made on a fresh database through its chain.
+- R3 to R5 come before the rules because R6 needs paths read once, on one engine, with terms that rebuild cheaply.
+- R6 and R7 make the solve smaller and the same from run to run before the hook moves (R8), so the new hook is
+  measured against a stable result.
+- R9 and R10 write tests, which need the variations and mismatches to stay the same from run to run.
