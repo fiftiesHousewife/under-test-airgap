@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
@@ -55,6 +56,14 @@ class SolvingTest {
         assertThat(InAppSolves.solved(new Ruled(), "create",
                         "{\"accountingRule\":2,\"fundMappings\":[{\"reasonId\":1}]}"))
                 .startsWith("== Ruled -> {\"accountingRule\":1");
+    }
+
+    @Test
+    @DisplayName("A list of the items of the body's array, checked one by one, is left out when its check fires")
+    void leavesOutAListWhoseItemsFailACheck() {
+        assertThat(InAppSolves.solved(new Mappings(new Mappings.Helper(ignoredId -> null)), "create",
+                        "{\"reasonMappings\":[{\"reasonId\":1,\"accountId\":2}]}"))
+                .startsWith("== Mappings -> {}");
     }
 
     static String dump() throws ReflectiveOperationException {

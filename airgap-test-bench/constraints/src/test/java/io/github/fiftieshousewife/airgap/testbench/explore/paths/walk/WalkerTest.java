@@ -11,6 +11,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Kinds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Lambdas;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mapped;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
@@ -33,7 +34,7 @@ class WalkerTest {
 
     static final List<Class<?>> FIXTURES = Arrays.asList(Handler.class, Loans.class, Mapped.class, Lambdas.class,
             JsonBody.class, Dated.class, Kinds.class, Collected.class, Parsed.class, Supported.class, Ordered.class,
-            Checked.class, Thrown.class);
+            Checked.class, Thrown.class, Mappings.class);
 
     @Test
     @DisplayName("The paths to each error site in the fixtures' methods are those the spike found")
@@ -73,6 +74,34 @@ class WalkerTest {
         assertThat(new ConstantFields(WalkFixtures.walker(), Type.getInternalName(Ruled.Param.class))
                         .of("FUND_MAPPINGS", "value"))
                 .hasToString("\"fundMappings\"");
+    }
+
+    @Test
+    @DisplayName("A method of an object passed on as a reference is followed when the reference is called")
+    void followsAMethodReferencePassedOn() {
+        assertThat(WalkFixtures.paths(Lambdas.class, "referred",
+                        "(Lio/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/Lambdas$Limits;I)V"))
+                .extracting(WalkFixtures::described)
+                .anySatisfy(p -> assertThat(p).contains("amount.over.most", "p2 > p1.most"));
+    }
+
+    @Test
+    @DisplayName("A check on the items of a list built from the body's array keeps the conditions on each item")
+    void keepsTheConditionsOnAListBuiltFromTheBody() {
+        assertThat(WalkFixtures.paths(Mappings.class, "create", "(Ljava/lang/String;)V"))
+                .extracting(WalkFixtures::described)
+                .filteredOn(p -> p.contains("reason.invalid"))
+                .allSatisfy(p -> assertThat(p)
+                        .contains("isEmpty() == 0", "find(body[reasonMappings[].reasonId]) == null"));
+    }
+
+    @Test
+    @DisplayName("A method that builds a list from its argument's items returns that list")
+    void returnsAListBuiltFromAnArgument() {
+        assertThat(WalkFixtures.walker().summary(new MethodRef(Type.getInternalName(Mappings.class), "readItems",
+                                "(Lcom/google/gson/JsonArray;)Ljava/util/List;"), 1)
+                        .getReturned())
+                .hasToString("collection{gate[p0[]]}");
     }
 
     static String dump() {

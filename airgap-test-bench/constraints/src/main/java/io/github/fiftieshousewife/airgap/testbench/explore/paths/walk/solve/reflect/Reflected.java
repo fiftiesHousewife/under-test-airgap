@@ -19,7 +19,7 @@ public final class Reflected {
     }
 
     static Object converted(final Object v, final Class<?> t) {
-        if (t == String.class) {
+        if (isText(t) && !(v instanceof CharSequence)) {
             return String.valueOf(v);
         }
         if (isLong(t)) {
@@ -94,6 +94,10 @@ public final class Reflected {
                 .filter(i -> "org.springframework.aop.framework.Advised".equals(i.getName()))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private static boolean isText(final Class<?> t) {
+        return t == String.class || t == CharSequence.class;
     }
 
     private static boolean isLong(final Class<?> t) {

@@ -18,7 +18,8 @@ import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.TableSwitchInsnNode;
 
 // The ways to reach an instruction, each the branches taken on the way: a branch counts when the instruction
-// post-dominates one of its successors and not the branch itself
+// post-dominates one of its successors and not the branch itself. A loop's back edge counts twice: its test on the
+// later passes, and on the first pass the ways the loop's head is reached from outside it
 final class Reaching {
 
     private static final int MOST_WAYS = 16;
@@ -27,6 +28,7 @@ final class Reaching {
 
     private final MethodWalk w;
     private final Map<Integer, List<List<Condition>>> reachOf = new HashMap<>();
+    private final Map<Integer, List<List<Condition>>> enteredOf = new HashMap<>();
     private final Set<Integer> reaching = new HashSet<>();
 
     Reaching(final MethodWalk w) {
@@ -52,9 +54,18 @@ final class Reaching {
     }
 
     private List<List<Condition>> ways(final int x) {
+        return ways(x, true);
+    }
+
+    // The ways to a loop's head from outside it, leaving out the loop's own back edges
+    private List<List<Condition>> entered(final int head) {
+        return enteredOf.computeIfAbsent(head, h -> ways(h, false));
+    }
+
+    private List<List<Condition>> ways(final int x, final boolean withBackEdges) {
         final List<List<Condition>> out = new ArrayList<>();
         for (int b = 0; b < w.m.instructions.size() && out.size() < MOST_WAYS; b++) {
-            if (decides(b, x)) {
+            if (counts(b, x, withBackEdges)) {
                 through(b, x, out);
             }
         }
@@ -62,6 +73,10 @@ final class Reaching {
             out.add(Collections.emptyList());
         }
         return out;
+    }
+
+    private boolean counts(final int b, final int x, final boolean withBackEdges) {
+        return decides(b, x) && (withBackEdges || !isBackEdgeOf(b, x));
     }
 
     private boolean decides(final int b, final int x) {
@@ -72,8 +87,22 @@ final class Reaching {
         for (final int s : w.flow.successors(b)) {
             if (w.flow.postDominates(x, s)) {
                 extend(cond(b, s), reach(b), out);
+                firstPass(b, s, out);
             }
         }
+    }
+
+    private void firstPass(final int b, final int s, final List<List<Condition>> out) {
+        if (s <= b) {
+            entered(s).stream()
+                    .filter(conj -> !out.contains(conj))
+                    .forEach(conj -> extend(null, Collections.singletonList(conj), out));
+        }
+    }
+
+    // Whether the branch jumps back to a head at or before the instruction, so the instruction is in its loop
+    private boolean isBackEdgeOf(final int b, final int x) {
+        return w.flow.successors(b).stream().anyMatch(s -> s <= x && s <= b && w.flow.postDominates(x, s));
     }
 
     private static void extend(final Condition c, final List<List<Condition>> before, final List<List<Condition>> out) {

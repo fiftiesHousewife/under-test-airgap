@@ -7,12 +7,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +32,19 @@ class SizesTest {
                 () -> assertThat(Sizes.size(chain(3), 0)).isEqualTo(7),
                 () -> assertThat(Sizes.size(call(field("a"), new Param(1)), 0)).isEqualTo(4),
                 () -> assertThat(Sizes.size(chain(500), 0)).isLessThan(Sizes.MOST_NODES + 10));
+    }
+
+    @Test
+    @DisplayName("A gated value measured again among terms measured together is counted once")
+    void countsARepeatedGateOnce() {
+        final Term gate = new Merge(Arrays.asList(new Const(null), chain(5)),
+                Arrays.asList(Collections.emptyList(),
+                        Collections.singletonList(Collections.singletonList(new Condition("!=", chain(5), null)))));
+        final Set<Term> counted = new HashSet<>();
+        final int first = Sizes.sizeOnce(gate, 0, counted);
+        assertAll(
+                () -> assertThat(Sizes.sizeOnce(gate, 0, counted)).isEqualTo(1),
+                () -> assertThat(Sizes.size(gate, 0)).isEqualTo(first));
     }
 
     @Test

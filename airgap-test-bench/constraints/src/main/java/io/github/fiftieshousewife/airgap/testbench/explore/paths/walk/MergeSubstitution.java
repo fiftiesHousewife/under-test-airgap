@@ -6,14 +6,18 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merg
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Sizes;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-// A merge with the caller's arguments in place: its conditions too while they fit, otherwise the values alone
+// A merge with the caller's arguments in place: its conditions too while they fit, otherwise the values alone. A gated
+// value its conditions repeat is counted once
 final class MergeSubstitution {
 
     private final Substitution substitution;
     private final Map<Integer, Term> actual;
+    private final Set<Term> counted = new HashSet<>();
     private int room;
 
     MergeSubstitution(final Substitution substitution, final Map<Integer, Term> actual) {
@@ -56,7 +60,8 @@ final class MergeSubstitution {
         return out;
     }
 
-    private static int size(final Condition d) {
-        return Sizes.size(d.getLeft(), 0) + (d.getRight() == null ? 0 : Sizes.size(d.getRight(), 0));
+    private int size(final Condition d) {
+        return Sizes.sizeOnce(d.getLeft(), 0, counted)
+                + (d.getRight() == null ? 0 : Sizes.sizeOnce(d.getRight(), 0, counted));
     }
 }

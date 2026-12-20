@@ -26,6 +26,25 @@ public class Lambdas {
         });
     }
 
+    public void referred(final Limits limits, final int amount) {
+        whenSet(amount, limits::check);
+    }
+
+    public static final class Limits {
+
+        private final int most;
+
+        public Limits(final int most) {
+            this.most = most;
+        }
+
+        void check(final int value) {
+            if (value > most) {
+                throw new IllegalArgumentException("amount.over.most");
+            }
+        }
+    }
+
     private static void whenSet(final int value, final IntConsumer check) {
         if (value != 0) {
             check.accept(value);

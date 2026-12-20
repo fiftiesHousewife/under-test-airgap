@@ -1,12 +1,13 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Comparing;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 
 // The calls on a value the solve answers by their meaning rather than by running them: equality, emptiness, size and
 // membership of collections, and the questions a JSON tree is asked, on the body's maps and lists
@@ -34,16 +35,29 @@ final class KnownCalls {
         m.put("contains", KnownCalls::containsOne);
         m.put("hasNext", (r, ignoredArgs) -> hasNext(r));
         m.put("iterator", (r, ignoredArgs) -> r);
-        m.put("getAsJsonArray", (r, ignoredArgs) -> r);
-        m.put("getAsJsonObject", (r, ignoredArgs) -> r);
         m.put("next", (r, ignoredArgs) -> next(r));
-        m.put("getAsBoolean", (r, ignoredArgs) -> asBoolean(r));
-        m.put("isJsonObject", (r, ignoredArgs) -> r instanceof Map);
-        m.put("isJsonArray", (r, ignoredArgs) -> r instanceof List);
-        m.put("isJsonNull", (r, ignoredArgs) -> r == null);
-        m.put("isJsonPrimitive", (r, ignoredArgs) -> !(r instanceof Map) && !(r instanceof List));
+        onJson(m, "getAsJsonArray", r -> r);
+        onJson(m, "getAsJsonObject", r -> r);
+        onJson(m, "getAsBoolean", KnownCalls::asBoolean);
+        onJson(m, "isJsonObject", r -> r instanceof Map);
+        onJson(m, "isJsonArray", r -> r instanceof List);
+        onJson(m, "isJsonNull", r -> r == null);
+        onJson(m, "isJsonPrimitive", r -> !(r instanceof Map) && !(r instanceof List));
         m.put("name", (r, ignoredArgs) -> r instanceof Enum ? ((Enum<?>) r).name() : NOT_KNOWN);
         return m;
+    }
+
+    // A JSON reader's call, known only on the solve's own JSON values; on a real reader's object it is made for real
+    private static void onJson(final Map<String, Meaning> m, final String name, final Function<Object, Object> f) {
+        m.put(name, (r, ignoredArgs) -> isJsonValue(r) ? f.apply(r) : NOT_KNOWN);
+    }
+
+    private static boolean isJsonValue(final Object r) {
+        return r == null || r instanceof Map || r instanceof List || isJsonLeaf(r);
+    }
+
+    private static boolean isJsonLeaf(final Object r) {
+        return r instanceof String || r instanceof Number || r instanceof Boolean;
     }
 
     private static Object equalsOne(final Object recv, final List<Object> args) {

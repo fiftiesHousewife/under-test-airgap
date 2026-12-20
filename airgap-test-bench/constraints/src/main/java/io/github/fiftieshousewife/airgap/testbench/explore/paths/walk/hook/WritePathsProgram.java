@@ -30,7 +30,7 @@ public final class WritePathsProgram {
         final Walker walker =
                 Walker.ofFolderList(new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8));
         final List<PathTo> paths = new ArrayList<>(walker.paths(a[1], a[2], a[3]));
-        try (ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(
+        try (ObjectOutputStream out = new SharingOutput(new BufferedOutputStream(
                 Files.newOutputStream(Paths.get(a[4]))))) {
             out.writeObject(paths);
         }

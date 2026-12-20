@@ -31,12 +31,13 @@ final class Lifting {
 
     void lambda(final int i, final InvokeDynamicInsnNode indy) {
         final Handle h = handleOf(indy);
-        if (h == null || !w.g.classes.names().contains(h.getOwner())) {
+        final LambdaUse use = new LambdaUse(w);
+        if (h == null || !w.g.classes.names().contains(h.getOwner()) || use.isPassedOn(i, h)) {
             return;
         }
         final Map<Integer, Term> actual = w.values.actuals(i, indy.desc, true);
         final MethodSummary s = w.g.summary(new MethodRef(h.getOwner(), h.getName(), h.getDesc()), w.depth + 1);
-        final List<Condition> extra = new LambdaUse(w).after(i);
+        final List<Condition> extra = use.after(i);
         lift(s, actual, () -> withExtra(w.reaching.reach(i), extra));
     }
 

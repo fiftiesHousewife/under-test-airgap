@@ -73,7 +73,11 @@ public final class Receivers {
     }
 
     private static boolean isParameterOrPart(final Term r) {
-        return r instanceof Param || r instanceof Joined || r instanceof FirstItem;
+        return r instanceof Param || r instanceof Joined || r instanceof FirstItem || isListOfParameters(r);
+    }
+
+    private static boolean isListOfParameters(final Term r) {
+        return r instanceof Collected && onParameters(r, 0);
     }
 
     private static boolean mergeOnReceiver(final Term e) {

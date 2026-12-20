@@ -3,14 +3,16 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
 // When a lambda runs: one passed to an optional's orElseThrow or orElseGet just after it is made runs only when the
-// optional is empty
+// optional is empty, and one passed on to the application's own method runs where that method calls it
 final class LambdaUse {
 
     private static final int NEAR = 6;
@@ -28,6 +30,24 @@ final class LambdaUse {
                 .findFirst()
                 .map(j -> Collections.singletonList(isEmpty(j)))
                 .orElse(Collections.emptyList());
+    }
+
+    boolean isPassedOn(final int i, final Handle h) {
+        return IntStream.range(i + 1, w.m.instructions.size())
+                .filter(j -> w.m.instructions.get(j) instanceof MethodInsnNode && w.flow.isLive(j))
+                .anyMatch(j -> takes(j, h));
+    }
+
+    private boolean takes(final int j, final Handle h) {
+        final MethodInsnNode call = (MethodInsnNode) w.m.instructions.get(j);
+        return w.g.classes.names().contains(call.owner) && w.values.args(j, call.desc)
+                .stream()
+                .anyMatch(a -> a instanceof LambdaOf && isOf((LambdaOf) a, h));
+    }
+
+    private static boolean isOf(final LambdaOf lambda, final Handle h) {
+        return lambda.getOwner().equals(h.getOwner()) && lambda.getName().equals(h.getName())
+                && lambda.getDescriptor().equals(h.getDesc());
     }
 
     private boolean isOrElse(final int j) {

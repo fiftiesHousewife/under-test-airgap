@@ -18,8 +18,9 @@
    new IllegalArgumentException at Lambdas.lambda$each$0:15 code=* ["amount.over.limit"]  IF ?arg1 > p1
    new IllegalArgumentException at Lambdas.lambda$each$0:15 code=* ["amount.over.limit"]  IF p2 > p1
 == Lambdas.passed(II)V
-   new IllegalArgumentException at Lambdas.lambda$passed$0:24 code=* ["amount.over.limit"]  IF ?arg1 > p1
    new IllegalArgumentException at Lambdas.lambda$passed$0:24 code=* ["amount.over.limit"]  IF p2 != 0 & p2 > p1
+== Lambdas.referred(Lio/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/Lambdas$Limits;I)V
+   new IllegalArgumentException at Lambdas$Limits.check:43 code=* ["amount.over.most"]  IF p2 != 0 & p2 > p1.most
 == Lambdas.whenSet(ILjava/util/function/IntConsumer;)V
 == JsonBody.submit(Ljava/lang/String;)V
    new IllegalArgumentException at JsonBody.create:16 code=* ["name.required"]  IF body[name].present == 0
@@ -77,3 +78,53 @@
    new IllegalArgumentException at Thrown.coded:23 code=* [concat(error.msg.*.invalid)]  IF 
 == Thrown.built(Ljava/lang/String;)V
    new IllegalArgumentException at Thrown.built:28 code=* [new StringBuilder.<init>().append("validation.").append(p1).append(".blank")]  IF 
+== Mappings.create(Ljava/lang/String;)V
+   new IllegalArgumentException at Mappings$Helper.checkReasons:92 code=* ["reason.invalid"]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & p0.helper.reasons.find(body[reasonMappings[].reasonId]) == null
+   wrong type at Mappings$Helper.checkReasons:91 code=type.number [body[reasonMappings[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & body[reasonMappings[].reasonId] not number null
+   wrong type at Mappings.arrayNamed:76 code=type.array [body[reasonMappings]]  IF gate[1, 0] != 0 & JsonParser.parseString(p1).isJsonObject() != 0 & body[reasonMappings].present != 0 & body[reasonMappings] not array null
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(reasonId.required)]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & body[reasonMappings[].reasonId].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(reasonId.not.positive)]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & (body[reasonMappings[].reasonId] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[reasonMappings[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & body[reasonMappings[].reasonId] not number null
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(accountId.required)]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & body[reasonMappings[].accountId].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(accountId.not.positive)]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & (body[reasonMappings[].accountId] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[reasonMappings[].accountId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & body[reasonMappings[].accountId] not number null
+   new IllegalArgumentException at Mappings.readItems:52 code=* ["reason.and.account.same"]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & (Long.parseLong(body[reasonMappings[].reasonId]) cmp Long.parseLong(body[reasonMappings[].accountId])) == 0
+   wrong type at Mappings.readItems:47 code=type.object [gate[null, body[reasonMappings]][]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & gate[null, body[reasonMappings]][] not object null
+== Mappings.validateReasons(Lcom/google/gson/JsonObject;)V
+   new IllegalArgumentException at Mappings$Helper.checkReasons:92 code=* ["reason.invalid"]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & p0.helper.reasons.find(body[reasonMappings[].reasonId]) == null
+   wrong type at Mappings$Helper.checkReasons:91 code=type.number [body[reasonMappings[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & body[reasonMappings[].reasonId] not number null
+   wrong type at Mappings.arrayNamed:76 code=type.array [body[reasonMappings]]  IF gate[1, 0] != 0 & p1.isJsonObject() != 0 & body[reasonMappings].present != 0 & body[reasonMappings] not array null
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(reasonId.required)]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & body[reasonMappings[].reasonId].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(reasonId.not.positive)]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & (body[reasonMappings[].reasonId] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[reasonMappings[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & body[reasonMappings[].reasonId] not number null
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(accountId.required)]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & body[reasonMappings[].accountId].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(accountId.not.positive)]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & (body[reasonMappings[].accountId] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[reasonMappings[].accountId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & body[reasonMappings[].accountId] not number null
+   new IllegalArgumentException at Mappings.readItems:52 code=* ["reason.and.account.same"]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & (Long.parseLong(body[reasonMappings[].reasonId]) cmp Long.parseLong(body[reasonMappings[].accountId])) == 0
+   wrong type at Mappings.readItems:47 code=type.object [gate[null, body[reasonMappings]][]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & gate[null, body[reasonMappings]][] not object null
+== Mappings.validate(Lcom/google/gson/JsonElement;Ljava/lang/String;Ljava/util/function/BiConsumer;)V
+   wrong type at Mappings.arrayNamed:76 code=type.array [body[?]]  IF gate[1, 0] != 0 & p0.isJsonObject() != 0 & body[?].present != 0 & body[?] not array null
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(reasonId.required)]  IF gate[1, 0] != 0 & gate[null, body[?]] != null & gate[null, body[?]].isEmpty() == 0 & body[?[].reasonId].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(reasonId.not.positive)]  IF gate[1, 0] != 0 & gate[null, body[?]] != null & gate[null, body[?]].isEmpty() == 0 & (body[?[].reasonId] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[?[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[?]] != null & gate[null, body[?]].isEmpty() == 0 & body[?[].reasonId] not number null
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(accountId.required)]  IF gate[1, 0] != 0 & gate[null, body[?]] != null & gate[null, body[?]].isEmpty() == 0 & body[?[].accountId].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(accountId.not.positive)]  IF gate[1, 0] != 0 & gate[null, body[?]] != null & gate[null, body[?]].isEmpty() == 0 & (body[?[].accountId] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[?[].accountId]]  IF gate[1, 0] != 0 & gate[null, body[?]] != null & gate[null, body[?]].isEmpty() == 0 & body[?[].accountId] not number null
+   new IllegalArgumentException at Mappings.readItems:52 code=* ["reason.and.account.same"]  IF gate[1, 0] != 0 & gate[null, body[?]] != null & gate[null, body[?]].isEmpty() == 0 & (Long.parseLong(body[?[].reasonId]) cmp Long.parseLong(body[?[].accountId])) == 0
+   wrong type at Mappings.readItems:47 code=type.object [gate[null, body[?]][]]  IF gate[1, 0] != 0 & gate[null, body[?]] != null & gate[null, body[?]].isEmpty() == 0 & gate[null, body[?]][] not object null
+== Mappings.readItems(Lcom/google/gson/JsonArray;)Ljava/util/List;
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(reasonId.required)]  IF body[reasonId].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(reasonId.not.positive)]  IF (body[reasonId] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[reasonId]]  IF body[reasonId] not number null
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(accountId.required)]  IF body[accountId].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(accountId.not.positive)]  IF (body[accountId] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[accountId]]  IF body[accountId] not number null
+   new IllegalArgumentException at Mappings.readItems:52 code=* ["reason.and.account.same"]  IF (Long.parseLong(body[reasonId]) cmp Long.parseLong(body[accountId])) == 0
+   wrong type at Mappings.readItems:47 code=type.object [p0[]]  IF p0[] not object null
+== Mappings.checkItem(Lcom/google/gson/JsonObject;Ljava/lang/String;)V
+   new IllegalArgumentException at Mappings.checkItem:62 code=* [concat(*.required)]  IF body[?].present == 0
+   new IllegalArgumentException at Mappings.checkItem:65 code=* [concat(*.not.positive)]  IF (body[?] cmp 0) <= 0
+   wrong type at Mappings.checkItem:64 code=type.number [body[?]]  IF body[?] not number null
+== Mappings.exists(Ljava/lang/String;Lcom/google/gson/JsonElement;)Z
+== Mappings.arrayNamed(Ljava/lang/String;Lcom/google/gson/JsonElement;)Lcom/google/gson/JsonArray;
+   wrong type at Mappings.arrayNamed:76 code=type.array [body[?]]  IF p1.isJsonObject() != 0 & body[?].present != 0 & body[?] not array null
