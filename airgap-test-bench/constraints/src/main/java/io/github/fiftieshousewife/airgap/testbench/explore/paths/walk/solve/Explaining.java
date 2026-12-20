@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Call
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -47,18 +48,17 @@ final class Explaining {
         return p.getConditions()
                 .stream()
                 .map(c -> String.format(Locale.ROOT, "    %s  =>  %s", Reports.shape(c), s.evaluating.eval(c))
-                        + gates(c.getLeft()) + thrownBy(c.getLeft()) + thrownBy(c.getRight()))
+                        + gates(c.getLeft(), new HashSet<>()) + thrownBy(c.getLeft()) + thrownBy(c.getRight()))
                 .collect(Collectors.joining("\n", s.judging.state(p) + ": " + s.reports.describe(p) + "\n", ""));
     }
 
-    private String gates(final Term t) {
-        if (t instanceof CallTo) {
-            return gates(((CallTo) t).getReceiver());
+    // Each gate once, though the term may share it many times
+    private String gates(final Term t, final Set<Term> shown) {
+        final Term inner = innerOf(t);
+        if (inner != t) {
+            return gates(inner, shown);
         }
-        if (t instanceof Collected) {
-            return gates(((Collected) t).getElements());
-        }
-        if (!(t instanceof Merge) || ((Merge) t).getWhen() == null) {
+        if (!(t instanceof Merge) || ((Merge) t).getWhen() == null || !shown.add(t)) {
             return "";
         }
         return ((Merge) t).getWhen()
@@ -67,7 +67,15 @@ final class Explaining {
                 .flatMap(List::stream)
                 .map(c -> String.format(Locale.ROOT, "%n        when %s  =>  %s", Reports.shape(c),
                         s.evaluating.eval(c)))
-                .collect(Collectors.joining());
+                .collect(Collectors.joining())
+                + ((Merge) t).getValues().stream().map(v -> gates(v, shown)).collect(Collectors.joining());
+    }
+
+    private static Term innerOf(final Term t) {
+        if (t instanceof CallTo) {
+            return ((CallTo) t).getReceiver();
+        }
+        return t instanceof Collected ? ((Collected) t).getElements() : t;
     }
 
     private String thrownBy(final Term t) {

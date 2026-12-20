@@ -47,7 +47,7 @@ public final class Shared extends Term {
         for (final int slot : free) {
             given.put(slot, actual.getOrDefault(slot, new Unknown("arg" + slot)));
         }
-        return new Shared(this, given);
+        return Terms.interned(new Shared(this, given));
     }
 
     public Term whole() {
@@ -66,7 +66,17 @@ public final class Shared extends Term {
     @Override
     public boolean equals(final Object o) {
         return o == this || o instanceof Shared && ((Shared) o).hash == hash && ((Shared) o).of.equals(of)
-                && Objects.equals(((Shared) o).env, env);
+                && sameEnv(((Shared) o).env);
+    }
+
+    // Each slot given an equal term: by reference first, as interned terms are, and walked only if that fails
+    private boolean sameEnv(final Map<Integer, Term> other) {
+        return env == null ? other == null : other != null && (sameReferences(other) || env.equals(other));
+    }
+
+    private boolean sameReferences(final Map<Integer, Term> other) {
+        return other.size() == env.size()
+                && env.entrySet().stream().allMatch(x -> other.get(x.getKey()) == x.getValue());
     }
 
     @Override

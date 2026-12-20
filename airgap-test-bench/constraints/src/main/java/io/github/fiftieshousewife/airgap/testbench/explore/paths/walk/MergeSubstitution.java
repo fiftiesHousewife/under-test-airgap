@@ -6,18 +6,17 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merg
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Sizes;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 // A merge with the caller's arguments in place: its conditions too while they fit, otherwise the values alone. A gated
-// value its conditions repeat is counted once
+// value or other part its conditions repeat is counted once
 final class MergeSubstitution {
 
     private final Substitution substitution;
     private final Map<Integer, Term> actual;
-    private final Set<Term> counted = new HashSet<>();
+    private final Set<Term> counted = Sizes.partsCounted();
     private int room;
 
     MergeSubstitution(final Substitution substitution, final Map<Integer, Term> actual) {
@@ -31,7 +30,7 @@ final class MergeSubstitution {
         if (merge.getWhen() == null) {
             return bare;
         }
-        room = Sizes.MOST_NODES - Sizes.size(bare, 0);
+        room = Sizes.MOST_NODES - Sizes.sizeOnce(bare, 0, counted);
         final List<List<List<Condition>>> when = new ArrayList<>();
         for (final List<List<Condition>> dnf : merge.getWhen()) {
             final List<List<Condition>> out = ways(dnf);

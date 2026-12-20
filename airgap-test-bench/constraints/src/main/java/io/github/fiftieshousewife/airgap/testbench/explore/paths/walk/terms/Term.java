@@ -4,6 +4,8 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 /** A value the walk reads, as an expression over the handler's parameters, constants, fields and calls. */
 @SuppressFBWarnings(value = "EI_EXPOSE_REP",
@@ -13,6 +15,14 @@ public abstract class Term implements Serializable {
     private static final long serialVersionUID = 1L;
     private transient String madeText;
     private transient Set<String> fieldsRead;
+    private transient int sizeCounted;
+    private transient int repeatsOnceCounted;
+    private transient Set<Integer> slotsFound;
+
+    // The term read from a file, as the one object of the terms equal to it
+    protected final Object readResolve() {
+        return Terms.interned(this);
+    }
 
     /** @return its text, made once */
     public final String text() {
@@ -30,5 +40,29 @@ public abstract class Term implements Serializable {
             fieldsRead = out;
         }
         return fieldsRead;
+    }
+
+    /** @return its size with each part it repeats counted again, counted once with the count given */
+    public final int plainSize(final ToIntFunction<Term> count) {
+        if (sizeCounted == 0) {
+            sizeCounted = count.applyAsInt(this);
+        }
+        return sizeCounted;
+    }
+
+    /** @return the parameter slots it reads, found once with the search given */
+    public final Set<Integer> slots(final Function<Term, Set<Integer>> find) {
+        if (slotsFound == null) {
+            slotsFound = find.apply(this);
+        }
+        return slotsFound;
+    }
+
+    /** @return its size with each part it repeats counted once, counted once with the count given */
+    public final int sizeRepeatsOnce(final ToIntFunction<Term> count) {
+        if (repeatsOnceCounted == 0) {
+            repeatsOnceCounted = count.applyAsInt(this);
+        }
+        return repeatsOnceCounted;
     }
 }

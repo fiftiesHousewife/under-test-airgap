@@ -11,8 +11,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unkn
 import java.util.HashMap;
 import java.util.Map;
 
-// A term too large to keep, cut down part by part: each part gets its share of the room
-final class Pruning {
+/** A term too large to keep, cut down part by part: each part gets its share of the room. */
+public final class Pruning {
 
     private static final Map<Class<?>, Cutting> BY_KIND = new HashMap<>();
 
@@ -20,23 +20,34 @@ final class Pruning {
         BY_KIND.put(Merge.class, Pruning::merge);
         BY_KIND.put(CallTo.class, Pruning::call);
         BY_KIND.put(FieldRead.class, (e, room, d) -> new FieldRead(((FieldRead) e).getField(),
-                Sizes.pruned(((FieldRead) e).getReceiver(), room - 1, d + 1)));
+                pruned(((FieldRead) e).getReceiver(), room - 1, d + 1)));
         BY_KIND.put(Operation.class, Pruning::operation);
         BY_KIND.put(Collected.class, (e, room, d) -> new Collected(((Collected) e).getMade(),
-                Sizes.pruned(((Collected) e).getElements(), room - 1, d + 1)));
+                pruned(((Collected) e).getElements(), room - 1, d + 1)));
     }
 
     private Pruning() {
     }
 
-    static Term of(final Term e, final int room, final int depth) {
+    /**
+     * @param room the most nodes it may keep
+     * @param depth how deep in the term the change is
+     * @return the term, with each part too large to keep replaced by an unknown
+     */
+    public static Term pruned(final Term e, final int room, final int depth) {
+        if (Sizes.fits(e, room)) {
+            return e;
+        }
+        if (room < 4 || depth > 40) {
+            return new Unknown("big");
+        }
         return BY_KIND.getOrDefault(e.getClass(), (ignoredTerm, ignoredRoom, ignoredDepth) -> new Unknown("big"))
                 .cut(e, room, depth);
     }
 
     private static Term merge(final Term e, final int room, final int depth) {
         final int share = (room - 1) / ((Merge) e).getValues().size();
-        return new Merge(Branches.each(((Merge) e).getValues(), x -> Sizes.pruned(x, share, depth + 1)));
+        return new Merge(Branches.each(((Merge) e).getValues(), x -> pruned(x, share, depth + 1)));
     }
 
     private static Term call(final Term e, final int room, final int depth) {
@@ -44,15 +55,15 @@ final class Pruning {
         final int parts = c.getArguments().size() + (c.getReceiver() == null ? 0 : 1);
         final int share = parts == 0 ? 0 : (room - 1) / parts;
         return c.toBuilder()
-                .receiver(Sizes.pruned(c.getReceiver(), share, depth + 1))
-                .arguments(Branches.each(c.getArguments(), x -> Sizes.pruned(x, share, depth + 1)))
+                .receiver(pruned(c.getReceiver(), share, depth + 1))
+                .arguments(Branches.each(c.getArguments(), x -> pruned(x, share, depth + 1)))
                 .build();
     }
 
     private static Term operation(final Term e, final int room, final int depth) {
         final Operation o = (Operation) e;
-        return new Operation(o.getOperator(), Sizes.pruned(o.getLeft(), (room - 1) / 2, depth + 1),
-                Sizes.pruned(o.getRight(), (room - 1) / 2, depth + 1));
+        return new Operation(o.getOperator(), pruned(o.getLeft(), (room - 1) / 2, depth + 1),
+                pruned(o.getRight(), (room - 1) / 2, depth + 1));
     }
 
     private interface Cutting {

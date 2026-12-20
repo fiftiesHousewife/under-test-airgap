@@ -2,22 +2,49 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.io.Serializable;
+import java.lang.ref.WeakReference;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * What the terms share: their hash, kept as the spike made it so the texts that show it stay the same, and the terms
- * each is made of.
+ * What the terms share: their hash, kept as the spike made it so the texts that show it stay the same, the terms
+ * each is made of, and one object for each set of equal terms.
  */
 public final class Terms {
 
     private static final int DEEPEST = 30;
+    private static final Map<Object, WeakReference<Object>> MADE_ONCE = new WeakHashMap<>();
 
     private Terms() {
+    }
+
+    /**
+     * Equal terms or conditions made as one object, so comparing them stops at the first step and what each keeps
+     * once counted is shared: the walk makes many equal copies as it substitutes arguments, and so does a file.
+     *
+     * @return the one made earlier that equals it, or itself
+     */
+    @SuppressWarnings("unchecked")
+    public static <T extends Serializable> T interned(final T e) {
+        if (e == null) {
+            return null;
+        }
+        synchronized (MADE_ONCE) {
+            final WeakReference<Object> kept = MADE_ONCE.get(e);
+            final Object found = kept == null ? null : kept.get();
+            if (found != null) {
+                return (T) found;
+            }
+            MADE_ONCE.put(e, new WeakReference<>(e));
+            return e;
+        }
     }
 
     /**

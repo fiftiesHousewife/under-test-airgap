@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Repaying;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import java.io.IOException;
@@ -64,6 +65,13 @@ class SolvingTest {
         assertThat(InAppSolves.solved(new Mappings(new Mappings.Helper(ignoredId -> null)), "create",
                         "{\"reasonMappings\":[{\"reasonId\":1,\"accountId\":2}]}"))
                 .startsWith("== Mappings -> {}");
+    }
+
+    @Test
+    @DisplayName("A field compared by equals with a constant is set to that constant")
+    void setsAFieldToTheConstantItEquals() {
+        assertThat(InAppSolves.solved(new Repaying(), "create", "{\"dayOfMonth\":10,\"frequency\":2}"))
+                .startsWith("== Repaying -> {\"dayOfMonth\":10,\"frequency\":6}");
     }
 
     static String dump() throws ReflectiveOperationException {

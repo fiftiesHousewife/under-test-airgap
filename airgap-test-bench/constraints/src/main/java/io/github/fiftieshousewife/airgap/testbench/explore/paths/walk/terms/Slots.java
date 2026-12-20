@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -36,7 +37,14 @@ public final class Slots {
         if (e == null || depth > 200) {
             return out;
         }
-        BY_KIND.getOrDefault(e.getClass(), (ignoredTerm, ignoredOut, ignoredDepth) -> { }).add(e, out, depth);
+        out.addAll(e.slots(Slots::found));
+        return out;
+    }
+
+    // A term's own slots, kept on it: found from its own top, so the same wherever it is first looked at
+    private static Set<Integer> found(final Term e) {
+        final Set<Integer> out = new HashSet<>();
+        BY_KIND.getOrDefault(e.getClass(), (ignoredTerm, ignoredOut, ignoredDepth) -> { }).add(e, out, 0);
         return out;
     }
 

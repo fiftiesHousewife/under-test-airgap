@@ -18,6 +18,9 @@ public final class LambdaOf extends Term {
 
     @Override
     public boolean equals(final Object o) {
+        if (o == this) {
+            return true;
+        }
         return o instanceof LambdaOf && same((LambdaOf) o);
     }
 

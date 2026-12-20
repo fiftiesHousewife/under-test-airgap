@@ -15,7 +15,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Oper
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,14 +23,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** A term's size up to {@link #MOST_NODES}, with a gated value it repeats counted once, and a term cut to a size. */
+/** A term's size up to {@link #MOST_NODES}, with each part it repeats counted once, and a term cut to a size. */
 public final class Sizes {
 
     public static final int MOST_NODES = 150;
     private static final Set<Class<?>> LEAVES = new HashSet<>(Arrays.asList(Param.class, Const.class,
             StaticRead.class, BodyRead.class));
     private static final Map<Class<?>, Counting> BY_KIND = new HashMap<>();
-    private static final ThreadLocal<Set<Term>> GATES_SEEN = new ThreadLocal<>();
+    private static final ThreadLocal<Set<Term>> PARTS_SEEN = new ThreadLocal<>();
+    private static final Set<Term> EACH_REPEAT_COUNTED = new HashSet<>();
 
     static {
         BY_KIND.put(FieldRead.class, (e, n) -> size(((FieldRead) e).getReceiver(), n));
@@ -48,59 +48,61 @@ public final class Sizes {
     private Sizes() {
     }
 
-    /**
-     * @param sofar the nodes counted so far
-     * @return the count with the term's nodes added, stopping soon after {@link #MOST_NODES}
-     */
+    /** @return the count with the term's nodes added to those counted so far, stopping soon after the most */
     public static int size(final Term e, final int sofar) {
-        return GATES_SEEN.get() != null ? counted(e, sofar) : sizeOnce(e, sofar, new HashSet<>());
+        return PARTS_SEEN.get() != null ? counted(e, sofar) : sizeOnce(e, sofar, partsCounted());
     }
 
     private static int counted(final Term e, final int sofar) {
         if (e == null || sofar > MOST_NODES) {
             return sofar;
         }
+        if (PARTS_SEEN.get() == EACH_REPEAT_COUNTED) {
+            return sofar + e.plainSize(t -> own(t, 1));
+        }
         if (isCountedAlready(e)) {
             return sofar + 1;
         }
-        return BY_KIND.getOrDefault(e.getClass(), (ignoredTerm, n) -> n).count(e, sofar + 1);
+        return own(e, sofar + 1);
+    }
+
+    // The count with the parts the term holds added, the term itself counted already
+    private static int own(final Term e, final int sofar) {
+        return BY_KIND.getOrDefault(e.getClass(), (ignoredTerm, n) -> n).count(e, sofar);
+    }
+
+    /** @return a set for the parts counted, each part counted once however many equal copies of it a term holds */
+    public static Set<Term> partsCounted() {
+        return new HashSet<>();
     }
 
     /**
-     * @param counted the gated merges counted already in the terms measured together, each counted in full once
+     * @param counted the parts counted already in the terms measured together, each counted in full once
      * @return the count with the term's nodes added, as {@link #size(Term, int)}
      */
     public static int sizeOnce(final Term e, final int sofar, final Set<Term> counted) {
-        GATES_SEEN.set(counted);
+        final Set<Term> outer = PARTS_SEEN.get();
+        PARTS_SEEN.set(counted);
         try {
             return counted(e, sofar);
         } finally {
-            GATES_SEEN.remove();
+            PARTS_SEEN.set(outer);
         }
+    }
+
+    /** Whether the term fits the room: counted first with each repeat again, quicker and never smaller. */
+    public static boolean fits(final Term e, final int room) {
+        return isLeaf(e) || sizeOnce(e, 0, EACH_REPEAT_COUNTED) <= room
+                || e.sizeRepeatsOnce(t -> sizeOnce(t, 0, partsCounted())) <= room;
+    }
+
+    private static boolean isLeaf(final Term e) {
+        return e == null || LEAVES.contains(e.getClass());
     }
 
     private static boolean isCountedAlready(final Term e) {
-        final Set<Term> counted = GATES_SEEN.get();
-        return counted != null && e instanceof Merge && ((Merge) e).getWhen() != null && !counted.add(e);
-    }
-
-    /**
-     * @param room the most nodes it may keep
-     * @param depth how deep in the term the change is
-     * @return the term, with each part too large to keep replaced by an unknown
-     */
-    public static Term pruned(final Term e, final int room, final int depth) {
-        if (fits(e, room)) {
-            return e;
-        }
-        if (room < 4 || depth > 40) {
-            return new Unknown("big");
-        }
-        return Pruning.of(e, room, depth);
-    }
-
-    private static boolean fits(final Term e, final int room) {
-        return e == null || LEAVES.contains(e.getClass()) || size(e, 0) <= room;
+        final Set<Term> counted = PARTS_SEEN.get();
+        return BY_KIND.containsKey(e.getClass()) && !LEAVES.contains(e.getClass()) && !counted.add(e);
     }
 
     // The part of the body a read is in; where the body itself came from is no part of the read's size
@@ -124,9 +126,6 @@ public final class Sizes {
         }
         for (final List<Condition> conj : p.getWhen().stream().flatMap(List::stream).collect(Collectors.toList())) {
             n = conditions(conj, n);
-            if (n > MOST_NODES) {
-                return n;
-            }
         }
         return n;
     }

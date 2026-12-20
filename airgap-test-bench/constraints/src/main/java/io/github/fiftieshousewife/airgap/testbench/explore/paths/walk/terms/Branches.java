@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /** A merge's branches: the conditions under which each of its values is the one taken, and terms made anew. */
@@ -45,7 +46,10 @@ public final class Branches {
      * @return each term changed, in a list that can't be changed
      */
     public static List<Term> each(final List<Term> xs, final UnaryOperator<Term> f) {
-        return Collections.unmodifiableList(xs.stream().map(f).collect(Collectors.toList()));
+        final List<Term> out = xs.stream().map(f).collect(Collectors.toList());
+        return IntStream.range(0, xs.size()).allMatch(i -> out.get(i) == xs.get(i))
+                ? xs
+                : Collections.unmodifiableList(out);
     }
 
     /**

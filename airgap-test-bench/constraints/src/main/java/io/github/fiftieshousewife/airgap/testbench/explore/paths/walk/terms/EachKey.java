@@ -15,6 +15,9 @@ public final class EachKey extends Term {
 
     @Override
     public boolean equals(final Object o) {
+        if (o == this) {
+            return true;
+        }
         return o instanceof EachKey && Objects.equals(((EachKey) o).of, of);
     }
 

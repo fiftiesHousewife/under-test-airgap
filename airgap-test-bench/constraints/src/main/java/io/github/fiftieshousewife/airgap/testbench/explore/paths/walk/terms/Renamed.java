@@ -40,7 +40,7 @@ public final class Renamed {
         if (e == null || depth > 400) {
             return e;
         }
-        return BY_KIND.getOrDefault(e.getClass(), (x, ignoredEnv, ignoredDepth) -> x).of(e, env, depth);
+        return Terms.interned(BY_KIND.getOrDefault(e.getClass(), (x, ignoredEnv, ignoredDepth) -> x).of(e, env, depth));
     }
 
     private static Term call(final Term e, final Map<Integer, Term> env, final int depth) {
@@ -72,8 +72,8 @@ public final class Renamed {
     private static Term merge(final Term e, final Map<Integer, Term> env, final int depth) {
         final Merge ph = (Merge) e;
         return new Merge(Branches.each(ph.getValues(), x -> rename(x, env, depth + 1)), ph.getWhen() == null ? null
-                : Branches.whenEach(ph.getWhen(), c -> c.on(rename(c.getLeft(), env, depth + 1),
-                        rename(c.getRight(), env, depth + 1))));
+                : Branches.whenEach(ph.getWhen(), c -> Terms.interned(c.on(rename(c.getLeft(), env, depth + 1),
+                        rename(c.getRight(), env, depth + 1)))));
     }
 
     private interface Renaming {

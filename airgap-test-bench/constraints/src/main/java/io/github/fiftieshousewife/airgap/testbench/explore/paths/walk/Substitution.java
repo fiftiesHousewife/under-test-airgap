@@ -16,10 +16,13 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Oper
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Shared;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Compacted;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Pruning;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Sizes;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
@@ -45,7 +48,7 @@ final class Substitution {
 
     Term subst(final Term e, final Map<Integer, Term> actual) {
         final Term out = substituted(e, actual);
-        return isSmall(out) ? out : smaller(out);
+        return Terms.interned(isSmall(out) ? out : smaller(out));
     }
 
     Condition condition(final Condition c, final Map<Integer, Term> actual) {
@@ -74,7 +77,7 @@ final class Substitution {
     }
 
     private static boolean fits(final Term t) {
-        return Sizes.size(t, 0) <= Sizes.MOST_NODES;
+        return Sizes.fits(t, Sizes.MOST_NODES);
     }
 
     private static Term smaller(final Term large) {
@@ -83,7 +86,7 @@ final class Substitution {
             return compacted;
         }
         final Term plain = Branches.withoutBranches(compacted, 0);
-        return fits(plain) ? plain : Sizes.pruned(plain, Sizes.MOST_NODES, 0);
+        return fits(plain) ? plain : Pruning.pruned(plain, Sizes.MOST_NODES, 0);
     }
 
     private Term call(final CallTo c, final Map<Integer, Term> actual) {
@@ -92,13 +95,10 @@ final class Substitution {
         if (element != null) {
             return element;
         }
-        return CallTo.builder()
-                .owner(c.getOwner())
-                .name(c.getName())
-                .descriptor(c.getDescriptor())
-                .receiver(recv)
-                .arguments(Branches.each(c.getArguments(), x -> subst(x, actual)))
-                .build();
+        final List<Term> args = Branches.each(c.getArguments(), x -> subst(x, actual));
+        return recv == c.getReceiver() && args == c.getArguments()
+                ? c
+                : c.toBuilder().receiver(recv).arguments(args).build();
     }
 
     private static Term parameter(final Term e, final Map<Integer, Term> actual) {
@@ -107,11 +107,13 @@ final class Substitution {
     }
 
     private Term collected(final Term e, final Map<Integer, Term> actual) {
-        return new Collected(((Collected) e).getMade(), subst(((Collected) e).getElements(), actual));
+        final Term elements = subst(((Collected) e).getElements(), actual);
+        return elements == ((Collected) e).getElements() ? e : new Collected(((Collected) e).getMade(), elements);
     }
 
     private Term joined(final Term e, final Map<Integer, Term> actual) {
-        return new Joined(((Joined) e).getRecipe(), Branches.each(((Joined) e).getParts(), x -> subst(x, actual)));
+        final List<Term> parts = Branches.each(((Joined) e).getParts(), x -> subst(x, actual));
+        return parts == ((Joined) e).getParts() ? e : new Joined(((Joined) e).getRecipe(), parts);
     }
 
     private Term lambda(final LambdaOf l, final Map<Integer, Term> actual) {

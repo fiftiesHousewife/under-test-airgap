@@ -36,6 +36,12 @@ final class KnownCalls {
         m.put("hasNext", (r, ignoredArgs) -> hasNext(r));
         m.put("iterator", (r, ignoredArgs) -> r);
         m.put("next", (r, ignoredArgs) -> next(r));
+        m.put("name", (r, ignoredArgs) -> r instanceof Enum ? ((Enum<?>) r).name() : NOT_KNOWN);
+        jsonMeanings(m);
+        return m;
+    }
+
+    private static void jsonMeanings(final Map<String, Meaning> m) {
         onJson(m, "getAsJsonArray", r -> r);
         onJson(m, "getAsJsonObject", r -> r);
         onJson(m, "getAsBoolean", KnownCalls::asBoolean);
@@ -43,8 +49,9 @@ final class KnownCalls {
         onJson(m, "isJsonArray", r -> r instanceof List);
         onJson(m, "isJsonNull", r -> r == null);
         onJson(m, "isJsonPrimitive", r -> !(r instanceof Map) && !(r instanceof List));
-        m.put("name", (r, ignoredArgs) -> r instanceof Enum ? ((Enum<?>) r).name() : NOT_KNOWN);
-        return m;
+        onJson(m, "isNumber", r -> r instanceof Number);
+        onJson(m, "isString", r -> r instanceof String);
+        onJson(m, "isBoolean", r -> r instanceof Boolean);
     }
 
     // A JSON reader's call, known only on the solve's own JSON values; on a real reader's object it is made for real

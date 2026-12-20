@@ -21,6 +21,10 @@ public final class Condition implements Serializable {
         this.hash = Objects.hash(operator, left, right);
     }
 
+    private Object readResolve() {
+        return Terms.interned(this);
+    }
+
     public Condition on(final Term a2, final Term b2) {
         return new Condition(operator, a2, b2);
     }

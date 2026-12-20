@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms.simple;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -28,9 +29,11 @@ import org.objectweb.asm.tree.TryCatchBlockNode;
 final class Catching {
 
     private final MethodWalk w;
+    private final Declared declared;
 
     Catching(final MethodWalk w) {
         this.w = w;
+        this.declared = new Declared(w.g.classes, w.g.throwables);
     }
 
     List<List<Condition>> caught(final int i) {
@@ -69,14 +72,21 @@ final class Catching {
         final String thrown = "throws " + blocks.stream()
                 .map(x -> x.type == null ? "anything" : simple(x.type))
                 .collect(Collectors.joining("|"));
+        final List<String> caught = blocks.stream().map(x -> x.type).collect(Collectors.toList());
         final Set<Condition> ways = new LinkedHashSet<>();
         for (final TryCatchBlockNode t : blocks) {
             IntStream.range(w.m.instructions.indexOf(t.start), w.m.instructions.indexOf(t.end))
+                    .filter(j -> mayThrow(j, caught))
                     .mapToObj(this::guarded)
                     .filter(Objects::nonNull)
                     .forEach(called -> ways.add(new Condition(thrown, called, null)));
         }
         return ways;
+    }
+
+    private boolean mayThrow(final int j, final List<String> caught) {
+        final AbstractInsnNode in = w.m.instructions.get(j);
+        return !(in instanceof MethodInsnNode) || declared.mayThrow((MethodInsnNode) in, caught);
     }
 
     private Term guarded(final int j) {

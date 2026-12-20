@@ -12,6 +12,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Lambdas
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mapped;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
@@ -102,6 +103,16 @@ class WalkerTest {
                                 "(Lcom/google/gson/JsonArray;)Ljava/util/List;"), 1)
                         .getReturned())
                 .hasToString("collection{gate[p0[]]}");
+    }
+
+    @Test
+    @DisplayName("A catch of a checked exception is reached only through a call that declares it")
+    void catchesACheckedExceptionOnlyFromACallThatDeclaresIt() {
+        assertThat(WalkFixtures.paths(Parsing.class, "create", "(Ljava/lang/String;)V").stream()
+                        .map(WalkFixtures::described)
+                        .filter(p -> p.contains("amount.invalid")))
+                .isNotEmpty()
+                .allSatisfy(p -> assertThat(p).contains("Parsing.amount(").doesNotContain(".get(\"amount\") throws"));
     }
 
     static String dump() {

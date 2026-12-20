@@ -21,6 +21,9 @@ public final class Joined extends Term {
 
     @Override
     public boolean equals(final Object o) {
+        if (o == this) {
+            return true;
+        }
         return o instanceof Joined && ((Joined) o).recipe.equals(recipe) && ((Joined) o).parts.equals(parts);
     }
 

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.EnumNames;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -39,9 +40,9 @@ final class EditValues {
         final Set<Object> vs = new LinkedHashSet<>();
         final String name = field.substring(field.lastIndexOf('.') + 1);
         addQuoted(c, name, vs);
-        for (final Term side : Arrays.asList(c.getLeft(), c.getRight() == null ? new Unknown("none") : c.getRight())) {
-            vs.addAll(sideValues(side));
-        }
+        Stream.of(c.getLeft(), c.getRight() == null ? new Unknown("none") : c.getRight())
+                .flatMap(EditValues::compared)
+                .forEach(side -> vs.addAll(sideValues(side)));
         if (DATE_NAME.matcher(name).find()) {
             nearDates(c, field, vs);
         }
@@ -75,6 +76,13 @@ final class EditValues {
             return Arrays.asList(v, !(Boolean) v);
         }
         return v instanceof LocalDate ? aroundDay((LocalDate) v) : textOnly(v);
+    }
+
+    // A side of a condition, or what a call to equals on that side compares
+    private static Stream<Term> compared(final Term side) {
+        return side instanceof CallTo && "equals".equals(((CallTo) side).getName())
+                ? Stream.concat(Stream.of(((CallTo) side).getReceiver()), ((CallTo) side).getArguments().stream())
+                : Stream.of(side);
     }
 
     private static List<Object> textOnly(final Object v) {

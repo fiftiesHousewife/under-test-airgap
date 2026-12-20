@@ -35,6 +35,12 @@ class SizesTest {
     }
 
     @Test
+    @DisplayName("A part a term repeats is counted once")
+    void countsARepeatedPartOnce() {
+        assertThat(Sizes.size(new Operation("+", chain(3), chain(3)), 0)).isEqualTo(9);
+    }
+
+    @Test
     @DisplayName("A gated value measured again among terms measured together is counted once")
     void countsARepeatedGateOnce() {
         final Term gate = new Merge(Arrays.asList(new Const(null), chain(5)),
@@ -52,11 +58,11 @@ class SizesTest {
     void prunesLargeTerms() {
         final Term one = new Const(1L);
         final Term big = new Operation("+", chain(10), one);
-        final Term pruned = Sizes.pruned(big, 9, 0);
+        final Term pruned = Pruning.pruned(big, 9, 0);
         assertAll(
-                () -> assertThat(Sizes.pruned(chain(3), 7, 0)).isEqualTo(chain(3)),
-                () -> assertThat(Sizes.pruned(chain(3), 3, 0)).isInstanceOf(Unknown.class),
-                () -> assertThat(Sizes.pruned(field("a"), 0, 0)).isEqualTo(field("a")),
+                () -> assertThat(Pruning.pruned(chain(3), 7, 0)).isEqualTo(chain(3)),
+                () -> assertThat(Pruning.pruned(chain(3), 3, 0)).isInstanceOf(Unknown.class),
+                () -> assertThat(Pruning.pruned(field("a"), 0, 0)).isEqualTo(field("a")),
                 () -> assertThat(pruned).isInstanceOf(Operation.class),
                 () -> assertThat(String.valueOf(((Operation) pruned).getLeft())).contains("?big"),
                 () -> assertThat(((Operation) pruned).getRight()).isSameAs(one),
@@ -66,7 +72,7 @@ class SizesTest {
     @Test
     @DisplayName("A list too large keeps its place as a list, with what it holds cut down")
     void prunesWhatAListHolds() {
-        final Term pruned = Sizes.pruned(new Collected(new Made("java/util/ArrayList", 3), chain(10)), 9, 0);
+        final Term pruned = Pruning.pruned(new Collected(new Made("java/util/ArrayList", 3), chain(10)), 9, 0);
         assertAll(
                 () -> assertThat(pruned).isInstanceOf(Collected.class),
                 () -> assertThat(Sizes.size(pruned, 0)).isLessThanOrEqualTo(9));

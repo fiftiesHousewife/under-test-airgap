@@ -1,25 +1,32 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
+import lombok.AccessLevel;
 import java.util.Objects;
 import lombok.Getter;
 
 @Getter
 public final class Operation extends Term {
 
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
     private final String operator;
     private final Term left;
     private final Term right;
+    @Getter(AccessLevel.NONE)
+    private final int hash;
 
     public Operation(final String operator, final Term left, final Term right) {
         this.operator = operator;
         this.left = left;
         this.right = right;
+        this.hash = Terms.hashOf(operator, left, right);
     }
 
     @Override
     public boolean equals(final Object o) {
-        return o instanceof Operation && same((Operation) o);
+        if (o == this) {
+            return true;
+        }
+        return o instanceof Operation && ((Operation) o).hash == hash && same((Operation) o);
     }
 
     private boolean same(final Operation o) {
@@ -28,7 +35,7 @@ public final class Operation extends Term {
 
     @Override
     public int hashCode() {
-        return Terms.hashOf(operator, left, right);
+        return hash;
     }
 
     @Override

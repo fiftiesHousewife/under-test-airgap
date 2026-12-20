@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
+import lombok.AccessLevel;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Objects;
@@ -11,13 +12,16 @@ import lombok.Getter;
         justification = "A term is never changed once built, and the walk shares its parts rather than copy them")
 public final class Merge extends Term {
 
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
     private final List<Term> values;
     private final List<List<List<Condition>>> when;
+    @Getter(AccessLevel.NONE)
+    private final int hash;
 
     public Merge(final List<Term> values, final List<List<List<Condition>>> when) {
         this.values = values;
         this.when = when;
+        this.hash = Terms.hashOf(values, when);
     }
 
     public Merge(final List<Term> values) {
@@ -26,12 +30,16 @@ public final class Merge extends Term {
 
     @Override
     public boolean equals(final Object o) {
-        return o instanceof Merge && ((Merge) o).values.equals(values) && Objects.equals(((Merge) o).when, when);
+        if (o == this) {
+            return true;
+        }
+        return o instanceof Merge && ((Merge) o).hash == hash
+                && ((Merge) o).values.equals(values) && Objects.equals(((Merge) o).when, when);
     }
 
     @Override
     public int hashCode() {
-        return Terms.hashOf(values, when);
+        return hash;
     }
 
     @Override
