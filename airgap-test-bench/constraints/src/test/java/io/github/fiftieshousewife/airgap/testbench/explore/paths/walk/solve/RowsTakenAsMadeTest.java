@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Lend;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;

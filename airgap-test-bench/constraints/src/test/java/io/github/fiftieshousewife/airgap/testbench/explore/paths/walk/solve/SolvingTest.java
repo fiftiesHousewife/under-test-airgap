@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,6 +47,14 @@ class SolvingTest {
     void leavesOutAFieldNothingRequires() {
         assertThat(InAppSolves.solved(new Ordered(), "create", "{\"a\":1,\"b\":0,\"c\":0}"))
                 .startsWith("== Ordered -> {\"c\":0}");
+    }
+
+    @Test
+    @DisplayName("A switch on an enum read from the body is decided, and the case that looks up a row is left")
+    void decidesASwitchOnAnEnumTheBodyChooses() {
+        assertThat(InAppSolves.solved(new Ruled(), "create",
+                        "{\"accountingRule\":2,\"fundMappings\":[{\"reasonId\":1}]}"))
+                .startsWith("== Ruled -> {\"accountingRule\":1");
     }
 
     static String dump() throws ReflectiveOperationException {

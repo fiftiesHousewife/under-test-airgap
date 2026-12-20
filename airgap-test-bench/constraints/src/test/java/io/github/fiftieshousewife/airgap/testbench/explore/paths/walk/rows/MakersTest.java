@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Makes;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Makes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import org.junit.jupiter.api.DisplayName;
@@ -31,6 +31,12 @@ class MakersTest {
     void readsTheRowsOfTheCommandHandlerTheRequestNames() {
         assertThat(MAKERS.saves(handler("createProductByCommand")))
                 .containsExactly(Type.getInternalName(LendRows.Product.class));
+    }
+
+    @Test
+    @DisplayName("A handler that saves a row it found changes it, and makes none")
+    void readsNothingWhereAHandlerSavesARowItFound() {
+        assertThat(MAKERS.saves(handler("renameClient"))).isEmpty();
     }
 
     @Test

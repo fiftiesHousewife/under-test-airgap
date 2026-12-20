@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ana
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
@@ -21,6 +22,8 @@ final class Pruning {
         BY_KIND.put(FieldRead.class, (e, room, d) -> new FieldRead(((FieldRead) e).getField(),
                 Sizes.pruned(((FieldRead) e).getReceiver(), room - 1, d + 1)));
         BY_KIND.put(Operation.class, Pruning::operation);
+        BY_KIND.put(Collected.class, (e, room, d) -> new Collected(((Collected) e).getMade(),
+                Sizes.pruned(((Collected) e).getElements(), room - 1, d + 1)));
     }
 
     private Pruning() {

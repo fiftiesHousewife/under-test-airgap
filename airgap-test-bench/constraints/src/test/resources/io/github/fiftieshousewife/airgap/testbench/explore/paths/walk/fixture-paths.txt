@@ -41,7 +41,7 @@
    new IllegalArgumentException at Dated.create:26 code=* ["submitted.before.activation"]  IF LocalDate.parse(body[submittedOnDate], DateTimeFormatter.ofPattern(body[dateFormat], Locale.ENGLISH)).isBefore(p0.repository.findById(body[clientId]).orElseThrow(lambda Dated.lambda$create$0).activationDate) != 0
    wrong type at Dated.create:21 code=type.number [body[clientId]]  IF body[clientId] not number null
 == Kinds.checked(I)V
-   new IllegalArgumentException at Kinds.checked:7 code=* ["joint.not.supported"]  IF p1 == Kinds$Kind.JOINT.code
+   new IllegalArgumentException at Kinds.checked:7 code=* ["joint.not.supported"]  IF p1 == 3
 == Collected.validate(II)V
    new IllegalArgumentException at Collected.validate:18 code=* ["validation.errors.exist"]  IF collection{gate[new Collected$Problem.<init>("amount.negative"), new Collected$Problem.<init>("term.too.long")]}.isEmpty() == 0
    add to the error list at Collected.validate:12 code=* [new Collected$Problem.<init>("amount.negative")]  IF p1 < 0

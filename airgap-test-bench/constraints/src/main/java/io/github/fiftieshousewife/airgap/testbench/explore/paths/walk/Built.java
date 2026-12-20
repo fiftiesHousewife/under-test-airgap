@@ -18,6 +18,7 @@ import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.TypeInsnNode;
@@ -102,6 +103,9 @@ final class Built {
     }
 
     private Term made(final AbstractInsnNode in, final int i) {
+        if (in instanceof IincInsnNode) {
+            return incremented((IincInsnNode) in, i);
+        }
         final int op = in.getOpcode();
         if (op == Opcodes.ANEWARRAY) {
             return w.contents.collection(new Made("[" + ((TypeInsnNode) in).desc, i), null);
@@ -113,6 +117,11 @@ final class Built {
             return new Operation("instanceof " + simple(((TypeInsnNode) in).desc), w.values.top(i, 0), null);
         }
         return operation(i, op);
+    }
+
+    // A counter after its step: its value before, which a loop's counter takes from its first, plus the step
+    private Term incremented(final IincInsnNode in, final int i) {
+        return new Operation("iadd", w.values.value(w.flow.frame(i).getLocal(in.var)), new Const(in.incr));
     }
 
     private Term operation(final int i, final int op) {

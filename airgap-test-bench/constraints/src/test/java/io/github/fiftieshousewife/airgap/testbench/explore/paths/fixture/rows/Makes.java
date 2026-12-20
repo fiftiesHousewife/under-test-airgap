@@ -1,9 +1,10 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows.ClientRepository;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows.ProductRepository;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Commands;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.ClientRepository;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.ProductRepository;
 import java.util.Optional;
 
 public class Makes {
@@ -28,6 +29,11 @@ public class Makes {
 
     public Object createClient(final String text) {
         return clients.save(new LendRows.Client());
+    }
+
+    public Object renameClient(final String text) {
+        final Optional<LendRows.Client> found = clients.findById(1L);
+        return found.isPresent() ? clients.save(found.get()) : null;
     }
 
     public Object check(final String text) {

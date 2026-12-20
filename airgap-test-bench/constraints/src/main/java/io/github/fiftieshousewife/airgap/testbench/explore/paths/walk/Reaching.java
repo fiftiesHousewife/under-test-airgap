@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SwitchCases;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import java.util.ArrayList;
@@ -94,7 +95,7 @@ final class Reaching {
             return jump(b, s, (JumpInsnNode) in);
         }
         if (in instanceof TableSwitchInsnNode || in instanceof LookupSwitchInsnNode) {
-            return new Condition("switch->" + s, w.values.top(b, 0), null);
+            return new Condition(SwitchCases.operator(in, s, w.m.instructions), w.values.top(b, 0), null);
         }
         return null;
     }

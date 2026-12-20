@@ -80,7 +80,8 @@ final class ConstantFields {
         }
 
         private boolean isInitOf(final MethodInsnNode init, final int j, final Made made) {
-            return "<init>".equals(init.name) && w.values.top(j, Type.getArgumentTypes(init.desc).length).equals(made);
+            return "<init>".equals(init.name)
+                    && made.equals(Constants.madeBy(w.values.top(j, Type.getArgumentTypes(init.desc).length)));
         }
 
         private Term stored(final int j, final MethodInsnNode init) {

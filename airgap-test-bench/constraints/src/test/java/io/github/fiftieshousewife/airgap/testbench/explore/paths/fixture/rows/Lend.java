@@ -1,14 +1,14 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows.Client;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows.ClientWrapper;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows.Holiday;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows.Product;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows.ProductRepository;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.LendRows.Repositories;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.Client;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.ClientWrapper;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.Holiday;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.Product;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.ProductRepository;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.Repositories;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;

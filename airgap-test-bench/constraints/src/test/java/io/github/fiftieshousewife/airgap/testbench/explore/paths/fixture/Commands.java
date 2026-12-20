@@ -20,7 +20,7 @@ public class Commands {
 
         final int amount;
 
-        Command(final String entity, final String action, final int amount) {
+        public Command(final String entity, final String action, final int amount) {
             this.amount = amount;
         }
     }

@@ -6,7 +6,9 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.ter
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -39,6 +41,15 @@ class SizesTest {
                 () -> assertThat(pruned).isInstanceOf(Operation.class),
                 () -> assertThat(String.valueOf(((Operation) pruned).getLeft())).contains("?big"),
                 () -> assertThat(((Operation) pruned).getRight()).isSameAs(one),
+                () -> assertThat(Sizes.size(pruned, 0)).isLessThanOrEqualTo(9));
+    }
+
+    @Test
+    @DisplayName("A list too large keeps its place as a list, with what it holds cut down")
+    void prunesWhatAListHolds() {
+        final Term pruned = Sizes.pruned(new Collected(new Made("java/util/ArrayList", 3), chain(10)), 9, 0);
+        assertAll(
+                () -> assertThat(pruned).isInstanceOf(Collected.class),
                 () -> assertThat(Sizes.size(pruned, 0)).isLessThanOrEqualTo(9));
     }
 }

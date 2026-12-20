@@ -13,8 +13,10 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mapped;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsed;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Thrown;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.analysis.AnalyzerException;
 
 class WalkerTest {
 
@@ -45,6 +48,31 @@ class WalkerTest {
                 .singleElement()
                 .extracting(p -> p.getConditions().get(0).toString())
                 .isEqualTo("p1 > 500");
+    }
+
+    @Test
+    @DisplayName("A key read from an enum constant's getter is the text its constructor was given")
+    void readsAKeyFromAnEnumConstantsGetter() {
+        assertThat(WalkFixtures.walker().constantField(Type.getInternalName(Ruled.Param.class), "FUND_MAPPINGS",
+                        "value"))
+                .hasToString("\"fundMappings\"");
+    }
+
+    @Test
+    @DisplayName("An enum's constructor stores the argument after the constant's name and position in its field")
+    void readsWhatAnEnumsConstructorStores() {
+        assertThat(WalkFixtures.walker().summary(new MethodRef(Type.getInternalName(Ruled.Param.class), "<init>",
+                                "(Ljava/lang/String;ILjava/lang/String;)V"), 1)
+                        .getStores())
+                .hasToString("{value=p3}");
+    }
+
+    @Test
+    @DisplayName("An enum's static initializer is read for the value its constructor stores")
+    void readsAnEnumsStaticInitializer() throws AnalyzerException {
+        assertThat(new ConstantFields(WalkFixtures.walker(), Type.getInternalName(Ruled.Param.class))
+                        .of("FUND_MAPPINGS", "value"))
+                .hasToString("\"fundMappings\"");
     }
 
     static String dump() {

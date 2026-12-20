@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

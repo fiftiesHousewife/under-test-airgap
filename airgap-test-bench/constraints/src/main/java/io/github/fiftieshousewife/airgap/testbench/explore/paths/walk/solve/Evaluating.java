@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SwitchCases;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Comparing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Undecided;
@@ -53,7 +54,9 @@ final class Evaluating {
     private Object specialCase(final Condition c) {
         final String op = c.getOperator();
         if (op.startsWith("switch")) {
-            return Solve.UNKNOWN;
+            return SwitchCases.takes(op, Comparing.norm(eval(c.getLeft())))
+                    .<Object>map(taken -> taken)
+                    .orElse(Solve.UNKNOWN);
         }
         return op.startsWith("throws") ? s.calling.probeThrows(c.getLeft())
                 : notOfType(op.substring(4), eval(c.getLeft()));

@@ -35,8 +35,8 @@ public final class WalkFixtures {
     }
 
     private static List<String> classNames() {
-        try (Stream<Path> files = Files.list(folder())) {
-            return files.map(f -> String.valueOf(f.getFileName()))
+        try (Stream<Path> files = Files.walk(folder())) {
+            return files.map(f -> folder().relativize(f).toString().replace('\\', '/'))
                     .filter(f -> f.endsWith(".class"))
                     .sorted()
                     .map(f -> FIXTURES + f.substring(0, f.length() - ".class".length()))
