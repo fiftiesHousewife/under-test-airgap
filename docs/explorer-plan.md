@@ -1,5 +1,12 @@
 # The explorer: the plan
 
+**Replaced in part** by [the explorer's new core plan](explorer-core-plan.md): the ways it sets out to choose a
+create's values by trying (the ledger of guesses, the halving, the flaws in the search and their fixes) end when the
+core is switched on. The evidence readers, replay, the generated tests and the way of working stay as this plan
+describes them. See [The explorer's core chooses a POST endpoint's body from the paths to its error sites, and a rule
+is a view written beside them, not the
+model](decisions/0130-the-explorers-core-chooses-a-post-endpoints-body-from-the-paths-to-its-error-sites-and-a-rule-is-a-view-written-beside-them-not-the-model.md).
+
 The plan for the [test bench's](../GLOSSARY.md#test-bench) explorer, for the maintainers who change it. Its centre
 is making the explorer's [creates](../GLOSSARY.md#create) give the same result from one run to the next, so a fix to
 one create can't quietly break another: how values are made, how the explorer keeps what it tried, how it measures a

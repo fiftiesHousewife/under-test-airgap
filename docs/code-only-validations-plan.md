@@ -1,5 +1,12 @@
 # Rules only the code holds: the plan
 
+**Superseded**, apart from its generated tests, by [the explorer's new core plan](explorer-core-plan.md): the rules
+come from the paths to each error site, read before the first request, not from comparisons recorded on tries. The
+generated tests it sets out (a field the API document marks optional that the code requires, and the like) stay, fed
+by the core's rules view. See [The explorer's core chooses a POST endpoint's body from the paths to its error sites,
+and a rule is a view written beside them, not the
+model](decisions/0130-the-explorers-core-chooses-a-post-endpoints-body-from-the-paths-to-its-error-sites-and-a-rule-is-a-view-written-beside-them-not-the-model.md).
+
 A **code-only rule** is a rule a request's values must meet that the application's code checks and its API document
 doesn't state. Clients learn it from an error, and the explorer can't read it from the document. This plan covers
 how the explorer reads each kind from the bytecode, and what the generated tests do about each.

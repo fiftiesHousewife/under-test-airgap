@@ -1,5 +1,11 @@
 # One class for each kind of rule
 
+**Superseded** by [the explorer's new core plan](explorer-core-plan.md): a rule is a view of the paths to each error
+site, not the model, so no class for each kind of rule is built. Its mapping of each kind to a JSON Schema keyword is
+kept, for writing the rules view. See [The explorer's core chooses a POST endpoint's body from the paths to its error
+sites, and a rule is a view written beside them, not the
+model](decisions/0130-the-explorers-core-chooses-a-post-endpoints-body-from-the-paths-to-its-error-sites-and-a-rule-is-a-view-written-beside-them-not-the-model.md).
+
 The draft plan for restructuring how the explorer's model of a [create](../GLOSSARY.md#create) treats each kind of
 rule, for the maintainers who change it. A rule's kind is its keyword, such as `enum` or `maxLength`. What each keyword
 means is spread across about 20 classes today, each with its own `if` on the keyword. This plan puts each keyword's

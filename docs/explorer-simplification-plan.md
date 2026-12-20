@@ -1,5 +1,11 @@
 # Simplifying the explorer around one model for each create
 
+**Superseded** by [the explorer's new core plan](explorer-core-plan.md): the paths to each error site are the one
+model of a create, and a rule is a view written beside them. Its survey of the current explorer still describes the
+code the core replaces. See [The explorer's core chooses a POST endpoint's body from the paths to its error sites, and
+a rule is a view written beside them, not the
+model](decisions/0130-the-explorers-core-chooses-a-post-endpoints-body-from-the-paths-to-its-error-sites-and-a-rule-is-a-view-written-beside-them-not-the-model.md).
+
 The draft plan for restructuring the explorer, for the maintainers who change it. The explorer is about 18,400 lines in
 [api-explorer](../airgap-test-bench/api-explorer/README.md), and 5,700 more in
 [constraints](../airgap-test-bench/constraints/README.md). It grew one rule at a time, each added where a real

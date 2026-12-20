@@ -1,5 +1,11 @@
 # Finding a create's rules before its first try: the plan
 
+**Superseded** by [the explorer's new core plan](explorer-core-plan.md), which reads the paths to each error site and
+solves the body from them inside the running application, rather than turning the paths into rules. Its spike's
+findings are in the core plan's "What the spikes found". See [The explorer's core chooses a POST endpoint's body from
+the paths to its error sites, and a rule is a view written beside them, not the
+model](decisions/0130-the-explorers-core-chooses-a-post-endpoints-body-from-the-paths-to-its-error-sites-and-a-rule-is-a-view-written-beside-them-not-the-model.md).
+
 The draft plan for how the explorer finds, from an application's bytecode, the rules a POST endpoint's body must
 meet, before its first try or straight after it, and chooses the whole body from them. Its goal is a plan for each
 create that is settled up front: the first try's values come from the rules found, a failure that still happens is

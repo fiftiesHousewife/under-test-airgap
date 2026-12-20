@@ -45,6 +45,9 @@ the core joins them.
 | [request's values](../GLOSSARY.md#request-s-values) | Every value a request sends: in its path, its query and its body |
 | [error site](../GLOSSARY.md#error-site) | An instruction that ends a request in an error |
 | path | The conditions under which one error site runs, from the method handling the request: a conjunction of conditions, each a comparison of two values in terms of the request |
+| path reading | Reading every path to an error site from the bytecode, outside the application and before the first request, and writing the paths, the rules view, the cases and the discrepancies |
+| rules view | The rules the paths hold that read one body field each (required, a range, one of a set, a type, a row that must exist), each other condition written as when it applies: written for people and for the API document's comparison, not read to choose a body |
+| discrepancy | A disagreement between the rules view and the API document, such as a field the code requires that the document marks optional |
 | fires, clear, undecided | A path fires for a body when every condition holds; it is clear when one is false; it is undecided when none is false and the core can't evaluate one |
 | [selector](../GLOSSARY.md#selector) | A field whose value selects which other fields apply, and which tables they refer to |
 | [case](../GLOSSARY.md#case) | One value of a selector: the fields it requires, the fields it forbids, and the tables it switches other fields to |
@@ -146,20 +149,26 @@ evaluated for them, since the choice often goes back to one.
    condition compares the field's date with and one day either side, in the body's own date format and locale (a
    product's start date, a disbursal date plus the minimum days to the first repayment), a locale. A field of a
    list's items is not left out alone, since the item kept would lack it: the whole list is left out instead.
+Steps 3 to 5 are interim: each works round a path the analysis leaves undecided, and goes once the fix in brackets
+is in (see "The steps").
+
 3. Keep the edit that clears the path with the fewest paths firing, even when more paths then fire: a valid value lets
    the request reach later checks, so the total rising is progress. An edit costs more for each clear path it makes
    undecided, as leaving out a mandatory field does when its check reads a list of errors the core can't follow, and
-   an edit that only makes the path undecided comes after every edit that clears it. Never keep one that makes a path
-   the request meets earlier fire, where it was clear: that moves the failure forward and repairs nothing. A path the
+   an edit that only makes the path undecided comes after every edit that clears it (until error lists are followed
+   across methods). Never keep one that makes a path the request meets earlier fire, where it was clear: that moves
+   the failure forward and repairs nothing. A path is met earlier when the request runs its site first: the order the
+   handler's code reaches the sites, not the order the paths are listed in. A path the
    edit only decides, such as a date check once the client is chosen, doesn't count. Never return to a body already
    tried.
 4. An edit that makes another check on the same field fire is kept only with a second edit that clears both, as
    moving a loan's submitted date after its product's start date moves its disbursal date too. A second edit that
-   clears both comes before one that leaves them undecided.
+   clears both comes before one that leaves them undecided (until fields read by one condition are chosen together,
+   from the condition's kind).
 5. Once no path fires, set the fields of each undecided path where an edit clears it and leaves fewer undecided and
    no more firing, as an object's member a check reads is given a value. A field of the example stays in the body
    unless a firing path says otherwise: an undecided path is no reason to leave out a field the API document's
-   example sends.
+   example sends. A field of a list's items is left out with its whole list (until the item's own checks are decided).
 6. Send once. The log holds, for each field, the edit and the path that made it, and for each field left out, why.
 
 The same analysis on the same bytecode gives the same body every run.
@@ -249,10 +258,10 @@ with injected state, and the business date, which is a switch.
 
 | # | Decision |
 |---|---|
-| 6 | The model is the paths to error sites, each a conjunction of conditions over values in terms of the request, evaluated three ways. A rule's kind (required, a range, one of a set, a type, a row that must exist) is read from a path's conditions for the log and for the JSON Schema written beside it; it is not the model. This replaces one class for each kind of rule |
+| 6 | The model is the paths to error sites, each a conjunction of conditions over values in terms of the request, evaluated three ways. Each condition is classified once, when it is read: a field present, a field against a constant or a set, a field against another field, a row that exists, a row's column in a state, a value the code computes, a switch, the user and tenant. The body's edits come from a condition's kind. The rules view is the paths whose conditions on the body read one field, each other condition written as when it applies; it is written for people, for comparing with the API document and for the generated tests' names, and the choice doesn't read it. This replaces one class for each kind of rule ([The explorer's core chooses a POST endpoint's body from the paths to its error sites, and a rule is a view written beside them, not the model](decisions/0130-the-explorers-core-chooses-a-post-endpoints-body-from-the-paths-to-its-error-sites-and-a-rule-is-a-view-written-beside-them-not-the-model.md)) |
 | 7 | The body starts from the API document's example and is edited only where a path fires, by the steps in "Choosing the body". A column with a unique index gets a value no stored record holds, from a counter fixed for the run. The same body every run |
 | 8 | No marker strings. Fields are tied to checks by the name the code reads, followed through every call. The request's recorded comparisons and SQL, and the methods it entered, confirm the ties; a tie found by neither is a gap in the analysis |
-| 9 | The request sends each field of the example whose paths are all clear. A field an undecided path reads is left out where that settles the path, and logged with the path. This replaces the groups of optional fields and halving |
+| 9 | The request sends each field of the example that no firing path stops, whether the paths reading it are clear or undecided: an undecided path is a gap in the analysis, not a reason to leave out a field the API document's example sends. Each field left out is logged with the path that stopped it. This replaces the groups of optional fields and halving |
 | 10 | A selector's cases are read from the conditions on its paths: each value a condition compares the field with is a case |
 | 11 | One request for each case of each selector, with the other selectors at their first case, each with fresh prerequisites and each its own generated test. The number of requests grows by addition, not multiplication |
 | 14 | Values only the application's code computes come from running that method on known values, inside the running application (decision 27). Outside it, as for a fixture, they come from a separate JVM on the application's class path, under the airgap agent, and only methods whose bytecode shows no database, file or network use. A method that throws with no argument from the body is unknown |
@@ -296,7 +305,7 @@ runs after the response, in a background job, is reported, not solved.
 
 | # | Decision |
 |---|---|
-| 18 | For each endpoint, in `paths.json`: each path to an error site, with the site's class, line and code, its conditions as text, and its state for the body sent; the rules read from them, also as a JSON Schema; each bound reached. For each request, each value with how it was chosen (the document's example, an edit and the path that made it, a unique counter, or the id an earlier named request in the chain returned) and each field left out with its path. For each stopped endpoint, the failure traced to its site, as a gap in the analysis or an application error. `SentValue` (its source and fit) is reshaped to this; it replaces the states on the log's `try` line |
+| 18 | Path reading writes, for each endpoint before the first request, the paths, the rules view, the cases and the discrepancies with the API document (step N2). For each endpoint, in `paths.json`: each path to an error site, with the site's class, line and code, its conditions as text, and its state for the body sent; the rules read from them, also as a JSON Schema; each bound reached. For each request, each value with how it was chosen (the document's example, an edit and the path that made it, a unique counter, or the id an earlier named request in the chain returned) and each field left out with its path. For each stopped endpoint, the failure traced to its site, as a gap in the analysis or an application error. `SentValue` (its source and fit) is reshaped to this; it replaces the states on the log's `try` line |
 
 ## What stays and what goes
 
@@ -334,6 +343,20 @@ application against the spike's results.
 | E1. Evaluating | Three-way evaluation of a condition: the body, the JSON library's reading, rows from the chain, conditions on nothing from the request | A fixture's paths evaluate as expected for a set of bodies |
 | E2. Running the application's methods | Inside the running application (decision 27): the hook on each handler, the paths file read once, the real arguments bound to the handler's parameters, the application's objects reached from the handler's, proxies unwrapped, private methods called; the time limit; caches for each body tried. A separate JVM for fixtures (decision 14) | An enum's lookup, a number's parse with a locale, a date's parse and a row read through a repository each decide their paths |
 | E3. Choosing the body | The steps in "Choosing the body", with the log of decision 18 | The small lending API's endpoints with no prerequisites reach their 2xx on the first request |
+
+**Next, in order.** A review of the spike, the port and the plans set this order, smallest risk first. Each step
+makes the next measurable, and steps N4, N5 and N8 remove the interim choosing steps:
+
+| Step | What | Done when |
+|---|---|---|
+| N1. Undecided with a cause | Each condition classified by kind (decision 6); each undecided path reported with why: a merge without its conditions, an error list not followed, the size bound, a call not run, an injected service. The spike's path files replayed offline as golden tests | The loan's undecided paths are counted by cause, and the rules view lists the 38 kinds the trial application's last search met |
+| N2. What path reading writes | For each endpoint, before the first request: `paths.json` (each path, each condition's kind); the rules view as a JSON Schema; the cases, each selector's valid variants, from the constants each selector field is compared with; and the discrepancies, each disagreement between the rules view and the API document (a field the code requires that the document marks optional, a field the document lists that the code rejects, a range or set that differs), each ready for the generated test decisions 0111, 0114 and 0119 set out | The trial application's loan gives its rules, its loan types as cases, and its discrepancies with its API document, with no request sent |
+| N3. A second framework read | The paths of Petclinic's POST handlers, read with no solving: Spring MVC, forms, `BindingResult`, JPA | Each handler gives its sites with codes, or names the adapter it lacks, and its rules, cases and discrepancies are written |
+| N4. Merges keep their conditions | No nested merge made bare; condition nodes shared, so the size bound counts each once; a merge without conditions known only when its branches agree | A nested-merge fixture evaluates exactly, the loan's paths hold no merge without its conditions, and its three firing paths are clear offline |
+| N5. Error lists followed across methods | A list tracked by where it was made, through parameters, a builder's fields and returns | A validator builder fixture gives one site for each add, the loan's mandatory checks are decided, and choosing step 3's cost for paths made undecided goes, its fixtures still passing |
+| N6. The judge in the repo | The hook on each handler from the routes file, the marker in a header, the response through each framework's adapter, the chain's rows | The small lending API's endpoints with prerequisites succeed on the first send through the judge |
+| N7. Methods with no writes run whole | Inside the judge, a validator whose bytecode shows no writes runs whole on the candidate body, and its throw marks the site | No field the example sends is left out on the trial application's three endpoints |
+| N8. One choice over fields read together | Fields one condition reads chosen together from its kind; choosing steps 3 to 5 deleted | Two runs on a fresh database send identical bodies, each of the three endpoints succeeds on the first send, and the choice has no numeric weights |
 
 **The core.**
 
