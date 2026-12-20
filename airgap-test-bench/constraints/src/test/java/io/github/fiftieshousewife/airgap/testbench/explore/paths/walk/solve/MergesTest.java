@@ -68,6 +68,15 @@ class MergesTest {
     }
 
     @Test
+    @DisplayName("A branch whose conditions hold gives the value, though another branch's conditions are undecided")
+    void takesTheBranchThatHoldsPastAnUndecidedOne() {
+        final Term read = new Merge(Arrays.asList(field("a"), new Const(null)), Arrays.asList(
+                only(new Condition("==", field("a"), new Const(5L))),
+                only(new Condition("<", field("name"), new Const("z")))));
+        assertThat(Sessions.on("{\"a\":5,\"name\":\"x\"}").evaluating.eval(read)).isEqualTo(5L);
+    }
+
+    @Test
     @DisplayName("Alternatives hold if one holds in full, are undecided if one might, and fail otherwise")
     void judgesAlternatives() {
         final Solve s = Sessions.on("{\"a\":0,\"b\":2,\"name\":\"x\"}");

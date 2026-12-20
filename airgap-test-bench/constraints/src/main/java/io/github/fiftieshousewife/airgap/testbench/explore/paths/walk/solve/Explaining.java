@@ -7,6 +7,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Call
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,28 +56,35 @@ final class Explaining {
 
     // Each gate once, though the term may share it many times
     private String gates(final Term t, final Set<Term> shown) {
-        final Term inner = innerOf(t);
-        if (inner != t) {
-            return gates(inner, shown);
-        }
-        if (!(t instanceof Merge) || ((Merge) t).getWhen() == null || !shown.add(t)) {
+        if (t == null || !shown.add(t)) {
             return "";
         }
-        return ((Merge) t).getWhen()
+        if (!(t instanceof Merge) || ((Merge) t).getWhen() == null) {
+            return innerOf(t).stream().map(x -> gates(x, shown)).collect(Collectors.joining());
+        }
+        return whenLines((Merge) t, shown)
+                + ((Merge) t).getValues().stream().map(v -> gates(v, shown)).collect(Collectors.joining());
+    }
+
+    private String whenLines(final Merge gate, final Set<Term> shown) {
+        return gate.getWhen()
                 .stream()
                 .flatMap(List::stream)
                 .flatMap(List::stream)
                 .map(c -> String.format(Locale.ROOT, "%n        when %s  =>  %s", Reports.shape(c),
-                        s.evaluating.eval(c)))
-                .collect(Collectors.joining())
-                + ((Merge) t).getValues().stream().map(v -> gates(v, shown)).collect(Collectors.joining());
+                        s.evaluating.eval(c)) + gates(c.getLeft(), shown) + gates(c.getRight(), shown))
+                .collect(Collectors.joining());
     }
 
-    private static Term innerOf(final Term t) {
+    // The parts of a call or a collection a gate may sit in
+    private static List<Term> innerOf(final Term t) {
         if (t instanceof CallTo) {
-            return ((CallTo) t).getReceiver();
+            final List<Term> parts = new ArrayList<>(((CallTo) t).getArguments());
+            parts.add(((CallTo) t).getReceiver());
+            return parts;
         }
-        return t instanceof Collected ? ((Collected) t).getElements() : t;
+        return t instanceof Collected ? Collections.singletonList(((Collected) t).getElements())
+                : Collections.emptyList();
     }
 
     private String thrownBy(final Term t) {

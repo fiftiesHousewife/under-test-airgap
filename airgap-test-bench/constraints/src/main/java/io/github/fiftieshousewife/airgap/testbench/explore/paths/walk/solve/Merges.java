@@ -24,14 +24,12 @@ final class Merges {
         return p.getWhen() != null ? gate(p, d) : merged(p, d);
     }
 
+    // The value of the branch whose conditions hold: a gate's branches are ways into one join, so one that holds
+    // decides it, whatever the others' conditions are
     Object gate(final Merge p, final int d) throws Exception {
         for (int k = p.getValues().size() - 1; k >= 0; k--) {
-            final Object holds = holds(p.getWhen().get(k));
-            if (Boolean.TRUE.equals(holds)) {
+            if (Boolean.TRUE.equals(holds(p.getWhen().get(k)))) {
                 return s.evaluating.evaluate(p.getValues().get(k), d + 1);
-            }
-            if (holds == Solve.UNKNOWN) {
-                return Solve.UNKNOWN;
             }
         }
         return Solve.UNKNOWN;

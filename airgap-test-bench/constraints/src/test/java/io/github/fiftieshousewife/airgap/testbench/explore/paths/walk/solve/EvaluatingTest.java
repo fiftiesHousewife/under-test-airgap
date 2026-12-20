@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ClassLiteral;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.EachKey;
@@ -9,6 +11,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Firs
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Joined;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import java.time.DayOfWeek;
+import java.util.Arrays;
 import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +23,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 class EvaluatingTest {
+
+    @Test
+    @DisplayName("A class named in code is the class itself, so an enum's lookup by its class finds the constant")
+    void evaluatesAClassLiteralAsTheClass() {
+        final Term lookup = CallTo.builder()
+                .owner("java/lang/Enum")
+                .name("valueOf")
+                .descriptor("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;")
+                .receiver(null)
+                .arguments(Arrays.asList(new Const(new ClassLiteral("java.time.DayOfWeek")), field("day")))
+                .build();
+        assertThat(Sessions.on("{\"day\":\"MONDAY\"}").evaluating.eval(lookup)).isEqualTo(DayOfWeek.MONDAY);
+    }
 
     @Test
     @DisplayName("A read of the body is the value its field holds, or whether it holds the field")

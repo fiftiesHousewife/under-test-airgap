@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames.between;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ClassLiteral;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import org.objectweb.asm.Opcodes;
@@ -38,6 +39,6 @@ public final class Pushed {
     }
 
     private static Term loaded(final Object cst) {
-        return new Const(cst instanceof Type ? ((Type) cst).getClassName() + ".class" : cst);
+        return new Const(cst instanceof Type ? new ClassLiteral(((Type) cst).getClassName()) : cst);
     }
 }

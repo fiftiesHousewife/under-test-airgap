@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ClassLiteral;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.EachKey;
@@ -64,8 +65,15 @@ final class KindValues {
         return how == null ? Solve.UNKNOWN : how.evaluate(e, d);
     }
 
-    private static Object constant(final Const c) {
+    private Object constant(final Const c) {
+        if (c.getValue() instanceof ClassLiteral) {
+            return loaded((ClassLiteral) c.getValue());
+        }
         return "float-const".equals(c.getValue()) ? Solve.UNKNOWN : c.getValue();
+    }
+
+    private Object loaded(final ClassLiteral c) {
+        return s.reflecting.instances.loaded(c.getClassName()).<Object>map(k -> k).orElse(Solve.UNKNOWN);
     }
 
     private Object key(final EachKey e) {

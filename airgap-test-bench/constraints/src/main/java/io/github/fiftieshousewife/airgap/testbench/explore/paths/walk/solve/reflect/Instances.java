@@ -8,6 +8,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
+import java.util.Optional;
 import org.objectweb.asm.Type;
 
 // The application's objects made and read by reflection: an object made by its constructor, a field of an object or
@@ -24,6 +25,15 @@ public final class Instances {
         this.reflecting = reflecting;
         this.walker = walker;
         this.lasting = lasting;
+    }
+
+    /** @return the class as the application loads it, or empty when it can't */
+    public Optional<Class<?>> loaded(final String className) {
+        try {
+            return Optional.of(Class.forName(className, false, reflecting.app));
+        } catch (ClassNotFoundException | LinkageError notLoaded) {
+            return Optional.empty();
+        }
     }
 
     public Object construct(final String owner, final String desc, final List<Object> args) {
