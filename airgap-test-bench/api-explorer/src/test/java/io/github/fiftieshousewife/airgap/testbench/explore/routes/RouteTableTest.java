@@ -113,7 +113,7 @@ class RouteTableTest {
                 "<a href=\"/orders.jsp\">orders</a>"));
         final Route orders = route(routes, "GET /orders.jsp");
         routes.counted(orders, answered("/login.jsp"), 0);
-        final boolean spentAfterBounce = routes.isSpent() || Budget.SPENT == routes.priorityOf(orders);
+        final boolean spentAfterBounce = routes.getBudget().isAllSpent() || Budget.SPENT == routes.priorityOf(orders);
         routes.counted(orders, answered("/orders.jsp"), 0);
         assertAll(
                 () -> assertThat(orders.getBounces()).isEqualTo(1),

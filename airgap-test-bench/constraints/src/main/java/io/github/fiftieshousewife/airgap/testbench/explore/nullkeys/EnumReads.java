@@ -104,13 +104,19 @@ public final class EnumReads {
                 && call.desc.equals("(" + STRING + ")L" + call.owner + ";");
     }
 
+    // A lookup by name: a call taking no name, such as one given only a class, looks up nothing
     private static Optional<Map.Entry<String, String>> lookup(final ValueSources sources, final MethodInsnNode call) {
         final Frame<SourceValue> frame = sources.frameOf(call);
-        if (frame == null) {
-            return Optional.empty();
-        }
-        final List<String> arguments = Arrays.stream(Type.getArgumentTypes(call.desc)).map(Type::getDescriptor)
-                .collect(Collectors.toList());
+        return frame == null || !argumentsOf(call).contains(STRING) ? Optional.empty() : named(sources, call, frame);
+    }
+
+    private static List<String> argumentsOf(final MethodInsnNode call) {
+        return Arrays.stream(Type.getArgumentTypes(call.desc)).map(Type::getDescriptor).collect(Collectors.toList());
+    }
+
+    private static Optional<Map.Entry<String, String>> named(final ValueSources sources, final MethodInsnNode call,
+            final Frame<SourceValue> frame) {
+        final List<String> arguments = argumentsOf(call);
         final int first = frame.getStackSize() - arguments.size();
         final String type = isOwnValueOf(call) ? call.owner : classConstant(frame, first, arguments.indexOf(CLASS));
         final String name = type.isEmpty() ? "" : sources.pathOf(frame.getStack(first + arguments.indexOf(STRING)));

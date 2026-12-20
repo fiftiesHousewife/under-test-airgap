@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 
 import io.github.fiftieshousewife.airgap.testbench.classpath.ProgramCommand;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.chosen.ChosenRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.faults.FaultCodeValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
@@ -25,6 +26,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabas
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.TableLevels;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
+import io.github.fiftieshousewife.airgap.testbench.web.RouteHandlers;
 import java.io.File;
 import java.io.IOException;
 import java.sql.Connection;
@@ -62,6 +64,7 @@ public final class CreatesRun {
     private final String user;
     @Builder.Default private final Function<String, Map<String, String>> paths = ignored -> Collections.emptyMap();
     @Builder.Default private final BooleanSupplier endsTheSurvey = () -> false;
+    @Builder.Default private final RouteHandlers handlers = RouteHandlers.NONE;
 
     /** Sends a request to the application. */
     public interface Sender {
@@ -81,12 +84,14 @@ public final class CreatesRun {
      * @throws SQLException if the stand-in database can't be read
      */
     public Map<String, Next> run() throws IOException, SQLException {
-        try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
+        try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record));
+                ChosenRun chosen = ChosenRun.of(start, record, handlers)) {
             final Catalog catalog = Catalog.read(connection);
             final ConditionRows rows = rowsIn(connection, catalog).notingIn(faults.madeWithSql()::note, record);
             final GrowingFile lines = new GrowingFile(record);
             final SourcesLog log = new SourcesLog(record.getAbsoluteFile().getParentFile());
-            final OperationCreates tried = tried(catalog, rows, lines).toBuilder().sources(log).build();
+            final OperationCreates tried = tried(catalog, rows, lines).toBuilder().sources(log)
+                    .chosen(chosen.firstBodies()).build();
             final ActionStates actions = actions(new RowKeys(connection, catalog), lines, tried);
             final OperationCreates made = tried.toBuilder().states(actions.or(CodeStates.of(start, record, rows)))
                     .build();

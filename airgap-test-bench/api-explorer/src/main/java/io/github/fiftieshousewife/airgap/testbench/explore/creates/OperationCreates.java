@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.chosen.ChosenFirstBodies;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.MadeRows;
@@ -64,6 +65,7 @@ final class OperationCreates {
     @Builder.Default private final MadeRows made = new MadeRows();
     @Builder.Default private final Declarations declared = ignored -> Collections.emptyMap();
     @Builder.Default private final SourcesLog sources = new SourcesLog(null);
+    @Builder.Default private final ChosenFirstBodies chosen = ChosenFirstBodies.NONE;
 
     CreateRun of(final Operation operation) {
         final Map<String, Declared> code = declared.of(operation);
@@ -71,7 +73,8 @@ final class OperationCreates {
         final CreateRequestRules model = StartingRules.of(operation, code, fields.keySet());
         sources.fields(operation.key(), Field.described(fields, model));
         final CreateRequests requests = new CreateRequests(operation);
-        final CreateTries tries = new CreateTries(fields, rows, firsts.of(operation.key(), fields.values(), model));
+        final CreateTries tries = new CreateTries(fields, rows,
+                chosen.into(operation.key(), firsts.of(operation.key(), fields.values(), model)));
         return RequestedCreate.builder().route(operation.key()).tries(tries)
                 .sender(body -> ruled(
                         operation.key(),
@@ -109,15 +112,10 @@ final class OperationCreates {
         final String format = own.getLimits().get("format");
         return Field.builder().name(name).type(own.getLimits().getOrDefault("format",
                         own.getLimits().getOrDefault("type", operation.typeOf(name))))
-                .example(JavaTypes.isDated(format) ? null : exampleOf(operation, name))
+                .example(JavaTypes.isDated(format) ? null : examples.of(operation, name))
                 .allowed(operation.allowedOf(name))
                 .limits(operation.limitsOf(name)).required(!operation.isOptional(name))
                 .build();
-    }
-
-    private String exampleOf(final Operation operation, final String name) {
-        final String given = operation.fields().get(name);
-        return given == null || given.isEmpty() ? examples.of(name).orElse(null) : given;
     }
 
     private TrySent ruled(final String route, final ShownRules rules, final TrySent sent) {

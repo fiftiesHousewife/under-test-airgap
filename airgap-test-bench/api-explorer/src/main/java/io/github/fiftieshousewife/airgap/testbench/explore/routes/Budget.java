@@ -115,7 +115,10 @@ public final class Budget {
                 .map(other -> other.getUrl().getPath()).collect(Collectors.toSet());
     }
 
-    boolean isAllSpent() {
+    /**
+     * @return whether every route is spent
+     */
+    public boolean isAllSpent() {
         return all.stream().allMatch(this::isSpent);
     }
 

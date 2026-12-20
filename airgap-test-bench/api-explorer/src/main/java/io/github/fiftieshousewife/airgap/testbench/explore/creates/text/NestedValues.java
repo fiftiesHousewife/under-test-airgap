@@ -77,14 +77,19 @@ public final class NestedValues {
     private static Map<String, Object> inner(final Map<String, Object> at, final String part) {
         final String name = FieldPaths.nameOf(part);
         final Object held = at.get(name);
-        if (held instanceof List) {
-            final List<Object> items = new ArrayList<>((List<?>) held);
+        if (isList(held, part)) {
+            final List<Object> items = held == null ? new ArrayList<>() : new ArrayList<>((List<?>) held);
             at.put(name, items);
             return item(items, FieldPaths.indexOf(part).orElse(0));
         }
         final Map<String, Object> next = held instanceof Map ? copy((Map<?, ?>) held) : new LinkedHashMap<>();
         at.put(name, next);
         return next;
+    }
+
+    // Whether the part holds a list: it does, or holds nothing yet and has an index, so a new list is made
+    private static boolean isList(final Object held, final String part) {
+        return held instanceof List || held == null && FieldPaths.indexOf(part).isPresent();
     }
 
     // A list's item at an index, the list grown to it by copies of its first item

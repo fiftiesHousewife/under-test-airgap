@@ -25,8 +25,9 @@ import lombok.Getter;
  * headers to send with every request, such as an API's login or its tenant's name, never written in a log; and the
  * claims of the token the explorer sends where a login server's signing keys are stood in for; the bodies to send
  * creates the explorer can't make itself, by method and path (see GivenBody); a login no page holds, the path a form
- * is posted to and its fields, whose values are in values; whether it is a foundation run (see Budget); and the routes
- * to send alone, after the creates (see CreatesFirst).
+ * is posted to and its fields, whose values are in values; whether it is a foundation run (see Budget); the routes
+ * to send alone, after the creates (see CreatesFirst); and whether each create's first request sends the body chosen
+ * from the ways to each error site its handler reaches (see ChosenFirstBodies).
  */
 @Getter
 @SuppressFBWarnings(value = "HARD_CODE_PASSWORD", justification = "The passwords setting's name and its two values,"
@@ -34,7 +35,8 @@ import lombok.Getter;
 public final class ExploreSettings {
 
     static final List<String> KEYS = Arrays.asList("base", "start", "values", "avoid", "requests_per_route", "routes",
-            "patience_per_route", "openapi", "headers", "passwords", "token_claims", "bodies", "login", "foundation");
+            "patience_per_route", "openapi", "headers", "passwords", "token_claims", "bodies", "login", "foundation",
+            "chosen_bodies");
     private static final List<String> LOCAL = Arrays.asList("localhost", "127.0.0.1", "[::1]");
     private static final List<String> TOTALS = Arrays.asList("requests", "patience");
     private static final int DEFAULT_REQUESTS_PER_ROUTE = 10;
@@ -57,6 +59,7 @@ public final class ExploreSettings {
     private final List<String> loginFields;
     private final boolean foundation;
     private final List<String> routes;
+    private final boolean chosenBodies;
 
     private ExploreSettings(final Map<?, ?> read) throws MalformedURLException {
         this.base = Urls.of(Values.text(read, "base", ""));
@@ -76,6 +79,7 @@ public final class ExploreSettings {
         this.loginFields = Collections.unmodifiableList(Values.texts(Values.map(read, "login"), "fields"));
         this.foundation = Boolean.TRUE.equals(read.get("foundation"));
         this.routes = Collections.unmodifiableList(Values.texts(read, "routes"));
+        this.chosenBodies = Boolean.TRUE.equals(read.get("chosen_bodies"));
     }
 
     /**

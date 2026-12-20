@@ -58,4 +58,13 @@ class ExploreSettingsTest {
                 () -> assertThat(named.sends("POST /api/v1/clients")).isFalse(),
                 () -> assertThat(of("{\"base\": \"http://localhost:8080\"}").sends("POST /api/v1/clients")).isTrue());
     }
+
+    @Test
+    @DisplayName("Chosen bodies are off unless the settings turn them on")
+    void choosesBodiesOnlyWhenAsked() {
+        assertAll(
+                () -> assertThat(of("{\"base\": \"http://localhost:8080\"}").isChosenBodies()).isFalse(),
+                () -> assertThat(of("{\"base\": \"http://localhost:8080\", \"chosen_bodies\": true}")
+                        .isChosenBodies()).isTrue());
+    }
 }

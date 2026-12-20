@@ -31,7 +31,7 @@ final class Unfilled {
             routes.all().remove(route);
             progress.row("[!] explore: skipped " + Urls.shown(route.key()) + ", with no value for its path's "
                     + String.join(", ", left));
-            if (routes.all().isEmpty() || routes.isSpent()) {
+            if (routes.all().isEmpty() || routes.getBudget().isAllSpent()) {
                 return Optional.empty();
             }
             route = routes.next(ready);

@@ -21,9 +21,9 @@ public final class ControlFlow {
     private final List<Set<Integer>> successors;
     private final BitSet[] postDominators;
 
-    private ControlFlow(final List<Set<Integer>> successors, final BitSet reached) {
+    private ControlFlow(final List<Set<Integer>> successors, final BitSet[] postDominators) {
         this.successors = successors;
-        this.postDominators = PostDominators.of(successors, reached);
+        this.postDominators = postDominators;
     }
 
     /**
@@ -33,6 +33,30 @@ public final class ControlFlow {
      * @throws AnalyzerException if the method's bytecode can't be analysed
      */
     public static ControlFlow of(final String owner, final MethodNode method) throws AnalyzerException {
+        final BitSet reached = new BitSet();
+        final List<Set<Integer>> edges = edges(owner, method, reached);
+        return new ControlFlow(edges, PostDominators.of(edges, reached));
+    }
+
+    /**
+     * The same flow, with post-dominators counted over the paths that return: where an instruction has a successor
+     * from which the method can return, its successors that can only end in a throw are left out. A side of a branch
+     * that only throws is then no way past it, so a check that throws is one later instructions pass, not a condition
+     * they are under; an instruction on that side still depends on the branch.
+     *
+     * @param owner the internal name of the method's class
+     * @param method the method, with its code
+     * @return its control flow
+     * @throws AnalyzerException if the method's bytecode can't be analysed
+     */
+    public static ControlFlow ofReturning(final String owner, final MethodNode method) throws AnalyzerException {
+        final BitSet reached = new BitSet();
+        final List<Set<Integer>> edges = edges(owner, method, reached);
+        return new ControlFlow(edges, PostDominators.of(Returning.of(edges, method), reached));
+    }
+
+    private static List<Set<Integer>> edges(final String owner, final MethodNode method, final BitSet reached)
+            throws AnalyzerException {
         final List<Set<Integer>> edges = new ArrayList<>();
         for (int each = 0; each < method.instructions.size(); each++) {
             edges.add(new LinkedHashSet<>());
@@ -43,12 +67,11 @@ public final class ControlFlow {
                 edges.get(instruction).add(successor);
             }
         };
-        final BitSet reached = new BitSet();
         final Object[] frames = analyzer.analyze(owner, method);
         for (int each = 0; each < frames.length; each++) {
             reached.set(each, frames[each] != null);
         }
-        return new ControlFlow(edges, reached);
+        return edges;
     }
 
     /** @return how many instructions the method has */

@@ -575,6 +575,7 @@ How long it explores grows with the application:
 | `requests_per_route` | 10 | The most requests, for each route it knows |
 | `routes` | every route | The routes to explore alone, such as `GET /v1/loans/{loanId}`, after the creates, which run first in the order of the tables to make the rows the routes need. A run of a few routes takes minutes, so a fix can be tried on the routes it is for |
 | `foundation` | false | A foundation run: only creates, updates and reads of one row by an id in the path, three tries each at most, to gather the SQL for the [prerequisite map](../../GLOSSARY.md#prerequisite-map) |
+| `chosen_bodies` | false | Each create's first request sends a body chosen before it is sent, from the checks its handler's bytecode makes, in place of the API document's example and markers. A create whose handler the routes file doesn't hold keeps the usual body. Still being built: try it on one route with `routes` |
 | `patience_per_route` | 3 | How many more requests a route may get, beyond one for each of its fields, that make no progress |
 
 A route is a page, a form, an endpoint or an API operation. The explorer knows more routes as responses name them, so

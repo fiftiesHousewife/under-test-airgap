@@ -80,7 +80,8 @@ public final class FirstBody {
         return fresh;
     }
 
-    Map<String, String> values() {
+    /** @return each field's value as text, as the body is sent */
+    public Map<String, String> values() {
         return SentValues.texts(sent);
     }
 
@@ -106,6 +107,12 @@ public final class FirstBody {
         given.put(field, example.getText());
     }
 
+    /** @param chosen the body chosen before the first request (see ChosenFirstBodies); a field it lacks isn't sent */
+    public void chose(final Map<String, String> chosen) {
+        sent.keySet().retainAll(chosen.keySet());
+        chosen.forEach((field, value) -> sent.put(field, SentValue.of(value, ValueSource.CHOSEN)));
+    }
+
     // The value of the field it is held equal to
     void copied(final String field, final String value) {
         sent.put(field, SentValue.of(value, ValueSource.COPIED));
@@ -129,20 +136,7 @@ public final class FirstBody {
         return Collections.unmodifiableSet(runDated);
     }
 
-    // Whether a value sent is the run's date, in whatever pattern it is written
-    boolean isRunDate(final String value) {
-        return value != null && SentDates.patternOf(value)
-                .map(pattern -> SentDates.rewritten(today.toString(), pattern).equals(value)).orElse(false);
-    }
-
     LocalDate runDate() {
         return today;
-    }
-
-    // A week after the run's date, written as the date sent is, for a date that must be later: later than another date
-    // sent the run's date, yet within the month or so an application allows a date to be ahead
-    Optional<String> later(final String sentDate) {
-        return SentDates.patternOf(sentDate).map(pattern -> SentDates.rewritten(today.plusWeeks(1).toString(),
-                pattern));
     }
 }

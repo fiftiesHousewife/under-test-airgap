@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 
+import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -30,5 +31,11 @@ final class DocumentExamples {
 
     private static String lastPart(final String name) {
         return name.substring(name.lastIndexOf('.') + 1);
+    }
+
+    // The operation's own example for the field, else the one the document gives its name elsewhere
+    String of(final Operation operation, final String name) {
+        final String given = operation.fields().get(name);
+        return given == null || given.isEmpty() ? of(name).orElse(null) : given;
     }
 }

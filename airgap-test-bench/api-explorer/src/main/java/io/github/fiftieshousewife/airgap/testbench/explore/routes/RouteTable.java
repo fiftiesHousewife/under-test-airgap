@@ -4,11 +4,13 @@ import io.github.fiftieshousewife.airgap.testbench.classpath.Resource;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.testbench.web.RegisteredPaths;
 import io.github.fiftieshousewife.airgap.testbench.web.RegisteredRoute;
+import io.github.fiftieshousewife.airgap.testbench.web.RouteHandlers;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -32,6 +34,7 @@ public final class RouteTable {
     private final Set<String> anyMethod = new HashSet<>();
     @Getter private final LostLogin login = new LostLogin();
     @Getter private final Budget budget;
+    @Getter private RouteHandlers handlers = RouteHandlers.NONE;
 
     private RouteTable(final ExploreSettings settings) {
         this.settings = settings;
@@ -44,7 +47,9 @@ public final class RouteTable {
         final RouteTable table = new RouteTable(settings);
         table.served = RegisteredPaths.in(routes, Urls.root(settings.getBase()));
         table.seed(pages);
-        RegisteredRoute.read(routes, Urls.root(settings.getBase())).forEach(table::addRegistered);
+        final List<RegisteredRoute> registered = RegisteredRoute.read(routes, Urls.root(settings.getBase()));
+        registered.forEach(table::addRegistered);
+        table.handlers = RouteHandlers.of(settings.isChosenBodies() ? registered : Collections.emptyList());
         return table;
     }
 
@@ -121,10 +126,6 @@ public final class RouteTable {
     // Wakes each spent route whose queries found no row in a table just written; notes those a chop is on for (Budget)
     public void wrote(final Set<String> tables, final SqlFacts sql, final Predicate<String> chopping) {
         budget.wrote(tables, sql, chopping);
-    }
-
-    public boolean isSpent() {
-        return budget.isAllSpent();
     }
 
     public void add(final Route route) {

@@ -41,7 +41,7 @@ public final class Repeats {
      */
     public Optional<Map.Entry<Route, Map<String, String>>> next(final RouteTable routes, final Candidates candidates,
             final Supplier<Optional<Route>> chosen) {
-        while (!routes.isSpent()) {
+        while (!routes.getBudget().isAllSpent()) {
             final Optional<Route> next = chosen.get();
             if (!next.isPresent()) {
                 return Optional.empty();

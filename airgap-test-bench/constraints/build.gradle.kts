@@ -24,6 +24,7 @@ dependencies {
     testImplementation(libs.jakarta.validation.api)
     testImplementation(libs.jakarta.ws.rs.api)
     testImplementation(libs.jackson2.databind)
+    testImplementation(libs.gson)
 }
 
 val fixtureClasses: Configuration = configurations.create("fixtureClasses") {

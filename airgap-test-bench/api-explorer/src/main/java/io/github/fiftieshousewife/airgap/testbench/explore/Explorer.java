@@ -145,6 +145,6 @@ public final class Explorer implements Exerciser {
     private boolean isWithinLimits(final int sentSoFar, final RouteTable routes, final ExploreLog out) {
         final int most = settings.mostRequests(routes.all().size());
         out.limitedTo(most);
-        return !routes.getLogin().stops(progress) && sentSoFar < most && !routes.isSpent();
+        return !routes.getLogin().stops(progress) && sentSoFar < most && !routes.getBudget().isAllSpent();
     }
 }

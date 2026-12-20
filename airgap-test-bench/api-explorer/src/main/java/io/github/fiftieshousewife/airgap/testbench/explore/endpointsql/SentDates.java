@@ -116,4 +116,24 @@ public final class SentDates {
             return null;
         }
     }
+
+    /**
+     * @param today the run's date
+     * @param value a value sent
+     * @return whether it is the run's date, in whatever pattern it is written
+     */
+    public static boolean isOn(final LocalDate today, final String value) {
+        return value != null && patternOf(value).map(pattern -> rewritten(today.toString(), pattern).equals(value))
+                .orElse(false);
+    }
+
+    /**
+     * @param today the run's date
+     * @param sentDate a date sent, in its pattern
+     * @return a week after the run's date written as the date sent is, for a date that must be later: later than
+     *     another date sent the run's date, yet within the month or so an application allows a date to be ahead
+     */
+    public static Optional<String> weekAfter(final LocalDate today, final String sentDate) {
+        return patternOf(sentDate).map(pattern -> rewritten(today.plusWeeks(1).toString(), pattern));
+    }
 }

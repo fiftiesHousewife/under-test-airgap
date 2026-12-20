@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.SentBod
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.PlainValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.SentValue;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.values.ValueSource;
+import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.SentDates;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -97,8 +98,9 @@ final class FailureChanges {
             added(field);
         } else if (sent.states().isIn(field, State.MARKER)) {
             ExampleOrOut.of(sent, field, fields.get(field).getExample());
-        } else if (sent.states().isIn(field, State.RUN_DATE) || sent.firstBody().isRunDate(sent.values().get(field))) {
-            sent.firstBody().later(sent.values().get(field))
+        } else if (sent.states().isIn(field, State.RUN_DATE)
+                || SentDates.isOn(sent.firstBody().runDate(), sent.values().get(field))) {
+            SentDates.weekAfter(sent.firstBody().runDate(), sent.values().get(field))
                     .ifPresent(later -> sent.moveTo(field, State.LATER_DATE,
                             SentValue.of(later, ValueSource.LATER_DATE)));
         } else {
