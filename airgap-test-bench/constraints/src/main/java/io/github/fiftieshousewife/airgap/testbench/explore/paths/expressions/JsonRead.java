@@ -1,6 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions;
 
 import java.util.Locale;
+import lombok.AccessLevel;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 import lombok.Value;
 
 /**
@@ -8,11 +12,17 @@ import lombok.Value;
  * the request's body, or a read of it.
  */
 @Value
+@EqualsAndHashCode(cacheStrategy = EqualsAndHashCode.CacheStrategy.LAZY)
 public class JsonRead implements Expression {
 
     Expression name;
     Expression object;
     boolean presence;
+
+    @Getter(value = AccessLevel.PRIVATE, lazy = true)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    boolean readingParameters = name.readsParameters() || object.readsParameters();
 
     @Override
     public int size() {
@@ -20,7 +30,12 @@ public class JsonRead implements Expression {
     }
 
     @Override
-    public Expression with(final Substitution actual) {
+    public boolean readsParameters() {
+        return isReadingParameters();
+    }
+
+    @Override
+    public Expression substituted(final Substitution actual) {
         return new JsonRead(name.with(actual), object.with(actual), presence);
     }
 

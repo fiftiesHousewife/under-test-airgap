@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.classes;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -19,18 +20,25 @@ final class MapperCodes {
     }
 
     static Map<String, String> of(final Iterable<ClassNode> classes) {
-        final Map<String, String> codes = new HashMap<>();
+        return fromMappers(classes, MapperCodes::codeOf);
+    }
+
+    // What each mapper's toResponse holds, by the type it maps: the first mapper of a type that holds any
+    static Map<String, String> fromMappers(final Iterable<ClassNode> classes,
+            final Function<MethodNode, Optional<String>> read) {
+        final Map<String, String> found = new HashMap<>();
         for (final ClassNode each : classes) {
             if (each.interfaces.stream().anyMatch(name -> name.endsWith(MAPPER))) {
                 each.methods.stream()
                         .filter(MapperCodes::isToResponse)
-                        .forEach(method -> codeOf(method).ifPresent(code -> codes.putIfAbsent(mapped(method), code)));
+                        .forEach(method -> read.apply(method).ifPresent(value -> found.putIfAbsent(mapped(method),
+                                value)));
             }
         }
-        return codes;
+        return found;
     }
 
-    private static boolean isToResponse(final MethodNode method) {
+    static boolean isToResponse(final MethodNode method) {
         final Type[] parameters = Type.getArgumentTypes(method.desc);
         return "toResponse".equals(method.name) && parameters.length == 1 && parameters[0].getSort() == Type.OBJECT
                 && !"java/lang/Throwable".equals(parameters[0].getInternalName());

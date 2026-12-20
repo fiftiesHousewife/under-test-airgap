@@ -34,12 +34,12 @@ public final class Summaries {
     static final int MOST_DEPTH = 16;
     private final ClassFiles classes;
     private final Targets targets;
-    private final Set<String> errorTypes;
     private final Hierarchy hierarchy;
     private final StaticValues statics = new StaticValues(this);
     private final Map<String, Summary> read = new HashMap<>();
     private final Set<String> reading = new HashSet<>();
     private final Set<String> limitsReached = new TreeSet<>();
+    private final Shared shared = new Shared();
 
     /**
      * @param classes the application's classes
@@ -48,7 +48,6 @@ public final class Summaries {
     public Summaries(final ClassFiles classes, final Hierarchy hierarchy) {
         this.classes = classes;
         this.targets = new Targets(classes, hierarchy);
-        this.errorTypes = hierarchy.getErrorTypes();
         this.hierarchy = hierarchy;
     }
 
@@ -95,6 +94,10 @@ public final class Summaries {
         return Collections.unmodifiableSet(limitsReached);
     }
 
+    Shared getShared() {
+        return shared;
+    }
+
     void limitReached(final String limit) {
         limitsReached.add(limit);
     }
@@ -105,20 +108,19 @@ public final class Summaries {
 
     // What a call in a method this deep returns: a read of the request's JSON, or what the method it runs returns
     KnownValues knownValues(final int depth) {
-        return knownValues(depth, 0);
-    }
-
-    // Known values where the calls being read are already inside that many calls' returned values (see Returned)
-    KnownValues knownValues(final int depth, final int inlined) {
-        return new JsonCalls().or(new Returned(this, depth, inlined));
+        return new JsonCalls().or(new Returned(this, depth));
     }
 
     Set<String> getErrorTypes() {
-        return errorTypes;
+        return hierarchy.getErrorTypes();
     }
 
     Site coded(final Site site) {
         return hierarchy.coded(site);
+    }
+
+    boolean isClientError(final Site site) {
+        return hierarchy.isClientError(site);
     }
 
     Optional<MethodNode> methodOf(final Called called) {

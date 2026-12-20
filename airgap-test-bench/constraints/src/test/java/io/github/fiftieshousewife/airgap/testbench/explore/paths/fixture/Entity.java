@@ -1,5 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+
+@SuppressFBWarnings(value = "CT_CONSTRUCTOR_THROW",
+        justification = "A fixture of an entity that checks its value in its constructor, as an application's do")
 public class Entity {
 
     private int term;

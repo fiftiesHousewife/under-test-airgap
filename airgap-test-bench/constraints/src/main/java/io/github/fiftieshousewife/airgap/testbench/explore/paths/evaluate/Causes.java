@@ -15,7 +15,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
-// Why a path is undecided: the innermost part of its first undecided condition that can't be decided, by what it is
+// Why a path is undecided: the innermost part of its first undecided condition that can't be decided, by what it is.
+// A part with a known cause comes before one without, such as a lambda, which is never evaluated alone
 final class Causes {
 
     private static final Map<String, UndecidedCause> BY_WHY = byWhy();
@@ -43,13 +44,12 @@ final class Causes {
         if (expression == null || evaluator.of(expression).isDecided()) {
             return Optional.empty();
         }
-        for (final Expression part : partsRead(expression)) {
-            final Optional<UndecidedCause> inner = of(part);
-            if (inner.isPresent()) {
-                return inner;
-            }
-        }
-        return Optional.of(own(expression));
+        return Optional.of(partsRead(expression).stream()
+                .map(this::of)
+                .filter(inner -> inner.isPresent() && inner.get() != UndecidedCause.OTHER)
+                .findFirst()
+                .map(Optional::get)
+                .orElseGet(() -> own(expression)));
     }
 
     // A row read finds its row by its arguments alone: what it is called on, the repository, isn't evaluated

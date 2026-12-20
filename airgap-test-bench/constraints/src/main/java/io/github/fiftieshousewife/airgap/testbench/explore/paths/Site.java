@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Expression;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Made;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Substitution;
@@ -11,6 +12,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
+import lombok.EqualsAndHashCode;
 import lombok.Value;
 
 /**
@@ -19,17 +21,21 @@ import lombok.Value;
  * exception's constructor's.
  */
 @Value
+@EqualsAndHashCode(cacheStrategy = EqualsAndHashCode.CacheStrategy.LAZY)
 @Builder(toBuilder = true)
+@SuppressFBWarnings(value = "EI_EXPOSE_REP",
+        justification = "A site is never changed once built, and the explorer shares its arguments rather than copy"
+                + " them")
 public class Site {
 
     String where;
     int at;
     Expression failure;
-    @Builder.Default List<Expression> arguments = Collections.emptyList();
+    List<Expression> arguments;
 
-    /** @return the arguments the failure was made with, which the builder may have been given as any list */
+    /** @return the arguments, a copy the builder made of the list it was given */
     public List<Expression> getArguments() {
-        return Collections.unmodifiableList(new ArrayList<>(arguments));
+        return arguments;
     }
 
     /**
@@ -59,5 +65,24 @@ public class Site {
     @Override
     public String toString() {
         return String.format(Locale.ROOT, "%s: %s %s", where, failure, code());
+    }
+
+    /**
+     * Builds one, keeping a copy of the arguments it is given, as they are hashed once and kept. Lombok's build()
+     * reads the arguments, which PMD doesn't see.
+     */
+    public static class SiteBuilder {
+
+        @SuppressWarnings({"PMD.UnusedPrivateField", "PMD.AvoidFieldNameMatchingMethodName"})
+        private List<Expression> arguments = Collections.emptyList();
+
+        /**
+         * @param given the arguments, in any list
+         * @return this builder
+         */
+        public SiteBuilder arguments(final List<Expression> given) {
+            this.arguments = Collections.unmodifiableList(new ArrayList<>(given));
+            return this;
+        }
     }
 }

@@ -87,7 +87,7 @@ final class LambdaRuns {
             final List<List<Condition>> befores) {
         final List<PathTo> paths = new ArrayList<>();
         for (final List<Condition> before : befores) {
-            ways.forEach(path -> paths.add(path.from(Actuals.of(slots, summaries.knownValues(depth)), before)));
+            ways.forEach(path -> paths.add(path.from(Actuals.of(slots), before)));
         }
         return paths;
     }

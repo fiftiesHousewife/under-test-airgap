@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.classes;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -9,8 +10,8 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
 // The application's error types: the items of a list or collection an exception of the application's takes in its
-// constructor, such as a validation exception made with the list of errors a validator collected. Making one is an
-// error site, wherever it is thrown
+// constructor, such as a validation exception made with the list of errors a validator collected, where the exception
+// is a client error (see Hierarchy). Making one is an error site, wherever it is thrown
 final class ErrorTypes {
 
     private static final Pattern ITEMS = Pattern.compile("Ljava/util/(?:List|Collection)<L([^;<>]+);>");
@@ -19,10 +20,11 @@ final class ErrorTypes {
     private ErrorTypes() {
     }
 
-    static Set<String> of(final Iterable<ClassNode> classes, final UnaryOperator<String> superclassOf) {
+    static Set<String> of(final Iterable<ClassNode> classes, final UnaryOperator<String> superclassOf,
+            final Predicate<String> isClientError) {
         final Set<String> types = new HashSet<>();
         for (final ClassNode each : classes) {
-            if (isThrowable(each.name, superclassOf)) {
+            if (isThrowable(each.name, superclassOf) && isClientError.test(each.name)) {
                 each.methods.stream()
                         .filter(method -> "<init>".equals(method.name) && method.signature != null)
                         .forEach(constructor -> addItems(constructor, types));

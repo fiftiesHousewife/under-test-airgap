@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.bodies;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.choose.Choice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.evaluate.ChainRows;
@@ -21,6 +22,7 @@ class ChosenBodiesTest {
 
     @Test
     @DisplayName("A route's handler, named as the routes file holds it, gives the body chosen from its class path")
+  @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Test code: reads its own class folder")
     void choosesTheBodyForAHandlerByName() throws AnalyzerException, URISyntaxException {
         final ChosenBodies bodies = new ChosenBodies(new ClassPathFiles(Collections.singletonList(
                 new File(Loans.class.getProtectionDomain().getCodeSource().getLocation().toURI()))), MethodRuns.NONE);

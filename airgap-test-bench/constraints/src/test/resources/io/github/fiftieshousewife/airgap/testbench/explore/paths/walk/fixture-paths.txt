@@ -1,0 +1,79 @@
+== Handler.create(II)V
+   new IllegalArgumentException at Handler$Validator.amount:52 code=* ["amount.too.large"]  IF p2 > 0 & (p1 imul 2) > 1000
+== Handler.checked(Lio/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/Handler$Rule;I)V
+== Handler.limited(I)V
+   new IllegalArgumentException at Handler.limited:17 code=* ["amount.above.limit"]  IF p1 > 500
+== Loans.create(Ljava/lang/String;)V
+   new IllegalArgumentException at Loans.lambda$create$0:19 code=* ["client.not.found"]  IF p0.clients.findById(body[clientId]).isEmpty() == 1
+   new IllegalArgumentException at Loans.create:21 code=* ["submitted.before.activation"]  IF body[submittedOn] < p0.clients.findById(body[clientId]).orElseThrow(lambda Loans.lambda$create$0).activatedOn
+   wrong type at Loans.create:18 code=type.number [body[clientId]]  IF body[clientId] not number null
+   wrong type at Loans.create:20 code=type.number [body[submittedOn]]  IF body[submittedOn] not number null
+== Mapped.find(I)V
+   new Mapped$NotFound at Mapped.find:10 code=error.msg.resource.not.found []  IF p1 < 0
+== Mapped.check(I)V
+   new Mapped$NotFound at Mapped.check:16 code=error.msg.resource.not.found []  IF p1 < 0
+== Mapped.unexpected(I)V
+== Lambdas.found(Ljava/util/Optional;I)I
+== Lambdas.each(II)V
+   new IllegalArgumentException at Lambdas.lambda$each$0:15 code=* ["amount.over.limit"]  IF ?arg1 > p1
+   new IllegalArgumentException at Lambdas.lambda$each$0:15 code=* ["amount.over.limit"]  IF p2 > p1
+== Lambdas.passed(II)V
+   new IllegalArgumentException at Lambdas.lambda$passed$0:24 code=* ["amount.over.limit"]  IF ?arg1 > p1
+   new IllegalArgumentException at Lambdas.lambda$passed$0:24 code=* ["amount.over.limit"]  IF p2 != 0 & p2 > p1
+== Lambdas.whenSet(ILjava/util/function/IntConsumer;)V
+== JsonBody.submit(Ljava/lang/String;)V
+   new IllegalArgumentException at JsonBody.create:16 code=* ["name.required"]  IF body[name].present == 0
+   new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[address.city].isEmpty() != 0
+   new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] > 100
+   wrong type at JsonBody.lines:30 code=type.number [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] not number null
+== JsonBody.create(Lcom/google/gson/JsonObject;)V
+   new IllegalArgumentException at JsonBody.create:16 code=* ["name.required"]  IF body[name].present == 0
+   new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[address.city].isEmpty() != 0
+   new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] > 100
+   wrong type at JsonBody.lines:30 code=type.number [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] not number null
+== JsonBody.city(Lcom/google/gson/JsonObject;)V
+   new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[city].isEmpty() != 0
+== JsonBody.lines(Lcom/google/gson/JsonArray;)V
+   new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF p0.iterator().hasNext() != 0 & body[amount] > 100
+   wrong type at JsonBody.lines:30 code=type.number [body[amount]]  IF p0.iterator().hasNext() != 0 & body[amount] not number null
+== Dated.create(Ljava/lang/String;)V
+   new IllegalArgumentException at Dated.lambda$create$0:22 code=* ["client.not.found"]  IF p0.repository.findById(body[clientId]).isEmpty() == 1
+   new IllegalArgumentException at Dated.create:26 code=* ["submitted.before.activation"]  IF LocalDate.parse(body[submittedOnDate], DateTimeFormatter.ofPattern(body[dateFormat], Locale.ENGLISH)).isBefore(p0.repository.findById(body[clientId]).orElseThrow(lambda Dated.lambda$create$0).activationDate) != 0
+   wrong type at Dated.create:21 code=type.number [body[clientId]]  IF body[clientId] not number null
+== Kinds.checked(I)V
+   new IllegalArgumentException at Kinds.checked:7 code=* ["joint.not.supported"]  IF p1 == Kinds$Kind.JOINT.code
+== Collected.validate(II)V
+   new IllegalArgumentException at Collected.validate:18 code=* ["validation.errors.exist"]  IF collection{gate[new Collected$Problem.<init>("amount.negative"), new Collected$Problem.<init>("term.too.long")]}.isEmpty() == 0
+   add to the error list at Collected.validate:12 code=* [new Collected$Problem.<init>("amount.negative")]  IF p1 < 0
+   add to the error list at Collected.validate:15 code=* [new Collected$Problem.<init>("term.too.long")]  IF p2 > 360
+== Parsed.create(Ljava/lang/String;)V
+   new IllegalArgumentException at Parsed.create:11 code=* ["period.seven"]  IF Parsed.toWhole(body[period]) == 7
+   new IllegalArgumentException at Parsed.create:14 code=* ["name.blank"]  IF body[name].isEmpty() != 0
+== Parsed.toWhole(Ljava/lang/String;)I
+== Supported.create(Ljava/lang/String;)V
+   new IllegalArgumentException at Supported.create:17 code=* ["parameter.unsupported"]  IF eachKey(body).hasNext() != 0 & Supported.SUPPORTED.contains(eachKey(body)) == 0
+== Ordered.create(Ljava/lang/String;)V
+   new IllegalArgumentException at Ordered.create:11 code=* ["a.one"]  IF body[a] == 1
+   new IllegalArgumentException at Ordered.create:14 code=* ["b.zero"]  IF body[b] == 0
+   new IllegalArgumentException at Ordered.later:21 code=* ["c.zero"]  IF body[b] == 1 & body[c] == 0
+   wrong type at Ordered.later:20 code=type.number [body[b]]  IF body[b] not number null
+   wrong type at Ordered.later:20 code=type.number [body[c]]  IF body[b] == 1 & body[c] not number null
+   wrong type at Ordered.create:10 code=type.number [body[a]]  IF body[a] not number null
+   wrong type at Ordered.create:13 code=type.number [body[b]]  IF body[b] not number null
+== Ordered.later(Lcom/google/gson/JsonObject;)V
+   new IllegalArgumentException at Ordered.later:21 code=* ["c.zero"]  IF body[b] == 1 & body[c] == 0
+   wrong type at Ordered.later:20 code=type.number [body[b]]  IF body[b] not number null
+   wrong type at Ordered.later:20 code=type.number [body[c]]  IF body[b] == 1 & body[c] not number null
+== Checked.validate(Ljava/lang/String;I)V
+   new IllegalArgumentException at Checked.validate:7 code=* ["name"]  IF p1 == null
+== Checked.nested(IZ)V
+== Checked.chosen(I)V
+== Checked.linked(ZZ)Z
+== Thrown.parsed(Ljava/lang/String;)I
+   new IllegalArgumentException at Thrown.parsed:8 code=* ["empty"]  IF p1.isEmpty() != 0
+== Thrown.checked(I)V
+   new IllegalArgumentException at Thrown.checked:18 code=* ["amount"]  IF p1 < 0
+== Thrown.coded(Ljava/lang/String;)V
+   new IllegalArgumentException at Thrown.coded:23 code=* [concat(error.msg.*.invalid)]  IF 
+== Thrown.built(Ljava/lang/String;)V
+   new IllegalArgumentException at Thrown.built:28 code=* [new StringBuilder.<init>().append("validation.").append(p1).append(".blank")]  IF 

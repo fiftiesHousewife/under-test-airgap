@@ -30,6 +30,13 @@ class MethodConditionsTest {
 
 
     @Test
+    @DisplayName("The ways to an instruction are read once for its method")
+    void readsTheWaysToAnInstructionOnce() throws IOException, AnalyzerException {
+        final MethodConditions conditions = MethodConditions.of(OWNER, Fixtures.method(Checked.class, "validate"));
+        assertThat(conditions.of(3)).isSameAs(conditions.of(3));
+    }
+
+    @Test
     @DisplayName("A throw runs under the condition of the branch that leads to it")
     void readsTheBranchThatLeadsToAThrow() throws IOException, AnalyzerException {
         assertThat(atThrow("validate", 0)).hasToString("[[p1 == null]]");

@@ -151,4 +151,5 @@ records by `./gradlew buildDecisionIndexes`.
 | [The local-start loop is split into modules, each using only those below it](0123-the-local-start-loop-is-split-into-modules-each-using-only-those-below-it.md) | accepted | Airgap maintainers |
 | [H2 in a database's dialect is published as airgap-h2, and the mail server as airgap-mail-stand-in](0124-h2-in-a-databases-dialect-is-published-as-airgap-h2-and-the-mail-server-as-airgap-mail-stand-in.md) | accepted | Airgap maintainers |
 | [Local start is renamed the test bench, everywhere](0125-local-start-is-renamed-the-test-bench-everywhere.md) | accepted | Airgap maintainers |
+| [A package may hold 25 classes, and one that reaches it is split by moving a group of 5 to 10 classes out](0131-a-package-may-hold-25-classes-and-one-that-reaches-it-is-split-by-moving-a-group-of-5-to-10-classes-out.md) | accepted | Airgap maintainers |
 

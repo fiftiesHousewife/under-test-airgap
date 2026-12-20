@@ -5,7 +5,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
 import lombok.Builder;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 import lombok.Value;
 
 /**
@@ -13,6 +17,7 @@ import lombok.Value;
  * static, and the values it captured, which are its body's first parameters.
  */
 @Value
+@EqualsAndHashCode(cacheStrategy = EqualsAndHashCode.CacheStrategy.LAZY)
 @Builder(toBuilder = true)
 public class Lambda implements Expression {
 
@@ -21,6 +26,11 @@ public class Lambda implements Expression {
     String descriptor;
     boolean bodyStatic;
     @Builder.Default List<Expression> captured = Collections.emptyList();
+
+    @Getter(value = AccessLevel.PRIVATE, lazy = true)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    boolean readingParameters = captured.stream().anyMatch(Expression::readsParameters);
 
     /** @return the captured values, which the builder may have been given as any list */
     public List<Expression> getCaptured() {
@@ -33,7 +43,12 @@ public class Lambda implements Expression {
     }
 
     @Override
-    public Expression with(final Substitution actual) {
+    public boolean readsParameters() {
+        return isReadingParameters();
+    }
+
+    @Override
+    public Expression substituted(final Substitution actual) {
         return toBuilder()
                 .captured(captured.stream().map(each -> each.with(actual)).collect(Collectors.toList()))
                 .build();
@@ -41,6 +56,6 @@ public class Lambda implements Expression {
 
     @Override
     public String toString() {
-        return String.format(Locale.ROOT, "lambda %s.%s", Names.simple(owner), name);
+        return String.format(Locale.ROOT, "lambda %s.%s", Texts.simple(owner), name);
     }
 }

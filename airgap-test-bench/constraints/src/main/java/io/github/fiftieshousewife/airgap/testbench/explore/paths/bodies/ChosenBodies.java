@@ -14,6 +14,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
 
@@ -48,14 +50,31 @@ public final class ChosenBodies {
      */
     public Optional<Choice> of(final String handler, final Object example, final ChainRows rows)
             throws AnalyzerException {
+        final Optional<List<PathTo>> paths = pathsOf(handler);
+        return paths.isPresent() ? Optional.of(new Chooser(paths.get(), rows, runs).choose(example))
+                : Optional.empty();
+    }
+
+    /**
+     * @param handler the method the route runs, as the routes file holds it, {@code a.b.C.name}
+     * @return each way to an error site the handler reaches, if the handler is in the application's classes
+     * @throws AnalyzerException if a method the handler calls can't be read
+     */
+    public Optional<List<PathTo>> pathsOf(final String handler) throws AnalyzerException {
         final Optional<HandlerMethod> method = HandlerMethod.of(classes, handler);
         if (!method.isPresent()) {
             return Optional.empty();
         }
-        final List<PathTo> paths = summariesFor(method.get().getOwner())
+        return Optional.of(summariesFor(method.get().getOwner())
                 .of(method.get().getOwner(), method.get().getName(), method.get().getDescriptor())
-                .getPaths();
-        return Optional.of(new Chooser(paths, rows, runs).choose(example));
+                .getPaths());
+    }
+
+    /** @return each limit the analysis reached, for every handler read so far, where rules may then be missed */
+    public Set<String> limitsReached() {
+        final Set<String> limits = new TreeSet<>();
+        byPackage.values().forEach(summaries -> limits.addAll(summaries.getLimitsReached()));
+        return limits;
     }
 
     private Summaries summariesFor(final String owner) {

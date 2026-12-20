@@ -1,0 +1,78 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.MadeRows;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Prerequisites;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+
+// The spike's repair loop: each round takes the first path that fires and tries the edits it suggests. With rows
+// taken as made, the paths those rows decide are left out first
+final class Solving {
+
+    private static final int MOST_ROUNDS = 300;
+    private static final int MOST_SOLVES_AGAIN = 3;
+    final Set<String> stuck = new HashSet<>();
+    final Set<String> seen = new HashSet<>();
+    List<PathTo> paths;
+    final Solve s;
+
+    Solving(final Solve s) {
+        this.s = s;
+    }
+
+    void solve(final List<PathTo> solvedFor) {
+        paths = solvedFor;
+        stuck.clear();
+        seen.clear();
+        seen.add(Json.write(s.body));
+        for (int round = 0; round < MOST_ROUNDS; round++) {
+            final Optional<PathTo> firing = paths.stream()
+                    .filter(p -> s.judging.state(p) == State.FIRES && !stuck.contains(PathFields.id(p)))
+                    .findFirst();
+            if (!firing.isPresent()) {
+                return;
+            }
+            new Round(this, firing.get()).run(round);
+        }
+    }
+
+    private List<PathTo> solvedOn(final List<PathTo> paths) {
+        solve(paths);
+        return paths;
+    }
+
+    // The rows of the fields the body must send, taken as made, and the paths left once they are
+    List<PathTo> takeRowsAsMade(final List<PathTo> all) {
+        s.made = madeFor(all);
+        s.made.described().forEach(m -> s.out.println("taken as made: " + m));
+        final List<PathTo> left = s.made.strip(all);
+        s.out.printf(Locale.ROOT, "paths left once they are made: %d of %d%n", left.size(), all.size());
+        return left;
+    }
+
+    // Solves with the rows of the fields the body must send taken as made, and again while the body chosen needs
+    // fewer of them, as a field that needed one may have been left out
+    List<PathTo> solveWithRowsMade(final List<PathTo> all) {
+        List<PathTo> left = solvedOn(takeRowsAsMade(all));
+        for (int again = 0; again < MOST_SOLVES_AGAIN; again++) {
+            final MadeRows still = madeFor(all);
+            if (still.fields().equals(s.made.fields())) {
+                return left;
+            }
+            s.made = still;
+            s.out.println("solved again with rows taken as made: " + String.join(", ", s.made.fields()));
+            left = solvedOn(s.made.strip(all));
+        }
+        return left;
+    }
+
+    private MadeRows madeFor(final List<PathTo> all) {
+        return new Prerequisites(s.rows, c -> !Boolean.FALSE.equals(s.evaluating.eval(c))).made(all, s.body);
+    }
+}

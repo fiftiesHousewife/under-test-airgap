@@ -5,19 +5,9 @@ import lombok.Value;
 
 /** A constant written in the code: a number, a text, a class, or null. */
 @Value
-public class Constant implements Expression {
+public class Constant implements Fixed {
 
     Object held;
-
-    @Override
-    public int size() {
-        return 1;
-    }
-
-    @Override
-    public Expression with(final Substitution actual) {
-        return this;
-    }
 
     @Override
     public String toString() {

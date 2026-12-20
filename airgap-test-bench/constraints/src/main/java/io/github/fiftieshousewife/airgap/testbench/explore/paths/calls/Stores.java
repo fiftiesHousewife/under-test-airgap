@@ -58,7 +58,7 @@ final class Stores {
         final Map<String, Expression> stored = new HashMap<>();
         summaries.of(new Called(constructor.owner, constructor.name, constructor.desc), depth + 1).getStored()
                 .forEach((name, value) -> stored.put(name, value.with(Actuals.of(
-                        Actuals.at(conditions, constructor, at), summaries.knownValues(depth)))));
+                        Actuals.at(conditions, constructor, at)))));
         return stored;
     }
 }

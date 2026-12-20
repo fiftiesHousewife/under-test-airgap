@@ -1,0 +1,131 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Comparing;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+// The value of values merged where branches join: the one whose conditions hold, or the one they agree on
+final class Merges {
+
+    private final Solve s;
+
+    Merges(final Solve s) {
+        this.s = s;
+    }
+
+    Object phi(final Merge p, final int d) throws Exception {
+        return p.getWhen() != null ? gate(p, d) : merged(p, d);
+    }
+
+    Object gate(final Merge p, final int d) throws Exception {
+        for (int k = p.getValues().size() - 1; k >= 0; k--) {
+            final Object holds = holds(p.getWhen().get(k));
+            if (Boolean.TRUE.equals(holds)) {
+                return s.evaluating.evaluate(p.getValues().get(k), d + 1);
+            }
+            if (holds == Solve.UNKNOWN) {
+                return Solve.UNKNOWN;
+            }
+        }
+        return Solve.UNKNOWN;
+    }
+
+    // Whether any of the conjunctions holds: true if one does, unknown if one may, false if none can
+    Object holds(final List<List<Condition>> dnf) {
+        boolean unknown = false;
+        for (final List<Condition> conj : dnf) {
+            final Object all = allHold(conj);
+            if (Boolean.TRUE.equals(all)) {
+                return Boolean.TRUE;
+            }
+            unknown |= all == Solve.UNKNOWN;
+        }
+        return unknown ? Solve.UNKNOWN : Boolean.FALSE;
+    }
+
+    // The value branches joined without their conditions give: the one value set they agree on. A branch that
+    // throws never reaches the join, so it is left out, and the merge throws only if every branch does
+    Object merged(final Merge p, final int d) throws Exception {
+        final List<Object> values = new ArrayList<>();
+        for (final Term x : nonConstants(p)) {
+            values.add(s.evaluating.evaluate(x, d + 1));
+        }
+        final List<Object> reached = values.stream()
+                .filter(Merges::isReached)
+                .collect(Collectors.toList());
+        final List<Object> set = setValues(reached);
+        if (!set.isEmpty()) {
+            return set.size() == 1 ? set.get(0) : Solve.UNKNOWN;
+        }
+        if (values.stream().anyMatch(v -> v == Solve.UNKNOWN)) {
+            return Solve.UNKNOWN;
+        }
+        return unset(p, reached, values.stream()
+                .filter(Thrown.class::isInstance)
+                .findFirst()
+                .orElse(null));
+    }
+
+    private Object allHold(final List<Condition> conj) {
+        boolean undecided = false;
+        for (final Condition c : conj) {
+            final Object v = s.evaluating.eval(c);
+            if (Boolean.FALSE.equals(v)) {
+                return Boolean.FALSE;
+            }
+            undecided |= v == Solve.UNKNOWN;
+        }
+        return undecided ? Solve.UNKNOWN : Boolean.TRUE;
+    }
+
+    private static List<Term> nonConstants(final Merge p) {
+        return p.getValues()
+                .stream()
+                .filter(x -> !(x instanceof Const))
+                .collect(Collectors.toList());
+    }
+
+    private static boolean isReached(final Object v) {
+        return v != Solve.UNKNOWN && !(v instanceof Thrown);
+    }
+
+    // The values set, other than false, each once
+    private static List<Object> setValues(final List<Object> reached) {
+        final List<Object> values = new ArrayList<>();
+        for (final Object v : reached) {
+            if (v != null && !Boolean.FALSE.equals(v) && values.stream().noneMatch(w -> Comparing.sameValue(w, v))) {
+                values.add(v);
+            }
+        }
+        return values;
+    }
+
+    // Where no branch gives a value set: the last constant set, else the first value a branch reached, else null
+    // where a constant branch is null, else what the branches threw
+    private static Object unset(final Merge p, final List<Object> reached, final Object thrown) {
+        final List<Const> constants = p.getValues()
+                .stream()
+                .filter(Const.class::isInstance)
+                .map(Const.class::cast)
+                .collect(Collectors.toList());
+        final Object lastSet = constants.stream()
+                .map(Const::getValue)
+                .filter(Objects::nonNull)
+                .reduce((ignoredFirst, second) -> second)
+                .orElse(null);
+        if (lastSet != null) {
+            return lastSet;
+        }
+        if (!reached.isEmpty()) {
+            return reached.get(0);
+        }
+        return constants.isEmpty() ? thrown : null;
+    }
+}

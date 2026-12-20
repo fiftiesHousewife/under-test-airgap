@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Collect
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Commands;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Handler;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mapped;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Reported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Thrown;
 import java.util.Locale;
@@ -40,6 +41,14 @@ class SummariesTest {
         assertThat(Analysed.pathsOf(Commands.class, "createLoan", String.format(Locale.ROOT, "(%sI)V", bus)))
                 .containsExactly("Commands$CreateLoan.handle: new IllegalArgumentException loan.amount"
                         + " if [p2 > 100]");
+    }
+
+    @Test
+    @DisplayName("A value returned through four methods in turn is read as the request's field it comes from")
+    void readsAValueReturnedThroughFourMethods() throws AnalyzerException {
+        assertThat(Analysed.pathsOf(Parsing.class, "named", "(Ljava/lang/String;)V"))
+                .contains("Parsing.named: new IllegalArgumentException name.blank"
+                        + " if [json(p1)[\"name\"].isEmpty() != 0]");
     }
 
     @Test
@@ -84,5 +93,12 @@ class SummariesTest {
     void readsTheMappersCode() throws AnalyzerException {
         assertThat(Analysed.pathsOf(Mapped.class, "find", "(I)V"))
                 .containsExactly("Mapped.find: new Mapped$NotFound error.msg.resource.not.found if [p1 < 0]");
+    }
+
+    @Test
+    @DisplayName("Only a throw the application's mappers respond to with a 4xx is a site")
+    void keepsOnlyThrowsMappedToAClientError() throws AnalyzerException {
+        assertThat(Analysed.pathsOf(Mapped.class, "check", "(I)V"))
+                .containsExactly("Mapped.check: new Mapped$NotFound error.msg.resource.not.found if [p1 < 0]");
     }
 }

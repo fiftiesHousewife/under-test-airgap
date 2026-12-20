@@ -26,6 +26,7 @@ public final class Hierarchy {
     private final Map<String, Set<String>> annotationTexts = new HashMap<>();
     private final Set<String> errorTypes = new HashSet<>();
     private final Map<String, String> mapperCodes = new HashMap<>();
+    private final Map<String, String> mapperStatuses = new HashMap<>();
 
     private Hierarchy() {
     }
@@ -40,8 +41,9 @@ public final class Hierarchy {
         final List<ClassNode> placed = new ArrayList<>();
         names.forEach(name -> classes.named(name).ifPresent(placed::add));
         placed.forEach(hierarchy::place);
+        hierarchy.mapperStatuses.putAll(MapperStatuses.of(placed));
         hierarchy.errorTypes.addAll(ErrorTypes.of(placed, type -> hierarchy.superclassOf(type)
-                .orElseGet(() -> JdkTypes.superclassOf(type))));
+                .orElseGet(() -> JdkTypes.superclassOf(type)), hierarchy::isClientError));
         hierarchy.mapperCodes.putAll(MapperCodes.of(placed));
         return hierarchy;
     }
@@ -90,6 +92,31 @@ public final class Hierarchy {
         return mapperCodeOf(((Made) site.getFailure()).getType())
                 .map(code -> site.toBuilder().arguments(Collections.singletonList(new Constant(code))).build())
                 .orElse(site);
+    }
+
+    /**
+     * @param site a throw, or an exception a method returns for another to throw
+     * @return whether a request failing there is the application turning it down: the application's exception
+     *     mappers respond to its exception, or a supertype, with a 4xx. Where no mapper's status is read, as in an
+     *     application these classes don't read the mappers of, every one is
+     */
+    public boolean isClientError(final Site site) {
+        return mapperStatuses.isEmpty()
+                || site.getFailure() instanceof Made && isClientError(((Made) site.getFailure()).getType());
+    }
+
+    // Whether the nearest of the type and its superclasses a mapper responds to is answered with a 4xx; every type
+    // is where no mapper's status is read
+    private boolean isClientError(final String exception) {
+        if (mapperStatuses.isEmpty()) {
+            return true;
+        }
+        for (String type = exception; type != null; type = superclassOf(type).orElse(null)) {
+            if (mapperStatuses.containsKey(type)) {
+                return MapperStatuses.isClientError(mapperStatuses.get(type));
+            }
+        }
+        return false;
     }
 
     private Optional<String> mapperCodeOf(final String exception) {

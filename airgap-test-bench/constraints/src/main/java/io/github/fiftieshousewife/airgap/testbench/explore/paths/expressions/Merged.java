@@ -5,6 +5,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 import lombok.Value;
 
 /**
@@ -13,10 +17,17 @@ import lombok.Value;
  * the last whose conditions hold.
  */
 @Value
+@EqualsAndHashCode(cacheStrategy = EqualsAndHashCode.CacheStrategy.LAZY)
 public class Merged implements Expression {
 
     List<Expression> values;
     List<List<List<Condition>>> when;
+
+    @Getter(value = AccessLevel.PRIVATE, lazy = true)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    boolean readingParameters = values.stream().anyMatch(Expression::readsParameters)
+            || when.stream().flatMap(List::stream).flatMap(List::stream).anyMatch(Condition::readsParameters);
 
     /** @param values the values merged, with no conditions held */
     public Merged(final List<Expression> values) {
@@ -44,7 +55,12 @@ public class Merged implements Expression {
     }
 
     @Override
-    public Expression with(final Substitution actual) {
+    public boolean readsParameters() {
+        return isReadingParameters();
+    }
+
+    @Override
+    public Expression substituted(final Substitution actual) {
         final List<List<List<Condition>>> replaced = new ArrayList<>();
         for (final List<List<Condition>> ways : when) {
             replaced.add(ways.stream().map(way -> Condition.with(way, actual)).collect(Collectors.toList()));

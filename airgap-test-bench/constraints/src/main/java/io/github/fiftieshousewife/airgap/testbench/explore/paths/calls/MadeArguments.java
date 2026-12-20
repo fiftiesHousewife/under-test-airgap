@@ -36,6 +36,6 @@ final class MadeArguments {
         final Map<String, Expression> stored = summary.getStored();
         final Made made = (Made) argument;
         final Made filled = new Made(made.getType(), made.getAt(), stored);
-        return filled.with(Actuals.of(Actuals.at(conditions, constructor, at), summaries.knownValues(depth)));
+        return filled.with(Actuals.of(Actuals.at(conditions, constructor, at)));
     }
 }

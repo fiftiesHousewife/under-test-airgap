@@ -6,8 +6,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -16,12 +18,14 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
 // The methods a call may run: the one the called class or its nearest superclass holds with code; else each
-// implementation in the classes below it
+// implementation in the classes below it. Both are kept in the call graph cache, as one call is met many times
 final class Targets {
 
     static final int MOST_UNCHOSEN = 3;
     private final ClassFiles classes;
     private final Hierarchy hierarchy;
+    private final Map<Called, Optional<Called>> coded = new HashMap<>();
+    private final Map<Called, List<Called>> implemented = new HashMap<>();
     private Set<String> constants = Collections.emptySet();
 
     Targets(final ClassFiles classes, final Hierarchy hierarchy) {
@@ -36,13 +40,22 @@ final class Targets {
     }
 
     List<Called> of(final Called called) {
+        final Optional<Called> above = coded.computeIfAbsent(called, this::codedAbove);
+        if (above.isPresent()) {
+            return Collections.singletonList(above.get());
+        }
+        final List<Called> found = implemented.computeIfAbsent(called, this::implementations);
+        return found.size() > MOST_UNCHOSEN ? chosen(found) : found;
+    }
+
+    // The method the called class or its nearest superclass holds with code
+    private Optional<Called> codedAbove(final Called called) {
         for (String type = called.getOwner(); type != null; type = hierarchy.superclassOf(type).orElse(null)) {
             if (hasCode(type, called)) {
-                return Collections.singletonList(called.on(type));
+                return Optional.of(called.on(type));
             }
         }
-        final List<Called> found = implementations(called);
-        return found.size() > MOST_UNCHOSEN ? chosen(found) : found;
+        return Optional.empty();
     }
 
     private List<Called> chosen(final List<Called> found) {

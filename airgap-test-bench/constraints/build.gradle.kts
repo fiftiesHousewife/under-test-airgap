@@ -18,6 +18,7 @@ dependencies {
     api(project(":airgap-test-bench:stand-in-servers"))
     api(project(":airgap-test-bench:api-document"))
     api(libs.asm.analysis)
+    implementation(project(":airgap-h2:rules"))
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)
     testImplementation(libs.jakarta.persistence.api)
@@ -25,6 +26,7 @@ dependencies {
     testImplementation(libs.jakarta.ws.rs.api)
     testImplementation(libs.jackson2.databind)
     testImplementation(libs.gson)
+    testImplementation(libs.h2)
 }
 
 val fixtureClasses: Configuration = configurations.create("fixtureClasses") {

@@ -1,0 +1,38 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.hook;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import java.io.BufferedOutputStream;
+import java.io.ObjectOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Writes one handler's paths, read outside the application, for the solve inside it to read.
+ */
+public final class WritePathsProgram {
+
+    private WritePathsProgram() {
+    }
+
+    /**
+     * @param a the class folders' file, the handler's owner, name and descriptor, and the file to write
+     * @throws Exception if a file can't be read or written
+     */
+    @SuppressFBWarnings(value = {"PATH_TRAVERSAL_IN", "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"},
+            justification = "A program run by hand: it reads and writes the files its own arguments name; any failure"
+                    + " ends it")
+    public static void main(final String... a) throws Exception {
+        final Walker walker =
+                Walker.ofFolderList(new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8));
+        final List<PathTo> paths = new ArrayList<>(walker.paths(a[1], a[2], a[3]));
+        try (ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(
+                Files.newOutputStream(Paths.get(a[4]))))) {
+            out.writeObject(paths);
+        }
+    }
+}

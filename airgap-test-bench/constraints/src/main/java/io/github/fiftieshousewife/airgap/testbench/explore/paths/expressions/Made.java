@@ -4,6 +4,10 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import lombok.AccessLevel;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 import lombok.Value;
 
 /**
@@ -11,11 +15,17 @@ import lombok.Value;
  * its constructor stored in its fields where that is known.
  */
 @Value
+@EqualsAndHashCode(cacheStrategy = EqualsAndHashCode.CacheStrategy.LAZY)
 public class Made implements Expression {
 
     String type;
     int at;
     Map<String, Expression> fields;
+
+    @Getter(value = AccessLevel.PRIVATE, lazy = true)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    boolean readingParameters = fields.values().stream().anyMatch(Expression::readsParameters);
 
     /**
      * @param type the internal name of the object's class
@@ -42,7 +52,12 @@ public class Made implements Expression {
     }
 
     @Override
-    public Expression with(final Substitution actual) {
+    public boolean readsParameters() {
+        return isReadingParameters();
+    }
+
+    @Override
+    public Expression substituted(final Substitution actual) {
         final Map<String, Expression> replaced = new TreeMap<>();
         fields.forEach((name, value) -> replaced.put(name, value.with(actual)));
         return new Made(type, at, replaced);
@@ -50,6 +65,6 @@ public class Made implements Expression {
 
     @Override
     public String toString() {
-        return String.format(Locale.ROOT, "new %s", Names.simple(type));
+        return String.format(Locale.ROOT, "new %s", Texts.simple(type));
     }
 }

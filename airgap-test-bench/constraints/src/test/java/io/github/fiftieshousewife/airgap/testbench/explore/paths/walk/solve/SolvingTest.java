@@ -1,0 +1,62 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class SolvingTest {
+
+    @Test
+    @DisplayName("Each fixture's body and the log of its rounds are those the spike chose")
+    void choosesTheBodiesTheSpikeChose() throws ReflectiveOperationException, IOException {
+        assertThat(dump()).isEqualTo(expected());
+    }
+
+    @Test
+    @DisplayName("A member the handler doesn't support is left out")
+    void leavesOutAnUnsupportedMember() {
+        assertThat(InAppSolves.solved(new Supported(), "create", "{\"name\":\"x\",\"other\":1}"))
+                .startsWith("== Supported -> {\"name\":\"x\"}");
+    }
+
+    @Test
+    @DisplayName("A row the handler looks up is chosen from those its repository holds")
+    void choosesAnIdTheRepositoryHolds() throws ReflectiveOperationException {
+        assertThat(InAppSolves.solved(InAppSolves.loans(), "create", "{\"clientId\":9,\"submittedOn\":1}"))
+                .contains("set clientId = 3");
+    }
+
+    @Test
+    @DisplayName("A date compared with a row's date is set to that date")
+    void setsADateToTheOneItIsComparedWith() throws ReflectiveOperationException {
+        assertThat(InAppSolves.solved(InAppSolves.dated(), "create",
+                        "{\"clientId\":2,\"submittedOnDate\":\"01 January 2024\",\"dateFormat\":\"dd MMMM yyyy\"}"))
+                .contains("\"submittedOnDate\":\"10 March 2024\"");
+    }
+
+    @Test
+    @DisplayName("A field whose value fires a check is left out when nothing requires it")
+    void leavesOutAFieldNothingRequires() {
+        assertThat(InAppSolves.solved(new Ordered(), "create", "{\"a\":1,\"b\":0,\"c\":0}"))
+                .startsWith("== Ordered -> {\"c\":0}");
+    }
+
+    static String dump() throws ReflectiveOperationException {
+        return InAppSolves.cases().stream()
+                .map(c -> InAppSolves.solved(c[0], (String) c[1], (String) c[2]))
+                .collect(Collectors.joining());
+    }
+
+    private static String expected() throws IOException {
+        try (InputStream in = SolvingTest.class.getResourceAsStream("fixture-solves.txt")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+}

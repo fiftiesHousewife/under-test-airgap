@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Cal
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Constant;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Expression;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Names;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Texts;
 import java.util.ArrayList;
 import java.util.List;
 import org.objectweb.asm.Opcodes;
@@ -45,7 +45,7 @@ public final class Caught {
     private static void addCalls(final MethodConditions conditions, final TryCatchBlockNode block,
             final List<Condition> threw) {
         final InsnList instructions = conditions.getMethod().instructions;
-        final Constant caught = new Constant(block.type == null ? "anything" : Names.simple(block.type));
+        final Constant caught = new Constant(block.type == null ? "anything" : Texts.simple(block.type));
         for (int at = instructions.indexOf(block.start); at < instructions.indexOf(block.end); at++) {
             if (takesValues(instructions.get(at))) {
                 final Expression called = conditions.getExpressions().onStack(at + 1, 0);

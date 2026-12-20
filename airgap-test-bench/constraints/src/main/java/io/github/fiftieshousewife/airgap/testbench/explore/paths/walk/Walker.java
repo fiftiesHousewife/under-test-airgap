@@ -1,0 +1,142 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassFolders;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Dispatch;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ErrorMappers;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ExceptionCodes;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RequestConstants;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SuperCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Throwables;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/**
+ * The paths from a handler to each error site its request may reach, read from the application's classes, with each
+ * method walked once for each handler.
+ */
+public final class Walker {
+
+    static final int MOST_HELD = 32;
+    static final int MAX_DEPTH = 16;
+    static final int MOST_PATHS = 40_000;
+
+    final ClassIndex classes;
+    final ErrorMappers mappers;
+    final Throwables throwables;
+    final Dispatch dispatch;
+    final ExceptionCodes exceptionCodes;
+    final Map<String, String> siteTypes = new HashMap<>();
+    private final RequestConstants requestConstants;
+    private final Summaries summaries = new Summaries(this);
+    private final Map<Term, Term> canonical = new HashMap<>();
+    private final ConstantFields.Cache constantFields = new ConstantFields.Cache(this);
+
+    /**
+     * @param bytes each class file's bytes, by its path
+     * @param classes the internal names of the application's classes, which are all the walk reads
+     */
+    public Walker(final Function<String, Optional<byte[]>> bytes, final Collection<String> classes) {
+        this.classes = new ClassIndex(bytes, classes);
+        this.mappers = new ErrorMappers(this.classes);
+        this.throwables = new Throwables(this.classes.supers());
+        this.requestConstants = new RequestConstants(this.classes);
+        this.dispatch = new Dispatch(this.classes, requestConstants);
+        this.exceptionCodes = new ExceptionCodes(this.classes, mappers, this::superCall);
+    }
+
+    /**
+     * @param text the folders, separated by white space
+     * @return a walker over the classes in them
+     * @throws IOException if a class can't be read
+     */
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Reads the class folders the test bench names")
+    public static Walker ofFolderList(final String text) throws IOException {
+        return ofFolders(Arrays.stream(text.trim().split("\\s+"))
+                .map(Paths::get)
+                .collect(Collectors.toList()));
+    }
+
+    /**
+     * @param folders class folders, each read in the order the file system lists it
+     * @return the walk over every class in them
+     * @throws IOException if a folder can't be read
+     */
+    public static Walker ofFolders(final List<Path> folders) throws IOException {
+        final Map<String, Path> found = ClassFolders.found(folders);
+        return new Walker(ClassFolders.bytes(found), new ArrayList<>(found.keySet()));
+    }
+
+    /** @return whether it read no classes at all */
+    public boolean hasNoClasses() {
+        return classes.names().isEmpty();
+    }
+
+    public int classesIndexed() {
+        return classes.names().size();
+    }
+
+    public int methodsAnalysed() {
+        return summaries.analysed();
+    }
+
+    /** @return the paths to each error site the handler reaches, each with the conditions it is taken under */
+    public List<PathTo> paths(final String owner, final String name, final String desc) {
+        summaries.clear();
+        requestConstants.readFrom(owner, name, desc);
+        return summary(new MethodRef(owner, name, desc), 0).getPaths();
+    }
+
+    /** @return the class as read, or null if it isn't among the classes walked */
+    public ClassNode node(final String owner) {
+        return classes.node(owner);
+    }
+
+    /** @return the method the class declares, or null if it declares none by that name and descriptor */
+    public MethodNode method(final String owner, final String name, final String desc) {
+        return classes.method(owner, name, desc);
+    }
+
+    /** @return whether a class's field, or the field it inherits by that name, is final */
+    public boolean isFinal(final String owner, final String field) {
+        return classes.isFinal(owner, field);
+    }
+
+    /** @return what the method returns, stores and fails with, by its parameters, walked {@code depth} calls deep */
+    public MethodSummary summary(final MethodRef method, final int depth) {
+        return summaries.of(method, depth);
+    }
+
+    boolean clientError(final Site site) {
+        final String type = siteTypes.get(site.getWhere());
+        return type == null || mappers.isClientError(type);
+    }
+
+    Term constantField(final String owner, final String constant, final String field) {
+        return constantFields.of(owner, constant, field);
+    }
+
+    Term canon(final Term e) {
+        return e == null ? null : canonical.computeIfAbsent(e, k -> k);
+    }
+
+    private SuperCall superCall(final String type, final String desc) {
+        final MethodSummary s = summary(new MethodRef(type, "<init>", desc), 1);
+        return new SuperCall(s.getSuperArguments(), s.getSuperDescriptor());
+    }
+}

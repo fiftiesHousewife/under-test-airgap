@@ -1,0 +1,114 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Comparing;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Undecided;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+// A condition or a value evaluated on the body held, with the application's own objects and methods where the value
+// needs them
+final class Evaluating {
+
+    private static final int DEEPEST = 40;
+    private static final Pattern SPECIAL = Pattern.compile("switch|not |throws");
+    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
+    private final KindValues kinds;
+    private final Solve s;
+
+    Evaluating(final Solve s) {
+        this.s = s;
+        this.kinds = new KindValues(s, this);
+    }
+
+    Object eval(final Condition c) {
+        final Object at = s.versions.keyed(c);
+        final Map<Object, Object> conds = s.versions.version().conds;
+        final Object known = conds.getOrDefault(at, BodyVersions.MISSING);
+        return known != BodyVersions.MISSING ? known : s.versions.remembered(conds, at, judged(c));
+    }
+
+    Object eval(final Term e) {
+        try {
+            return evaluate(e, 0);
+        } catch (Throwable t) {
+            return Solve.UNKNOWN;
+        }
+    }
+
+    Object judged(final Condition c) {
+        if (!BodyPaths.mentionsBody(c.getLeft()) && !BodyPaths.mentionsBody(c.getRight())) {
+            return compared(c, eval(c.getLeft()), eval(c.getRight()));
+        }
+        return SPECIAL.matcher(c.getOperator()).lookingAt() ? specialCase(c) : onBody(c);
+    }
+
+    // A switch, which no single value decides; a value not of a JSON type; or whether a call throws
+    private Object specialCase(final Condition c) {
+        final String op = c.getOperator();
+        if (op.startsWith("switch")) {
+            return Solve.UNKNOWN;
+        }
+        return op.startsWith("throws") ? s.calling.probeThrows(c.getLeft())
+                : notOfType(op.substring(4), eval(c.getLeft()));
+    }
+
+    private Object onBody(final Condition c) {
+        final Object a = eval(c.getLeft());
+        final Object b = eval(c.getRight());
+        if (a == Solve.UNKNOWN || b == Solve.UNKNOWN) {
+            return Solve.UNKNOWN;
+        }
+        return a instanceof Thrown || b instanceof Thrown ? Solve.THROWS : Comparing.compare(c.getOperator(), a, b);
+    }
+
+    Object evaluate(final Term e, final int d) throws Exception {
+        if (System.nanoTime() > s.deadline) {
+            throw new Undecided("the solve's time limit");
+        }
+        return e == null || d > DEEPEST ? Solve.UNKNOWN : kinds.of(e, d);
+    }
+
+    Object call(final CallTo c, final int d) throws Exception {
+        if (isSizeOfMissing(c, d)) {
+            return 0;
+        }
+        final Object r = s.calling.called(c, d);
+        return r instanceof Thrown && !BodyPaths.mentionsBody(c) ? Solve.UNKNOWN : r;
+    }
+
+    private static Object compared(final Condition c, final Object a, final Object b) {
+        return a == Solve.UNKNOWN || b == Solve.UNKNOWN ? Solve.UNKNOWN : Comparing.compare(c.getOperator(), a, b);
+    }
+
+    // Whether a value is not of a JSON type: an object, an array, or otherwise a number
+    private static Object notOfType(final String type, final Object v) {
+        if (v == null) {
+            return Boolean.FALSE;
+        }
+        if (v == Solve.UNKNOWN) {
+            return Solve.UNKNOWN;
+        }
+        if ("object".equals(type)) {
+            return !(v instanceof Map);
+        }
+        return "array".equals(type) ? !(v instanceof List) : !isNumber(v);
+    }
+
+    private static boolean isNumber(final Object v) {
+        return v instanceof Number || v instanceof String && NUMBER.matcher((String) v).matches();
+    }
+
+    private boolean isSizeOfMissing(final CallTo c, final int d) throws Exception {
+        return "size".equals(c.getName())
+                && c.getArguments().isEmpty()
+                && c.getReceiver() instanceof BodyRead
+                && evaluate(c.getReceiver(), d + 1) == null;
+    }
+}

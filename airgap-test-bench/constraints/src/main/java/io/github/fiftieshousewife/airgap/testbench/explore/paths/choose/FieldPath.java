@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Exp
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.JsonItem;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.JsonRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.ParsedJson;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.json.JsonRoots;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -26,11 +27,15 @@ public class FieldPath {
         if (read instanceof JsonItem) {
             return of(((JsonItem) read).getArray()).map(array -> array.then(ITEMS));
         }
-        if (read instanceof JsonRead && ((JsonRead) read).getName() instanceof Constant) {
-            final String name = String.valueOf(((Constant) ((JsonRead) read).getName()).getHeld());
-            return of(((JsonRead) read).getObject()).map(object -> object.then(name));
-        }
-        return Optional.empty();
+        return read instanceof JsonRead && ((JsonRead) read).getName() instanceof Constant ? named((JsonRead) read)
+                : Optional.empty();
+    }
+
+    // A read by a constant name: the body's field, where the object it reads stands for the body (see JsonRoots)
+    private static Optional<FieldPath> named(final JsonRead read) {
+        final String name = String.valueOf(((Constant) read.getName()).getHeld());
+        return JsonRoots.isRequest(read.getObject()) ? Optional.of(new FieldPath(Collections.singletonList(name)))
+                : of(read.getObject()).map(each -> each.then(name));
     }
 
     boolean isTop() {

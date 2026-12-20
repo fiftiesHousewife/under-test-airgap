@@ -1,0 +1,73 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Handler;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.objectweb.asm.Type;
+
+public final class WalkFixtures {
+
+    static final String FIXTURES = Type.getInternalName(Handler.class).replace("Handler", "");
+
+    private WalkFixtures() {
+    }
+
+    public static Walker walker() {
+        return Read.WALKER;
+    }
+
+    static List<PathTo> paths(final Class<?> type, final String name, final String descriptor) {
+        return walker().paths(Type.getInternalName(type), name, descriptor);
+    }
+
+    static String described(final PathTo p) {
+        return p.getSite() + "  IF " + p.getConditions().stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining(" & "));
+    }
+
+    private static List<String> classNames() {
+        try (Stream<Path> files = Files.list(folder())) {
+            return files.map(f -> String.valueOf(f.getFileName()))
+                    .filter(f -> f.endsWith(".class"))
+                    .sorted()
+                    .map(f -> FIXTURES + f.substring(0, f.length() - ".class".length()))
+                    .collect(Collectors.toList());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static Path folder() {
+        try {
+            return Paths.get(Handler.class.getResource("Handler.class").toURI()).getParent();
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Optional<byte[]> bytesOf(final String path) {
+        if (!path.startsWith(FIXTURES)) {
+            return Optional.empty();
+        }
+        try {
+            final Path file = folder().resolve(path.substring(FIXTURES.length()));
+            return Files.exists(file) ? Optional.of(Files.readAllBytes(file)) : Optional.empty();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // Read once, on first use
+    private static final class Read {
+        static final Walker WALKER = new Walker(WalkFixtures::bytesOf, classNames());
+    }
+}

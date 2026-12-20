@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Names;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Texts;
 import java.util.Locale;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
@@ -17,7 +17,7 @@ public final class Places {
      * @return such as {@code Validator.amount:36}, or line 0 where the class was compiled without lines
      */
     public static String of(final MethodConditions conditions, final int at) {
-        return String.format(Locale.ROOT, "%s.%s:%d", Names.simple(conditions.getOwner()),
+        return String.format(Locale.ROOT, "%s.%s:%d", Texts.simple(conditions.getOwner()),
                 conditions.getMethod().name, line(conditions, at));
     }
 

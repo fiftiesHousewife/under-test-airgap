@@ -22,6 +22,29 @@ public class Parsing {
         date(body);
     }
 
+    public void named(final String text) {
+        final JsonObject body = JsonParser.parseString(text).getAsJsonObject();
+        if (first(body).isEmpty()) {
+            throw new IllegalArgumentException("name.blank");
+        }
+    }
+
+    private static String first(final JsonObject body) {
+        return second(body);
+    }
+
+    private static String second(final JsonObject body) {
+        return third(body);
+    }
+
+    private static String third(final JsonObject body) {
+        return fourth(body);
+    }
+
+    private static String fourth(final JsonObject body) {
+        return body.get("name").getAsString();
+    }
+
     private static int amount(final JsonObject body) {
         try {
             return amount(body.get("amount").getAsString(), body.get("locale").getAsString());

@@ -15,7 +15,12 @@ public class Parameter implements Expression {
     }
 
     @Override
-    public Expression with(final Substitution actual) {
+    public boolean readsParameters() {
+        return true;
+    }
+
+    @Override
+    public Expression substituted(final Substitution actual) {
         return actual.of(this);
     }
 

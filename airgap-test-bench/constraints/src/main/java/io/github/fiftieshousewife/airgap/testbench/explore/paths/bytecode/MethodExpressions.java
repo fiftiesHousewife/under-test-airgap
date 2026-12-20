@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.Pruned;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Expression;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Merged;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Parameter;
@@ -119,13 +120,14 @@ public final class MethodExpressions {
             return new Unknown("merged");
         }
         final Merged bare = new Merged(values);
-        if (conditions == null || merging > 1) {
-            return Bounds.bounded(bare);
+        if (conditions == null || merging > 2) {
+            return Pruned.bounded(bare);
         }
         merging++;
         try {
-            final Merged held = new Merged(values, BranchWays.of(madeAt, conditions, this));
-            return held.size() > Bounds.MOST_SIZE ? Bounds.bounded(bare) : held;
+            return Pruned.bounded(BranchWays.of(madeAt, conditions, this)
+                    .map(when -> new Merged(values, when))
+                    .orElse(bare));
         } finally {
             merging--;
         }
@@ -139,7 +141,7 @@ public final class MethodExpressions {
         if (!making.add(source)) {
             return new Unknown("loop");
         }
-        final Expression expression = Bounds.bounded(instructions.of(source));
+        final Expression expression = Pruned.bounded(instructions.of(source));
         making.remove(source);
         built.put(source, expression);
         return expression;

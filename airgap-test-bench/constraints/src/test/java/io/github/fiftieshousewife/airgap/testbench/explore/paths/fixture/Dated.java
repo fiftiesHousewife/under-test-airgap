@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -31,6 +32,7 @@ public class Dated {
         Optional<Client> findById(long id);
     }
 
+    @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD", justification = "A fixture the walk reads, never runs")
     public static final class Client {
 
         private LocalDate activationDate;

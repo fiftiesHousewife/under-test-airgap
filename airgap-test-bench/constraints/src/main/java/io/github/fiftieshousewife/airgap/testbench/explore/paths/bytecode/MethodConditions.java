@@ -5,7 +5,10 @@ import io.github.fiftieshousewife.airgap.testbench.explore.flow.Dependence;
 import io.github.fiftieshousewife.airgap.testbench.explore.flow.Reach;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Condition;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
 
@@ -16,11 +19,14 @@ import org.objectweb.asm.tree.analysis.AnalyzerException;
  */
 public final class MethodConditions {
 
+    static final int MOST_WAYS = 16;
+
     private final String owner;
     private final MethodNode method;
     private final Reach reach;
     private final BranchConditions branches;
     private final MethodExpressions expressions;
+    private final Map<Integer, List<List<Condition>>> ways = new HashMap<>();
 
     private MethodConditions(final String owner, final MethodNode method, final MethodExpressions expressions)
             throws AnalyzerException {
@@ -73,15 +79,21 @@ public final class MethodConditions {
 
     /**
      * @param at an instruction's index
-     * @return each way to it, as the conditions that hold on it
+     * @return each way to it, at most 16, as the conditions that hold on it
      */
     public List<List<Condition>> of(final int at) {
-        final List<List<Condition>> ways = new ArrayList<>();
-        for (final List<Dependence> path : reach.paths(at)) {
+        final List<List<Condition>> known = ways.get(at);
+        if (known != null) {
+            return known;
+        }
+        final List<List<Condition>> found = new ArrayList<>();
+        for (final List<Dependence> path : reach.paths(at, MOST_WAYS)) {
             final List<Condition> conditions = new ArrayList<>();
             path.forEach(way -> branches.of(way).ifPresent(conditions::add));
-            ways.add(conditions);
+            found.add(conditions);
         }
-        return ways;
+        final List<List<Condition>> kept = Collections.unmodifiableList(found);
+        ways.put(at, kept);
+        return kept;
     }
 }

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.calls;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode.KnownValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode.MethodConditions;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.json.JsonCalls;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.CallOf;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Expression;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Parameter;
@@ -20,13 +21,15 @@ final class Actuals {
     private Actuals() {
     }
 
-    static Substitution of(final CallOf call, final KnownValues values) {
-        return of(slots(call), values);
+    static Substitution of(final CallOf call) {
+        return of(slots(call));
     }
 
-    // Each call, once in the caller's terms, is asked of the call values again: a loop over a parameter is a loop
-    // over a JSON array once the parameter is known to be one
-    static Substitution of(final Map<Integer, Expression> slots, final KnownValues values) {
+    // Each call, once in the caller's terms, is read again as a read of the request's JSON: a loop over a parameter
+    // is a loop over a JSON array once the parameter is known to be one. As in the spike of the explorer's core, no
+    // other value is worked out again: what a call returns was put in where the call was read
+    static Substitution of(final Map<Integer, Expression> slots) {
+        final KnownValues values = new JsonCalls();
         return new Substitution() {
             @Override
             public Expression of(final Parameter parameter) {

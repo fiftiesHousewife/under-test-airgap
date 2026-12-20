@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Cal
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Constant;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Expression;
+import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,9 +23,7 @@ import org.objectweb.asm.Type;
 // ranks below the code but above a guess
 final class FieldKinds {
 
-    private static final Set<String> NUMBERS = new HashSet<>(Arrays.asList("I", "J", "D", "F", "S",
-            "Ljava/lang/Integer;", "Ljava/lang/Long;", "Ljava/lang/Double;", "Ljava/lang/Float;",
-            "Ljava/math/BigDecimal;", "Ljava/math/BigInteger;"));
+    private static final Set<String> NUMBER_KINDS = new HashSet<>(Arrays.asList("integer", "number"));
     private final Map<FieldPath, String> byField = new HashMap<>();
     private final Map<FieldPath, String> inExample = new HashMap<>();
 
@@ -72,7 +71,9 @@ final class FieldKinds {
 
     private static boolean returnsANumber(final CallOf call) {
         return call.getDescriptor() != null
-                && NUMBERS.contains(Type.getReturnType(call.getDescriptor()).getDescriptor());
+                && JavaTypes.jsonOf(Type.getReturnType(call.getDescriptor()).getClassName())
+                        .filter(NUMBER_KINDS::contains)
+                        .isPresent();
     }
 
     // The one field an argument reads, through the calls on it, as its text is read with getAsString

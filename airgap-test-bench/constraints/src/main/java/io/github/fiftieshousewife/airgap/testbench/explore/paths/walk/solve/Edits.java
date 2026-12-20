@@ -1,0 +1,78 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+// The edits that might repair a path taken: for each field its conditions read, leaving it out, or setting it to a
+// value the conditions, the rows, the enums and the dates they compare with suggest
+final class Edits {
+
+    final EditValues values;
+    private final Solve s;
+
+    Edits(final Solve s) {
+        this.s = s;
+        this.values = new EditValues(s);
+    }
+
+    Map<String, Map<String, Object>> candidates(final PathTo p) {
+        final Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+        for (final Condition c : p.getConditions()) {
+            if (EachKeys.readsKeys(c)) {
+                keysOut(c, out);
+            } else if (holds(s.evaluating.eval(c))) {
+                PathFields.fields(c)
+                        .stream()
+                        .filter(field -> !field.contains("?"))
+                        .forEach(field -> forField(c, field, out));
+            }
+        }
+        return out;
+    }
+
+    void keysOut(final Condition c, final Map<String, Map<String, Object>> out) {
+        final List<String> holding = new ArrayList<>();
+        for (final String k : s.body.keySet()) {
+            s.key = k;
+            if (Boolean.TRUE.equals(s.evaluating.eval(c))) {
+                holding.add(k);
+            }
+            s.key = null;
+        }
+        if (holding.size() == s.body.size() || holding.isEmpty()) {
+            return;
+        }
+        final Map<String, Object> copy = new LinkedHashMap<>(s.body);
+        holding.forEach(copy::remove);
+        out.put("leave out unsupported " + holding, copy);
+    }
+
+    private static boolean holds(final Object v) {
+        return Boolean.TRUE.equals(v) || v == Solve.THROWS;
+    }
+
+    // Leaving out the field, or the list it is an item of, and setting it to each value of its kind
+    private void forField(final Condition c, final String field, final Map<String, Map<String, Object>> out) {
+        leaveOut(field, out);
+        values.of(c, field)
+                .stream()
+                .filter(v -> s.bodyEdits.sameKind(field, v))
+                .forEach(v -> out.put("set " + field + " = " + Json.write(v), s.bodyEdits.with(field, v, false)));
+    }
+
+    // Leaving out the field, or the list at the top of the body it is an item of
+    private void leaveOut(final String field, final Map<String, Map<String, Object>> out) {
+        final String whole = field.contains("[]") ? field.substring(0, field.indexOf("[]")) : field;
+        final boolean nested = field.contains("[]") && whole.contains(".");
+        if (!nested && s.bodyEdits.has(whole)) {
+            out.put("leave out " + whole, s.bodyEdits.with(whole, null, true));
+        }
+    }
+}

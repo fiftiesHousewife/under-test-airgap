@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.kinds;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.CallOf;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Names;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Texts;
 import java.beans.Introspector;
 import java.util.Optional;
 
@@ -21,7 +21,7 @@ public final class RowRead {
      * @return the kind of row it reads, such as {@code client}, if it reads one by id
      */
     public static Optional<String> kindOf(final CallOf call) {
-        final String named = Names.simple(call.getOwner());
+        final String named = Texts.simple(call.getOwner());
         final String owner = named.substring(named.lastIndexOf('$') + 1);
         final int at = owner.indexOf(REPOSITORY);
         if (at <= 0 || call.getArguments().isEmpty() || !isRead(call.getName())) {

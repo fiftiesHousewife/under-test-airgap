@@ -1,0 +1,30 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
+
+import java.util.Objects;
+import lombok.Getter;
+
+@Getter
+public final class EachKey extends Term {
+
+    private static final long serialVersionUID = 1L;
+    private final Term of;
+
+    public EachKey(final Term of) {
+        this.of = of;
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        return o instanceof EachKey && Objects.equals(((EachKey) o).of, of);
+    }
+
+    @Override
+    public int hashCode() {
+        return Terms.hashOf(of);
+    }
+
+    @Override
+    public String toString() {
+        return of == null || !BodyPaths.mentionsBody(of) ? "eachKey(body)" : "eachKey(" + of + ")";
+    }
+}

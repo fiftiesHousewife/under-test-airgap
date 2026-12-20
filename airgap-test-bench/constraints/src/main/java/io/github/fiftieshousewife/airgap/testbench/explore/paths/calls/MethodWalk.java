@@ -4,19 +4,20 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.Run;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.Summary;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode.Caught;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode.MethodConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode.MethodSites;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode.OwnSites;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.CallOf;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Expression;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Lambda;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Substitution;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Texts;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.json.WrongTypes;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -34,6 +35,7 @@ final class MethodWalk {
     private final MadeArguments made;
     private final LambdaRuns lambdas;
     private final LambdaUses uses;
+    private final KeptPaths kept;
 
     MethodWalk(final Summaries summaries, final MethodConditions conditions, final int depth) {
         this.summaries = summaries;
@@ -43,22 +45,22 @@ final class MethodWalk {
         this.made = new MadeArguments(summaries, conditions, depth);
         this.lambdas = new LambdaRuns(summaries, conditions, depth);
         this.uses = new LambdaUses(conditions, lambdas);
+        this.kept = new KeptPaths(summaries.getShared(), summaries::limitReached,
+                Texts.simple(conditions.getOwner()) + "." + method.name);
     }
 
     Summary summary() throws AnalyzerException {
-        final List<PathTo> paths = new ArrayList<>();
-        for (final Site site : MethodSites.of(conditions, summaries::superclassOf)) {
-            paths.addAll(waysTo(summaries.coded(site.toBuilder().failure(made.filled(site.getFailure())).build())));
+        for (final Site site : clientErrors(MethodSites.of(conditions, summaries::superclassOf))) {
+            final Site filled = site.toBuilder().failure(made.filled(site.getFailure())).build();
+            kept.addAll(OwnSites.waysTo(conditions, summaries.coded(filled)));
         }
-        paths.addAll(new Accumulated(conditions).of(new ArrayList<>(paths)));
-        paths.addAll(WrongTypes.of(conditions));
-        paths.addAll(new ErrorReports(conditions, summaries.getErrorTypes()).of());
-        for (int at = 0; at < method.instructions.size(); at++) {
-            paths.addAll(called(method.instructions.get(at), at));
-        }
-        paths.addAll(uses.madeHere());
+        kept.addAll(new Accumulated(conditions).of(kept.paths()));
+        kept.addAll(WrongTypes.of(conditions));
+        kept.addAll(new ErrorReports(conditions, summaries.getErrorTypes()).of());
+        calledByEach();
+        kept.addAll(uses.madeHere());
         return Summary.builder()
-                .paths(KeptPaths.of(paths, summaries::limitReached))
+                .paths(kept.paths())
                 .returned(Returns.of(conditions))
                 .stored(new Stores(summaries, conditions, depth).of())
                 .supplied(supplied())
@@ -66,71 +68,73 @@ final class MethodWalk {
                 .build();
     }
 
-    // The ways to a site of this method's own, each holding, in a catch block, that one call in the try block threw
-    private List<PathTo> waysTo(final Site site) {
-        final List<Condition> threw = Caught.of(conditions, site.getAt());
-        final List<PathTo> ways = new ArrayList<>();
-        for (final List<Condition> way : conditions.of(site.getAt())) {
-            if (threw.isEmpty()) {
-                ways.add(new PathTo(way, site));
-            }
-            threw.forEach(call -> ways.add(new PathTo(withFirst(call, way), site)));
-        }
-        return ways;
-    }
-
-    private static List<Condition> withFirst(final Condition first, final List<Condition> rest) {
-        final List<Condition> all = new ArrayList<>();
-        all.add(first);
-        all.addAll(rest);
-        return all;
-    }
-
     private List<PathTo> supplied() {
         final List<PathTo> paths = new ArrayList<>();
-        for (final Site site : MethodSites.returned(conditions)) {
+        for (final Site site : clientErrors(MethodSites.returned(conditions))) {
             conditions.of(site.getAt()).forEach(way -> paths.add(new PathTo(way, site)));
         }
         return paths;
     }
 
+    // Only the sites where the application turns a request down, as the spike of the explorer's core keeps: a throw
+    // that ends as a server error is no rule the request meets, and is traced when it happens
+    private List<Site> clientErrors(final List<Site> sites) {
+        return sites.stream()
+                .filter(summaries::isClientError)
+                .collect(Collectors.toList());
+    }
+
+    // The ways through what each instruction runs, until the method holds as many as it keeps
+    private void calledByEach() throws AnalyzerException {
+        for (int at = 0; at < method.instructions.size() && !kept.isFull(); at++) {
+            called(method.instructions.get(at), at);
+        }
+    }
+
     // The ways through what an instruction runs: a method it calls, a lambda it makes, or a lambda it calls
-    private List<PathTo> called(final AbstractInsnNode instruction, final int at) throws AnalyzerException {
+    private void called(final AbstractInsnNode instruction, final int at) throws AnalyzerException {
         if (instruction instanceof InvokeDynamicInsnNode) {
             uses.made(conditions.getExpressions().onStack(at + 1, 0), at);
-            return Collections.emptyList();
+            return;
         }
         if (!(instruction instanceof MethodInsnNode)) {
-            return Collections.emptyList();
+            return;
         }
         final CallOf call = Actuals.at(conditions, (MethodInsnNode) instruction, at);
         uses.called(call, (MethodInsnNode) instruction, at);
-        return call.getReceiver() instanceof Lambda ? lambdas.called(call, at)
-                : lifted((MethodInsnNode) instruction, at);
-    }
-
-    private List<PathTo> lifted(final MethodInsnNode call, final int at) throws AnalyzerException {
-        final List<PathTo> lifted = new ArrayList<>();
-        for (final Called target : summaries.targetsOf(new Called(call.owner, call.name, call.desc))) {
-            lifted.addAll(liftedFrom(summaries.of(target, depth + 1), call, at));
+        if (call.getReceiver() instanceof Lambda) {
+            kept.addAll(lambdas.called(call, at));
+            return;
         }
-        return lifted;
+        for (final Called target : summaries.targetsOf(new Called(call.getOwner(), call.getName(),
+                call.getDescriptor()))) {
+            liftedFrom(summaries.of(target, depth + 1), (MethodInsnNode) instruction, at);
+        }
     }
 
-    private List<PathTo> liftedFrom(final Summary callee, final MethodInsnNode call, final int at)
+    private void liftedFrom(final Summary callee, final MethodInsnNode call, final int at)
             throws AnalyzerException {
-        final List<PathTo> lifted = new ArrayList<>();
         if (callee.getPaths().isEmpty() && callee.getRuns().isEmpty()) {
-            return lifted;
+            return;
         }
         final Substitution actual = actuals(call, at);
         for (final List<Condition> way : conditions.of(at)) {
-            callee.getPaths().forEach(path -> lifted.add(path.from(actual, way)));
-            for (final Run run : callee.getRuns()) {
-                lifted.addAll(uses.ranByCallee(run.from(actual, way)));
-            }
+            liftedAlong(callee, actual, way);
         }
-        return lifted;
+    }
+
+    // The callee's ways, and the lambdas it runs, each continued back along one way to the call
+    private void liftedAlong(final Summary callee, final Substitution actual, final List<Condition> way)
+            throws AnalyzerException {
+        for (final PathTo path : callee.getPaths()) {
+            if (kept.isFull()) {
+                return;
+            }
+            kept.add(path.from(actual, way));
+        }
+        for (final Run run : callee.getRuns()) {
+            kept.addAll(uses.ranByCallee(run.from(actual, way)));
+        }
     }
 
     // The callee's parameters' values, each object this method made given what its constructor stored
@@ -139,6 +143,6 @@ final class MethodWalk {
         for (final Map.Entry<Integer, Expression> slot : slots.entrySet()) {
             slot.setValue(made.filled(slot.getValue()));
         }
-        return Actuals.of(slots, summaries.knownValues(depth));
+        return Actuals.of(slots);
     }
 }

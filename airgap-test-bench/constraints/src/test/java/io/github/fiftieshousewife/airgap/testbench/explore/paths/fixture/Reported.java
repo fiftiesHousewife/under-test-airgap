@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +29,7 @@ public class Reported {
         }
     }
 
+    @SuppressFBWarnings(value = "URF_UNREAD_FIELD", justification = "A fixture the walk reads, never runs")
     public static final class ParameterError {
 
         final String code;

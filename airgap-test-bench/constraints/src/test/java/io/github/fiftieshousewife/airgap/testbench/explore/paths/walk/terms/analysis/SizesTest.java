@@ -1,0 +1,44 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis;
+
+import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.TermFixtures.call;
+import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.TermFixtures.chain;
+import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.TermFixtures.field;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class SizesTest {
+
+    @Test
+    @DisplayName("A term's size counts its nodes, and stops soon after the most kept")
+    void countsNodes() {
+        assertAll(
+                () -> assertThat(Sizes.size(new Const(1L), 0)).isEqualTo(1),
+                () -> assertThat(Sizes.size(chain(3), 0)).isEqualTo(7),
+                () -> assertThat(Sizes.size(call(field("a"), new Param(1)), 0)).isEqualTo(4),
+                () -> assertThat(Sizes.size(chain(500), 0)).isLessThan(Sizes.MOST_NODES + 10));
+    }
+
+    @Test
+    @DisplayName("A term too large is cut down to fit, each part too large becoming an unknown")
+    void prunesLargeTerms() {
+        final Term one = new Const(1L);
+        final Term big = new Operation("+", chain(10), one);
+        final Term pruned = Sizes.pruned(big, 9, 0);
+        assertAll(
+                () -> assertThat(Sizes.pruned(chain(3), 7, 0)).isEqualTo(chain(3)),
+                () -> assertThat(Sizes.pruned(chain(3), 3, 0)).isInstanceOf(Unknown.class),
+                () -> assertThat(Sizes.pruned(field("a"), 0, 0)).isEqualTo(field("a")),
+                () -> assertThat(pruned).isInstanceOf(Operation.class),
+                () -> assertThat(String.valueOf(((Operation) pruned).getLeft())).contains("?big"),
+                () -> assertThat(((Operation) pruned).getRight()).isSameAs(one),
+                () -> assertThat(Sizes.size(pruned, 0)).isLessThanOrEqualTo(9));
+    }
+}

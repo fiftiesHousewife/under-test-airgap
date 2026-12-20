@@ -11,6 +11,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Jso
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.JsonRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Merged;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.ParsedJson;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.json.JsonRoots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.kinds.RowRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.values.Thrown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.values.Value;
@@ -26,12 +27,14 @@ import java.util.function.Function;
 // reads the key bound, if one is; the objects whose keys were wanted are kept, so each key can be tried
 final class Evaluator {
 
+    private final Object body;
     private final Optional<String> key;
     private final Context context;
     private final List<Object> keyed = new ArrayList<>();
     private final Map<Class<?>, Function<Expression, Value>> kinds = new HashMap<>();
 
     Evaluator(final Object body, final Context context, final Optional<String> key) {
+        this.body = body;
         this.key = key;
         this.context = context;
         kinds.put(Constant.class, each -> Value.of(((Constant) each).getHeld()));
@@ -58,7 +61,7 @@ final class Evaluator {
     }
 
     private Value read(final JsonRead read) {
-        final Value object = of(read.getObject());
+        final Value object = JsonRoots.isRequest(read.getObject()) ? Value.of(body) : of(read.getObject());
         final Value name = of(read.getName());
         if (!object.isDecided() || !name.isDecided()) {
             return Value.undecided();
@@ -70,7 +73,6 @@ final class Evaluator {
         }
         return Value.of(members.map(each -> each.get(member)).orElse(null));
     }
-
 
     private Value keyOf(final JsonKey each) {
         if (key.isPresent()) {

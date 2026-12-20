@@ -14,6 +14,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Par
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.ParsedJson;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.StaticField;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.expressions.Unknown;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.json.JsonRoots;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,7 +47,7 @@ final class Roles {
         kinds.put(Lambda.class, ignored -> Role.CONSTANT);
         kinds.put(Unknown.class, ignored -> Role.UNREAD);
         kinds.put(Parameter.class, ignored -> Role.REQUEST);
-        kinds.put(JsonRead.class, each -> json(each, ((JsonRead) each).isPresence() ? Role.PRESENCE : Role.FIELD));
+        kinds.put(JsonRead.class, each -> read((JsonRead) each));
         kinds.put(JsonItem.class, each -> json(each, Role.FIELD));
         kinds.put(JsonKey.class, each -> json(each, Role.FIELD));
         kinds.put(ParsedJson.class, each -> json(each, Role.FIELD));
@@ -57,6 +58,14 @@ final class Roles {
     }
 
     // A read of the request's JSON is a field; one of something stronger, such as a row's JSON column, keeps that
+    // A read from an object that stands for the request's body (see JsonRoots) is the body's field, whatever the
+    // object was built from
+    private static Role read(final JsonRead read) {
+        final Role asField = read.isPresence() ? Role.PRESENCE : Role.FIELD;
+        return JsonRoots.isRequest(read.getObject()) && read.getName() instanceof Constant ? asField
+                : json(read, asField);
+    }
+
     private static Role json(final Expression read, final Role asField) {
         final Role parts = ofParts(read);
         return parts.compareTo(Role.FIELD) > 0 ? parts : asField;

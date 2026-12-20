@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * The text an expression makes, as an error code is read: constant text as it is, the parts no constant gives as
  * {@code *}. Text joined by the JDK's concatenation, or by a chain of {@code StringBuilder.append} calls, is read part
- * by part.
+ * by part. A class's name is shown without its package.
  */
 public final class Texts {
 
@@ -15,6 +15,14 @@ public final class Texts {
     private static final String BUILDER = "java/lang/StringBuilder";
 
     private Texts() {
+    }
+
+    /**
+     * @param internalName a class's internal name
+     * @return its name without its package
+     */
+    public static String simple(final String internalName) {
+        return internalName.substring(internalName.lastIndexOf('/') + 1);
     }
 
     /**

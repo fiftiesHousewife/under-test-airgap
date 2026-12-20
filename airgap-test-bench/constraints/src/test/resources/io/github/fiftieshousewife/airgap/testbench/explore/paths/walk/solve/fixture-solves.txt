@@ -1,0 +1,14 @@
+== Loans -> {"clientId":3}
+   round 0: set clientId = 3   (failing paths 1 -> 1)   for Loans.lambda$create$0:19 *
+     round 1 tried: leave out clientId: MAYBE 2500; set clientId = 0: breaks an earlier path Loans.lambda$create$0:19 * IF findById(body[clientId]).isEmpty() == 1; set clientId = 1: breaks an earlier path Loans.lambda$create$0:19 * IF findById(body[clientId]).isEmpty() == 1; set clientId = 2: breaks an earlier path Loans.lambda$create$0:19 * IF findById(body[clientId]).isEmpty() == 1; set clientId = 3: seen; set clientId = 4: breaks an earlier path Loans.lambda$create$0:19 * IF findById(body[clientId]).isEmpty() == 1; set clientId = true: MAYBE 2501; set clientId = false: MAYBE 2501; set clientId = "x": MAYBE 2501; leave out submittedOn: MAYBE 1000; set submittedOn = 0: FIRES 1; set submittedOn = 1: seen; set submittedOn = 2: FIRES 1; set submittedOn = 3: FIRES 1; set submittedOn = 4: FIRES 1; set submittedOn = true: FIRES 2; set submittedOn = false: FIRES 2; set submittedOn = "x": MAYBE 1001
+   round 1: leave out submittedOn (undecided)   (failing paths 1 -> 0)   for Loans.create:21 *
+== Ordered -> {"c":0}
+   round 0: leave out a   (failing paths 2 -> 1)   for Ordered.create:11 *
+   round 1: leave out b   (failing paths 1 -> 0)   for Ordered.create:14 *
+== Supported -> {"name":"x"}
+   round 0: leave out unsupported [other]   (failing paths 1 -> 0)   for Supported.create:17 *
+== JsonBody -> {"name":"x","address":{"city":"x"}}
+   round 0: set address.city = "x"   (failing paths 2 -> 1)   for JsonBody.city:24 *
+   round 1: leave out lines   (failing paths 1 -> 0)   for JsonBody.lines:31 *
+== Dated -> {"clientId":2,"submittedOnDate":"10 March 2024","dateFormat":"dd MMMM yyyy"}
+   round 0: set submittedOnDate = "10 March 2024"   (failing paths 1 -> 0)   for Dated.create:26 *

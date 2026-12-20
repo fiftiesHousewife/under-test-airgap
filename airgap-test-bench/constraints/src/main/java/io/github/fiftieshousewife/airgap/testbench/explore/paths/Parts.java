@@ -47,7 +47,8 @@ public final class Parts {
     }
 
     /**
-     * @return the expressions directly inside the expression, the parts of its merged branches' conditions among them
+     * @return the expressions directly inside the expression, the two sides of its merged branches' conditions among
+     *     them
      */
     public static List<Expression> inside(final Expression expression) {
         return expression == null ? Collections.emptyList()
@@ -87,7 +88,10 @@ public final class Parts {
     private static List<Expression> ofMerged(final Expression expression) {
         final Merged merged = (Merged) expression;
         final List<Expression> parts = new ArrayList<>(merged.getValues());
-        merged.getWhen().forEach(ways -> ways.forEach(way -> way.forEach(condition -> parts.addAll(of(condition)))));
+        merged.getWhen().forEach(ways -> ways.forEach(way -> way.forEach(condition -> {
+            parts.add(condition.getLeft());
+            parts.add(condition.getRight());
+        })));
         return parts;
     }
 }
