@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.JsonMaps;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
@@ -104,6 +105,10 @@ final class Substitution {
             return element;
         }
         final List<Term> args = Branches.each(c.getArguments(), x -> subst(x, actual));
+        final Term read = JsonMaps.read(recv, c.getName(), args);
+        if (read != null) {
+            return read;
+        }
         return recv == c.getReceiver() && args == c.getArguments()
                 ? c
                 : c.toBuilder().receiver(recv).arguments(args).build();

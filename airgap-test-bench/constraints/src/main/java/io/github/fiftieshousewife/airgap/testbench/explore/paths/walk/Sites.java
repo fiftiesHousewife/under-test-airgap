@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.BodyPresence;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PresentFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
@@ -88,7 +89,13 @@ final class Sites {
 
     // A member the body may lack, or, below the handler, a parameter of this method other than this
     boolean mayBeAbsent(final Term value) {
-        return BodyPresence.mayBeAbsent(value) || w.depth > 0 && isParameter(value);
+        return BodyPresence.mayBeAbsent(value) || w.depth > 0 && (isParameter(value) || isReadOfParameter(value));
+    }
+
+    // A map's get on a parameter, which is a member of the body where the caller passes a JSON object's map view
+    private boolean isReadOfParameter(final Term value) {
+        return value instanceof CallTo && "java/util/Map".equals(((CallTo) value).getOwner())
+                && "get".equals(((CallTo) value).getName()) && isParameter(((CallTo) value).getReceiver());
     }
 
     private boolean isParameter(final Term value) {

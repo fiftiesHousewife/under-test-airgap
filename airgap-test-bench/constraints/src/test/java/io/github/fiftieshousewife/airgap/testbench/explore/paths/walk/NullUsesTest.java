@@ -57,4 +57,20 @@ class NullUsesTest {
                 .contains("amountOf:")
                 .endsWith(" [body[principal]]");
     }
+
+    @Test
+    @DisplayName("A member read through the JSON object's view as a map may be absent too")
+    void findsANullUseOfAMemberReadThroughAMap() {
+        assertThat(nullUses(Ordered.AsMap.class)).singleElement()
+                .asString()
+                .endsWith(" [body[order]]");
+    }
+
+    @Test
+    @DisplayName("A member of each item of a list read as a Java list, in a lambda, may be absent too")
+    void findsANullUseOfAnItemsMemberInALambda() {
+        assertThat(nullUses(Ordered.AsList.class)).singleElement()
+                .asString()
+                .endsWith(" [body[items[].order]]");
+    }
 }

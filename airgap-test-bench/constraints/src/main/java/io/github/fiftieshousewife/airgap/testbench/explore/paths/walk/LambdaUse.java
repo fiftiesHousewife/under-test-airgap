@@ -1,13 +1,21 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FirstItem;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
@@ -16,6 +24,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 final class LambdaUse {
 
     private static final int NEAR = 6;
+    private static final Const NULL = new Const(null);
 
     private final MethodWalk w;
 
@@ -33,16 +42,64 @@ final class LambdaUse {
     }
 
     boolean isPassedOn(final int i, final Handle h) {
+        return callsAfter(i).anyMatch(j -> takes(j, h));
+    }
+
+    private IntStream callsAfter(final int i) {
         return IntStream.range(i + 1, w.m.instructions.size())
-                .filter(j -> w.m.instructions.get(j) instanceof MethodInsnNode && w.flow.isLive(j))
-                .anyMatch(j -> takes(j, h));
+                .filter(j -> w.m.instructions.get(j) instanceof MethodInsnNode && w.flow.isLive(j));
+    }
+
+    // A call through a functional interface may run a lambda passed in; a collection's or a JSON value's never does
+    static boolean mayRunALambda(final String owner) {
+        return owner.startsWith("java/util/function/")
+                || !owner.startsWith("java/util/") && !owner.startsWith("com/google/gson/");
+    }
+
+    // The item a lambda made here is given, where a stream or a list of the body's items runs it
+    Optional<Term> itemOf(final int i, final Handle h) {
+        return callsAfter(i).filter(j -> passes(j, h))
+                .boxed()
+                .findFirst()
+                .map(this::receiverAt)
+                .map(LambdaUse::items)
+                .map(FirstItem::new);
     }
 
     private boolean takes(final int j, final Handle h) {
+        return w.g.classes.names().contains(((MethodInsnNode) w.m.instructions.get(j)).owner) && passes(j, h);
+    }
+
+    private boolean passes(final int j, final Handle h) {
         final MethodInsnNode call = (MethodInsnNode) w.m.instructions.get(j);
-        return w.g.classes.names().contains(call.owner) && w.values.args(j, call.desc)
+        return w.values.args(j, call.desc)
                 .stream()
                 .anyMatch(a -> a instanceof LambdaOf && isOf((LambdaOf) a, h));
+    }
+
+    private Term receiverAt(final int j) {
+        final MethodInsnNode call = (MethodInsnNode) w.m.instructions.get(j);
+        return call.getOpcode() == Opcodes.INVOKESTATIC ? null
+                : w.values.top(j, Type.getArgumentTypes(call.desc).length);
+    }
+
+    // The body's list a stream was taken of, or the list itself; of a list that is either null or the body's, the
+    // body's, as a stream of null never runs
+    private static Term items(final Term receiver) {
+        final boolean stream = receiver instanceof CallTo && "stream".equals(((CallTo) receiver).getName());
+        final Term list = notNull(stream ? ((CallTo) receiver).getReceiver() : receiver);
+        return list instanceof BodyRead || list instanceof FirstItem ? list : null;
+    }
+
+    private static Term notNull(final Term t) {
+        if (!(t instanceof Merge)) {
+            return t;
+        }
+        final List<Term> values = ((Merge) t).getValues()
+                .stream()
+                .filter(v -> !NULL.equals(v))
+                .collect(Collectors.toList());
+        return values.size() == 1 ? values.get(0) : t;
     }
 
     private static boolean isOf(final LambdaOf lambda, final Handle h) {

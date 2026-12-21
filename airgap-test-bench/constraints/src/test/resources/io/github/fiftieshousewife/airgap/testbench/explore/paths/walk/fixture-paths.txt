@@ -26,8 +26,10 @@
 == Lambdas.whenSet(ILjava/util/function/IntConsumer;)V
 == JsonBody.submit(Ljava/lang/String;)V
    new IllegalArgumentException at JsonBody.create:16 code=* ["name.required"]  IF body[name].present == 0
+   null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address]]  IF body[address] == null
    null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address.city]]  IF body[address.city] == null
    new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[address.city].isEmpty() != 0
+   null use at JsonBody.lines:29 code=java/lang/NullPointerException [body[lines]]  IF body[lines] == null
    null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] == null
    new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] > 100
    wrong type at JsonBody.lines:30 code=type.number [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] not number null
@@ -36,6 +38,7 @@
    null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address]]  IF body[address] == null
    null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address.city]]  IF body[address.city] == null
    new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[address.city].isEmpty() != 0
+   null use at JsonBody.lines:29 code=java/lang/NullPointerException [body[lines]]  IF body[lines] == null
    null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] == null
    new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] > 100
    wrong type at JsonBody.lines:30 code=type.number [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] not number null
@@ -68,22 +71,22 @@
 == Supported.create(Ljava/lang/String;)V
    new IllegalArgumentException at Supported.create:17 code=* ["parameter.unsupported"]  IF eachKey(body).hasNext() != 0 & Supported.SUPPORTED.contains(eachKey(body)) == 0
 == Ordered.create(Ljava/lang/String;)V
-   null use at Ordered.create:12 code=java/lang/NullPointerException [body[a]]  IF body[a] == null
-   new IllegalArgumentException at Ordered.create:13 code=* ["a.one"]  IF body[a] == 1
-   null use at Ordered.create:15 code=java/lang/NullPointerException [body[b]]  IF body[b] == null
-   new IllegalArgumentException at Ordered.create:16 code=* ["b.zero"]  IF body[b] == 0
-   null use at Ordered.later:22 code=java/lang/NullPointerException [body[c]]  IF body[b] == 1 & body[c] == null
-   new IllegalArgumentException at Ordered.later:23 code=* ["c.zero"]  IF body[b] == 1 & body[c] == 0
-   wrong type at Ordered.later:22 code=type.number [body[b]]  IF body[b] not number null
-   wrong type at Ordered.later:22 code=type.number [body[c]]  IF body[b] == 1 & body[c] not number null
-   wrong type at Ordered.create:12 code=type.number [body[a]]  IF body[a] not number null
-   wrong type at Ordered.create:15 code=type.number [body[b]]  IF body[b] not number null
+   null use at Ordered.create:14 code=java/lang/NullPointerException [body[a]]  IF body[a] == null
+   new IllegalArgumentException at Ordered.create:15 code=* ["a.one"]  IF body[a] == 1
+   null use at Ordered.create:17 code=java/lang/NullPointerException [body[b]]  IF body[b] == null
+   new IllegalArgumentException at Ordered.create:18 code=* ["b.zero"]  IF body[b] == 0
+   null use at Ordered.later:24 code=java/lang/NullPointerException [body[c]]  IF body[b] == 1 & body[c] == null
+   new IllegalArgumentException at Ordered.later:25 code=* ["c.zero"]  IF body[b] == 1 & body[c] == 0
+   wrong type at Ordered.later:24 code=type.number [body[b]]  IF body[b] not number null
+   wrong type at Ordered.later:24 code=type.number [body[c]]  IF body[b] == 1 & body[c] not number null
+   wrong type at Ordered.create:14 code=type.number [body[a]]  IF body[a] not number null
+   wrong type at Ordered.create:17 code=type.number [body[b]]  IF body[b] not number null
 == Ordered.later(Lcom/google/gson/JsonObject;)V
-   null use at Ordered.later:22 code=java/lang/NullPointerException [body[b]]  IF body[b] == null
-   null use at Ordered.later:22 code=java/lang/NullPointerException [body[c]]  IF body[b] == 1 & body[c] == null
-   new IllegalArgumentException at Ordered.later:23 code=* ["c.zero"]  IF body[b] == 1 & body[c] == 0
-   wrong type at Ordered.later:22 code=type.number [body[b]]  IF body[b] not number null
-   wrong type at Ordered.later:22 code=type.number [body[c]]  IF body[b] == 1 & body[c] not number null
+   null use at Ordered.later:24 code=java/lang/NullPointerException [body[b]]  IF body[b] == null
+   null use at Ordered.later:24 code=java/lang/NullPointerException [body[c]]  IF body[b] == 1 & body[c] == null
+   new IllegalArgumentException at Ordered.later:25 code=* ["c.zero"]  IF body[b] == 1 & body[c] == 0
+   wrong type at Ordered.later:24 code=type.number [body[b]]  IF body[b] not number null
+   wrong type at Ordered.later:24 code=type.number [body[c]]  IF body[b] == 1 & body[c] not number null
 == Checked.validate(Ljava/lang/String;I)V
    new IllegalArgumentException at Checked.validate:7 code=* ["name"]  IF p1 == null
 == Checked.nested(IZ)V

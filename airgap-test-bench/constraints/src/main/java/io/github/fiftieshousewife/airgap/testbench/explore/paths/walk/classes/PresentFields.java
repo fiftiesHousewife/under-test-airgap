@@ -76,7 +76,8 @@ public final class PresentFields {
     }
 
     private BitSet reachedWithout(final int from, final int to) {
-        return reachedWithoutEdge.computeIfAbsent(((long) from << Integer.SIZE) | to, ignored -> reached(from, to));
+        return reachedWithoutEdge.computeIfAbsent(((long) from << Integer.SIZE) | (to & 0xFFFF_FFFFL),
+                ignored -> reached(from, to));
     }
 
     private BitSet reached(final int from, final int to) {

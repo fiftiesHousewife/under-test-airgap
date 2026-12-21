@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.JsonMaps;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
@@ -23,7 +24,7 @@ final class CallValues {
 
     static final Set<String> PASS_THROUGH = new HashSet<>(Arrays.asList("intValue", "longValue", "booleanValue",
             "toString", "getAsString", "getAsJsonPrimitive", "getAsJsonObject", "trim", "getAsLong", "getAsInt",
-            "getAsBigDecimal", "getAsJsonArray", "asText", "asLong", "asInt"));
+            "getAsBigDecimal", "getAsJsonArray", "asText", "asLong", "asInt", "asList"));
     static final Set<String> READS = new HashSet<>(Arrays.asList("get", "next", "getFirst", "getLast", "peek",
             "poll", "pop", "element", "orElseThrow"));
     static final Map<String, String> TYPED = typedReads();
@@ -40,8 +41,9 @@ final class CallValues {
 
     CallValues(final MethodWalk w) {
         this.w = w;
-        this.readings = Arrays.asList(this::bodyRead, this::firstOfJson, this::eachKey, this::keyStep, this::item,
-                this::typedRead, this::passedThrough, this::element, this::keyOfEntry, this::boxed, this::persisted);
+        this.readings = Arrays.asList(this::bodyRead, this::mapRead, this::firstOfJson, this::eachKey, this::keyStep,
+                this::item, this::typedRead, this::passedThrough, this::element, this::keyOfEntry, this::boxed,
+                this::persisted);
     }
 
     Term callExpr(final int i, final MethodInsnNode mi) {
@@ -85,6 +87,10 @@ final class CallValues {
     private Term bodyRead(final Invocation c) {
         final boolean read = c.isJson() && JSON_MEMBERS.contains(c.name()) && c.takesOneObject();
         return read ? new BodyRead(c.arguments.get(0), c.receiver, "has".equals(c.name()) ? "has" : "get") : null;
+    }
+
+    private Term mapRead(final Invocation c) {
+        return JsonMaps.read(c.receiver, c.name(), c.arguments);
     }
 
     private Term firstOfJson(final Invocation c) {

@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.objectweb.asm.Handle;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
@@ -36,6 +37,7 @@ final class Lifting {
             return;
         }
         final Map<Integer, Term> actual = w.values.actuals(i, indy.desc, true);
+        use.itemOf(i, h).ifPresent(item -> actual.put((Type.getArgumentsAndReturnSizes(indy.desc) >> 2) - 1, item));
         final MethodSummary s = w.g.summary(new MethodRef(h.getOwner(), h.getName(), h.getDesc()), w.depth + 1);
         final List<Condition> extra = use.after(i);
         lift(s, actual, () -> withExtra(w.reaching.reach(i), extra));
@@ -48,7 +50,7 @@ final class Lifting {
             runLambda(w.reaching.reach(i), (LambdaOf) recv, as);
             return true;
         }
-        if (!Receivers.onParameters(recv, 0)) {
+        if (!Receivers.onParameters(recv, 0) || !LambdaUse.mayRunALambda(mi.owner)) {
             return false;
         }
         w.reaching.reach(i)
