@@ -53,7 +53,8 @@ field that meets its rules.
   exception (a number's parse, an enum's `valueOf`), are error sites ending the request in a 500.
 * A value past the size bound is an opaque value. It keeps the body fields and rows it reads, the call that computes
   it, and why and where its formula was dropped. A condition on it is decided by running that call in the
-  application, where the call saves no row.
+  application. While the solve runs, the airgap agent blocks each statement on its thread that could change rows, so
+  running the application's code leaves the database as it was; the explorer's real requests are not blocked.
 * The body is chosen in a fixed order: the example's fields that meet their rules, other values for those that don't,
   the required fields added, triggers followed, and complex rules and prerequisites chosen from their own fields. Every
   path is judged once on the body. A path that fires stops the endpoint as a gap in the readers. An undecided rule

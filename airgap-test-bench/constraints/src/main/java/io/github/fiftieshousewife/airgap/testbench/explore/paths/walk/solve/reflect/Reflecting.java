@@ -27,6 +27,7 @@ public final class Reflecting {
 
     public final Map<String, long[]> timings = new HashMap<>();
     public final Instances instances;
+    public final BlockedWrites blockedWrites = new BlockedWrites();
     final ClassLoader app;
     private final Set<String> probedMethods = Collections.synchronizedSet(new TreeSet<>());
     private final Map<String, List<Method>> namedMethods = new HashMap<>();
@@ -134,7 +135,7 @@ public final class Reflecting {
         try {
             return timed(m, recv, convert(m.getParameterTypes(), args));
         } catch (InvocationTargetException t) {
-            return Reflected.thrown(t.getCause());
+            return blockedWrites.outcome(m.getDeclaringClass().getSimpleName() + "." + m.getName(), t.getCause());
         } catch (Throwable t) {
             return Outcomes.UNKNOWN;
         }

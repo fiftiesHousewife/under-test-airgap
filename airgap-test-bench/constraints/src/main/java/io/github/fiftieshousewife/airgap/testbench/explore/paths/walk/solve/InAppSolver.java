@@ -1,15 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsFile;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Makers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Reflections;
-import java.io.BufferedInputStream;
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectStreamClass;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,10 +24,10 @@ import java.util.function.Function;
 public final class InAppSolver implements Function<Map<String, Object>, String>, AutoCloseable {
 
     final DbRows rows = new DbRows(() -> this.walker);
-    final Makers writers = new Makers(rows);
     final Reflections reflections = new Reflections();
     Walker walker;
     private final Map<String, Object[]> pathsRead = new HashMap<>();
+    private String stamp = "";
 
     /** A solver that reads the classes in the folders the first request names. */
     public InAppSolver() {
@@ -49,7 +46,7 @@ public final class InAppSolver implements Function<Map<String, Object>, String>,
      */
     @Override
     @SuppressWarnings("unchecked")
-    public String apply(final Map<String, Object> request) {
+    public synchronized String apply(final Map<String, Object> request) {
         try {
             load((String) request.get("dirsText"));
             rows.open((String) request.get("db"));
@@ -83,6 +80,7 @@ public final class InAppSolver implements Function<Map<String, Object>, String>,
             return;
         }
         walker = Walker.ofFolderList(dirsText);
+        stamp = PathsStamp.ofFolderList(dirsText);
     }
 
     List<PathTo> readPaths(final Path file) throws IOException, ClassNotFoundException {
@@ -91,7 +89,7 @@ public final class InAppSolver implements Function<Map<String, Object>, String>,
         if (held != null && (long) held[0] == changed) {
             return castPaths(held[1]);
         }
-        final List<PathTo> paths = readPathsNow(file);
+        final List<PathTo> paths = castPaths(PathsFile.read(file, stamp, InAppSolver.class.getClassLoader()));
         pathsRead.clear();
         pathsRead.put(file.toString(), new Object[] {changed, paths});
         return paths;
@@ -100,23 +98,5 @@ public final class InAppSolver implements Function<Map<String, Object>, String>,
     @SuppressWarnings("unchecked")
     private static List<PathTo> castPaths(final Object o) {
         return (List<PathTo>) o;
-    }
-
-    @SuppressWarnings("unchecked")
-    @SuppressFBWarnings(value = "OBJECT_DESERIALIZATION",
-            justification = "Reads the paths file the walk wrote for this run, in the test bench's own folder")
-    private static List<PathTo> readPathsNow(final Path file) throws IOException, ClassNotFoundException {
-        try (ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(Files.newInputStream(file))) {
-            @Override
-            protected Class<?> resolveClass(final ObjectStreamClass d) throws IOException, ClassNotFoundException {
-                try {
-                    return Class.forName(d.getName(), false, InAppSolver.class.getClassLoader());
-                } catch (ClassNotFoundException e) {
-                    return super.resolveClass(d);
-                }
-            }
-        }) {
-            return (List<PathTo>) in.readObject();
-        }
     }
 }

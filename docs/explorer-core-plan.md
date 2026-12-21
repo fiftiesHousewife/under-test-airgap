@@ -124,9 +124,10 @@ field, as for a constructor, and a made object is a set of fields, each with its
 large object doesn't depend on the rest of the object.
 
 A condition on an opaque value is decided inside the application by running its recipe: its arguments are evaluated,
-and its method is run when the write check shows that the method saves no row. A loan's schedule, and so the number of
-its installments, comes from running the application's schedule code on the chosen body. A recipe whose method saves
-a row leaves its condition undecided, with that as the cause.
+and its method is run. A loan's schedule, and so the number of its installments, comes from running the application's
+schedule code on the chosen body. While the solve runs, the airgap agent blocks every statement on its thread that
+could change rows (see "The solve's safety" below), so a recipe that tries to save a row is stopped before the
+statement reaches the database, and its condition is left undecided, with that as the cause.
 
 ### The rules file
 
@@ -146,7 +147,7 @@ Each rule holds:
 | The fields it checks | `fixedEmiAmount`, `principal`, `numberOfRepayments`, `productId` |
 | Its trigger, for a conditionally required field | `fixedEmiAmount` is sent |
 | Its cases, each as text | the number of installments is at least the product's minimum |
-| How it is decided | from the bytecode; by running the application's code, with the recipe; or undecided, with the cause: cut at a bound and where, the method saves a row, too deep |
+| How it is decided | from the bytecode; by running the application's code, with the recipe; or undecided, with the cause: cut at a bound and where, the method tried to change rows, too deep |
 
 A loan rule decided by running:
 
@@ -196,12 +197,11 @@ evaluated for them, since the choice often goes back to one.
 The body is chosen from the rules file, in this order:
 
 1. Start from the API document's example body, with the ids the chain gives.
-2. Check each field of the example against its simple rules. Keep the field where it meets them all. Otherwise give it
-   the first value that meets them, taking the sources in a fixed order: the constants the rules compare, an enum's
-   values, the ids the chain made, what a row the chain made holds under the same name, dates from the other parts of
-   the condition in the body's format and locale. Leave the field out where no value meets them and no rule requires
-   it.
-3. Add each required field the example lacks, with its value chosen as in step 2.
+2. Check each field of the example against all its simple rules together: its type (from the typed read), a set of
+   values, ranges, a date's format and range, a length, a pattern, a row's id. Keep the field where it meets them all.
+   Otherwise build one value from the rules' kinds, as the table below sets out, and leave the field out where no
+   value meets them and no rule requires it.
+3. Add each required field the example lacks, with its value built as in step 2.
 4. For each trigger the body meets, add the field the trigger requires, or check the field the body already sends, as
    in step 2. Repeat until no more fields join. Where the field can't be given a value that meets its rules, and the
    trigger's own field is optional, leave the trigger's field out.
@@ -212,6 +212,24 @@ The body is chosen from the rules file, in this order:
    field it reads stays in the body.
 7. Send once. The log holds, for each field, the rule that chose its value, and for each field left out, the rule
    that left it out.
+
+A value is built from the kinds of the field's simple rules, each source tried in this order:
+
+| Rules on the field | Value | Source |
+|---|---|---|
+| Any | The example's value, where it meets every rule | `EXAMPLE` |
+| A set of values (an enum, constants compared with `equals`) | Its first member, in the order the code holds them | `SET_MEMBER` |
+| Ranges | The lowest value inside all of them; a date in the body's format and locale | `IN_RANGE` |
+| A length | The example's text padded or cut to fit, else a filler of the least length | `FITTED_LENGTH` |
+| A pattern | A text built to match the regex, the example's text kept whole where it can be | `MATCHING` |
+| A row's id | The id the chain made, or the one given | `ROW`, `GIVEN` |
+| A unique column | A value no stored row holds | `FRESH` |
+| Only a type | A plain value of the type the typed read shows: a number for `getAsInt`, text for `getAsString` | `OF_TYPE` |
+
+The locale and the date format are the run's settings (R5), not guesses from a field's name. Each value is a
+`SentValue` holding its source, and the log shows each field's source and the rules it was built from. Fitting to
+bounds, lengths and a pattern reuses `AllowedValues` and `PatternValues`, moved from the explorer into path reading's
+module with `SentValue` and `ValueSource`, whose members become the sources above.
 
 The choice is the same from run to run: candidates are ordered by their source, not by a field's name or by hash
 order; the time limit can stop a solve but doesn't change the body it returns; and a test runs each fixture's solve
@@ -317,7 +335,7 @@ with injected state, and the business date, which is a switch.
 | 25 | A condition on nothing from the request holds: the generated test runs as the same user and tenant |
 | 26 | Every bound the analysis has (calls deep, paths for each site, a value's size, ways for each value, field hops, ways to reach a site) is recorded on the rule it affects when an endpoint reaches it, as the cause of that rule being undecided |
 | 37 | The body is chosen from the rules in a fixed order. The solve doesn't use a repair loop, weights, rounds, costs for edits or pairs of edits. A path that fires on the chosen body is a defect in the readers, fixed in path reading with a fixture test, not worked round in the solve |
-| 38 | A value past the size bound keeps the body fields and rows it reads, its recipe, and the cause and place; only its formula is dropped. A condition on it is decided by running the recipe in the application, where the method saves no row |
+| 38 | A value past the size bound keeps the body fields and rows it reads, its recipe, and the cause and place; only its formula is dropped. A condition on it is decided by running the recipe in the application, with its writes blocked |
 
 ### Failures
 
@@ -376,8 +394,8 @@ runs after the response, in a background job, is reported, not solved.
 |---|---|
 | The evidence readers: the comparisons and methods entered recorded by the agent, the exceptions each request met, the SQL record, the endpoints' SQL, tables and foreign keys, routes, login, prerequisites, rows made with SQL | The search: `creates/tries`, `creates/states`, `creates/faults`, `binarychop`, `struck`, `offers`, `mismatches`, and the parts of `creates/text` nothing else uses |
 | The general flow code (control flow, post-dominators), rebuilt on the new model of a value | `FrameRules` and the readers that read a rule from the nearest check, once the analysis replaces them |
-| Fitting a value to a type, bounds, lengths and a pattern (`AllowedValues`, `PatternValues`): the edits the body's choice tries | Marker strings and `HeldMarkers` |
-| `SentValue`, reshaped by decision 18 | The 13 field states and the bound of once per state |
+| Fitting a value to a type, bounds, lengths and a pattern (`AllowedValues`, `PatternValues`), moved into path reading's module: how a field's value is built from its simple rules | Marker strings and `HeldMarkers` |
+| `SentValue` and `ValueSource`, moved into path reading's module, `ValueSource`'s members made the sources a value is built from (decision 18) | The 13 field states and the bound of once per state |
 | The logs' schemas, replay, the generated tests, the small lending API and its tests | |
 
 Login, the order the run takes endpoints in, replay and the generated tests are outside the core and don't change.
@@ -455,7 +473,7 @@ Path reading and the solve are in `explore.paths.walk`, each fix a fixture test:
 | Path reading (A1 to A4) | Reads every way to each error site of the trial application's loan product, client and loan, with the conditions on each in terms of the body. Equal terms are kept as one object, and each repeated part is counted once against the size bound. A catch of a checked exception is reached only through a call that declares it. A field of an object the handler just made reads as what its constructor stored |
 | Prerequisites found before the solve (decision 36) | Behind the setting `"rows": "made"`. A handler counts as a maker only of the rows it makes (step C2, begun) |
 | The solve in the application (E2, E3, N6) | The judge runs inside the trial application through the spike's hook on its JAX-RS handlers. The loan's solve takes about 30 seconds |
-| The solve's safety | A call the solve would run in the application is never run when it saves a row, itself or through any method it reaches, so solving makes no rows |
+| The solve's safety | The airgap agent blocks each statement that could change rows (anything but a query) on the thread a solve runs on, before it reaches the database, so solving changes no rows. The mark is on that thread alone and only while the solve runs: the explorer's real requests, and everything else the application sends, run as ever. The block is a feature of its own in the agent, its own advice and class, not part of the SQL record. Reading the bytecode for writes was tried first and dropped: it was a guess, blocking reads it couldn't prove safe and missing writes it couldn't see |
 | Results on the trial application | The chain runs from the stand-in database with nothing changed by hand. The loan product is solved in about 13 seconds and created on its first request, its unique values made fresh. The client is solved in about 6 seconds and created on its first request. The loan, given the new product's and client's ids, is solved in about 47 seconds. One choice is still wrong: the solve leaves out the principal, which the validators allow, and the schedule the application then computes has no installments. With the principal sent, the loan is created |
 | What the loan still needs | The repair loop leaves out the principal to clear a check that runs only while `disbursementData` is sent, then leaves out `disbursementData` for another check, and keeps the principal out. The loan create has no check that the principal is present: the code computes the schedule from it. Path reading lists no site for the principal: the schedule's arithmetic on a null principal throws a `NullPointerException`, a site path reading doesn't read yet. With null uses as sites, the principal is a required field, and choosing the body from the rules (R2 to R4) sends it |
 | The explorer | Still wired to the earlier engine (`explore.paths.calls`, `bytecode`, `evaluate`, `choose`, `run`, `expressions`) through `ChosenBodies`. |
@@ -475,10 +493,10 @@ A run that reaches its limit fails and is not run again until its recording show
 
 | Step | What | Done when |
 |---|---|---|
-| R1. Finish what is open | Path reading's speed: the loan's takes 56 seconds, against 58 before the review's fixes and 151 after them; `Unknown` interned, and a check that a constant's hash is the same in every JVM, so a term read from a file equals the one the solve builds. The write check counts a call as saving a row where its reach stops at the bound, counts every kind of write (`EntityManager.persist`, deletes, JDBC updates, `@Modifying` queries), and keeps its answer for each handler, not for each call. The paths file stamped (decision 18). The old census (`PathsCensus`, `PathsCensusProgram`) deleted | The loan's path reading takes no longer than 56 seconds, and a fixture shows a save past the bound counted as a write |
+| R1. Finish what is open | Path reading's speed: the loan's takes 56 seconds, against 58 before the review's fixes and 151 after them. A constant holds only values hashed by their content, so a term read from a file equals the one the solve builds. The solve's writes blocked by the agent at JDBC, on the solve's thread alone, and the bytecode write check (`Makers.writes`) deleted. The paths file stamped (decision 18). The old census (`PathsCensus`, `PathsCensusProgram`) deleted | The loan's path reading takes no longer than 56 seconds, and an agent test shows a solve's insert, update and procedure call blocked while its query runs and another thread's insert goes through |
 | R2. Paths turned into rules | Path reading writes the rules file ("The rules file"), with its schema: one rule for each site, the paths to it merged where they differ only off the body, each with its kind, status, fields, trigger, cases, and how it is decided. A fixture endpoint gives a conditionally required rule holding its trigger | The loan product, the client and the loan each get a rules file that matches its schema, each rule with every part; the loan has a few hundred rules; and each is written within path reading's limit of 2 minutes |
 | R3. A more complete inference | Each fix in path reading, in general, with a fixture test on the small lending API first, and shown in the loan's rules file: a null use and an unchecked throw on a body value as sites; opaque values keeping their fields, recipe and cause (decision 38); a field read through a static factory, and made objects as sets of fields; recipes run in the application for the values a condition reads; date checks judged as the application parses the date | In the loan's rules file, the principal has a required rule with status 500, from its null use; the installments rule lists `fixedEmiAmount` and `principal` and is decided by running; and no rule is undecided because of a cut at the size bound |
-| R4. The body chosen from the rules | The steps in "Choosing the body": the example's fields checked against their rules, required fields added, triggers followed, complex rules and prerequisites chosen from their own fields, and every path judged once to check the body. The repair loop, its weights and its rounds go (decision 37) | The three endpoints reach their 2xx on their first request, each solve within 90 seconds; two runs send identical bodies; and each fixture from the spike's failures passes |
+| R4. The body chosen from the rules | The steps in "Choosing the body": the example's fields checked against their rules, required fields added, triggers followed, complex rules and prerequisites chosen from their own fields, and every path judged once to check the body. The repair loop, its weights and its rounds go (decision 37). A field's value built from all its simple rules together, by the table in "Choosing the body": length and pattern read as kinds of simple rule of their own, `SentValue`, `ValueSource`, `AllowedValues` and `PatternValues` moved into path reading's module, and `ValueSource`'s members made the sources in that table. One fixture for each row of the table, each starting from an example that breaks the rule | The three endpoints reach their 2xx on their first request, each solve within 90 seconds; two runs send identical bodies; and each fixture from the spike's failures passes |
 | R5. Prerequisites found and made | The run's settings, made once before any endpoint: the login (two-factor included), the tenant, the locale and the date format (N2). Then the chains by foreign key (C2 and step 1): each POST endpoint's makers, the maker with fewest prerequisites chosen, each new row's id kept from the insert the agent saw | On a fresh database, the loan create reaches its 2xx on its first request, its loan product and active client made by the chain |
 | R6. Calls by reflection and the term rework | Where a rules file shows the need. Calls by reflection: `Method.invoke`, `Class.forName` with `newInstance`, a bean found by name, each call's targets read from the constants it is given, else from the methods the first request entered. The term rework: `Term` gets `parts()` and `withParts(...)`, and one helper maps a term over its parts, so substitution, renaming, sizes and pruning become short uses of it | A fixture calling a validator by reflection gives the validator's rules, and every fixture's rules file is unchanged by the term rework |
 | R7. The explorer on path reading | `ChosenBodies` reads the rules file and the paths from `explore.paths.walk`. The earlier engine's packages (`explore.paths.calls`, `bytecode`, `evaluate`, `choose`, `run`, `expressions` and the rest) and the old `discovery` package are deleted | The explorer's tests run on the new engine, and the deleted packages have no users |

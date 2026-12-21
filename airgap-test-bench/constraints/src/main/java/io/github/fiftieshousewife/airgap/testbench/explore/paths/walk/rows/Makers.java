@@ -5,12 +5,10 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
@@ -33,7 +31,6 @@ public final class Makers {
             "persist", "merge"));
     private static final int MOST_METHODS = 20_000;
     private final DbRows rows;
-    private final Map<MethodRef, Boolean> written = new ConcurrentHashMap<>();
 
     /** @param rows the stand-in database's rows, read through the application's mapping */
     public Makers(final DbRows rows) {
@@ -52,20 +49,6 @@ public final class Makers {
         return reach.saved.stream()
                 .filter(entity -> reach.made.stream().anyMatch(t -> isA(t, entity)))
                 .collect(Collectors.toCollection(TreeSet::new));
-    }
-
-    /**
-     * @param call a method the solve would run in the application
-     * @return whether it saves a row, itself or through a method it can reach, so running it would write to the
-     *     database
-     */
-    public boolean writes(final MethodRef call) {
-        return written.computeIfAbsent(call, c -> {
-            final Reach reach = new Reach();
-            follow(c, reach);
-            reached(reach);
-            return !reach.saved.isEmpty();
-        });
     }
 
     private void reached(final Reach reach) {

@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.ref
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -46,7 +47,7 @@ public final class Instances {
                 }
             }
         } catch (InvocationTargetException x) {
-            return Reflected.thrown(x.getCause());
+            return reflecting.blockedWrites.outcome(Terms.simple(owner) + ".<init>", x.getCause());
         } catch (Throwable t) {
             return Outcomes.UNKNOWN;
         }

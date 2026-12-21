@@ -144,6 +144,7 @@ reaches every hook package.
 | `requests` | On the test bench: each exception a request the explorer sent meets, kept by the request's id |
 | `comparisons` | On the test bench: the application's own classes rewritten so each comparison they make in a request the explorer sent is kept, by the request's id |
 | `jdbc` | On the test bench: each JDBC connection to a stand-in's address sent to H2 in its dialect, and the record of the SQL sent |
+| `readonly` | On the test bench: the threads that may only read the database, the explorer's solve's, each statement that could change rows blocked there |
 | `hooks`, `probes` | `Hook`, every hook, and each one's JDK class and methods, by kind; and the self-check's probe for each |
 | `advice.application`, `spring`, `tibco`, `cucumber`, `junit4` | Hooks in application classes, loaded if the application loads them |
 | `settings`, `text` | The settings file's reader and the agent's mode, and ASCII text |

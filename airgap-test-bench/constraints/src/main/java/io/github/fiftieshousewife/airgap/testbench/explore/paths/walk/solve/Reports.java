@@ -58,6 +58,8 @@ final class Reports {
         s.out.println("paths: " + by);
         s.out.println("verdicts judged " + s.judging.judged + ", remembered " + s.judging.remembered);
         s.out.println("probed: " + s.reflecting.probed());
+        s.reflecting.blockedWrites.byCall()
+                .forEach((call, why) -> s.out.println("  write blocked: " + call + ": " + why));
         paths.stream()
                 .filter(p -> s.judging.state(p) == State.FIRES)
                 .map(this::describe)

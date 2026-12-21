@@ -5,6 +5,8 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.cla
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ClassLiteral;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
+import org.objectweb.asm.ConstantDynamic;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -38,7 +40,11 @@ public final class Pushed {
         return op <= Opcodes.LCONST_1 ? new Const((long) (op - Opcodes.LCONST_0)) : new Const("float-const");
     }
 
+    // A dynamic constant is made by a call when the class runs, so its value is unknown here
     private static Term loaded(final Object cst) {
+        if (cst instanceof ConstantDynamic) {
+            return new Unknown("dynamic constant");
+        }
         return new Const(cst instanceof Type ? new ClassLiteral(((Type) cst).getClassName()) : cst);
     }
 }

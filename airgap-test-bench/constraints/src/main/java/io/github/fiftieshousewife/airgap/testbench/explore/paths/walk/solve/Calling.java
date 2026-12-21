@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Reflected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
@@ -30,9 +29,10 @@ final class Calling {
         this.s = s;
     }
 
-    // A row taken as made is unknown, and a call that would save a row is never run: the solve only reads
+    // A row taken as made is unknown. Any other call is run: a statement that would change rows is blocked by the
+    // airgap agent while the solve runs, and the call reported as a write blocked (see BlockedWrites)
     Object called(final CallTo c, final int d) throws Exception {
-        if (s.made.finds(c) || writes(c)) {
+        if (s.made.finds(c)) {
             return Solve.UNKNOWN;
         }
         if ("<init>".equals(c.getName())) {
@@ -58,10 +58,6 @@ final class Calling {
                     : s.reflecting.instances.construct(c.getOwner(), c.getDescriptor(), args);
         }
         return onReceiver(c, args, d);
-    }
-
-    private boolean writes(final CallTo c) {
-        return s.lasting.writers.writes(new MethodRef(c.getOwner(), c.getName(), c.getDescriptor()));
     }
 
     Object instanceCall(final Object recv, final List<Object> args, final CallTo c) {

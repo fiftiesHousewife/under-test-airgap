@@ -45,18 +45,6 @@ class MakersTest {
         assertThat(MAKERS.saves(handler("check"))).isEmpty();
     }
 
-    @Test
-    @DisplayName("A method writes if it saves a row, one it made or one it found, through the request's command too,"
-            + " and not if it only reads")
-    void tellsAMethodThatWritesFromOneThatReads() {
-        WalkFixtures.walker().handling(handler("createProductByCommand"));
-        assertAll(
-                () -> assertThat(MAKERS.writes(handler("createClient"))).isTrue(),
-                () -> assertThat(MAKERS.writes(handler("createProductByCommand"))).isTrue(),
-                () -> assertThat(MAKERS.writes(handler("renameClient"))).isTrue(),
-                () -> assertThat(MAKERS.writes(handler("check"))).isFalse());
-    }
-
     private static MethodRef handler(final String name) {
         return new MethodRef(Type.getInternalName(Makes.class), name, HANDLER_DESCRIPTOR);
     }

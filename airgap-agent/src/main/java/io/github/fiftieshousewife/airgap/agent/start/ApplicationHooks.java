@@ -41,7 +41,8 @@ import net.bytebuddy.dynamic.ClassFileLocator;
 // scenario, by feature file and line, as the test behind calls made while it runs, its object factory's start included.
 // Spring's RestTemplate, RestClient and WebClient, and Feign's decoders, note what each answer is read into, for the
 // test bench's stand-in servers (see ParsedAnswers); a Feign decoder is any class named like one that is one.
-// Every JDBC connection, statement and result set records what the SQL hooks note (see SqlHooks).
+// Every JDBC connection, statement and result set records what the SQL hooks note (see SqlHooks), and a thread that
+// may only read is blocked from changing rows (see WriteBlockHooks).
 final class ApplicationHooks {
 
     static final String RUN_NOTIFIER = "org.junit.runner.notification.RunNotifier";
@@ -54,8 +55,9 @@ final class ApplicationHooks {
         final AgentBuilder spring = withSpring(withJUnit4(builder, adviceFiles), adviceFiles);
         final AgentBuilder clients = withClients(withCucumber(withRendezvous(spring, adviceFiles), adviceFiles),
                 adviceFiles);
-        return RouteHooks.served(RouteHooks.addTo(SqlHooks.addTo(withJdbc(clients, adviceFiles), adviceFiles),
-                adviceFiles), adviceFiles);
+        final AgentBuilder jdbc = WriteBlockHooks.addTo(SqlHooks.addTo(withJdbc(clients, adviceFiles), adviceFiles),
+                adviceFiles);
+        return RouteHooks.served(RouteHooks.addTo(jdbc, adviceFiles), adviceFiles);
     }
 
     // Each JDBC driver's connect, for the test bench's database stand-ins (see JdbcRedirects); H2's own excepted;

@@ -17,7 +17,8 @@ import org.objectweb.asm.Type;
 
 /**
  * Called first in a hooked handler. A body holding the solve marker runs the solver, loaded from its own class path,
- * with the handler's object and the request's arguments; any other body runs the handler. {@link #MARKER} is the
+ * with the handler's object and the request's arguments, on a thread the airgap agent lets only read the database;
+ * any other body runs the handler, as ever. {@link #MARKER} is the
  * member of a request's body that asks for a solve.
  */
 public final class SolveHook {
@@ -50,8 +51,8 @@ public final class SolveHook {
         try {
             final Map<String, Object> request = request(self, args, handler);
             request.put("out", new PrintStream(report, true, "UTF-8"));
-            final Object solved = SolverLoader.solver(SolveAgent.SETTINGS.getProperty("solverClasspath"))
-                    .apply(request);
+            final Object solved = ReadOnlyMark.reading(() -> SolverLoader.solver(
+                    SolveAgent.SETTINGS.getProperty("solverClasspath")).apply(request));
             return String.format(Locale.ROOT, "{\"body\":%s,\"report\":%s}", solved, quoted(text(report)));
         } catch (Throwable t) {
             final StringWriter w = new StringWriter();

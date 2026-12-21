@@ -66,7 +66,8 @@ final class SqlHooks {
                 .and(takesArguments(2).or(takesArguments(3))).and(not(isAbstract()));
     }
 
-    private static ElementMatcher.Junction<TypeDescription> jdbc(final String type) {
+    // A class of the application's that is the JDBC type, by any of its supertypes
+    static ElementMatcher.Junction<TypeDescription> jdbc(final String type) {
         return not(isInterface()).and(not(nameStartsWith("io.github.fiftieshousewife.airgap.")))
                 .and(not(nameStartsWith("com.sun.proxy."))).and(not(nameStartsWith("jdk.proxy")))
                 .and(SuperTypes.named(type));

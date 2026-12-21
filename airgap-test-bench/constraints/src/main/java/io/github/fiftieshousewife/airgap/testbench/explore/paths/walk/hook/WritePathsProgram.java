@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.hook;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
 import java.io.BufferedOutputStream;
 import java.io.ObjectOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -12,7 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Writes one handler's paths, read outside the application, for the solve inside it to read.
+ * Writes one handler's paths, read outside the application, for the solve inside it to read, stamped with
+ * {@link PathsStamp} so a solve refuses them once the classes or path reading change.
  */
 public final class WritePathsProgram {
 
@@ -27,11 +29,13 @@ public final class WritePathsProgram {
             justification = "A program run by hand: it reads and writes the files its own arguments name; any failure"
                     + " ends it")
     public static void main(final String... a) throws Exception {
-        final Walker walker =
-                Walker.ofFolderList(new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8));
+        final String folders = new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8);
+        final String stamp = PathsStamp.ofFolderList(folders);
+        final Walker walker = Walker.ofFolderList(folders);
         final List<PathTo> paths = new ArrayList<>(walker.paths(a[1], a[2], a[3]));
         try (ObjectOutputStream out = new SharingOutput(new BufferedOutputStream(
                 Files.newOutputStream(Paths.get(a[4]))))) {
+            out.writeUTF(stamp);
             out.writeObject(paths);
         }
     }
