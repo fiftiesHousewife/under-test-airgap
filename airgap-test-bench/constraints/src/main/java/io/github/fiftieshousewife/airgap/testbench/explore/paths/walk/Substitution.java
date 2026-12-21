@@ -46,9 +46,10 @@ final class Substitution {
         byKind.put(Joined.class, this::joined);
     }
 
+    // Interned before it is measured, so a term met before keeps the size counted on it then
     Term subst(final Term e, final Map<Integer, Term> actual) {
-        final Term out = substituted(e, actual);
-        return Terms.interned(isSmall(out) ? out : smaller(out));
+        final Term out = Terms.interned(substituted(e, actual));
+        return isSmall(out) ? out : out.cutDown(large -> Terms.interned(smaller(large)));
     }
 
     Condition condition(final Condition c, final Map<Integer, Term> actual) {

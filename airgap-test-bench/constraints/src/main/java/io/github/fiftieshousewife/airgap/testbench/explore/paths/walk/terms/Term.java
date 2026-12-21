@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
+import java.util.function.UnaryOperator;
 
 /** A value the walk reads, as an expression over the handler's parameters, constants, fields and calls. */
 @SuppressFBWarnings(value = "EI_EXPOSE_REP",
@@ -18,6 +19,7 @@ public abstract class Term implements Serializable {
     private transient int sizeCounted;
     private transient int repeatsOnceCounted;
     private transient Set<Integer> slotsFound;
+    private transient Term cutDownTerm;
 
     // The term read from a file, as the one object of the terms equal to it
     protected final Object readResolve() {
@@ -56,6 +58,14 @@ public abstract class Term implements Serializable {
             slotsFound = find.apply(this);
         }
         return slotsFound;
+    }
+
+    /** @return the term cut down to the size path reading keeps, cut once with the cutting given */
+    public final Term cutDown(final UnaryOperator<Term> cutting) {
+        if (cutDownTerm == null) {
+            cutDownTerm = cutting.apply(this);
+        }
+        return cutDownTerm;
     }
 
     /** @return its size with each part it repeats counted once, counted once with the count given */
