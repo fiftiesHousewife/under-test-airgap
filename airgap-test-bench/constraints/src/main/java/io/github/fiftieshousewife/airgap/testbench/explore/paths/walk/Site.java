@@ -7,7 +7,7 @@ import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
-@Builder
+@Builder(toBuilder = true)
 @Getter
 @SuppressWarnings("serial")
 public final class Site implements Serializable {
@@ -21,21 +21,26 @@ public final class Site implements Serializable {
     private final String kind;
     private final Term code;
     private final List<Term> arguments;
+    private final String rethrownAs;
 
     /**
-     * @param thrown the exception the site throws, where path reading read one
-     * @return the exception a site of the kind ends the request with: a null use's, a saved row's the database
-     *     refuses, else the one thrown
+     * @param thrown the exception path reading read the site throws, if it read one
+     * @return the exception the site ends the request with: a null use's; a saved row's, which is what a catch block
+     *     around it throws in place of the database's refusal, else the repository's; else the one thrown
      */
-    public static String exceptionOf(final String kind, final String thrown) {
+    public String exceptionWith(final String thrown) {
         if (NULL_USE.equals(kind)) {
             return NULL_POINTER;
         }
-        return ROW_SAVED.equals(kind) ? DATA_INTEGRITY : thrown;
+        if (ROW_SAVED.equals(kind)) {
+            return rethrownAs == null ? DATA_INTEGRITY : rethrownAs;
+        }
+        return thrown;
     }
 
     @Override
     public String toString() {
-        return kind + " at " + where + " code=" + Codes.render(code) + " " + arguments;
+        return kind + " at " + where + " code=" + Codes.render(code) + " " + arguments
+                + (rethrownAs == null ? "" : " rethrown as " + rethrownAs);
     }
 }

@@ -1,5 +1,6 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;

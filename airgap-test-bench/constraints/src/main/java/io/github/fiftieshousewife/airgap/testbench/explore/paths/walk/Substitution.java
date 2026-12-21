@@ -65,9 +65,7 @@ final class Substitution {
     }
 
     Site site(final Site s, final Map<Integer, Term> actual) {
-        return Site.builder()
-                .where(s.getWhere())
-                .kind(s.getKind())
+        return s.toBuilder()
                 .code(subst(s.getCode(), actual))
                 .arguments(Branches.each(s.getArguments(), x -> subst(x, actual)))
                 .build();

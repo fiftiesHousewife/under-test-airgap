@@ -1,6 +1,8 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SuperCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;

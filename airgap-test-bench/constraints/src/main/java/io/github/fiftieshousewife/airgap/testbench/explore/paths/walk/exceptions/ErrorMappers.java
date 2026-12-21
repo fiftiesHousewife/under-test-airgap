@@ -1,5 +1,6 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import java.util.ArrayList;
 import java.util.Arrays;

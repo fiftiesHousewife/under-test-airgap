@@ -4,14 +4,14 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassFolders;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Dispatch;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ErrorMappers;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.StatusNumbers;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ExceptionCodes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RequestConstants;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SuperCall;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Throwables;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.ErrorMappers;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.ExceptionCodes;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.StatusNumbers;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.Throwables;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -131,7 +131,7 @@ public final class Walker {
 
     /** @return the status the site ends a request with: its exception's mapper's, and 400 for an error-list site */
     public int statusOf(final Site site) {
-        final String type = Site.exceptionOf(site.getKind(), siteTypes.get(site.getWhere()));
+        final String type = site.exceptionWith(siteTypes.get(site.getWhere()));
         return type == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(type);
     }
 

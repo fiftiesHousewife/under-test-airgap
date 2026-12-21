@@ -1,10 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Assembled;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Refused;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Saves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
@@ -13,6 +15,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -77,6 +80,28 @@ class RowRulesTest {
     @DisplayName("The catalog is read for the tables of the rows the endpoint saves")
     void namesTheTablesOfTheRowsSaved() {
         assertThat(ROWS.tables(PATHS)).containsExactly("m_branch");
+    }
+
+    @Test
+    @DisplayName("A saved row's rules end the request with what a catch around the save throws in place of the "
+            + "refusal, leaving out what it throws only for a type the refusal isn't, when everything it may throw has "
+            + "one status, else with the repository's own exception's")
+    void takesTheStatusFromTheCatchAroundTheSave() {
+        assertAll(
+                () -> assertThat(statuses("create")).containsOnly(409),
+                () -> assertThat(statuses("createThroughAHandler")).containsOnly(409),
+                () -> assertThat(statuses("createThroughAMapping")).containsOnly(409),
+                () -> assertThat(statuses("createEitherWay")).containsOnly(500));
+    }
+
+    private static Set<Integer> statuses(final String handler) {
+        return ROWS.of(WalkFixtures.walker()
+                                .paths(Type.getInternalName(Refused.class), handler,
+                                        "(Ljava/lang/String;)Ljava/lang/Object;"),
+                        null)
+                .stream()
+                .map(Rule::getStatus)
+                .collect(Collectors.toSet());
     }
 
     private static List<PathTo> pathsOf(final Class<?> handler) {

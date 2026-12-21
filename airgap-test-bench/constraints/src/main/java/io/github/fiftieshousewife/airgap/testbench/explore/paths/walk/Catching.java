@@ -2,8 +2,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms.simple;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.CatchBlocks;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.Declared;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.RefusedSaves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -30,10 +32,14 @@ final class Catching {
 
     private final MethodWalk w;
     private final Declared declared;
+    private final CatchBlocks blocks;
+    private final RefusedSaves refused;
 
     Catching(final MethodWalk w) {
         this.w = w;
         this.declared = new Declared(w.g.classes, w.g.throwables);
+        this.blocks = new CatchBlocks(w.g.classes, w.g.throwables);
+        this.refused = new RefusedSaves(w.g.mappers, w.g.throwables);
     }
 
     List<List<Condition>> caught(final int i) {
@@ -48,7 +54,29 @@ final class Catching {
     }
 
     boolean caughtHere(final int i, final String type) {
-        return w.m.tryCatchBlocks.stream().anyMatch(t -> covers(t, i) && catches(t, type));
+        return blocks.caught(w.m, i, type);
+    }
+
+    // A saved row the database refuses, caught around the save or the call it is reached through, ends the request
+    // with what the innermost catch block throws in its place
+    Site rethrown(final int i, final Site saved) {
+        if (saved.getRethrownAs() != null) {
+            return saved;
+        }
+        final String type = refused.thrownInPlace(w.flow, i, this::calledThrows);
+        return type == null ? saved : saved.toBuilder().rethrownAs(type).build();
+    }
+
+    private List<RefusedSaves.Thrown> calledThrows(final MethodInsnNode mi) {
+        if (!w.g.classes.names().contains(mi.owner)) {
+            return Collections.emptyList();
+        }
+        return w.g.dispatch.targets(mi.owner, mi.name, mi.desc)
+                .stream()
+                .flatMap(t -> w.g.summary(t, w.depth + 1).getPaths().stream())
+                .filter(p -> w.g.siteTypes.get(p.getSite().getWhere()) != null)
+                .map(p -> new RefusedSaves.Thrown(w.g.siteTypes.get(p.getSite().getWhere()), p.getConditions()))
+                .collect(Collectors.toList());
     }
 
     private Map<Integer, List<TryCatchBlockNode>> handlersAround(final int i) {
@@ -113,27 +141,5 @@ final class Catching {
         final List<Condition> c = new ArrayList<>(conj);
         c.add(way);
         return c;
-    }
-
-    private boolean covers(final TryCatchBlockNode t, final int i) {
-        return i >= w.m.instructions.indexOf(t.start) && i < w.m.instructions.indexOf(t.end);
-    }
-
-    private boolean catches(final TryCatchBlockNode t, final String type) {
-        return catchesAll(t) || "java/lang/Exception".equals(t.type) && !w.g.throwables.isRuntime(type)
-                || isA(type, t.type);
-    }
-
-    private static boolean catchesAll(final TryCatchBlockNode t) {
-        return t.type == null || "java/lang/Throwable".equals(t.type);
-    }
-
-    private boolean isA(final String type, final String caught) {
-        for (String x = type; x != null; x = w.g.classes.supers().get(x)) {
-            if (x.equals(caught)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

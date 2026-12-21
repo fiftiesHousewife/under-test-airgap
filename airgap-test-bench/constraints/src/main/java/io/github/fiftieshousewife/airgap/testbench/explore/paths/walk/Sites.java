@@ -38,8 +38,8 @@ final class Sites {
     }
 
     void addSite(final int i, final Site.SiteBuilder builder, final Condition... more) {
-        final Site site = builder.build();
-        final boolean keptAlways = w.g.clientError(site) || Site.ROW_SAVED.equals(site.getKind());
+        final Site site = withCatch(i, builder.build());
+        final boolean keptAlways = Site.ROW_SAVED.equals(site.getKind()) || w.g.clientError(site);
         for (final List<Condition> caught : w.catching.caught(i)) {
             for (final List<Condition> conj : w.reaching.reach(i)) {
                 final List<Condition> all = new ArrayList<>(caught);
@@ -72,8 +72,18 @@ final class Sites {
         final List<PathTo> kept = s.getPaths()
                 .stream()
                 .filter(p -> !presentHere(p, i, actual))
+                .map(p -> withCatch(i, p))
                 .collect(Collectors.toList());
-        return kept.size() == s.getPaths().size() ? s : s.toBuilder().paths(kept).build();
+        return kept.equals(s.getPaths()) ? s : s.toBuilder().paths(kept).build();
+    }
+
+    private PathTo withCatch(final int i, final PathTo p) {
+        final Site site = withCatch(i, p.getSite());
+        return site == p.getSite() ? p : new PathTo(p.getConditions(), site);
+    }
+
+    private Site withCatch(final int i, final Site site) {
+        return Site.ROW_SAVED.equals(site.getKind()) ? w.catching.rethrown(i, site) : site;
     }
 
     // A null use of a value every way here checked present
@@ -121,7 +131,7 @@ final class Sites {
 
     private void keep(final PathTo kept) {
         final String key = kept.getSite().getWhere() + Codes.render(kept.getSite().getCode())
-                + kept.getSite().getArguments();
+                + kept.getSite().getArguments() + kept.getSite().getRethrownAs();
         final Set<Condition> mine = new HashSet<>(kept.getConditions());
         final List<PathTo> same = toSite.computeIfAbsent(key, ignoredK -> new ArrayList<>());
         if (same.stream().anyMatch(o -> mine.containsAll(o.getConditions()))) {

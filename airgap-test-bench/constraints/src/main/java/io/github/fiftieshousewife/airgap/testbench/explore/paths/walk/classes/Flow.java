@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.Analyzer;
@@ -32,10 +33,12 @@ public final class Flow {
     }
 
     public void analyse(final String owner, final boolean withEdges) throws AnalyzerException {
-        for (int i = 0; i < m.instructions.size(); i++) {
-            succ.add(new TreeSet<>());
-        }
+        IntStream.range(0, m.instructions.size()).forEach(ignored -> succ.add(new TreeSet<>()));
         frames = (withEdges ? new EdgeRecorder() : new Analyzer<>(new SourceInterpreter())).analyze(owner, m);
+    }
+
+    public MethodNode method() {
+        return m;
     }
 
     public boolean isLive(final int i) {
