@@ -118,9 +118,9 @@ public final class Walker {
         return dispatch.targets(owner, name, desc);
     }
 
-    /** @return what the method returns, stores and fails with, by its parameters, walked {@code depth} calls deep */
+    /** @return what the method returns, stores and fails with, by its parameters, its calls cut by its call graph */
     public MethodSummary summary(final MethodRef method, final int depth) {
-        return summaries.of(method, depth);
+        return summaries.ofRoot(method, depth);
     }
 
     boolean clientError(final Site site) {

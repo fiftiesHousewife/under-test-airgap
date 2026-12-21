@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.CallGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -12,13 +13,16 @@ import java.util.stream.IntStream;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
 
-// Each method's summary; one too deep, called back into from below, or with no code is opaque. A summary is kept by
-// what it depends on, the same whichever caller reached it first: its method, and its depth where a call under it was
-// cut at the deepest; not at all where it calls back into a caller. A field's value is kept where nothing was cut
+// Each method's summary, walked from a root: a handler, or a method the code outside a walk asks for. Each root has its
+// call graph, read first, which says which calls are cut, by the two methods alone (see CallGraph), so a summary is
+// the same whichever caller reached it first and is kept by its root and method. A call back into a method being
+// walked, which the graph's cuts leave only to a call no instruction makes, is cut too, and what calls back is not
+// kept. A method with no code is opaque. A field's value is kept where nothing was cut while it was followed
 final class Summaries {
 
     private final Map<FieldRead, Term> fieldValues = new HashMap<>();
     private final Walker walker;
+    private final Map<MethodRef, CallGraph> graphs = new HashMap<>();
     private final Map<String, MethodSummary> done = new HashMap<>();
     private final List<Walking> stack = new ArrayList<>();
     private int walks;
@@ -30,6 +34,7 @@ final class Summaries {
 
     void clear() {
         done.clear();
+        graphs.clear();
         fieldValues.clear();
     }
 
@@ -37,7 +42,7 @@ final class Summaries {
         return walks;
     }
 
-    // A bound reached other than the deepest calls': a value worked out under it is not kept for others
+    // A bound reached: a value worked out under it is not kept for others
     void bounded() {
         cuts++;
     }
@@ -55,33 +60,27 @@ final class Summaries {
         return value;
     }
 
-    MethodSummary of(final MethodRef ref, final int depth) {
-        final String key = ref.getOwner() + "." + ref.getName() + ref.getDesc() + (depth == 0 ? " handler" : "");
-        final MethodSummary known = known(key, depth);
+    MethodSummary ofRoot(final MethodRef root, final int depth) {
+        final CallGraph graph = graphs.computeIfAbsent(root, r -> CallGraph.of(walker.dispatch, r, Walker.MAX_DEPTH));
+        return of(graph, root, depth);
+    }
+
+    MethodSummary calledFrom(final MethodRef caller, final MethodRef method, final int depth) {
+        final CallGraph graph = stack.isEmpty() ? null : stack.get(stack.size() - 1).graph;
+        if (graph == null || graph.isCut(caller, method)) {
+            bounded();
+            return MethodSummary.EMPTY;
+        }
+        return of(graph, method, depth);
+    }
+
+    private MethodSummary of(final CallGraph graph, final MethodRef ref, final int depth) {
+        final String key = graph.root() + " " + ref + (depth == 0 ? " handler" : "");
+        final MethodSummary known = done.get(key);
         if (known != null) {
             return known;
         }
-        if (depth > Walker.MAX_DEPTH) {
-            cutDeep();
-            return MethodSummary.EMPTY;
-        }
-        if (callsBack(key)) {
-            return MethodSummary.EMPTY;
-        }
-        return walked(key, ref, depth);
-    }
-
-    private MethodSummary known(final String key, final int depth) {
-        final MethodSummary cutAt = done.containsKey(key) ? null : done.get(key + "@" + depth);
-        if (cutAt != null) {
-            cutDeep();
-        }
-        return cutAt == null ? done.get(key) : cutAt;
-    }
-
-    private void cutDeep() {
-        cuts++;
-        stack.get(stack.size() - 1).cutDeep = true;
+        return callsBack(key) ? MethodSummary.EMPTY : walked(new Walking(key, graph), ref, depth);
     }
 
     private boolean callsBack(final String key) {
@@ -92,22 +91,25 @@ final class Summaries {
         if (caller < 0) {
             return false;
         }
-        cuts++;
+        bounded();
         final Walking top = stack.get(stack.size() - 1);
         top.callsBackTo = Math.min(top.callsBackTo, caller);
         return true;
     }
 
-    private MethodSummary walked(final String key, final MethodRef ref, final int depth) {
+    private MethodSummary walked(final Walking walking, final MethodRef ref, final int depth) {
         final MethodNode m = walker.method(ref.getOwner(), ref.getName(), ref.getDesc());
         if (isOpaque(m)) {
             return MethodSummary.EMPTY;
         }
-        final Walking walking = new Walking(key);
         stack.add(walking);
         walks++;
         try {
-            return keep(walking, new MethodWalk(walker, new MethodWalk.Walked(ref.getOwner(), m), depth).run(), depth);
+            final MethodSummary s = new MethodWalk(walker, new MethodWalk.Walked(ref.getOwner(), m), depth).run();
+            if (walking.callsBackTo >= stack.size() - 1) {
+                done.put(walking.key, s);
+            }
+            return s;
         } catch (AnalyzerException e) {
             return MethodSummary.EMPTY;
         } finally {
@@ -116,20 +118,11 @@ final class Summaries {
         }
     }
 
-    private MethodSummary keep(final Walking walking, final MethodSummary s, final int depth) {
-        if (walking.callsBackTo >= stack.size() - 1) {
-            done.put(walking.cutDeep ? walking.key + "@" + depth : walking.key, s);
-        }
-        return s;
-    }
-
     private void passUp(final Walking walking) {
-        if (stack.isEmpty()) {
-            return;
+        if (!stack.isEmpty()) {
+            final Walking caller = stack.get(stack.size() - 1);
+            caller.callsBackTo = Math.min(caller.callsBackTo, walking.callsBackTo);
         }
-        final Walking caller = stack.get(stack.size() - 1);
-        caller.cutDeep |= walking.cutDeep;
-        caller.callsBackTo = Math.min(caller.callsBackTo, walking.callsBackTo);
     }
 
     private static boolean isOpaque(final MethodNode m) {
@@ -137,14 +130,15 @@ final class Summaries {
                 || m.name.startsWith("$$_hibernate");
     }
 
-    // A method being walked: the shallowest caller it calls back into, and whether a call under it was cut deep
+    // A method being walked, the root's call graph it is walked by, and the shallowest caller it calls back into
     private static final class Walking {
         final String key;
+        final CallGraph graph;
         int callsBackTo = Integer.MAX_VALUE;
-        boolean cutDeep;
 
-        Walking(final String key) {
+        Walking(final String key, final CallGraph graph) {
             this.key = key;
+            this.graph = graph;
         }
     }
 }

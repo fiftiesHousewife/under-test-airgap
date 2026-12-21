@@ -27,6 +27,7 @@ class RulesOrderTest {
         "Lend, (Ljava/lang/String;)Ljava/util/List;",
         "SharedCheck, (Ljava/lang/String;)Ljava/util/List;",
         "Either, (Ljava/lang/String;)Ljava/util/List;",
+        "Nested, (Ljava/lang/String;)Ljava/util/List;",
         "Assembled, (Ljava/lang/String;)Ljava/lang/Object;"
     })
     @DisplayName("A handler's rules file is the same whatever order the application's classes are listed in")

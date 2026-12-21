@@ -55,7 +55,7 @@ final class CallSites {
     private void intoApplication(final int i, final MethodInsnNode mi) {
         final Map<Integer, Term> actual = w.values.actuals(i, mi.desc, mi.getOpcode() == Opcodes.INVOKESTATIC);
         for (final MethodRef t : w.g.dispatch.targets(mi.owner, mi.name, mi.desc)) {
-            w.lifting.lift(w.sites.checked(w.g.summary(t, w.depth + 1), i, actual), actual, () -> w.reaching.reach(i));
+            w.lifting.lift(w.sites.checked(w.called(t), i, actual), actual, () -> w.reaching.reach(i));
         }
     }
 
@@ -96,7 +96,7 @@ final class CallSites {
 
     private MethodSummary onlyTarget(final MethodInsnNode mi) {
         final List<MethodRef> ts = w.g.dispatch.targets(mi.owner, mi.name, mi.desc);
-        return ts.size() == 1 ? w.g.summary(ts.get(0), w.depth + 1) : null;
+        return ts.size() == 1 ? w.called(ts.get(0)) : null;
     }
 
     private boolean isSite(final int i, final MethodInsnNode mi) {

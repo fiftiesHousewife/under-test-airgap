@@ -94,7 +94,7 @@ final class Fields {
 
     private MethodSummary onlyTarget(final CallTo c) {
         final List<MethodRef> ts = w.g.dispatch.targets(c.getOwner(), c.getName(), c.getDescriptor());
-        return ts.size() == 1 ? w.g.summary(ts.get(0), w.depth + 1) : MethodSummary.EMPTY;
+        return ts.size() == 1 ? w.called(ts.get(0)) : MethodSummary.EMPTY;
     }
 
     // A field of what a call returns, read in the called method's terms, through what it made, a branch point or

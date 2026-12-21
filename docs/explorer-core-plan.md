@@ -137,10 +137,14 @@ classes and of path reading's version, and written again when either changes. Th
 read, the one the solve chooses the body from, and the one each step's "done when" checks.
 
 Path reading writes the same file from the same classes, whatever order they are found in. Classes are read in the
-order of their names, so each class's subtypes, and the implementations a call may run, come in that order. A method's
-summary is kept only under what it depends on, so it is the same whichever caller reached it first: by its method, by
-its method and depth where a call under it was cut at the deepest, and not at all where it calls back into a method
-its callers are walking. A field's value is kept only where no bound was reached while it was followed. A test walks
+order of their names, so each class's subtypes, and the implementations a call may run, come in that order. Where
+path reading stops depends on the two methods of a call alone, never on the way it was reached: before the walk, the
+handler's call graph is read (each call's methods from the same dispatch the walk uses, and each lambda's), with each
+method's fewest calls from the handler and the groups of methods that call each other. A call is cut where its method
+is more than 16 calls from the handler, or within a group to a method no further from the handler than the caller, so
+a recursion is followed down and stops where it comes back. So each method's summary is walked once and kept by its
+method. Code outside a handler's walk that asks for a summary (the rows' columns, a constructor's stores) starts a
+call graph of its own. A field's value is kept only where no bound was reached while it was followed. A test walks
 the fixtures with their classes listed in reverse and compares the files, and the trial of a real application's rules
 runs path reading twice and compares them.
 

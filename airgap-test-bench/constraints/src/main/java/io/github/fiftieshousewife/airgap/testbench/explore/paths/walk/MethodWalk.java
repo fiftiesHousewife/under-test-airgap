@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms.simple;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Flow;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayList;
@@ -90,6 +91,15 @@ final class MethodWalk {
 
     String where(final int i) {
         return simple(owner) + "." + m.name + ":" + values.line(i);
+    }
+
+    MethodRef ref() {
+        return new MethodRef(owner, m.name, m.desc);
+    }
+
+    // A method's summary as this walk's call to it sees it, cut where the root's call graph cuts the call
+    MethodSummary called(final MethodRef method) {
+        return g.summaries.calledFrom(ref(), method, depth + 1);
     }
 
     // The instruction in full, which no other shares: where names its line, which several may share

@@ -75,4 +75,8 @@ public final class Dispatch {
     private static boolean isConcrete(final MethodNode m) {
         return m != null && (m.access & Opcodes.ACC_ABSTRACT) == 0;
     }
+
+    ClassIndex classIndex() {
+        return classes;
+    }
 }

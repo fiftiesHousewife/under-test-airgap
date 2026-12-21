@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.LambdaArguments;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Lambdas;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -31,14 +32,14 @@ final class Lifting {
     }
 
     void lambda(final int i, final InvokeDynamicInsnNode indy) {
-        final Handle h = handleOf(indy);
+        final Handle h = Lambdas.handleOf(indy);
         final LambdaUse use = new LambdaUse(w);
         if (h == null || !w.g.classes.names().contains(h.getOwner()) || use.isPassedOn(i, h)) {
             return;
         }
         final Map<Integer, Term> actual = w.values.actuals(i, indy.desc, true);
         use.itemOf(i, h).ifPresent(item -> actual.put((Type.getArgumentsAndReturnSizes(indy.desc) >> 2) - 1, item));
-        final MethodSummary s = w.g.summary(new MethodRef(h.getOwner(), h.getName(), h.getDesc()), w.depth + 1)
+        final MethodSummary s = w.called(new MethodRef(h.getOwner(), h.getName(), h.getDesc()))
                 .through(w.place(i));
         final List<Condition> extra = use.after(i);
         lift(s, actual, () -> withExtra(w.reaching.reach(i), extra));
@@ -82,12 +83,6 @@ final class Lifting {
         }
     }
 
-    private static Handle handleOf(final InvokeDynamicInsnNode indy) {
-        final boolean lambda = "java/lang/invoke/LambdaMetafactory".equals(indy.bsm.getOwner())
-                && indy.bsmArgs.length >= 2;
-        return lambda && indy.bsmArgs[1] instanceof Handle ? (Handle) indy.bsmArgs[1] : null;
-    }
-
     private static DeferredCall.DeferredCallBuilder deferred(final Term target, final String desc,
             final List<Term> as) {
         return DeferredCall.builder().target(target).descriptor(desc).arguments(as);
@@ -99,7 +94,7 @@ final class Lifting {
         }
         final Map<Integer, Term> actual = LambdaArguments.of(lam, callArgs);
         final MethodRef run = new MethodRef(lam.getOwner(), lam.getName(), lam.getDescriptor());
-        final MethodSummary s = w.g.summary(run, w.depth + 1);
+        final MethodSummary s = w.called(run);
         for (final List<Condition> conj : before) {
             if (!liftAll(conj, s.getPaths(), actual)) {
                 return;

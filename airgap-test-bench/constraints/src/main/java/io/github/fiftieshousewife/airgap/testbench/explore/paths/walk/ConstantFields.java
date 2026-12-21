@@ -33,7 +33,7 @@ final class ConstantFields {
         if (clinit == null) {
             return null;
         }
-        final MethodWalk w = new MethodWalk(walker, new MethodWalk.Walked(owner, clinit), Walker.MAX_DEPTH);
+        final MethodWalk w = new MethodWalk(walker, new MethodWalk.Walked(owner, clinit), 1);
         w.prepare();
         final Scan scan = new Scan(clinit, w, field);
         for (int i = 0; i < clinit.instructions.size(); i++) {
