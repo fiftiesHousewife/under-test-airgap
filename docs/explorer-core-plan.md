@@ -146,7 +146,12 @@ a recursion is followed down and stops where it comes back. So each method's sum
 method. Code outside a handler's walk that asks for a summary (the rows' columns, a constructor's stores) starts a
 call graph of its own. A field's value is kept only where no bound was reached while it was followed. A bound that
 leaves something out of the rules, such as the most paths a method's walk keeps (40,000), is listed in the rules
-file's `bounds`, by the method in full and where it stopped, so the rules never look whole when they are not. A test walks
+file's `bounds`, by the method in full and where it stopped, so the rules never look whole when they are not. A
+method keeps its paths to each way a site ends (its instruction, kind, code, arguments and exceptions), whatever calls
+reached it: a path another of them covers is dropped, and two that differ only in one condition holding or not are
+merged into one without it. A branch that doesn't decide whether a site is reached, such as which of two calls
+reaches the same check, then doesn't double the paths, and the loan's create keeps about 20,000 paths, under the
+bound, where it reached 40,000 before. A test walks
 the fixtures with their classes listed in reverse and compares the files, and the trial of a real application's rules
 runs path reading twice and compares them.
 

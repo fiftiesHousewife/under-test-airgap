@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Pr
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.SitePaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -15,11 +16,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.anal
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 // The paths a method keeps: each with its terms made canonical, its repeated conditions dropped, none that contradicts
@@ -28,7 +27,7 @@ final class Sites {
 
     final PresentFields present;
     private final MethodWalk w;
-    private final Map<String, List<PathTo>> toSite = new HashMap<>();
+    private final Map<List<Object>, SitePaths> toSite = new HashMap<>();
 
     Sites(final MethodWalk w) {
         this.w = w;
@@ -131,20 +130,11 @@ final class Sites {
     }
 
     private void keep(final PathTo kept) {
-        final String key = kept.getSite().key();
-        final Set<Condition> mine = new HashSet<>(kept.getConditions());
-        final List<PathTo> same = toSite.computeIfAbsent(key, ignoredK -> new ArrayList<>());
-        if (same.stream().anyMatch(o -> mine.containsAll(o.getConditions()))) {
-            return;
-        }
-        final List<PathTo> wider = same.stream()
-                .filter(o -> o.getConditions().containsAll(mine))
-                .collect(Collectors.toList());
-        if (!wider.isEmpty()) {
-            same.removeAll(wider);
-            w.paths.removeIf(o -> wider.stream().anyMatch(x -> x == o));
-        }
-        same.add(kept);
-        w.paths.add(kept);
+        toSite.computeIfAbsent(kept.getSite().ending(), ignoredK -> new SitePaths(w.paths::add, this::dropped))
+                .add(kept);
+    }
+
+    private void dropped(final PathTo p) {
+        w.paths.removeIf(o -> o == p);
     }
 }

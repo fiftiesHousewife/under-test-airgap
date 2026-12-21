@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Code
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
@@ -29,11 +30,11 @@ public final class Site implements Serializable {
     private final List<String> via;
 
     /**
-     * @return what tells the site from every other: its instruction, its kind there, and the calls from the handler
-     *     that reached it, so a check in a method many callers share is a site for each call that reached it
+     * @return what tells how the site ends a request from how another does, whatever calls reached it: its
+     *     instruction, kind, code and arguments, and the exceptions it throws
      */
-    public String key() {
-        return place + " " + kind + " " + calls();
+    public List<Object> ending() {
+        return Arrays.asList(place, kind, code, arguments, rethrownAs, thrown);
     }
 
     /** @return the site as a caller sees it, reached through the caller's call at the place given */

@@ -42,6 +42,18 @@ public final class Contradictions {
         return opposite;
     }
 
+    /** @return the condition that holds where this one doesn't, or null for an operator with no opposite here */
+    public static Condition negated(final Condition c) {
+        final String not = OPPOSITE.containsKey(c.getOperator()) ? OPPOSITE.get(c.getOperator())
+                : OPPOSITE.entrySet()
+                        .stream()
+                        .filter(e -> e.getValue().equals(c.getOperator()))
+                        .map(Map.Entry::getKey)
+                        .findFirst()
+                        .orElse(null);
+        return not == null ? null : new Condition(not, c.getLeft(), c.getRight());
+    }
+
     /** @return whether any two of the conditions compare the same terms with opposite operators */
     public static boolean contradicts(final List<Condition> conds) {
         return conds.stream().anyMatch(c -> conds.stream().anyMatch(d -> opposed(c, d)));
