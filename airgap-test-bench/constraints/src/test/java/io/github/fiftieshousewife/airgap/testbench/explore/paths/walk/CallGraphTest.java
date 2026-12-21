@@ -21,7 +21,7 @@ class CallGraphTest {
     @Test
     @DisplayName("A recursion is followed down from the root and cut where it comes back, whoever reached it")
     void cutsARecursionWhereItComesBack() {
-        final CallGraph graph = CallGraph.of(WalkFixtures.walker().dispatch, CREATE, Walker.MAX_DEPTH);
+        final CallGraph graph = CallGraph.of(WalkFixtures.walker().dispatch, CREATE, Limits.DEFAULTS.getCallDepth());
         assertThat(Arrays.asList(graph.isCut(CREATE, NAMED), graph.isCut(NAMED, CHILD), graph.isCut(CHILD, NAMED),
                 graph.distance(CHILD)))
                 .containsExactly(false, false, true, 2);

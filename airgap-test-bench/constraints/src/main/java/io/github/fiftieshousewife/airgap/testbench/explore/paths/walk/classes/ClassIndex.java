@@ -72,6 +72,12 @@ public final class ClassIndex {
         return found;
     }
 
+    /** @return whether path reading can't see into the method: it has no code, or code a persistence library added */
+    public static boolean isOpaque(final MethodNode m) {
+        return m == null || m.instructions.size() == 0 || m.name.startsWith("_persistence_")
+                || m.name.startsWith("$$_hibernate");
+    }
+
     /** @return the method the class declares, or null if it declares none by that name and descriptor */
     public MethodNode method(final String owner, final String name, final String desc) {
         final ClassNode n = node(owner);

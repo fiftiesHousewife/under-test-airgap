@@ -18,9 +18,9 @@ import java.util.Map;
 // JDK's value classes run on constants
 final class Evaluation {
 
-    private static final int DEEPEST = 8;
     private final MethodWalk w;
     private final Map<Condition, Boolean> never = new HashMap<>();
+    private int nested;
 
     Evaluation(final MethodWalk w) {
         this.w = w;
@@ -48,7 +48,11 @@ final class Evaluation {
 
     private Object value(final Term t, final int depth) {
         final Object known = Constants.constantValue(t);
-        if (known != Constants.NOT_CONSTANT || depth > DEEPEST) {
+        if (known != Constants.NOT_CONSTANT) {
+            return known;
+        }
+        if (depth + nested > w.g.limits.getEvaluationDepth()) {
+            w.reached("evaluationDepth", w.g.limits.getEvaluationDepth(), "a condition on constants left undecided");
             return known;
         }
         if (t instanceof Joined) {
@@ -71,7 +75,18 @@ final class Evaluation {
         final MethodSummary s = onlySummary(c);
         return s == null || s.isReturnsThis() || s.getReturned() == null
                 ? Constants.NOT_CONSTANT
-                : value(w.substitution.subst(s.getReturned(), c.actuals()), depth + 1);
+                : inCaller(s.getReturned(), c, depth);
+    }
+
+    // Putting the caller's arguments in place works out the conditions of what the method merges, which may call it
+    // again: those are as deep as this value, so the limit holds however deeply they are nested
+    private Object inCaller(final Term returned, final CallTo c, final int depth) {
+        nested += depth + 1;
+        try {
+            return value(w.substitution.subst(returned, c.actuals()), depth + 1);
+        } finally {
+            nested -= depth + 1;
+        }
     }
 
     private MethodSummary onlySummary(final CallTo c) {

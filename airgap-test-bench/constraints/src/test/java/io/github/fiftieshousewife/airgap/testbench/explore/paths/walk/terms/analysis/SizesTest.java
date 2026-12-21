@@ -17,8 +17,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +29,7 @@ class SizesTest {
                 () -> assertThat(Sizes.size(new Const(1L), 0)).isEqualTo(1),
                 () -> assertThat(Sizes.size(chain(3), 0)).isEqualTo(7),
                 () -> assertThat(Sizes.size(call(field("a"), new Param(1)), 0)).isEqualTo(4),
-                () -> assertThat(Sizes.size(chain(500), 0)).isLessThan(Sizes.MOST_NODES + 10));
+                () -> assertThat(Sizes.sizeOnce(chain(500), 0, Count.upTo(150))).isLessThan(160));
     }
 
     @Test
@@ -46,7 +44,7 @@ class SizesTest {
         final Term gate = new Merge(Arrays.asList(new Const(null), chain(5)),
                 Arrays.asList(Collections.emptyList(),
                         Collections.singletonList(Collections.singletonList(new Condition("!=", chain(5), null)))));
-        final Set<Term> counted = new HashSet<>();
+        final Count counted = Count.upTo(Integer.MAX_VALUE);
         final int first = Sizes.sizeOnce(gate, 0, counted);
         assertAll(
                 () -> assertThat(Sizes.sizeOnce(gate, 0, counted)).isEqualTo(1),

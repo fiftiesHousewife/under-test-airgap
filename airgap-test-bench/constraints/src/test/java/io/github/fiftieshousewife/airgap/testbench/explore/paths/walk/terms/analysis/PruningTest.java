@@ -4,6 +4,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.ter
 import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.TermFixtures.field;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Limits;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 
 class PruningTest {
 
+    private static final int ROOM = Limits.DEFAULTS.getTermSize();
+
     private static final CallTo CALL = call(new Param(0), new Param(1));
 
     @Test
@@ -22,7 +25,7 @@ class PruningTest {
         final Term made = call(null, IntStream.range(0, 60)
                 .mapToObj(k -> call(field("x" + k), new Param(1)))
                 .toArray(Term[]::new));
-        assertThat(Pruning.liftedOrCall(made, Pruning.pruned(made, Sizes.MOST_NODES, 0), CALL)).isSameAs(CALL);
+        assertThat(Pruning.liftedOrCall(made, Pruning.pruned(made, ROOM, 0), CALL)).isSameAs(CALL);
     }
 
     @Test

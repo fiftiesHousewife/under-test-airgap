@@ -28,6 +28,13 @@ final class TrialCases {
         return folder.resolve(root.path(key).asText());
     }
 
+    // The limits path reading is given, as Limits reads them: name=value, separated by spaces
+    String limits() {
+        final List<String> out = new ArrayList<>();
+        root.path("limits").fields().forEachRemaining(e -> out.add(e.getKey() + "=" + e.getValue().asInt()));
+        return String.join(" ", out);
+    }
+
     boolean has(final String key) {
         return root.hasNonNull(key);
     }

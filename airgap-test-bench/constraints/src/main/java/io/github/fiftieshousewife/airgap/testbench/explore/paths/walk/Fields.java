@@ -16,9 +16,6 @@ import java.util.stream.Collectors;
 // A field read on an object, followed to what the constructor or builder that made it stored in the field
 final class Fields {
 
-    private static final int MOST_HOPS = 12;
-    private static final int MOST_FOLLOWED = 4;
-
     private final MethodWalk w;
     private int following;
 
@@ -123,14 +120,18 @@ final class Fields {
     }
 
     private boolean isTooDeep(final int hops) {
-        return !withinHops(following < MOST_FOLLOWED ? hops : MOST_HOPS);
+        if (following >= w.g.limits.getFactoriesFollowed()) {
+            w.reached("factoriesFollowed", w.g.limits.getFactoriesFollowed(), "what a field holds is unknown");
+            return true;
+        }
+        return !withinHops(hops);
     }
 
     private boolean withinHops(final int hops) {
-        if (hops < MOST_HOPS) {
+        if (hops < w.g.limits.getFieldHops()) {
             return true;
         }
-        w.g.summaries.bounds().reached();
+        w.reached("fieldHops", w.g.limits.getFieldHops(), "what a field holds is unknown");
         return false;
     }
 

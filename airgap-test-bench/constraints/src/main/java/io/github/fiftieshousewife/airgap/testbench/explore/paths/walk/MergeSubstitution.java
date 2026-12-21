@@ -4,11 +4,11 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Bran
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Count;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Sizes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -22,12 +22,13 @@ final class MergeSubstitution {
     private final Substitution substitution;
     private final Evaluation evaluation;
     private final Map<Integer, Term> actual;
-    private final Set<Term> counted = Sizes.partsCounted();
+    private final Count counted;
 
     MergeSubstitution(final Substitution substitution, final Evaluation evaluation, final Map<Integer, Term> actual) {
         this.substitution = substitution;
         this.evaluation = evaluation;
         this.actual = actual;
+        this.counted = Count.upTo(substitution.room());
     }
 
     Term of(final Merge merge) {
@@ -78,7 +79,11 @@ final class MergeSubstitution {
                 .flatMap(List::stream)
                 .mapToInt(this::size)
                 .sum();
-        return Sizes.sizeOnce(bare, 0, counted) + conditions > Sizes.MOST_NODES ? bare : gated;
+        if (Sizes.sizeOnce(bare, 0, counted) + conditions <= substitution.room()) {
+            return gated;
+        }
+        substitution.tooLarge("a merge put into a caller lost its conditions");
+        return bare;
     }
 
     private int size(final Condition d) {

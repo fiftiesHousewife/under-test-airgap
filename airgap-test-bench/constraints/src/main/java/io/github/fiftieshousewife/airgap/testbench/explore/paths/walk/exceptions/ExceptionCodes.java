@@ -10,6 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Rena
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
@@ -20,11 +21,11 @@ import java.util.stream.Collectors;
  */
 public final class ExceptionCodes {
 
-    private static final int MOST_HOPS = 6;
 
     private final ClassIndex classes;
     private final ErrorMappers mappers;
     private final BiFunction<String, String, SuperCall> superCalls;
+    private int mostHops = 6;
 
     /**
      * @param superCalls the call each constructor, by its class and descriptor, makes of its superclass's constructor
@@ -37,18 +38,28 @@ public final class ExceptionCodes {
         this.superCalls = superCalls;
     }
 
+    /** Follows at most that many constructors, each calling the next, to find an exception's code. */
+    public void followingUpTo(final int hops) {
+        this.mostHops = hops;
+    }
+
     /** @return the code an exception made by the constructor carries, with the arguments it is made with */
     public Term of(final String type, final String desc, final Map<Integer, Term> actual) {
         return code(new Made(type, desc, actual), 0);
     }
 
     private Term code(final Made made, final int hops) {
-        final Term found = hops < MOST_HOPS && classes.names().contains(made.type) ? fromConstructor(made, hops) : null;
-        if (found != null) {
-            return found;
-        }
+        final boolean own = classes.names().contains(made.type);
+        final Term found = own && hops < mostHops ? fromConstructor(made, hops) : null;
+        return found != null ? found : mapped(made, own && hops >= mostHops);
+    }
+
+    private Term mapped(final Made made, final boolean pastHops) {
         final String mapped = mappers.codeOf(made.type);
-        return mapped != null ? new Const(mapped) : new Unknown("code");
+        if (mapped != null) {
+            return new Const(mapped);
+        }
+        return new Unknown(pastHops ? String.format(Locale.ROOT, "code, exceptionHops %d reached", mostHops) : "code");
     }
 
     private Term fromConstructor(final Made made, final int hops) {

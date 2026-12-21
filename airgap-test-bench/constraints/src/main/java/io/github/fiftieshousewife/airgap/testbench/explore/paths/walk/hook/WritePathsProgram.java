@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.hook;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Limits;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
@@ -33,10 +34,12 @@ import java.util.stream.Collectors;
  * Writes one handler's paths, read outside the application, for the solve inside it to read, stamped with
  * {@link PathsStamp} so a solve blocks them once the classes or path reading change; and beside them its rules file,
  * one rule for each error site (see {@link RuleReading}) and for each of the database's rules on a row it saves (see
- * {@link RowRules}), for people and the solve to read.
+ * {@link RowRules}), for people and the solve to read. Path reading goes as far as the limits the system property
+ * {@link #LIMITS_PROPERTY} holds, as {@link Limits#of(String)} reads them.
  */
 public final class WritePathsProgram {
 
+    public static final String LIMITS_PROPERTY = "airgap.pathReadingLimits";
     private static final String PATHS = ".paths";
     private static final int REPORT = 5;
 
@@ -56,7 +59,7 @@ public final class WritePathsProgram {
     public static void main(final String... a) throws Exception {
         final String folders = new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8);
         final CompletableFuture<String> stamp = CompletableFuture.supplyAsync(() -> stampOf(folders));
-        final Walker walker = Walker.ofFolderList(folders, librariesIn(folders));
+        final Walker walker = walkerOf(folders);
         final AgentReport report = a.length > REPORT ? new AgentReport(Paths.get(a[REPORT])) : null;
         walker.entered(report == null ? Collections.emptySet() : report.enteredWith(new MethodRef(a[1], a[2], a[3])));
         final List<PathTo> paths = new ArrayList<>(walker.paths(a[1], a[2], a[3]));
@@ -72,6 +75,12 @@ public final class WritePathsProgram {
         rules.addAll(rows.of(paths, catalog));
         RulesFile.write(rulesFile(a[4]), Terms.simple(a[1]) + "." + a[2], new RulesFile.Found(rules,
                 catalog == null ? Collections.emptyList() : rows.disagreements(paths, catalog), walker.bounds()));
+    }
+
+    private static Walker walkerOf(final String folders) throws IOException {
+        final Walker walker = Walker.ofFolderList(folders, librariesIn(folders));
+        walker.limitedBy(Limits.of(System.getProperty(LIMITS_PROPERTY, "")));
+        return walker;
     }
 
     // The jars among the folders listed: the libraries the application runs with, read where it doesn't hold a class

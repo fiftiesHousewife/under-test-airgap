@@ -4,7 +4,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FirstItem;
@@ -21,17 +20,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
-/** A term's size up to {@link #MOST_NODES}, with each part it repeats counted once, and a term cut to a size. */
+/** A term's size, with each part it repeats counted once, counted until it is past the size asked about. */
 public final class Sizes {
 
-    public static final int MOST_NODES = 150;
     private static final Set<Class<?>> LEAVES = new HashSet<>(Arrays.asList(Param.class, Const.class,
             StaticRead.class, BodyRead.class));
     private static final Map<Class<?>, Counting> BY_KIND = new HashMap<>();
-    private static final ThreadLocal<Set<Term>> PARTS_SEEN = new ThreadLocal<>();
-    private static final Set<Term> EACH_REPEAT_COUNTED = new HashSet<>();
+    private static final ThreadLocal<Count> COUNTING = new ThreadLocal<>();
 
     static {
         BY_KIND.put(FieldRead.class, (e, n) -> size(((FieldRead) e).getReceiver(), n));
@@ -48,16 +44,16 @@ public final class Sizes {
     private Sizes() {
     }
 
-    /** @return the count with the term's nodes added to those counted so far, stopping soon after the most */
+    /** @return the count with the term's nodes added to those counted so far, in full where nothing is counting */
     public static int size(final Term e, final int sofar) {
-        return PARTS_SEEN.get() != null ? counted(e, sofar) : sizeOnce(e, sofar, partsCounted());
+        return COUNTING.get() != null ? counted(e, sofar) : sizeOnce(e, sofar, Count.upTo(Integer.MAX_VALUE));
     }
 
     private static int counted(final Term e, final int sofar) {
-        if (e == null || sofar > MOST_NODES) {
+        if (e == null || COUNTING.get().isPast(sofar)) {
             return sofar;
         }
-        if (PARTS_SEEN.get() == EACH_REPEAT_COUNTED) {
+        if (COUNTING.get().countsEachRepeat()) {
             return sofar + e.plainSize(t -> own(t, 1));
         }
         if (isCountedAlready(e)) {
@@ -71,29 +67,21 @@ public final class Sizes {
         return BY_KIND.getOrDefault(e.getClass(), (ignoredTerm, n) -> n).count(e, sofar);
     }
 
-    /** @return a set for the parts counted, each part counted once however many equal copies of it a term holds */
-    public static Set<Term> partsCounted() {
-        return new HashSet<>();
-    }
-
-    /**
-     * @param counted the parts counted already in the terms measured together, each counted in full once
-     * @return the count with the term's nodes added, as {@link #size(Term, int)}
-     */
-    public static int sizeOnce(final Term e, final int sofar, final Set<Term> counted) {
-        final Set<Term> outer = PARTS_SEEN.get();
-        PARTS_SEEN.set(counted);
+    /** @return the count with the term's nodes added, in the count of the terms measured together */
+    public static int sizeOnce(final Term e, final int sofar, final Count count) {
+        final Count outer = COUNTING.get();
+        COUNTING.set(count);
         try {
             return counted(e, sofar);
         } finally {
-            PARTS_SEEN.set(outer);
+            COUNTING.set(outer);
         }
     }
 
     /** Whether the term fits the room: counted first with each repeat again, quicker and never smaller. */
     public static boolean fits(final Term e, final int room) {
-        return isLeaf(e) || sizeOnce(e, 0, EACH_REPEAT_COUNTED) <= room
-                || e.sizeRepeatsOnce(t -> sizeOnce(t, 0, partsCounted())) <= room;
+        return isLeaf(e) || sizeOnce(e, 0, Count.eachRepeatUpTo(room)) <= room
+                || e.sizeRepeatsOnce(t -> sizeOnce(t, 0, Count.upTo(room))) <= room;
     }
 
     private static boolean isLeaf(final Term e) {
@@ -101,8 +89,8 @@ public final class Sizes {
     }
 
     private static boolean isCountedAlready(final Term e) {
-        final Set<Term> counted = PARTS_SEEN.get();
-        return BY_KIND.containsKey(e.getClass()) && !LEAVES.contains(e.getClass()) && !counted.add(e);
+        return BY_KIND.containsKey(e.getClass()) && !LEAVES.contains(e.getClass())
+                && COUNTING.get().isCountedAlready(e);
     }
 
     // The part of the body a read is in; where the body itself came from is no part of the read's size
@@ -111,34 +99,16 @@ public final class Sizes {
     }
 
     private static int sizes(final List<Term> xs, final int sofar) {
-        int n = sofar;
-        for (final Term x : xs) {
-            n = size(x, n);
-        }
-        return n;
+        return xs.stream().reduce(sofar, (n, x) -> size(x, n), (ignoredLeft, right) -> right);
     }
 
     private static int merge(final Term e, final int sofar) {
         final Merge p = (Merge) e;
-        int n = sizes(p.getValues(), sofar);
-        if (p.getWhen() == null) {
-            return n;
-        }
-        for (final List<Condition> conj : p.getWhen().stream().flatMap(List::stream).collect(Collectors.toList())) {
-            n = conditions(conj, n);
-        }
-        return n;
-    }
-
-    private static int conditions(final List<Condition> conj, final int sofar) {
-        int n = sofar;
-        for (final Condition c : conj) {
-            if (n > MOST_NODES) {
-                return n;
-            }
-            n = size(c.getRight(), size(c.getLeft(), n));
-        }
-        return n;
+        final int values = sizes(p.getValues(), sofar);
+        return p.getWhen() == null ? values : p.getWhen().stream()
+                .flatMap(List::stream)
+                .flatMap(List::stream)
+                .reduce(values, (n, c) -> size(c.getRight(), size(c.getLeft(), n)), (ignoredLeft, right) -> right);
     }
 
     private interface Counting {

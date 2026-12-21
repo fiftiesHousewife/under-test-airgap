@@ -14,7 +14,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.anal
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -26,8 +25,6 @@ import org.objectweb.asm.tree.MethodInsnNode;
 // A callee's paths and calls of its parameters carried into the caller, with the caller's arguments in place and the
 // ways the call is reached before them; a lambda is run where it is called
 final class Lifting {
-
-    private static final int MOST_DEFERRED = 200;
 
     private final MethodWalk w;
 
@@ -59,21 +56,17 @@ final class Lifting {
         if (!Receivers.onParameters(recv, 0) || !LambdaUse.mayRunALambda(mi.owner)) {
             return false;
         }
-        w.reaching.reach(i)
-                .stream()
-                .limit(2)
+        w.firstWays(w.reaching.reach(i))
                 .map(conj -> deferred(recv, mi.desc, as).conditions(conj).build())
                 .collect(Collectors.toList())
-                .forEach(w.deferred::add);
+                .forEach(w::defer);
         return !w.g.classes.names().contains(mi.owner);
     }
 
     void lift(final MethodSummary callee, final Map<Integer, Term> actual,
             final Supplier<List<List<Condition>>> before) {
         if (!callee.getDeferred().isEmpty()) {
-            before.get()
-                    .stream()
-                    .limit(2)
+            w.firstWays(before.get())
                     .collect(Collectors.toList())
                     .forEach(conj -> resolveDeferred(callee.getDeferred(), actual, conj));
         }
@@ -109,9 +102,8 @@ final class Lifting {
 
     private boolean liftAll(final List<Condition> conj, final List<PathTo> callee, final Map<Integer, Term> actual) {
         for (final PathTo p : callee) {
-            if (w.paths.size() >= Walker.MOST_PATHS) {
-                w.g.summaries.bounds().reached(w.ref(), String.format(Locale.ROOT,
-                        "stopped at %d paths while adding a call's paths", Walker.MOST_PATHS));
+            if (w.paths.size() >= w.g.limits.getPaths()) {
+                w.reached("paths", w.g.limits.getPaths(), "the rest of a call's paths not added");
                 return false;
             }
             final List<Condition> conds = new ArrayList<>(conj);
@@ -130,8 +122,8 @@ final class Lifting {
             d.getConditions().forEach(c -> conds.add(w.substitution.condition(c, actual)));
             if (target instanceof LambdaOf) {
                 runLambda(Collections.singletonList(conds), (LambdaOf) target, as);
-            } else if (Receivers.onParameters(target, 0) && w.deferred.size() < MOST_DEFERRED) {
-                w.deferred.add(deferred(target, d.getDescriptor(), as).conditions(conds).build());
+            } else if (Receivers.onParameters(target, 0)) {
+                w.defer(deferred(target, d.getDescriptor(), as).conditions(conds).build());
             }
         }
     }

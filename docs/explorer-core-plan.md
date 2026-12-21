@@ -37,6 +37,51 @@ vulnerability, iterating on live requests; IDLReasoner solves dependencies betwe
 by hand. The parts exist apart;
 the core joins them.
 
+## Decisions, not paths
+
+Agreed after path reading on the trial application's loan product kept 40,000 paths in one method and did not finish:
+the core needs only the **decisions**, not the paths. A decision is a gate in the application's code that a request's
+values, or the rows they point at, open one way or the other: one way on towards a 2xx, the other to a 4xx or a 5xx,
+or on to a different successful behaviour.
+
+- Each decision is read where it is, with what flows into it from the request, and never combined with the conditions
+  on the way to it. Combining them is what multiplied the paths.
+- Reading the code proposes; the running application decides. A proposal that is wrong costs one request, and the
+  agent's record of the comparisons the request made shows which gate it met.
+- Most of a create's behaviour is decided by the rows it points at, such as a loan's product, so a create's variations
+  come first from its prerequisites' variations.
+
+Also agreed: path reading records **only the gates the request can open and what flows into them**. On the loan
+product create that is about 966 gates: 662 on the body and 304 on rows the request points at. It drops:
+
+| Dropped | On the loan product create |
+|---|---|
+| The conditions on the ways to each gate, copied into each rule as its triggers | 19,214 conditions |
+| Gates the code decides alone, such as a constant compared with a constant or a loop's counter, worked out and never kept | about 625 |
+| Gates on the machine, such as the default locale | a few |
+
+What flows into a gate (merged values, fields, calls' results, collections' contents) stays. Proposed, not yet
+agreed: it stays as values only, a merged value keeping each value it may have but not the conditions for each, since
+the gate that chose between them is recorded on its own.
+
+Agreed since, from a spike on the loan product create:
+
+- The core is a **graph of tests with outcomes at the edges**. A node is a test, a comparison or a switch in the
+  application's code; an edge is one result of it, leading to the next test or to an outcome, the response the request
+  ends in. Error sites, rules and triggers go. What can be worked out from the graph, such as whether an edge can only
+  end in an error, is asked of it when needed, not stored.
+- Each method's graph is built from its bytecode once, and the graphs are joined at calls. A call with one possible
+  method is followed from the bytecode; one with several is decided by the methods the requests were recorded
+  entering. On the loan product create that reads 1,105 methods in under a second, with a median of 2 chains of calls
+  into a test.
+- **The bytecode and the testing guide each other.** The graph chooses the next request: an edge no request has taken
+  yet, with values from its test's operands. Each request's record (the comparisons it made with their values, the
+  methods it entered, its SQL and its response) marks the edges it took, decides calls with several methods, ties a
+  reader's call to the body field it reads, and shows exactly which node the graph has wrong where the two disagree.
+
+What replaces the paths, and what of path reading stays, is being worked out from here; the sections below describe
+the paths as they are built today.
+
 ## Words
 
 | Word | Meaning |
@@ -522,9 +567,7 @@ fixture test that fails before the fix, in the order below, as each needs the on
 | A term's size limit drops conditions | `Substitution.smaller`: compaction, then `Branches.withoutBranches`, then `Pruning` | A substituted term over 150 nodes loses every merge's conditions and is cut, and nothing says so. Then a merge reads as "any of these values", so a wrong value looks right | Keep terms small by sharing their repeated parts, not by dropping them; a cut that remains is listed in the rules file |
 | A call's returned value is put in place only where judged worth it | `CallSites.returnedBy`, `Receivers.worthLifting` | A method returning a merge of constants chosen by its arguments stays a call, so the caller's constants never choose the value | Put every known returned value in place, once terms stay small without dropping |
 | Merges inside conditions keep no conditions | `Values.gated`, two levels deep | A value set on branches whose own conditions read another merge becomes "any of these" | Keep them, with the same sharing |
-| Limits reached without saying so | `Fields`: four factories inside each other; `Contents`: 32 elements | Values past the limit are lost unseen | Each limit reached is listed in the rules file, with a fixture that reaches it |
 | Constants are worked out through the JDK only | `Evaluation` | A library call on constants, such as a blank-text check, is not worked out, so a path it rules out stays | Work library methods out from their bytecode, as the application's are |
-| A call's target no recorded request ran disappears | `Dispatch` | Where the record holds some of a call's targets, the others are dropped, and their rules with them, though a request with other data would run them | To agree: keep such a target's rules, marked as not run by any recorded request |
 | A flag set in a loop keeps no conditions | A loop that sets `found` when an item matches | The flag is `phi[0, 1]`, so a rule that each listed id names a row reads as "not on the body" | Keep the conditions of a value set in a loop, as of one set on branches |
 
 Fixed, with its test waiting on the second bug: a value set on many branches kept only its first four values and,
@@ -537,6 +580,25 @@ Fixed so that change is sound: past the ways to an instruction listed (the limit
 stands for the rest, a condition nothing decides, so a check on the ways listed never rules a site out; the limit
 reached is listed in the rules file. A condition on a value nothing knows, such as a cut term, never contradicts
 another. A collection's elements keep their conditions when one is left, as each is added only under them.
+
+Fixed: limits reached without saying so. Each of path reading's limits is a setting in `Limits`, given by name
+(`ways=32 termSize=300`), and each one reached is listed in the rules file's bounds by its setting and value, so a
+person sees what to raise; `exceptionHops` shows instead in the code it leaves unknown. They are of two kinds:
+
+| Kind | Settings | Past them |
+|---|---|---|
+| Paths may be missing | `paths`, `callDepth`, `deferredCalls`, `deferredWays` | A method's remaining instructions, a call's remaining paths, the calls of a method too deep, or a lambda's call are not read |
+| A value is less exact | `ways`, `termSize`, `gatingDepth`, `valueDepth`, `fieldHops`, `factoriesFollowed`, `elementsHeld`, `exceptionHops`, `evaluationDepth` | One way stands for the rest, a value loses its conditions or becomes unknown, or a condition is left undecided; no path is lost |
+
+A fixture reaches each, with the setting at its least, in `LimitsTest`. The trial's cases file gives them as
+`limits`. The solve's limits, which bound how long it runs rather than what is read, are not among them.
+
+Fixed: the methods a call may run. A call on an object reads the method its class declares or inherits and each
+override in a subclass; a static call, or a call of a constructor, a private method or a superclass's method, reads
+only the one declared. Of several, those the requests were recorded entering are read. Reading every one where the
+requests entered any was tried and dropped: on the loan product create a call of `toString` then ran 2,365 methods.
+Where no record holds any of them, the earlier choice stands: all of a few, and of many those whose annotations' text
+the handler loads.
 
 ### Outside path reading
 

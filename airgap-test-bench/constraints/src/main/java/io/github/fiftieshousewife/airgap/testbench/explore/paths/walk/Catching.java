@@ -72,7 +72,7 @@ final class Catching {
         if (!w.g.classes.names().contains(mi.owner)) {
             return Collections.emptyList();
         }
-        return w.g.dispatch.targets(mi.owner, mi.name, mi.desc)
+        return w.g.dispatch.targetsOf(mi)
                 .stream()
                 .flatMap(t -> w.called(t).getPaths().stream())
                 .filter(p -> p.getSite().getThrown() != null)

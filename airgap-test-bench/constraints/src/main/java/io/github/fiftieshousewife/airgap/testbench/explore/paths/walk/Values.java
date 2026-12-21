@@ -23,8 +23,6 @@ import org.objectweb.asm.tree.analysis.SourceValue;
 // is a merge of every value, each with the conditions it is set under
 final class Values {
 
-    private static final int MOST_GATING = 2;
-    private static final int DEEPEST = 30;
 
     private final MethodWalk w;
     private final Set<AbstractInsnNode> building = new HashSet<>();
@@ -75,11 +73,16 @@ final class Values {
     }
 
     boolean isTooDeep() {
-        return building.size() > DEEPEST;
+        final boolean deep = building.size() > w.g.limits.getValueDepth();
+        if (deep) {
+            w.reached("valueDepth", w.g.limits.getValueDepth(), "a value built from values too deep is unknown");
+        }
+        return deep;
     }
 
     Term gated(final List<Term> xs, final List<List<Integer>> at) {
-        if (gating > MOST_GATING) {
+        if (gating > w.g.limits.getGatingDepth()) {
+            w.reached("gatingDepth", w.g.limits.getGatingDepth(), "a merge in a merge's conditions kept no conditions");
             return new Merge(xs);
         }
         gating++;

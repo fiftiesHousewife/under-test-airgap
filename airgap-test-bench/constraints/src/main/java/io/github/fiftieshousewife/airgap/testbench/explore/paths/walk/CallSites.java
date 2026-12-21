@@ -42,8 +42,10 @@ final class CallSites {
         }
     }
 
+    // What a call returns: what the method returns, in the caller's terms, where it reads the body or the receiver or
+    // is a parameter; else the call itself
     Term returnedBy(final Invocation c) {
-        final MethodSummary s = isOurs(c.call) ? onlyTarget(c.call) : null;
+        final MethodSummary s = onlyTarget(c.call);
         return s != null && !s.isReturnsThis() && Receivers.worthLifting(s.getReturned())
                 ? lifted(s.getReturned(), c)
                 : c.asCall();
@@ -56,9 +58,9 @@ final class CallSites {
 
     private void intoApplication(final int i, final MethodInsnNode mi) {
         final Map<Integer, Term> actual = w.values.actuals(i, mi.desc, mi.getOpcode() == Opcodes.INVOKESTATIC);
-        for (final MethodRef t : w.g.dispatch.targets(mi.owner, mi.name, mi.desc)) {
-            w.lifting.lift(w.sites.checked(w.called(t), i, actual), actual, () -> w.reaching.reach(i));
-        }
+        w.g.dispatch.targetsOf(mi)
+                .forEach(t -> w.lifting.lift(w.sites.checked(w.called(t), i, actual), actual,
+                        () -> w.reaching.reach(i)));
     }
 
     // A call on a body's value that may be absent is a site where the value is null, as the call then throws; none
@@ -90,12 +92,10 @@ final class CallSites {
         return none ? null : w.values.top(i, Type.getArgumentTypes(mi.desc).length);
     }
 
-    private boolean isOurs(final MethodInsnNode mi) {
-        return w.g.classes.names().contains(mi.owner) && !"<init>".equals(mi.name);
-    }
-
+    // The summary of the one application method the call runs, other than a constructor, or null
     private MethodSummary onlyTarget(final MethodInsnNode mi) {
-        final List<MethodRef> ts = w.g.dispatch.targets(mi.owner, mi.name, mi.desc);
+        final boolean ours = w.g.classes.names().contains(mi.owner) && !"<init>".equals(mi.name);
+        final List<MethodRef> ts = ours ? w.g.dispatch.targetsOf(mi) : Collections.<MethodRef>emptyList();
         return ts.size() == 1 ? w.called(ts.get(0)) : null;
     }
 

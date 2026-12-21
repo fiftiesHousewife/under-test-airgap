@@ -20,6 +20,7 @@ public abstract class Term implements Serializable {
     private transient int repeatsOnceCounted;
     private transient Set<Integer> slotsFound;
     private transient Term cutDownTerm;
+    private transient Boolean unknownHeld;
 
     // The term read from a file, as the one object of the terms equal to it
     protected final Object readResolve() {
@@ -32,6 +33,14 @@ public abstract class Term implements Serializable {
             madeText = String.valueOf(this);
         }
         return madeText;
+    }
+
+    /** @return whether it holds a value not known, itself or any part, found once */
+    public final boolean holdsUnknown() {
+        if (unknownHeld == null) {
+            unknownHeld = Terms.within(this).anyMatch(Unknown.class::isInstance);
+        }
+        return unknownHeld;
     }
 
     /** @return the body's fields it reads, found once */

@@ -18,6 +18,12 @@
       "type": "string",
       "description": "The agent's report from a run of the application, calls.jsonl. Beside it are the stand-in's H2 servers, calls-h2-servers.jsonl, for the database's rules to be read from its catalog, and the methods each request entered, calls-entered.jsonl, so that where a call may run several methods only those the handler's requests ran are read. Left out, the database's rules are read from the entities' annotations and every method a call may run is read."
     },
+    "limits": {
+      "type": "object",
+      "description": "How far path reading goes, each setting by its name in Limits, the rest at their defaults. Each limit reached is listed in the rules file's bounds, by its setting and value.",
+      "propertyNames": {"enum": ["paths", "callDepth", "deferredCalls", "deferredWays", "ways", "termSize", "gatingDepth", "valueDepth", "fieldHops", "factoriesFollowed", "elementsHeld", "exceptionHops", "evaluationDepth"]},
+      "additionalProperties": {"type": "integer"}
+    },
     "approved": {
       "type": "string",
       "description": "The folder of each endpoint's approved rules file, <name>.rules.json. An approved copy marks changes only: what a rule should be is in expected."

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.CallGraph;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Bounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
@@ -50,16 +51,7 @@ final class Summaries {
     }
 
     Term fieldValue(final FieldRead read, final Supplier<Term> resolve) {
-        final Term known = fieldValues.get(read);
-        if (known != null) {
-            return known;
-        }
-        final int before = reached.count();
-        final Term value = resolve.get();
-        if (reached.count() == before) {
-            fieldValues.put(read, value);
-        }
-        return value;
+        return reached.keptWhereNoneReached(fieldValues, read, resolve);
     }
 
     MethodSummary read(final MethodRef method) {
@@ -67,7 +59,7 @@ final class Summaries {
     }
 
     MethodSummary ofRoot(final MethodRef root, final int depth) {
-        final CallGraph graph = graphs.computeIfAbsent(root, r -> CallGraph.of(walker.dispatch, r, Walker.MAX_DEPTH));
+        final CallGraph graph = graphs.computeIfAbsent(root, this::graphOf);
         return of(graph, root, depth);
     }
 
@@ -89,6 +81,14 @@ final class Summaries {
         return callsBack(key) ? MethodSummary.EMPTY : walked(new Walking(key, graph), ref, depth);
     }
 
+    private CallGraph graphOf(final MethodRef root) {
+        final int deepest = walker.limits.getCallDepth();
+        final CallGraph graph = CallGraph.of(walker.dispatch, root, deepest);
+        final String lost = Limits.reached("callDepth", deepest, "its calls not read");
+        graph.leftAtDepth().forEach(m -> reached.reached(m, lost));
+        return graph;
+    }
+
     private boolean callsBack(final String key) {
         final int caller = IntStream.range(0, stack.size())
                 .filter(i -> stack.get(i).key.equals(key))
@@ -105,7 +105,7 @@ final class Summaries {
 
     private MethodSummary walked(final Walking walking, final MethodRef ref, final int depth) {
         final MethodNode m = walker.method(ref.getOwner(), ref.getName(), ref.getDesc());
-        if (isOpaque(m)) {
+        if (ClassIndex.isOpaque(m)) {
             return MethodSummary.EMPTY;
         }
         stack.add(walking);
@@ -129,11 +129,6 @@ final class Summaries {
             final Walking caller = stack.get(stack.size() - 1);
             caller.callsBackTo = Math.min(caller.callsBackTo, walking.callsBackTo);
         }
-    }
-
-    private static boolean isOpaque(final MethodNode m) {
-        return m == null || m.instructions.size() == 0 || m.name.startsWith("_persistence_")
-                || m.name.startsWith("$$_hibernate");
     }
 
     // A method being walked, the root's call graph it is walked by, and the shallowest caller it calls back into

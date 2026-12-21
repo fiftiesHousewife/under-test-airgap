@@ -29,8 +29,10 @@ final class Substitution {
 
     private final Map<Class<?>, BiFunction<Term, Map<Integer, Term>, Term>> byKind = new HashMap<>();
     private final KeptSubstitutions kept = new KeptSubstitutions();
+    private final MethodWalk w;
 
     Substitution(final MethodWalk w) {
+        this.w = w;
         byKind.put(Param.class, Substitution::parameter);
         byKind.put(Shared.class, (e, a) -> ((Shared) e).in(a));
         byKind.put(FieldRead.class, (e, a) -> w.fields.substituted((FieldRead) e, a));
@@ -76,21 +78,31 @@ final class Substitution {
                 : c.withParts(x -> subst(x, actual));
     }
 
-    private static boolean isSmall(final Term out) {
-        return out == null || out instanceof Param || out instanceof Const || fits(out);
+    int room() {
+        return w.g.limits.getTermSize();
     }
 
-    private static boolean fits(final Term t) {
-        return Sizes.fits(t, Sizes.MOST_NODES);
+    void tooLarge(final String lost) {
+        w.reached("termSize", room(), lost);
     }
 
-    private static Term smaller(final Term large) {
+    private boolean isSmall(final Term out) {
+        return out == null || out instanceof Param || out instanceof Const || Sizes.fits(out, room());
+    }
+
+    // Shared parts first; then, telling of it, the conditions dropped, and then the largest parts cut
+    private Term smaller(final Term large) {
         final Term compacted = Compacted.compact(large, 0);
-        if (fits(compacted)) {
+        if (Sizes.fits(compacted, room())) {
             return compacted;
         }
         final Term plain = Branches.withoutBranches(compacted, 0);
-        return fits(plain) ? plain : Pruning.pruned(plain, Sizes.MOST_NODES, 0);
+        if (Sizes.fits(plain, room())) {
+            tooLarge("a value put into a caller lost its conditions");
+            return plain;
+        }
+        tooLarge("a value put into a caller was cut, its largest parts unknown");
+        return Pruning.pruned(plain, room(), 0);
     }
 
     private Term call(final CallTo c, final Map<Integer, Term> actual) {

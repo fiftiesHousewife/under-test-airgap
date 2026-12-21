@@ -1,8 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -10,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /** Conditions repeated in a path, and conditions that can't hold together. */
 public final class Contradictions {
@@ -70,7 +67,7 @@ public final class Contradictions {
     }
 
     private static boolean holdsUnknown(final Condition c) {
-        return Stream.of(c.getLeft(), c.getRight()).anyMatch(t -> Terms.within(t).anyMatch(Unknown.class::isInstance));
+        return c.getLeft().holdsUnknown() || c.getRight() != null && c.getRight().holdsUnknown();
     }
 
     private static boolean opposed(final Condition c, final Condition d) {

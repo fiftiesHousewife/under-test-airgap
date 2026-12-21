@@ -45,6 +45,7 @@ final class RulesWriting {
                 "-Xss64m",
                 "-Xmx8g",
                 String.format(Locale.ROOT, "-XX:StartFlightRecording=duration=120s,filename=%s.jfr", paths),
+                String.format(Locale.ROOT, "-D%s=%s", WritePathsProgram.LIMITS_PROPERTY, cases.limits()),
                 "-cp",
                 System.getProperty("java.class.path"),
                 WritePathsProgram.class.getName(),

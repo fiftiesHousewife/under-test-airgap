@@ -23,7 +23,6 @@ import org.objectweb.asm.tree.MethodInsnNode;
 // size of is taken as a list of errors, and each add to it as an error site
 final class Contents {
 
-    private static final int MOST_HELD = 32;
     private static final Set<String> ADDS = new HashSet<>(Arrays.asList("add", "addLast", "addFirst", "offer", "push"));
 
     private final MethodWalk w;
@@ -110,7 +109,8 @@ final class Contents {
         final int k = elements.indexOf(value);
         if (k >= 0) {
             where.get(k).add(at);
-        } else if (elements.size() >= MOST_HELD) {
+        } else if (elements.size() >= w.g.limits.getElementsHeld()) {
+            w.reached("elementsHeld", w.g.limits.getElementsHeld(), "a list's or map's elements are unknown");
             overfull.add(made);
             held.remove(made);
             addedAt.remove(made);

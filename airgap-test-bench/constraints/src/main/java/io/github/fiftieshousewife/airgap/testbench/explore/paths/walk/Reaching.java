@@ -71,8 +71,8 @@ final class Reaching {
                 .filter(b -> counts(b, x, withBackEdges))
                 .forEach(b -> through(b, x, out));
         if (out.isCut()) {
-            w.g.summaries.bounds().reached(w.ref(), String.format(Locale.ROOT,
-                    "listed %d ways to instruction %d, and one for the rest", out.most(), x));
+            w.reached("ways", out.most(), String.format(Locale.ROOT,
+                    "one way to instruction %d stands for the rest", x));
         }
         return out.listed();
     }

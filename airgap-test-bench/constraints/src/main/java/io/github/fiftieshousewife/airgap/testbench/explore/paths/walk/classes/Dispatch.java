@@ -9,12 +9,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /**
- * The methods a call may run: the one the class or a superclass declares, or else each implementation in a subtype.
- * Of several implementations, those the endpoint's requests were recorded entering; where they entered none, as where
- * they failed before the call, all of a few, and of many, those whose annotations' text the request's handler loads.
+ * The methods a call may run. A static call, or a call of a constructor, a private method or a superclass's method,
+ * runs the one the class or a superclass declares. Another runs that one or any override of it in a subclass. Of
+ * several, those the endpoint's requests were recorded entering; where they entered none, as where they failed before
+ * the call, all of a few, and of many, those whose annotations' text the request's handler loads.
  */
 public final class Dispatch {
 
@@ -35,14 +37,28 @@ public final class Dispatch {
     }
 
     /** @return each method the call may run, as its class, name and descriptor */
+    public List<MethodRef> targetsOf(final MethodInsnNode call) {
+        final boolean exact = call.getOpcode() == Opcodes.INVOKESTATIC || call.getOpcode() == Opcodes.INVOKESPECIAL;
+        return exact ? declared(call.owner, call.name, call.desc) : targets(call.owner, call.name, call.desc);
+    }
+
+    /** @return each method a call on an object of the class may run, as its class, name and descriptor */
     public List<MethodRef> targets(final String owner, final String name, final String desc) {
+        final List<String> types = new ArrayList<>();
         final String declared = declaring(owner, name, desc);
-        final List<String> types = declared != null
-                ? Collections.singletonList(declared)
-                : chosen(implementations(owner, name, desc), name, desc);
-        return types.stream()
+        if (declared != null) {
+            types.add(declared);
+        }
+        types.addAll(implementations(owner, name, desc));
+        return chosen(types, name, desc).stream()
                 .map(t -> new MethodRef(t, name, desc))
                 .collect(Collectors.toList());
+    }
+
+    private List<MethodRef> declared(final String owner, final String name, final String desc) {
+        final String declared = declaring(owner, name, desc);
+        return declared == null ? Collections.emptyList()
+                : Collections.singletonList(new MethodRef(declared, name, desc));
     }
 
     private String declaring(final String owner, final String name, final String desc) {
@@ -61,7 +77,7 @@ public final class Dispatch {
         while (!todo.isEmpty()) {
             final String t = todo.poll();
             if (seen.add(t)) {
-                if (isConcrete(classes.method(t, name, desc))) {
+                if (isOverride(classes.method(t, name, desc))) {
                     impls.add(t);
                 }
                 todo.addAll(classes.subtypesOf(t));
@@ -88,6 +104,10 @@ public final class Dispatch {
 
     private static boolean isConcrete(final MethodNode m) {
         return m != null && (m.access & Opcodes.ACC_ABSTRACT) == 0;
+    }
+
+    private static boolean isOverride(final MethodNode m) {
+        return isConcrete(m) && (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0;
     }
 
     ClassIndex classIndex() {

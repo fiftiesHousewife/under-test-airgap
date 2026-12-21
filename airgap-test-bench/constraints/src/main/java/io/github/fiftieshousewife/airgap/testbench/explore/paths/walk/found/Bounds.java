@@ -4,8 +4,10 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Me
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 
 /**
  * The bounds path reading reached for one handler: how many, so a value worked out under one is not kept for others,
@@ -27,9 +29,21 @@ public final class Bounds {
         toldOf.add(String.format(Locale.ROOT, "%s.%s%s %s", where.getOwner(), where.getName(), where.getDesc(), bound));
     }
 
-    /** @return how many bounds were reached so far */
-    public int count() {
-        return times;
+    /**
+     * @param kept the values worked out already, by what each is of
+     * @return the value kept for the key, or worked out, and kept only where no bound was reached while it was
+     */
+    public <K, V> V keptWhereNoneReached(final Map<K, V> kept, final K key, final Supplier<V> resolve) {
+        final V known = kept.get(key);
+        if (known != null) {
+            return known;
+        }
+        final int before = times;
+        final V value = resolve.get();
+        if (times == before) {
+            kept.put(key, value);
+        }
+        return value;
     }
 
     /** @return each bound told of, in order */

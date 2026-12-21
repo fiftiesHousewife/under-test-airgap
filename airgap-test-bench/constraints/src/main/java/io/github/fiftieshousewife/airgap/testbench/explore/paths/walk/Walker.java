@@ -36,9 +36,6 @@ import org.objectweb.asm.tree.MethodNode;
 /** The paths from a handler to each error site its request may reach, read from the application's classes. */
 public final class Walker {
 
-    static final int MAX_DEPTH = 16;
-    static final int MOST_PATHS = 40_000;
-
     final ClassIndex classes;
     final ErrorMappers mappers;
     final TypeHierarchy types;
@@ -109,6 +106,7 @@ public final class Walker {
 
     public void limitedBy(final Limits given) {
         this.limits = given;
+        exceptionCodes.followingUpTo(given.getExceptionHops());
     }
 
     public void entered(final Set<MethodRef> methods) {

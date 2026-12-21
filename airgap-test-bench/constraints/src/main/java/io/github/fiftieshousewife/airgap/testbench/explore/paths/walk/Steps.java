@@ -30,12 +30,13 @@ final class Steps {
 
     Steps walked() {
         int i = 0;
-        for (; i < w.m.instructions.size() && w.paths.size() < Walker.MOST_PATHS; i++) {
+        final int most = w.g.limits.getPaths();
+        for (; i < w.m.instructions.size() && w.paths.size() < most; i++) {
             step(i);
         }
         if (i < w.m.instructions.size()) {
-            w.g.summaries.bounds().reached(w.ref(), String.format(Locale.ROOT,
-                    "stopped at %d paths at instruction %d of %d", Walker.MOST_PATHS, i, w.m.instructions.size()));
+            w.reached("paths", most, String.format(Locale.ROOT,
+                    "instructions %d to %d not read", i, w.m.instructions.size() - 1));
         }
         return this;
     }

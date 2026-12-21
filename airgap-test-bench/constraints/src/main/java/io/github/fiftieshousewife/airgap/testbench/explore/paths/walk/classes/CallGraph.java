@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -30,6 +31,7 @@ public final class CallGraph {
     private final Map<MethodRef, List<MethodRef>> callees = new LinkedHashMap<>();
     private final Map<MethodRef, Integer> distances = new LinkedHashMap<>();
     private final Map<MethodRef, Integer> groups;
+    private final List<MethodRef> atDepth = new ArrayList<>();
     private final MethodRef from;
 
     private CallGraph(final Dispatch dispatch, final MethodRef handler, final int deepest) {
@@ -76,12 +78,25 @@ public final class CallGraph {
         while (!next.isEmpty()) {
             final MethodRef m = next.removeFirst();
             final int d = distances.get(m);
-            callees.put(m, d < deepest ? calledBy(m) : Collections.emptyList());
+            callees.put(m, d < deepest ? calledBy(m) : leftCalling(m));
             callees.get(m)
                     .stream()
                     .filter(c -> distances.putIfAbsent(c, d + 1) == null)
                     .forEach(next::addLast);
         }
+    }
+
+    // A method at the most calls from the handler: its calls are not followed, and it is listed where it makes any
+    private List<MethodRef> leftCalling(final MethodRef m) {
+        if (!calledBy(m).isEmpty()) {
+            atDepth.add(m);
+        }
+        return Collections.emptyList();
+    }
+
+    /** @return each method at the most calls from the handler whose own calls are not followed */
+    public List<MethodRef> leftAtDepth() {
+        return Collections.unmodifiableList(atDepth);
     }
 
     private List<MethodRef> calledBy(final MethodRef m) {
