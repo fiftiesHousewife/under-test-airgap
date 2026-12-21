@@ -19,6 +19,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Compacted;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.KeptSubstitutions;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Pruning;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Sizes;
 import java.util.HashMap;
@@ -26,10 +27,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
-// A callee's terms with the caller's arguments put in place of its parameters, kept small enough to carry on
+// A callee's terms with the caller's arguments put in place of its parameters, kept small enough to carry on; each
+// shared term substituted once for the same arguments (see KeptSubstitutions)
 final class Substitution {
 
     private final Map<Class<?>, BiFunction<Term, Map<Integer, Term>, Term>> byKind = new HashMap<>();
+    private final KeptSubstitutions kept = new KeptSubstitutions();
 
     Substitution(final MethodWalk w) {
         byKind.put(Param.class, Substitution::parameter);
@@ -48,6 +51,10 @@ final class Substitution {
 
     // Interned before it is measured, so a term met before keeps the size counted on it then
     Term subst(final Term e, final Map<Integer, Term> actual) {
+        return kept.of(e, actual, x -> substitutedSmall(x, actual));
+    }
+
+    private Term substitutedSmall(final Term e, final Map<Integer, Term> actual) {
         final Term out = Terms.interned(substituted(e, actual));
         return isSmall(out) ? out : out.cutDown(large -> Terms.interned(smaller(large)));
     }
