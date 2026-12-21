@@ -123,6 +123,31 @@ A draft, for review before any code. It builds only what is missing, and calls t
 | 5. Loans | The trial application's loan create reaches a 2xx, and its variations are listed |
 | 6. Path reading's paths go | `Reaching`'s ways, `Lifting`'s pairing, `SitePaths`, the rules and triggers, and the limits that bounded them are removed |
 
+### Where it stands
+
+| Step | State |
+|---|---|
+| 1. The model and a method's graph | Done: `walk.graph`'s `GraphReading`, run in `MethodWalk.run`, tested on a fixture validator |
+| 2. The whole graph and its questions | Done: `HandlerGraph`, `Exits` and `Translating`. On the trial's loan product create, 958 methods and 1,336 tests, the graph and its ways out read in 0.1 s after path reading's 3.9 s; 842 tests read on the body in the handler's terms |
+| 3. Laying a request on the graph | Not started. The agent that recorded the trial's requests writes no comparison's number within its method, so a record matches a test by its line alone, and a line with several tests is ambiguous |
+
+What was learnt on the way, on the trial application kept running:
+
+- **A validator that records its errors in a builder.** The error is added inside the builder's method, so the
+  builder's test has two sides that both return. Which side fails shows only in the list's contents, which path
+  reading holds as a collection of each error with its conditions. A graph of tests needs the same: an edge that adds
+  to a list a later test throws on is a failure, and that is found in the caller, not in the builder.
+- **The solver inside the application works again on full paths.** With the dispatch of step 3 and the lifting of
+  step 4 removed, it chose bodies the trial application created a loan product, a client and a loan from, each sent
+  once as an ordinary request. Its path reading takes about 4 s for the loan product and 60 s for the loan outside the
+  application, 140 s inside it.
+- **Paths cut to their conditions on the body do worse.** Solving the loan product from its paths with every
+  condition not on the body dropped left 219 rules firing, against none on full paths: the dropped conditions keep
+  rules that can't hold together apart.
+- **Two wrong choices the real requests showed.** The solver leaves out a loan's principal to clear a check on the
+  disbursement date, and the application then takes a principal of 0; it sends a client inactive to clear a date
+  format check that the application, sent the same client active, doesn't fail.
+
 ## Words
 
 | Word | Meaning |
