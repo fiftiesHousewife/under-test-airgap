@@ -28,7 +28,8 @@ class RowsTakenAsMadeTest {
     private static final String START = "{\"productId\":1,\"clientId\":2,\"externalId\":\"x\",\"day\":\"2024-05-01\"}";
 
     @Test
-    @DisplayName("On an empty database the solve keeps the fields whose rows it takes as made, and says which they are")
+    @DisplayName("On an empty database the solve keeps the fields whose rows it takes as made, and says which they are"
+            + " and the site each is sent for")
     void keepsTheFieldsOfRowsTakenAsMade() throws ReflectiveOperationException, IOException {
         final ByteArrayOutputStream text = new ByteArrayOutputStream();
         final Solve solve = solve(new PrintStream(text, true, "UTF-8"));
@@ -37,7 +38,8 @@ class RowsTakenAsMadeTest {
         assertAll(
                 () -> assertThat(solve.body).containsKeys("productId", "clientId"),
                 () -> assertThat(new String(text.toByteArray(), StandardCharsets.UTF_8))
-                        .contains("taken as made: productId -> m_product", "taken as made: clientId -> m_client"));
+                        .contains("taken as made: productId -> m_product, sent for Lend.",
+                                "taken as made: clientId -> m_client, sent for Lend."));
     }
 
     @Test

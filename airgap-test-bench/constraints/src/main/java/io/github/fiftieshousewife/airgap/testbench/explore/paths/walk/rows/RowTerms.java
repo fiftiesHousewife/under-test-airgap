@@ -87,7 +87,7 @@ public final class RowTerms {
                 ? BodyPaths.path((BodyRead) c.getLeft()) : null;
     }
 
-    private static boolean isPresence(final Term t) {
+    static boolean isPresence(final Term t) {
         return t instanceof BodyRead && "has".equals(((BodyRead) t).getHow());
     }
 
@@ -124,7 +124,7 @@ public final class RowTerms {
         return t instanceof Const && ((Const) t).getValue() == null;
     }
 
-    private static boolean holds(final Condition c) {
+    static boolean holds(final Condition c) {
         return "==".equals(c.getOperator()) != isZero(((Const) c.getRight()).getValue());
     }
 

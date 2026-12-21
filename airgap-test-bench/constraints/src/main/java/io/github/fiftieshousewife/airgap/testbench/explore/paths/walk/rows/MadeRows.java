@@ -43,7 +43,8 @@ public final class MadeRows {
     /** @return each row taken as made, as the solve's log shows it */
     public List<String> described() {
         return made.stream()
-                .map(l -> String.format(Locale.ROOT, "%s -> %s", l.field, rows.entities.table(l.entity)))
+                .map(l -> String.format(Locale.ROOT, "%s -> %s, sent for %s", l.field, rows.entities.table(l.entity),
+                        l.neededFor))
                 .collect(Collectors.toList());
     }
 

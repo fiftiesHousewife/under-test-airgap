@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.DaysOfMonth;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Repaying;
@@ -72,6 +73,14 @@ class SolvingTest {
     void setsAFieldToTheConstantItEquals() {
         assertThat(InAppSolves.solved(new Repaying(), "create", "{\"dayOfMonth\":10,\"frequency\":2}"))
                 .startsWith("== Repaying -> {\"dayOfMonth\":10,\"frequency\":6}");
+    }
+
+    @Test
+    @DisplayName("A field left out with another that a check needs it sent with is left out together with it")
+    void leavesOutTwoFieldsTogetherWhereOneNeedsTheOther() {
+        assertThat(InAppSolves.solved(new DaysOfMonth(), "create",
+                        "{\"first\":10,\"second\":25,\"frequency\":2,\"term\":2}"))
+                .startsWith("== DaysOfMonth -> {\"frequency\":2,\"term\":2}");
     }
 
     static String dump() throws ReflectiveOperationException {

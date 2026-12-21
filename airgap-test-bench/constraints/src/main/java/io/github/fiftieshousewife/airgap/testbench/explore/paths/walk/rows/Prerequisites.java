@@ -59,13 +59,17 @@ public final class Prerequisites {
      * @return the rows of the fields the body must send, for the solve to take as made in the state they need
      */
     public MadeRows made(final List<PathTo> paths, final Map<String, Object> body) {
-        final Set<String> required = paths.stream()
-                .map(p -> needed(p, body))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        final Map<String, String> required = new LinkedHashMap<>();
+        paths.forEach(p -> {
+            final String f = needed(p, body);
+            if (f != null) {
+                required.putIfAbsent(f, p.getSite().getWhere());
+            }
+        });
         final List<Lookup> made = lookups(paths).values()
                 .stream()
-                .filter(l -> body.containsKey(l.field) && required.contains(l.field))
+                .filter(l -> body.containsKey(l.field) && required.containsKey(l.field))
+                .map(l -> l.sentFor(required.get(l.field)))
                 .collect(Collectors.toList());
         final Set<Condition> wrongState = Collections.newSetFromMap(new IdentityHashMap<>());
         made.forEach(l -> wrongState.addAll(states.conditions(paths, l)));
@@ -74,12 +78,18 @@ public final class Prerequisites {
 
     // The field a path's site needs the body to send: where some of its conditions are fields left out, none depends
     // on a row, and those on the body may hold, the first of those fields the body sends, as any one of them keeps the
-    // site from firing. A path that also depends on a row is a branch, and its field may be left out
+    // site from firing. A path that also depends on a row is a branch, and its field may be left out, as may a field
+    // the path also needs sent, as leaving it out keeps the site from firing too
     private String needed(final PathTo p, final Map<String, Object> body) {
+        final Set<String> sent = p.getConditions()
+                .stream()
+                .map(SentFields::of)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         final Set<String> leftOut = p.getConditions()
                 .stream()
                 .map(RowTerms::requiredField)
-                .filter(Objects::nonNull)
+                .filter(f -> f != null && !sent.contains(f))
                 .collect(Collectors.toSet());
         if (leftOut.isEmpty() || !othersMayHold(p)) {
             return null;

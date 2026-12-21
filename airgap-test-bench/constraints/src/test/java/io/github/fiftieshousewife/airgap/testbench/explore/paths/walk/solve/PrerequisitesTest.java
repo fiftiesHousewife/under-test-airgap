@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Join;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
@@ -63,6 +64,19 @@ class PrerequisitesTest {
     void leavesOutAValueNeededBothWays() {
         assertThat(of("{\"productId\":1,\"clientId\":2}").get(1).getState())
                 .noneMatch(state -> state.startsWith("vip"));
+    }
+
+    @Test
+    @DisplayName("A field checked only when it is sent need not be sent, so its row is not taken as made")
+    @SuppressWarnings("unchecked")
+    void makesNoRowForAFieldCheckedOnlyWhenSent() {
+        final String body = "{\"clientId\":2,\"groupId\":3}";
+        final List<PathTo> paths = WalkFixtures.walker()
+                .paths(Type.getInternalName(Join.class), "create", "(Ljava/lang/String;)Ljava/util/List;");
+        assertThat(new Prerequisites(new DbRows(WalkFixtures::walker), Evaluations.mayHold(body))
+                .made(paths, (Map<String, Object>) Json.parse(body))
+                .fields())
+                .containsExactly("clientId");
     }
 
     @Test

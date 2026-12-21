@@ -5,10 +5,14 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.SentFields;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 // The edits that might repair a path taken: for each field its conditions read, leaving it out, or setting it to a
 // value the conditions, the rows, the enums and the dates they compare with suggest
@@ -20,6 +24,29 @@ final class Edits {
     Edits(final Solve s) {
         this.s = s;
         this.values = new EditValues(s);
+    }
+
+    // A leave-out that breaks a path holding only while other fields are sent, widened to leave those out too, as a
+    // rule that one field needs another sent is met by leaving out both
+    Optional<Map.Entry<String, Map<String, Object>>> alsoLeavingOut(final Map.Entry<String, Map<String, Object>> edit,
+            final PathTo broken) {
+        final List<String> sent = broken.getConditions()
+                .stream()
+                .map(SentFields::of)
+                .filter(f -> f != null && s.bodyEdits.has(f))
+                .distinct()
+                .collect(Collectors.toList());
+        if (!edit.getKey().startsWith("leave out ") || sent.isEmpty()) {
+            return Optional.empty();
+        }
+        final Map<String, Object> edited = s.body;
+        try {
+            sent.forEach(f -> s.body = s.bodyEdits.with(f, null, true));
+            return Optional.of(new AbstractMap.SimpleEntry<>(
+                    edit.getKey() + " and leave out " + String.join(", ", sent), s.body));
+        } finally {
+            s.body = edited;
+        }
     }
 
     Map<String, Map<String, Object>> candidates(final PathTo p) {

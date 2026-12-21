@@ -12,9 +12,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-// One round of the repair loop: each edit the path that fires suggests is tried, an edit that breaks a path
-// earlier is dropped, one that breaks a check on the same field is paired with a second edit, and the edit leaving
-// fewest paths failing is kept
+// One round of the repair loop: each edit the path that fires suggests is tried; one that breaks an earlier path is
+// widened to leave out the fields that path needs sent, else dropped; one breaking a check on the same field is
+// paired with a second edit; the edit leaving fewest paths failing is kept
 final class Round {
 
     private static final Pattern OWN_FIELDS = Pattern.compile("p0\\.[\\w.$()]*?\\.(\\w+\\()");
@@ -60,16 +60,13 @@ final class Round {
     }
 
     private boolean isWorthShowing() {
-        return bestWhy != null && (bestWhy.endsWith("(undecided)") || isTraced());
+        return bestWhy != null && (bestWhy.endsWith("(undecided)")
+                || s.option("tried") != null && String.valueOf(p.getSite()).contains(s.option("tried")));
     }
 
     // No edit kept, or the best left the path undecided and made more paths fail than before
     private boolean isNoBetter(final int before) {
         return best == null || bestCount >= UNDECIDED && bestFiring > before + MORE_FIRING_ALLOWED;
-    }
-
-    private boolean isTraced() {
-        return s.option("tried") != null && String.valueOf(p.getSite()).contains(s.option("tried"));
     }
 
     private void tryEdit(final Map.Entry<String, Map<String, Object>> c) {
@@ -88,10 +85,9 @@ final class Round {
 
     // The edit as it is, paired with a second edit where it breaks a check on the same field, or none where it
     // breaks a path earlier or no second edit repairs that check
-    private Optional<Map.Entry<String, Map<String, Object>>> usable(final Change change) {
-        final Optional<Integer> broken = earlierClear.stream()
-                .filter(k -> s.judging.state(solving.paths.get(k)) == State.FIRES)
-                .findFirst();
+    private Optional<Map.Entry<String, Map<String, Object>>> usable(final Change first) {
+        final Change change = widened(first);
+        final Optional<Integer> broken = firstBroken();
         if (broken.isPresent()) {
             tries.add(change.getEdit().getKey() + ": breaks an earlier path "
                     + OWN_FIELDS.matcher(s.reports.describe(solving.paths.get(broken.get()))).replaceAll("$1"));
@@ -99,6 +95,20 @@ final class Round {
         }
         final Optional<PathTo> sameField = s.sameField.brokenOnSameField(solving.paths, change);
         return sameField.isPresent() ? paired(change, sameField.get()) : Optional.of(change.getEdit());
+    }
+
+    // The edit, or where it breaks an earlier path that needs other fields sent, the edit leaving those out too
+    private Change widened(final Change change) {
+        final Optional<Map.Entry<String, Map<String, Object>>> wider = firstBroken()
+                .flatMap(k -> s.edits.alsoLeavingOut(change.getEdit(), solving.paths.get(k)));
+        wider.ifPresent(w -> s.body = w.getValue());
+        return wider.map(w -> new Change(p, change.getBefore(), w)).orElse(change);
+    }
+
+    private Optional<Integer> firstBroken() {
+        return earlierClear.stream()
+                .filter(k -> s.judging.state(solving.paths.get(k)) == State.FIRES)
+                .findFirst();
     }
 
     private Optional<Map.Entry<String, Map<String, Object>>> paired(final Change change, final PathTo sameField) {

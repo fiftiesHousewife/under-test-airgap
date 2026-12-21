@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Examples;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.SolveOptions;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.MadeRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.UniqueValues;
@@ -77,10 +78,7 @@ final class Solve {
     }
 
     String option(final String name) {
-        final Object marker = realArgs.get(bodyAt) instanceof String
-                ? ((Map<?, ?>) Json.parse((String) realArgs.get(bodyAt))).get("__airgapSolve") : null;
-        final Object v = marker instanceof Map ? ((Map<?, ?>) marker).get(name) : null;
-        return v == null ? null : String.valueOf(v);
+        return SolveOptions.of(realArgs.get(bodyAt)).option(name);
     }
 
     // The request's constants are read from the handler, so its command's handler is the one a call dispatches to
@@ -136,8 +134,8 @@ final class Solve {
 
     // The paths left once the body, started from the API document's example, is solved
     private List<PathTo> solvedFrom(final List<PathTo> all, final Path document) throws IOException {
-        body = Examples.example(Json.parse(new String(Files.readAllBytes(document), StandardCharsets.UTF_8)),
-                call.getEndpoint());
+        body = SolveOptions.of(realArgs.get(bodyAt)).withGiven(Examples.example(
+                Json.parse(new String(Files.readAllBytes(document), StandardCharsets.UTF_8)), call.getEndpoint()));
         exampleBody = body;
         log.add("start: " + Json.write(body));
         if ("made".equals(option("rows"))) {
