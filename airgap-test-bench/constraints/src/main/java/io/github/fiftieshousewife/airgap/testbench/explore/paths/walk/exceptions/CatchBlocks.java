@@ -1,18 +1,16 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.TypeHierarchy;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TryCatchBlockNode;
 
 /** Which of a method's catch blocks around an instruction catches a type. */
 public final class CatchBlocks {
 
-    private final ClassIndex classes;
-    private final Throwables throwables;
+    private final TypeHierarchy types;
 
-    public CatchBlocks(final ClassIndex classes, final Throwables throwables) {
-        this.classes = classes;
-        this.throwables = throwables;
+    public CatchBlocks(final TypeHierarchy types) {
+        this.types = types;
     }
 
     /** @return whether a catch block of the method around the instruction catches the type */
@@ -24,22 +22,14 @@ public final class CatchBlocks {
         return i >= m.instructions.indexOf(t.start) && i < m.instructions.indexOf(t.end);
     }
 
-    // Exception stands for the checked exceptions a block catches: an unchecked one is caught by a block of its own
+    // A block for Exception catches any type but an error, as every other throwable is an exception, even one whose
+    // superclasses can't all be read
     private boolean catches(final TryCatchBlockNode t, final String type) {
-        return catchesAll(t) || "java/lang/Exception".equals(t.type) && !throwables.isRuntime(type)
-                || isA(type, t.type);
+        return catchesAll(t) || "java/lang/Exception".equals(t.type) && !types.isA(type, "java/lang/Error")
+                || types.isA(type, t.type);
     }
 
     private static boolean catchesAll(final TryCatchBlockNode t) {
         return t.type == null || "java/lang/Throwable".equals(t.type);
-    }
-
-    private boolean isA(final String type, final String caught) {
-        for (String x = type; x != null; x = classes.supers().get(x)) {
-            if (x.equals(caught)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

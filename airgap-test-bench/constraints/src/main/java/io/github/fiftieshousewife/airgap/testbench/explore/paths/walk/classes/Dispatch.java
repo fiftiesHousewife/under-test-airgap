@@ -39,7 +39,7 @@ public final class Dispatch {
     }
 
     private String declaring(final String owner, final String name, final String desc) {
-        for (String t = owner; t != null && classes.names().contains(t); t = classes.supers().get(t)) {
+        for (String t = owner; t != null && classes.names().contains(t); t = classes.superOf(t)) {
             if (isConcrete(classes.method(t, name, desc))) {
                 return t;
             }

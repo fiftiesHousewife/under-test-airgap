@@ -43,8 +43,9 @@ public final class ClassIndex {
         return Collections.unmodifiableSet(known);
     }
 
-    public Map<String, String> supers() {
-        return Collections.unmodifiableMap(superclasses);
+    /** @return the class's superclass, or null for a class that isn't the application's */
+    public String superOf(final String type) {
+        return superclasses.get(type);
     }
 
     public List<String> subtypesOf(final String type) {

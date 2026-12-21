@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exception
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Flow;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.TypeHierarchy;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -31,12 +32,12 @@ import org.objectweb.asm.tree.TypeInsnNode;
 public final class RefusedSaves {
 
     private final ErrorMappers mappers;
-    private final Throwables throwables;
+    private final TypeHierarchy types;
 
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The walk's own mappers and throwables, shared")
-    public RefusedSaves(final ErrorMappers mappers, final Throwables throwables) {
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The walk's own mappers and types, shared")
+    public RefusedSaves(final ErrorMappers mappers, final TypeHierarchy types) {
         this.mappers = mappers;
-        this.throwables = throwables;
+        this.types = types;
     }
 
     /**
@@ -75,7 +76,7 @@ public final class RefusedSaves {
     }
 
     private List<String> madeHere(final AbstractInsnNode x) {
-        return x.getOpcode() == Opcodes.NEW && throwables.isThrowable(((TypeInsnNode) x).desc)
+        return x.getOpcode() == Opcodes.NEW && types.isThrowable(((TypeInsnNode) x).desc)
                 ? Collections.singletonList(((TypeInsnNode) x).desc)
                 : Collections.emptyList();
     }

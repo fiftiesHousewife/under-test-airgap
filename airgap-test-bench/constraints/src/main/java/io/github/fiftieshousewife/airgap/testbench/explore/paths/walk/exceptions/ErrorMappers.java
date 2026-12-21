@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.TypeHierarchy;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -33,12 +34,14 @@ public final class ErrorMappers {
     private static final int PAST_ERROR_STATUS = 600;
 
     private final ClassIndex classes;
+    private final TypeHierarchy types;
     private final Map<String, String> codes = new HashMap<>();
     private final Map<String, String> statuses = new HashMap<>();
     private final Set<String> listed = new HashSet<>();
 
-    public ErrorMappers(final ClassIndex classes) {
+    public ErrorMappers(final ClassIndex classes, final TypeHierarchy types) {
         this.classes = classes;
+        this.types = types;
         new ArrayList<>(classes.names()).forEach(this::readMapper);
         new ArrayList<>(statuses.keySet()).forEach(this::readErrorTypes);
     }
@@ -57,23 +60,22 @@ public final class ErrorMappers {
      *     exception no mapper handles ends the request with one
      */
     public int statusOf(final String type) {
-        for (String t = type; t != null; t = classes.supers().get(t)) {
-            final String st = statuses.get(t);
-            if (st != null) {
-                return StatusNumbers.of(st);
-            }
-        }
-        return StatusNumbers.SERVER_ERROR;
+        return types.ancestors(type)
+                .stream()
+                .filter(statuses::containsKey)
+                .findFirst()
+                .map(t -> StatusNumbers.of(statuses.get(t)))
+                .orElse(StatusNumbers.SERVER_ERROR);
     }
 
     /** @return the code the mapper of the type or a superclass gives it, or null */
     public String codeOf(final String type) {
-        for (String t = type; t != null; t = classes.supers().get(t)) {
-            if (codes.containsKey(t)) {
-                return codes.get(t);
-            }
-        }
-        return null;
+        return types.ancestors(type)
+                .stream()
+                .filter(codes::containsKey)
+                .findFirst()
+                .map(codes::get)
+                .orElse(null);
     }
 
     private void readMapper(final String owner) {

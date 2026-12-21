@@ -93,7 +93,6 @@
 == Checked.chosen(I)V
 == Checked.linked(ZZ)Z
 == Thrown.parsed(Ljava/lang/String;)I
-   new IllegalArgumentException at Thrown.parsed:8 code=* ["empty"]  IF p1.isEmpty() != 0
 == Thrown.checked(I)V
    new IllegalArgumentException at Thrown.checked:18 code=* ["amount"]  IF p1 < 0
 == Thrown.coded(Ljava/lang/String;)V

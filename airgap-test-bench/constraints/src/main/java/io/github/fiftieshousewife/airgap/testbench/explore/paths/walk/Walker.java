@@ -8,10 +8,10 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Me
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RequestConstants;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SuperCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.TypeHierarchy;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.ErrorMappers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.ExceptionCodes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.StatusNumbers;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.Throwables;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
@@ -40,7 +40,7 @@ public final class Walker {
 
     final ClassIndex classes;
     final ErrorMappers mappers;
-    final Throwables throwables;
+    final TypeHierarchy types;
     final Dispatch dispatch;
     final ExceptionCodes exceptionCodes;
     final RowSaves rowSaves = new RowSaves(this::node);
@@ -55,8 +55,8 @@ public final class Walker {
      */
     public Walker(final Function<String, Optional<byte[]>> bytes, final Collection<String> classes) {
         this.classes = new ClassIndex(bytes, classes);
-        this.mappers = new ErrorMappers(this.classes);
-        this.throwables = new Throwables(this.classes.supers());
+        this.types = new TypeHierarchy(this.classes);
+        this.mappers = new ErrorMappers(this.classes, types);
         this.requestConstants = new RequestConstants(this.classes);
         this.dispatch = new Dispatch(this.classes, requestConstants);
         this.exceptionCodes = new ExceptionCodes(this.classes, mappers, this::superCall);

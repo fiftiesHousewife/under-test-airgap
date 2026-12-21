@@ -129,12 +129,12 @@ final class CallSites {
 
     private boolean isSuperCall(final Term recv, final MethodInsnNode mi) {
         return recv.equals(MethodWalk.THIS) && "<init>".equals(w.m.name)
-                && mi.owner.equals(w.g.classes.supers().get(w.owner));
+                && mi.owner.equals(w.g.classes.superOf(w.owner));
     }
 
     private boolean thrownSite(final int i, final MethodInsnNode mi) {
         final boolean declared = w.g.mappers.errorTypes().contains(mi.owner);
-        if (!w.g.throwables.isThrowable(mi.owner) && !declared) {
+        if (!w.g.types.isThrowable(mi.owner) && !declared) {
             return false;
         }
         final Term code = declared

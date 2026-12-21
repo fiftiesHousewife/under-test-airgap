@@ -38,9 +38,9 @@ final class Catching {
 
     Catching(final MethodWalk w) {
         this.w = w;
-        this.declared = new Declared(w.g.classes, w.g.throwables);
-        this.blocks = new CatchBlocks(w.g.classes, w.g.throwables);
-        this.refused = new RefusedSaves(w.g.mappers, w.g.throwables);
+        this.declared = new Declared(w.g.types);
+        this.blocks = new CatchBlocks(w.g.types);
+        this.refused = new RefusedSaves(w.g.mappers, w.g.types);
     }
 
     List<List<Condition>> caught(final int i) {

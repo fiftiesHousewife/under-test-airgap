@@ -76,7 +76,7 @@ public final class ExceptionCodes {
     }
 
     private Term up(final Made made, final SuperCall s, final int hops) {
-        final String parent = classes.supers().get(made.type);
+        final String parent = classes.superOf(made.type);
         if (s.getDescriptor() == null || !classes.names().contains(parent)) {
             return new Unknown("code");
         }
