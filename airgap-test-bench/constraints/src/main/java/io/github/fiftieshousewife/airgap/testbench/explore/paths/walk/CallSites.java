@@ -140,9 +140,11 @@ final class CallSites {
         final Term code = declared
                 ? w.values.args(i, mi.desc).stream().findFirst().orElse(new Unknown("code"))
                 : w.g.exceptionCodes.of(mi.owner, mi.desc, w.values.actuals(i, mi.desc, false));
-        w.g.siteTypes.put(w.where(i), declared ? null : mi.owner);
-        final String kind = "new " + simple(mi.owner);
-        w.sites.addSite(i, w.sites.at(i).kind(kind).code(code).arguments(w.values.args(i, mi.desc)));
+        w.sites.addSite(i, w.sites.at(i)
+                .kind("new " + simple(mi.owner))
+                .code(code)
+                .arguments(w.values.args(i, mi.desc))
+                .thrown(declared ? null : mi.owner));
         return true;
     }
 }

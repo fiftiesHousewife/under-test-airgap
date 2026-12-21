@@ -43,7 +43,6 @@ public final class Walker {
     final Throwables throwables;
     final Dispatch dispatch;
     final ExceptionCodes exceptionCodes;
-    final Map<String, String> siteTypes = new HashMap<>();
     final RowSaves rowSaves = new RowSaves(this::node);
     final Summaries summaries = new Summaries(this);
     private final RequestConstants requestConstants;
@@ -125,13 +124,13 @@ public final class Walker {
     }
 
     boolean clientError(final Site site) {
-        final String type = siteTypes.get(site.getWhere());
+        final String type = site.getThrown();
         return type == null || mappers.isClientError(type);
     }
 
     /** @return the status the site ends a request with: its exception's mapper's, and 400 for an error-list site */
     public int statusOf(final Site site) {
-        final String type = site.exceptionWith(siteTypes.get(site.getWhere()));
+        final String type = site.exception();
         return type == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(type);
     }
 

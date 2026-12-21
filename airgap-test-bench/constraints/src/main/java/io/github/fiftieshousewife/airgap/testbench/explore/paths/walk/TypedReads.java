@@ -32,6 +32,7 @@ final class TypedReads {
         final Term read = typed.getValue();
         final Site site = Site.builder()
                 .where(w.where(at))
+                .place(w.place(at))
                 .kind("wrong type")
                 .code(new Const("type." + typed.getKey()))
                 .arguments(Collections.singletonList(read))

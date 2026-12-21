@@ -7,6 +7,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -22,6 +23,13 @@ public final class WalkFixtures {
 
     public static Walker walker() {
         return Read.WALKER;
+    }
+
+    /** @return a walker given the fixtures' classes in the reverse of the order {@link #walker()} is given them */
+    public static Walker reversed() {
+        final List<String> names = classNames();
+        Collections.reverse(names);
+        return new Walker(WalkFixtures::bytesOf, names);
     }
 
     static List<PathTo> paths(final Class<?> type, final String name, final String descriptor) {

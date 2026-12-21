@@ -12,10 +12,12 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
-// The rules a person checked against the application's source, each found by its site and code, with each property it
-// gives: its kind, status and how it is decided equal, and its fields among the rule's
+// The rules a person checked against the application's source, each found by its site and code, and its arguments
+// where several rules share the site and code, with each property it gives: its kind, status and how it is decided
+// equal, and its fields among the rule's
 final class ExpectedRules {
 
+    private static final List<String> MATCHED = Arrays.asList("site", "code", "arguments");
     private static final List<String> EQUAL = Arrays.asList("kind", "status", "decided");
 
     private ExpectedRules() {
@@ -29,16 +31,17 @@ final class ExpectedRules {
     }
 
     private static Optional<JsonNode> ruleAt(final JsonNode file, final JsonNode expected) {
-        return StreamSupport.stream(file.path("rules").spliterator(), false)
-                .filter(r -> RuleChanges.keyOf(r).equals(RuleChanges.keyOf(expected)))
-                .findFirst();
+        final List<JsonNode> found = StreamSupport.stream(file.path("rules").spliterator(), false)
+                .filter(r -> MATCHED.stream().allMatch(p -> !expected.has(p) || expected.path(p).equals(r.path(p))))
+                .collect(Collectors.toList());
+        return found.size() == 1 ? Optional.of(found.get(0)) : Optional.empty();
     }
 
     private static List<String> unmet(final JsonNode expected, final Optional<JsonNode> rule) {
         final String key = RuleChanges.keyOf(expected);
         final List<String> out = new ArrayList<>();
         if (!rule.isPresent()) {
-            out.add(String.format(Locale.ROOT, "no rule: %s (%s)", key, expected.path("source").asText()));
+            out.add(String.format(Locale.ROOT, "no one rule: %s (%s)", key, expected.path("source").asText()));
             return out;
         }
         out.addAll(unequal(key, expected, rule.get()));

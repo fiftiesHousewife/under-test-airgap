@@ -50,14 +50,7 @@ final class Fields {
     }
 
     Term resolve(final String f, final Term recv) {
-        final FieldRead read = new FieldRead(f, recv);
-        final Term known = w.g.summaries.fieldValues.get(read);
-        if (known != null) {
-            return known;
-        }
-        final Term value = resolve(f, recv, 0);
-        w.g.summaries.fieldValues.put(read, value);
-        return value;
+        return w.g.summaries.fieldValue(new FieldRead(f, recv), () -> resolve(f, recv, 0));
     }
 
     private Term resolve(final String f, final Term recv, final int hops) {
@@ -65,7 +58,7 @@ final class Fields {
         if (known != null) {
             return known;
         }
-        if (recv instanceof Merge && hops < MOST_HOPS) {
+        if (recv instanceof Merge && withinHops(hops)) {
             return eachBranch(f, (Merge) recv, hops);
         }
         return isOurCall(recv, hops) ? viaCall(f, (CallTo) recv, hops) : new FieldRead(f, recv);
@@ -81,12 +74,12 @@ final class Fields {
     }
 
     private boolean isOurCall(final Term recv, final int hops) {
-        return hops <= MOST_HOPS && recv instanceof CallTo && w.g.classes.names().contains(((CallTo) recv).getOwner());
+        return recv instanceof CallTo && w.g.classes.names().contains(((CallTo) recv).getOwner()) && withinHops(hops);
     }
 
     private Term viaCall(final String f, final CallTo c, final int hops) {
         final MethodSummary s = onlyTarget(c);
-        if (!s.isReturnsThis() && !isMade(c)) {
+        if (!s.isReturnsThis() && !"<init>".equals(c.getName())) {
             return throughFactory(f, c, hops);
         }
         if (keeps(s, f)) {
@@ -102,10 +95,6 @@ final class Fields {
     private MethodSummary onlyTarget(final CallTo c) {
         final List<MethodRef> ts = w.g.dispatch.targets(c.getOwner(), c.getName(), c.getDescriptor());
         return ts.size() == 1 ? w.g.summary(ts.get(0), w.depth + 1) : MethodSummary.EMPTY;
-    }
-
-    private static boolean isMade(final CallTo c) {
-        return "<init>".equals(c.getName());
     }
 
     // A field of what a call returns, read in the called method's terms, through what it made, a branch point or
@@ -132,7 +121,15 @@ final class Fields {
     }
 
     private boolean isTooDeep(final int hops) {
-        return following >= MOST_FOLLOWED || hops >= MOST_HOPS;
+        return !withinHops(following < MOST_FOLLOWED ? hops : MOST_HOPS);
+    }
+
+    private boolean withinHops(final int hops) {
+        if (hops < MOST_HOPS) {
+            return true;
+        }
+        w.g.summaries.bounded();
+        return false;
     }
 
     // A field of an object just made holds what its constructor stored, final or not: a setter called on it before

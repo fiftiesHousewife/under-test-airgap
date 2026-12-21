@@ -4,11 +4,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
@@ -18,11 +19,15 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
 
-/** The application's classes: their names, superclasses, subtypes and annotations' text, each read when first asked. */
+/**
+ * The application's classes: their names, superclasses, subtypes and annotations' text, each read when first asked.
+ * Every list it gives is in the order of the classes' names, whatever order they were found in, so what path reading
+ * writes is the same from run to run and machine to machine.
+ */
 public final class ClassIndex {
 
     private final Function<String, Optional<byte[]>> bytes;
-    private final Set<String> known = new HashSet<>();
+    private final Set<String> known = new LinkedHashSet<>();
     private final Map<String, ClassNode> nodes = new HashMap<>();
     private final Map<String, List<String>> subtypes = new HashMap<>();
     private final Map<String, String> superclasses = new HashMap<>();
@@ -31,7 +36,7 @@ public final class ClassIndex {
     /** Indexes the application's classes, by their internal names, reading each file's bytes by its path. */
     public ClassIndex(final Function<String, Optional<byte[]>> bytes, final Collection<String> classes) {
         this.bytes = bytes;
-        classes.forEach(this::index);
+        new TreeSet<>(classes).forEach(this::index);
     }
 
     public Set<String> names() {
@@ -106,7 +111,7 @@ public final class ClassIndex {
         for (final String i : r.getInterfaces()) {
             subtypes.computeIfAbsent(i, ignoredK -> new ArrayList<>()).add(name);
         }
-        final Set<String> values = new HashSet<>();
+        final Set<String> values = new TreeSet<>();
         r.accept(annotationTexts(values), ClassReader.SKIP_CODE);
         if (!values.isEmpty()) {
             annotationValues.put(name, values);

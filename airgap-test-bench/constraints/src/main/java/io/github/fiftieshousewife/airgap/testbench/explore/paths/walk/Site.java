@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,17 +20,40 @@ public final class Site implements Serializable {
     public static final String DATA_INTEGRITY = "org/springframework/dao/DataIntegrityViolationException";
     private static final long serialVersionUID = 1L;
     private final String where;
+    private final String place;
     private final String kind;
     private final Term code;
     private final List<Term> arguments;
     private final String rethrownAs;
+    private final String thrown;
+    private final List<String> via;
 
     /**
-     * @param thrown the exception path reading read the site throws, if it read one
-     * @return the exception the site ends the request with: a null use's; a saved row's, which is what a catch block
-     *     around it throws in place of the database's refusal, else the repository's; else the one thrown
+     * @return what tells the site from every other: its instruction, its kind there, and the calls from the handler
+     *     that reached it, so a check in a method many callers share is a site for each call that reached it
      */
-    public String exceptionWith(final String thrown) {
+    public String key() {
+        return place + " " + kind + " " + calls();
+    }
+
+    /** @return the site as a caller sees it, reached through the caller's call at the place given */
+    public Site through(final String call) {
+        final List<String> calls = new ArrayList<>();
+        calls.add(call);
+        calls.addAll(calls());
+        return toBuilder().via(calls).build();
+    }
+
+    private List<String> calls() {
+        return via == null ? Collections.emptyList() : via;
+    }
+
+    /**
+     * @return the exception the site ends the request with: a null use's; a saved row's, which is what a catch block
+     *     around it throws in place of the database's refusal, else the repository's; else the one it throws, or none
+     *     for a site that adds to a list of errors
+     */
+    public String exception() {
         if (NULL_USE.equals(kind)) {
             return NULL_POINTER;
         }

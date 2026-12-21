@@ -74,8 +74,8 @@ final class Catching {
         return w.g.dispatch.targets(mi.owner, mi.name, mi.desc)
                 .stream()
                 .flatMap(t -> w.g.summary(t, w.depth + 1).getPaths().stream())
-                .filter(p -> w.g.siteTypes.get(p.getSite().getWhere()) != null)
-                .map(p -> new RefusedSaves.Thrown(w.g.siteTypes.get(p.getSite().getWhere()), p.getConditions()))
+                .filter(p -> p.getSite().getThrown() != null)
+                .map(p -> new RefusedSaves.Thrown(p.getSite().getThrown(), p.getConditions()))
                 .collect(Collectors.toList());
     }
 

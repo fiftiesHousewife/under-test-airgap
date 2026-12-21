@@ -39,7 +39,7 @@
           "descriptor": {"type": "string", "description": "The handler's descriptor."},
           "expected": {
             "type": "array",
-            "description": "Rules a person checked against the application's source. One that path reading writes otherwise fails the test: a defect in path reading.",
+            "description": "Rules a person checked against the application's source, each matched to the one rule with its site, code and any arguments given. One that path reading writes otherwise, or doesn't write, fails the test: a defect in path reading.",
             "items": {
               "type": "object",
               "required": ["site", "code", "source"],
@@ -47,6 +47,7 @@
               "properties": {
                 "site": {"type": "string", "description": "The rule's site, as the rules file writes it."},
                 "code": {"type": "string", "description": "The rule's code, as the rules file writes it."},
+                "arguments": {"type": "array", "items": {"type": "string"}, "description": "The rule's arguments, as the rules file writes them, where several rules share the site and code: one site in a method many callers share has a rule for each way it is reached."},
                 "kind": {"enum": ["prerequisite", "required", "conditionally required", "simple", "complex", "not on the body"], "description": "The rule's kind, as the rules file writes it."},
                 "status": {"type": "integer"},
                 "decided": {"type": "string", "description": "How the rule is decided, as the rules file writes it."},

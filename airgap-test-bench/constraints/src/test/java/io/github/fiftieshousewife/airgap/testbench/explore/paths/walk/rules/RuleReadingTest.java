@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Apply;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.SharedCheck;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Categories.Category;
@@ -25,13 +26,20 @@ class RuleReadingTest {
     private static final RuleReading READING = new RuleReading(WalkFixtures.walker());
 
     @Test
-    @DisplayName("Each error site gives one rule, however many paths reach it")
-    void givesOneRuleForEachSite() {
-        final long sites = APPLY.stream()
-                .map(p -> p.getSite().getWhere())
-                .distinct()
-                .count();
-        assertThat(READING.of(APPLY)).hasSize((int) sites);
+    @DisplayName("No two rules hold the same check: a site, its code and the fields it checks")
+    void givesOneRuleForEachCheck() {
+        assertThat(READING.of(APPLY))
+                .extracting(r -> r.getSite() + " " + r.getCode() + " " + r.getArguments() + " " + r.getFields())
+                .doesNotHaveDuplicates();
+    }
+
+    @Test
+    @DisplayName("A helper's check gives a rule for each field it checks, and one for a field it checks twice")
+    void keepsAHelpersChecksOnTwoFieldsApart() {
+        final List<Rule> rules = READING.of(WalkFixtures.walker()
+                .paths(Type.getInternalName(SharedCheck.class), "create", CREATE));
+        assertThat(rules).extracting(Rule::getFields)
+                .containsExactlyInAnyOrder(Collections.singletonList("name"), Collections.singletonList("owner"));
     }
 
     @Test

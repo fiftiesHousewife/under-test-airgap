@@ -38,7 +38,8 @@ final class Lifting {
         }
         final Map<Integer, Term> actual = w.values.actuals(i, indy.desc, true);
         use.itemOf(i, h).ifPresent(item -> actual.put((Type.getArgumentsAndReturnSizes(indy.desc) >> 2) - 1, item));
-        final MethodSummary s = w.g.summary(new MethodRef(h.getOwner(), h.getName(), h.getDesc()), w.depth + 1);
+        final MethodSummary s = w.g.summary(new MethodRef(h.getOwner(), h.getName(), h.getDesc()), w.depth + 1)
+                .through(w.place(i));
         final List<Condition> extra = use.after(i);
         lift(s, actual, () -> withExtra(w.reaching.reach(i), extra));
     }

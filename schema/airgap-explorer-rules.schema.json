@@ -12,7 +12,7 @@
     "disagreements": {"type": "array", "items": {"type": "string"}, "description": "Where the entities' annotations and the database's catalog differ on a column of a saved row the body reaches, or on a unique key over several columns: the rules are the catalog's, and each difference is listed for a person to read. Empty where the catalog wasn't read."},
     "rules": {
       "type": "array",
-      "description": "One rule for each error site, in the order of the sites' places.",
+      "description": "One rule for each check, in the order of the sites' places: a check is an error site's instruction with the code it reports and the fields it checks once lifted to the handler, so a check in a method many callers share is a rule for each field, the same check on the same field reached by many calls is one, and two sites on one line are two.",
       "items": {
         "type": "object",
         "required": ["site", "code", "arguments", "status", "kind", "fields", "triggers", "cases", "decided"],

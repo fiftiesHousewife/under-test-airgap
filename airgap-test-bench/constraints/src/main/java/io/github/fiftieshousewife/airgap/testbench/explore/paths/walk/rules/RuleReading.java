@@ -20,9 +20,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * An endpoint's paths turned into rules, one for each error site, the paths to it merged: their kinds, one where they
- * agree and complex where they differ; the fields any of them checks; the conditions on other fields each is checked
- * under; and each path's own check, once, as a case.
+ * An endpoint's paths turned into rules, one for each check: an error site's instruction, with the code it reports and
+ * the fields it checks there, so a check a validator shared by many fields makes is a rule for each field, and the
+ * same check reached by many calls is one. The paths to it are merged: their kinds, one where they agree and complex
+ * where they differ; the conditions on other fields each is checked under; and each path's own check, once, as a case.
  */
 public final class RuleReading {
 
@@ -41,16 +42,22 @@ public final class RuleReading {
 
     /**
      * @param paths an endpoint's paths to its error sites
-     * @return a rule for each site, in the order of the sites' places
+     * @return a rule for each check, in the order of their sites' places
      */
     public List<Rule> of(final List<PathTo> paths) {
         return paths.stream()
                 .filter(p -> !Site.ROW_SAVED.equals(p.getSite().getKind()))
-                .collect(Collectors.groupingBy(p -> p.getSite().getWhere(), TreeMap::new, Collectors.toList()))
+                .collect(Collectors.groupingBy(this::checkOf, TreeMap::new, Collectors.toList()))
                 .values()
                 .stream()
                 .map(this::ruleOf)
                 .collect(Collectors.toList());
+    }
+
+    private String checkOf(final PathTo p) {
+        final Site site = p.getSite();
+        return String.join(" ", site.getPlace(), site.getKind(), Codes.render(site.getCode()),
+                String.valueOf(new TreeSet<>(kinds.checkedBy(p))));
     }
 
     private Rule ruleOf(final List<PathTo> atSite) {

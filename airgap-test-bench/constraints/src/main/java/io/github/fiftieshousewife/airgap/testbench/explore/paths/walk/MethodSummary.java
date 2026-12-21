@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unkn
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -28,4 +29,12 @@ public final class MethodSummary {
     private final String superDescriptor;
     private final List<DeferredCall> deferred;
 
+    /** @return the summary as a caller sees it through its call at the place given: each site reached through it */
+    public MethodSummary through(final String call) {
+        return paths.isEmpty() ? this : toBuilder()
+                .paths(paths.stream()
+                        .map(p -> new PathTo(p.getConditions(), p.getSite().through(call)))
+                        .collect(Collectors.toList()))
+                .build();
+    }
 }

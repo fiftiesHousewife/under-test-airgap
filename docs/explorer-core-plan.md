@@ -136,9 +136,20 @@ file, with its JSON Schema in `schema/`. The paths file is a binary cache, stamp
 classes and of path reading's version, and written again when either changes. The rules file is the record people
 read, the one the solve chooses the body from, and the one each step's "done when" checks.
 
-There is one rule for each site. Paths that differ only in conditions off the body (the user's rights, the tenant, a
-setting of a row the chain made) are merged, and each distinct condition on the body that reaches the site is a case.
-Each rule holds:
+Path reading writes the same file from the same classes, whatever order they are found in. Classes are read in the
+order of their names, so each class's subtypes, and the implementations a call may run, come in that order. A method's
+summary is kept only under what it depends on, so it is the same whichever caller reached it first: by its method, by
+its method and depth where a call under it was cut at the deepest, and not at all where it calls back into a method
+its callers are walking. A field's value is kept only where no bound was reached while it was followed. A test walks
+the fixtures with their classes listed in reverse and compares the files, and the trial of a real application's rules
+runs path reading twice and compares them.
+
+There is one rule for each check: an error site's instruction, with the code it reports and the fields it checks
+there once lifted to the handler. A check in a method many callers share, such as a validator's "not null" called once
+for each field, is a rule for each field; the same check on the same field reached by many calls is one; two sites on
+one line are two. Paths that
+differ only in conditions off the body (the user's rights, the tenant, a setting of a row the chain made) are merged,
+and each distinct condition on the body that reaches the site is a case. Each rule holds:
 
 | Part | Example |
 |---|---|

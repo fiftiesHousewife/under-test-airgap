@@ -92,6 +92,11 @@ final class MethodWalk {
         return simple(owner) + "." + m.name + ":" + values.line(i);
     }
 
+    // The instruction in full, which no other shares: where names its line, which several may share
+    String place(final int i) {
+        return owner + "." + m.name + m.desc + "@" + i;
+    }
+
     // A method of a class, as the walk reads it
     static final class Walked {
 

@@ -14,7 +14,7 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
-// How one rules file differs from another, rule by rule: each rule only one holds, by its site and code, and each
+// How one rules file differs from another, rule by rule: each rule only one holds, by its key, and each
 // property a rule both hold has with another value; then each disagreement only one lists
 final class RuleChanges {
 
@@ -32,8 +32,9 @@ final class RuleChanges {
         return out;
     }
 
+    // A rule's site, code and arguments: a site in a method many callers share has a rule for each way it is reached
     static String keyOf(final JsonNode rule) {
-        return rule.path("site").asText() + " | " + rule.path("code").asText();
+        return rule.path("site").asText() + " | " + rule.path("code").asText() + " | " + rule.path("arguments");
     }
 
     private static List<String> changedRules(final Map<String, JsonNode> was, final Map<String, JsonNode> is) {

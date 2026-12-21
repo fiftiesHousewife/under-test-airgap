@@ -4,7 +4,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Bo
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PresentFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -34,7 +33,7 @@ final class Sites {
     }
 
     Site.SiteBuilder at(final int i) {
-        return Site.builder().where(w.where(i));
+        return Site.builder().where(w.where(i)).place(w.place(i));
     }
 
     void addSite(final int i, final Site.SiteBuilder builder, final Condition... more) {
@@ -74,7 +73,7 @@ final class Sites {
                 .filter(p -> !presentHere(p, i, actual))
                 .map(p -> withCatch(i, p))
                 .collect(Collectors.toList());
-        return kept.equals(s.getPaths()) ? s : s.toBuilder().paths(kept).build();
+        return s.toBuilder().paths(kept).build().through(w.place(i));
     }
 
     private PathTo withCatch(final int i, final PathTo p) {
@@ -130,8 +129,7 @@ final class Sites {
     }
 
     private void keep(final PathTo kept) {
-        final String key = kept.getSite().getWhere() + Codes.render(kept.getSite().getCode())
-                + kept.getSite().getArguments() + kept.getSite().getRethrownAs();
+        final String key = kept.getSite().key();
         final Set<Condition> mine = new HashSet<>(kept.getConditions());
         final List<PathTo> same = toSite.computeIfAbsent(key, ignoredK -> new ArrayList<>());
         if (same.stream().anyMatch(o -> mine.containsAll(o.getConditions()))) {
