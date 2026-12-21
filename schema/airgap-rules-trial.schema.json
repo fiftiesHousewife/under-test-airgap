@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-rules-trial.schema.json",
+  "title": "A trial of path reading's rules on a real application",
+  "description": "The cases TrialRulesTest reads, given as -Pairgap.rulesTrial: the application's class folders, the endpoints whose rules path reading writes, and the rules a person checked against the application's source. Kept outside this repo with the application, so the repo holds no application's name. Each path is taken from this file's folder. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["classFolders", "approved", "results", "endpoints"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "classFolders": {
+      "type": "string",
+      "description": "The file listing the application's class folders, as WritePathsProgram reads it."
+    },
+    "standInServers": {
+      "type": "string",
+      "description": "The agent's file of the stand-in's H2 servers, calls-h2-servers.jsonl, for the database's rules to be read from its catalog; left out, they are read from the entities' annotations."
+    },
+    "approved": {
+      "type": "string",
+      "description": "The folder of each endpoint's approved rules file, <name>.rules.json. An approved copy marks changes only: what a rule should be is in expected."
+    },
+    "results": {
+      "type": "string",
+      "description": "The folder each run writes its paths, rules, log and JFR recording into."
+    },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "owner", "method", "descriptor"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "description": "The endpoint's name in the results, such as loans."},
+          "owner": {"type": "string", "description": "The handler's class, by its internal name."},
+          "method": {"type": "string", "description": "The handler's method."},
+          "descriptor": {"type": "string", "description": "The handler's descriptor."},
+          "expected": {
+            "type": "array",
+            "description": "Rules a person checked against the application's source. One that path reading writes otherwise fails the test: a defect in path reading.",
+            "items": {
+              "type": "object",
+              "required": ["site", "code", "source"],
+              "additionalProperties": false,
+              "properties": {
+                "site": {"type": "string", "description": "The rule's site, as the rules file writes it."},
+                "code": {"type": "string", "description": "The rule's code, as the rules file writes it."},
+                "kind": {"enum": ["prerequisite", "required", "conditionally required", "simple", "complex", "not on the body"], "description": "The rule's kind, as the rules file writes it."},
+                "status": {"type": "integer"},
+                "decided": {"type": "string", "description": "How the rule is decided, as the rules file writes it."},
+                "fields": {"type": "array", "items": {"type": "string"}, "description": "Body fields the rule must list among its own."},
+                "source": {"type": "string", "description": "Where in the application's source the rule was checked, as file:line, with why it holds."}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
