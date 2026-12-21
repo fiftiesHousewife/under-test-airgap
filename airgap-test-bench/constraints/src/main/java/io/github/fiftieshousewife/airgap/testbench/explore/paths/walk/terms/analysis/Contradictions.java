@@ -1,0 +1,54 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Conditions repeated in a path, and conditions that can't hold together. */
+public final class Contradictions {
+
+    private static final Map<String, String> OPPOSITE = opposites();
+
+    private Contradictions() {
+    }
+
+    /** @return the conditions with each repeated one kept once, at its last place */
+    public static List<Condition> merged(final List<Condition> tagged) {
+        final Map<Condition, Condition> by = new LinkedHashMap<>();
+        for (int k = tagged.size() - 1; k >= 0; k--) {
+            final Condition c = tagged.get(k);
+            final Condition seen = by.get(c);
+            by.put(c, seen == null ? c : seen);
+        }
+        final List<Condition> conds = new ArrayList<>(by.values());
+        Collections.reverse(conds);
+        return conds;
+    }
+
+    /** @return whether one operator is the other's opposite */
+    public static boolean contradicts(final String x, final String y) {
+        return OPPOSITE.containsKey(x) && OPPOSITE.get(x).equals(y);
+    }
+
+    private static Map<String, String> opposites() {
+        final Map<String, String> opposite = new HashMap<>();
+        opposite.put("==", "!=");
+        opposite.put("<", ">=");
+        opposite.put(">", "<=");
+        return opposite;
+    }
+
+    /** @return whether any two of the conditions compare the same terms with opposite operators */
+    public static boolean contradicts(final List<Condition> conds) {
+        return conds.stream().anyMatch(c -> conds.stream().anyMatch(d -> opposed(c, d)));
+    }
+
+    private static boolean opposed(final Condition c, final Condition d) {
+        return c.getLeft().equals(d.getLeft()) && c.getRight() != null && c.getRight().equals(d.getRight())
+                && contradicts(c.getOperator(), d.getOperator());
+    }
+}

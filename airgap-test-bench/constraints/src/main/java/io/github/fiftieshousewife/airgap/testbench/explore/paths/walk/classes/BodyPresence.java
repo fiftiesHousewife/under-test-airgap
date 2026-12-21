@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.Set;
 import java.util.TreeSet;
@@ -43,10 +44,15 @@ public final class BodyPresence {
         return c != null && "==".equals(c.getOperator()) ? checked(c) : null;
     }
 
-    // The one member a comparison with zero or null reads
+    /** @return the parameter's name, or the path of the one member the term reads, or an empty text for neither */
+    public static String keyOf(final Term t) {
+        return t instanceof Param ? t.toString() : pathOf(t);
+    }
+
+    // The one member or parameter a comparison with zero or null reads
     private static String checked(final Condition c) {
         final boolean checks = ZERO.equals(c.getRight()) || NULL.equals(c.getRight());
-        final String path = pathOf(c.getLeft());
+        final String path = keyOf(c.getLeft());
         return checks && !path.isEmpty() ? path : null;
     }
 }

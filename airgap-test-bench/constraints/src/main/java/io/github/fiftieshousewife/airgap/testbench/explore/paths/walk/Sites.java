@@ -5,14 +5,14 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Pr
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Contradictions;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,8 +22,6 @@ import java.util.stream.Collectors;
 // The paths a method keeps: each with its terms made canonical, its repeated conditions dropped, none that contradicts
 // itself, and none that another path to the same site already covers
 final class Sites {
-
-    private static final Map<String, String> OPPOSITE = opposites();
 
     final PresentFields present;
     private final MethodWalk w;
@@ -77,12 +75,30 @@ final class Sites {
         return kept.size() == s.getPaths().size() ? s : s.toBuilder().paths(kept).build();
     }
 
+    // A null use of a value every way here checked present
     private boolean presentHere(final PathTo p, final int i, final Map<Integer, Term> actual) {
         return Site.NULL_USE.equals(p.getSite().getKind()) && present.isPresent(
-                BodyPresence.pathOf(w.substitution.subst(p.getSite().getArguments().get(0), actual)), i);
+                BodyPresence.keyOf(w.substitution.subst(p.getSite().getArguments().get(0), actual)), i);
+    }
+
+    // A null use of a value that here can't be absent, such as a list the code made
+    private boolean cannotBeNull(final PathTo p) {
+        return Site.NULL_USE.equals(p.getSite().getKind()) && !mayBeAbsent(p.getSite().getArguments().get(0));
+    }
+
+    // A member the body may lack, or, below the handler, a parameter of this method other than this
+    boolean mayBeAbsent(final Term value) {
+        return BodyPresence.mayBeAbsent(value) || w.depth > 0 && isParameter(value);
+    }
+
+    private boolean isParameter(final Term value) {
+        return value instanceof Param && (w.isStatic() || ((Param) value).getSlot() != 0);
     }
 
     void add(final PathTo p) {
+        if (cannotBeNull(p)) {
+            return;
+        }
         final List<Condition> tagged = p.getConditions()
                 .stream()
                 .map(c -> c.on(w.g.canon(c.getLeft()), w.g.canon(c.getRight())))
@@ -90,43 +106,10 @@ final class Sites {
         if (tagged.stream().anyMatch(c -> Boolean.FALSE.equals(Constants.constant(c)))) {
             return;
         }
-        final List<Condition> conds = merged(tagged);
-        if (!contradicts(conds)) {
+        final List<Condition> conds = Contradictions.merged(tagged);
+        if (!Contradictions.contradicts(conds)) {
             keep(new PathTo(conds, p.getSite()));
         }
-    }
-
-    static List<Condition> merged(final List<Condition> tagged) {
-        final Map<Condition, Condition> by = new LinkedHashMap<>();
-        for (int k = tagged.size() - 1; k >= 0; k--) {
-            final Condition c = tagged.get(k);
-            final Condition seen = by.get(c);
-            by.put(c, seen == null ? c : seen);
-        }
-        final List<Condition> conds = new ArrayList<>(by.values());
-        Collections.reverse(conds);
-        return conds;
-    }
-
-    static boolean contradicts(final String x, final String y) {
-        return OPPOSITE.containsKey(x) && OPPOSITE.get(x).equals(y);
-    }
-
-    private static Map<String, String> opposites() {
-        final Map<String, String> opposite = new HashMap<>();
-        opposite.put("==", "!=");
-        opposite.put("<", ">=");
-        opposite.put(">", "<=");
-        return opposite;
-    }
-
-    private static boolean contradicts(final List<Condition> conds) {
-        return conds.stream().anyMatch(c -> conds.stream().anyMatch(d -> opposed(c, d)));
-    }
-
-    private static boolean opposed(final Condition c, final Condition d) {
-        return c.getLeft().equals(d.getLeft()) && c.getRight() != null && c.getRight().equals(d.getRight())
-                && contradicts(c.getOperator(), d.getOperator());
     }
 
     private void keep(final PathTo kept) {

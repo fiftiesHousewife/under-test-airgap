@@ -63,10 +63,10 @@ final class CallSites {
     // where every way to it checked the value is present. After it, the value is present
     private void nullUse(final int i, final MethodInsnNode mi) {
         final Term recv = receiverOf(i, mi);
-        if (recv == null || !BodyPresence.mayBeAbsent(recv)) {
+        if (recv == null || !w.sites.mayBeAbsent(recv)) {
             return;
         }
-        final String path = BodyPresence.pathOf(recv);
+        final String path = BodyPresence.keyOf(recv);
         if (!w.sites.present.isPresent(path, i)) {
             w.sites.addSite(i, w.sites.at(i).kind(Site.NULL_USE).code(new Const(Site.NULL_POINTER))
                     .arguments(Collections.singletonList(recv)), new Condition("==", recv, new Const(null)));

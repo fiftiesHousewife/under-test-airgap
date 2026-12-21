@@ -48,4 +48,13 @@ class NullUsesTest {
     void findsNoNullUseOfAMemberUsedBefore() {
         assertThat(nullUses(Ordered.class)).noneMatch(u -> u.startsWith("Ordered.later:20 [body[b]]"));
     }
+
+    @Test
+    @DisplayName("A member passed to a method that calls on it is a null use, unless checked first or never absent")
+    void findsANullUseOfAMemberPassedOn() {
+        assertThat(nullUses(Ordered.PassedOn.class)).singleElement()
+                .asString()
+                .contains("amountOf:")
+                .endsWith(" [body[principal]]");
+    }
 }
