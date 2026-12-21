@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.HandlerMethod;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.calls.Analysed;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Overloaded;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Overloaded;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +20,7 @@ class HandlerMethodTest {
         assertAll(
                 () -> assertThat(HandlerMethod.of(CLASSES, Overloaded.class.getName() + ".create"))
                         .contains(new HandlerMethod(
-                                "io/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/Overloaded",
+                                "io/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/calls/Overloaded",
                                 "create",
                                 "(Ljava/lang/String;Z)Ljava/lang/String;")),
                 () -> assertThat(HandlerMethod.of(CLASSES, Overloaded.class.getName() + ".missing")).isEmpty(),

@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.objectweb.asm.tree.ClassNode;
@@ -35,7 +36,6 @@ import org.objectweb.asm.tree.MethodNode;
 /** The paths from a handler to each error site its request may reach, read from the application's classes. */
 public final class Walker {
 
-    static final int MOST_HELD = 32;
     static final int MAX_DEPTH = 16;
     static final int MOST_PATHS = 40_000;
 
@@ -110,6 +110,10 @@ public final class Walker {
         return types.declaresOutside(owner, name, desc);
     }
 
+    public void entered(final Set<MethodRef> methods) {
+        dispatch.entered(methods);
+    }
+
     public List<MethodRef> targets(final String owner, final String name, final String desc) {
         return dispatch.targets(owner, name, desc);
     }
@@ -122,11 +126,6 @@ public final class Walker {
     /** @return what the method returns, stores and fails with, by its parameters, its calls cut by its call graph */
     public MethodSummary summary(final MethodRef method, final int depth) {
         return summaries.ofRoot(method, depth);
-    }
-
-    boolean clientError(final Site site) {
-        final String type = site.getThrown();
-        return type == null || mappers.isClientError(type);
     }
 
     /** @return the status the site ends a request with: its exception's mapper's, and 400 for an error-list site */

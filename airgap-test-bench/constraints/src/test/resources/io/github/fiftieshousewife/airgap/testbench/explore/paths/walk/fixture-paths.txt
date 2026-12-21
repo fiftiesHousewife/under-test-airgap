@@ -21,7 +21,7 @@
    new IllegalArgumentException at Lambdas.lambda$each$0:15 code=* ["amount.over.limit"]  IF p2 > p1
 == Lambdas.passed(II)V
    new IllegalArgumentException at Lambdas.lambda$passed$0:24 code=* ["amount.over.limit"]  IF p2 != 0 & p2 > p1
-== Lambdas.referred(Lio/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/Lambdas$Limits;I)V
+== Lambdas.referred(Lio/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/calls/Lambdas$Limits;I)V
    new IllegalArgumentException at Lambdas$Limits.check:43 code=* ["amount.over.most"]  IF p2 != 0 & p2 > p1.most
 == Lambdas.whenSet(ILjava/util/function/IntConsumer;)V
 == JsonBody.submit(Ljava/lang/String;)V

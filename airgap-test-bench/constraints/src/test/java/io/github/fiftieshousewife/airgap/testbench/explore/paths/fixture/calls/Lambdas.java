@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls;
 
 import java.util.Optional;
 import java.util.function.IntConsumer;

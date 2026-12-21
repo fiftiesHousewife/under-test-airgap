@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Commands;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Commands;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.ClientRepository;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows.ProductRepository;
 import java.util.Optional;

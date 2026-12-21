@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;

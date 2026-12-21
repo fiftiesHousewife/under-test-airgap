@@ -12,8 +12,9 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.MethodNode;
 
 /**
- * The methods a call may run: the one the class or a superclass declares, or else each implementation in a subtype;
- * of many implementations, those whose annotations' text the request's handler names.
+ * The methods a call may run: the one the class or a superclass declares, or else each implementation in a subtype.
+ * Of several implementations, those the endpoint's requests were recorded entering; where they entered none, as where
+ * they failed before the call, all of a few, and of many, those whose annotations' text the request's handler loads.
  */
 public final class Dispatch {
 
@@ -21,10 +22,16 @@ public final class Dispatch {
 
     private final ClassIndex classes;
     private final RequestConstants requestConstants;
+    private Set<MethodRef> recorded = Collections.emptySet();
 
     public Dispatch(final ClassIndex classes, final RequestConstants requestConstants) {
         this.classes = classes;
         this.requestConstants = requestConstants;
+    }
+
+    /** Holds the methods the endpoint's requests were recorded entering, for the endpoint read next. */
+    public void entered(final Set<MethodRef> methods) {
+        this.recorded = new HashSet<>(methods);
     }
 
     /** @return each method the call may run, as its class, name and descriptor */
@@ -32,7 +39,7 @@ public final class Dispatch {
         final String declared = declaring(owner, name, desc);
         final List<String> types = declared != null
                 ? Collections.singletonList(declared)
-                : named(implementations(owner, name, desc));
+                : chosen(implementations(owner, name, desc), name, desc);
         return types.stream()
                 .map(t -> new MethodRef(t, name, desc))
                 .collect(Collectors.toList());
@@ -61,6 +68,13 @@ public final class Dispatch {
             }
         }
         return impls;
+    }
+
+    private List<String> chosen(final List<String> impls, final String name, final String desc) {
+        final List<String> ran = impls.stream()
+                .filter(t -> recorded.contains(new MethodRef(t, name, desc)))
+                .collect(Collectors.toList());
+        return ran.isEmpty() ? named(impls) : ran;
     }
 
     private List<String> named(final List<String> impls) {

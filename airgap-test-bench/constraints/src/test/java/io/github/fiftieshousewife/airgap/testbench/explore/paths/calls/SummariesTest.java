@@ -4,12 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Coded;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Collected;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Commands;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Commands;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Handler;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mapped;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Reported;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Thrown;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Thrown;
 import java.util.Locale;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -14,9 +14,9 @@
       "type": "string",
       "description": "The file listing the application's class folders, as WritePathsProgram reads it."
     },
-    "standInServers": {
+    "agentReport": {
       "type": "string",
-      "description": "The agent's file of the stand-in's H2 servers, calls-h2-servers.jsonl, for the database's rules to be read from its catalog; left out, they are read from the entities' annotations."
+      "description": "The agent's report from a run of the application, calls.jsonl. Beside it are the stand-in's H2 servers, calls-h2-servers.jsonl, for the database's rules to be read from its catalog, and the methods each request entered, calls-entered.jsonl, so that where a call may run several methods only those the handler's requests ran are read. Left out, the database's rules are read from the entities' annotations and every method a call may run is read."
     },
     "approved": {
       "type": "string",

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Entity;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Kinds;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Lambdas;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Lambdas;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;

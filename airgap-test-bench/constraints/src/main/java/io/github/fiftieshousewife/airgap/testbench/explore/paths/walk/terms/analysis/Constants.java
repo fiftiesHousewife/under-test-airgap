@@ -39,18 +39,23 @@ public final class Constants {
     /**
      * @return whether it holds, if its two sides are constants; otherwise null
      */
+    public static Boolean constant(final Condition c) {
+        return c.getRight() == null ? null
+                : holds(c.getOperator(), constantValue(c.getLeft()), constantValue(c.getRight()));
+    }
+
+    /**
+     * @param x a constant, {@link #SOME_OBJECT} or {@link #NOT_CONSTANT}, as {@link #constantValue} reads a term
+     * @param y the same, for the right side
+     * @return whether the comparison holds, where both sides are known and the operator compares; otherwise null
+     */
     @SuppressFBWarnings(value = "NP_BOOLEAN_RETURN_NULL",
             justification = "Null is the third answer, not known, which each caller checks")
-    public static Boolean constant(final Condition c) {
-        if (!compares(c)) {
+    public static Boolean holds(final String operator, final Object x, final Object y) {
+        if (x == NOT_CONSTANT || y == NOT_CONSTANT || !isComparison(operator)) {
             return null;
         }
-        final Object x = constantValue(c.getLeft());
-        final Object y = constantValue(c.getRight());
-        if (x == NOT_CONSTANT || y == NOT_CONSTANT) {
-            return null;
-        }
-        return isEquality(c.getOperator()) ? equality(c.getOperator(), x, y) : ordering(c.getOperator(), x, y);
+        return isEquality(operator) ? equality(operator, x, y) : ordering(operator, x, y);
     }
 
     /**
@@ -64,8 +69,8 @@ public final class Constants {
         return madeBy(e) != null ? SOME_OBJECT : NOT_CONSTANT;
     }
 
-    private static boolean compares(final Condition c) {
-        return c.getRight() != null && (isEquality(c.getOperator()) || ORDERINGS.contains(c.getOperator()));
+    private static boolean isComparison(final String operator) {
+        return isEquality(operator) || ORDERINGS.contains(operator);
     }
 
     private static boolean isEquality(final String operator) {

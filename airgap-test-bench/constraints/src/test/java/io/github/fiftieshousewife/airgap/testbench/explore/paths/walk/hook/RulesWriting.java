@@ -53,8 +53,8 @@ final class RulesWriting {
                 endpoint.path("method").asText(),
                 endpoint.path("descriptor").asText(),
                 paths.toString()));
-        if (cases.has("standInServers")) {
-            out.add(cases.file("standInServers").toString());
+        if (cases.has("agentReport")) {
+            out.add(cases.file("agentReport").toString());
         }
         return out;
     }

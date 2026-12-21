@@ -6,12 +6,17 @@ import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The methods of the application's own classes the agent kept for each request the explorer sent, from
@@ -49,6 +54,33 @@ public final class EnteredRecords {
             }
         }
         return byRequest.getOrDefault(id, Collections.emptyList());
+    }
+
+    /**
+     * @param record the agent's record of the methods each request entered, read whole, from its first line
+     * @param method a method as {@code class.method(descriptor)}, such as an endpoint's handler
+     * @return every method entered by the requests recorded entering it; none where there is no record
+     * @throws IOException if the record can't be read
+     */
+    public static Set<String> enteredWith(final Path record, final String method) throws IOException {
+        if (!Files.isRegularFile(record)) {
+            return Collections.emptySet();
+        }
+        try (Stream<String> lines = Files.lines(record, StandardCharsets.UTF_8)) {
+            return lines.map(EnteredRecords::methodsIn)
+                    .filter(methods -> methods.contains(method))
+                    .flatMap(List::stream)
+                    .collect(Collectors.toSet());
+        }
+    }
+
+    private static List<String> methodsIn(final String line) {
+        final Object request = line.isEmpty() ? null : JsonText.parse(line);
+        return request instanceof Map && ((Map<?, ?>) request).get("methods") instanceof List
+                ? ((List<?>) ((Map<?, ?>) request).get("methods")).stream()
+                        .map(String::valueOf)
+                        .collect(Collectors.toList())
+                : Collections.emptyList();
     }
 
     // The latest requests' methods only, the earliest let go first: each holds thousands of names, and only the last

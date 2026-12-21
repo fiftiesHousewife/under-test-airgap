@@ -8,7 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Dated;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Handler;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Kinds;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Lambdas;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Lambdas;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mapped;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
@@ -17,7 +17,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Thrown;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Thrown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import java.io.IOException;
 import java.io.InputStream;
@@ -81,7 +81,7 @@ class WalkerTest {
     @DisplayName("A method of an object passed on as a reference is followed when the reference is called")
     void followsAMethodReferencePassedOn() {
         assertThat(WalkFixtures.paths(Lambdas.class, "referred",
-                        "(Lio/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/Lambdas$Limits;I)V"))
+                        "(Lio/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/calls/Lambdas$Limits;I)V"))
                 .extracting(WalkFixtures::described)
                 .anySatisfy(p -> assertThat(p).contains("amount.over.most", "p2 > p1.most"));
     }

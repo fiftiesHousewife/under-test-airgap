@@ -11,7 +11,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Call
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Contradictions;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,10 +26,12 @@ final class Sites {
 
     final PresentFields present;
     private final MethodWalk w;
+    private final Evaluation evaluation;
     private final Map<List<Object>, SitePaths> toSite = new HashMap<>();
 
     Sites(final MethodWalk w) {
         this.w = w;
+        this.evaluation = new Evaluation(w);
         this.present = new PresentFields(w.flow, w.m, w.reaching::cond);
     }
 
@@ -38,9 +39,14 @@ final class Sites {
         return Site.builder().where(w.where(i)).place(w.place(i));
     }
 
+    private boolean isClientError(final Site site) {
+        final String type = site.getThrown();
+        return type == null || w.g.mappers.isClientError(type);
+    }
+
     void addSite(final int i, final Site.SiteBuilder builder, final Condition... more) {
         final Site site = withCatch(i, builder.build());
-        final boolean keptAlways = Site.ROW_SAVED.equals(site.getKind()) || w.g.clientError(site);
+        final boolean keptAlways = Site.ROW_SAVED.equals(site.getKind()) || isClientError(site);
         for (final List<Condition> caught : w.catching.caught(i)) {
             for (final List<Condition> conj : w.reaching.reach(i)) {
                 final List<Condition> all = new ArrayList<>(caught);
@@ -120,7 +126,7 @@ final class Sites {
                 .stream()
                 .map(c -> c.on(w.g.canon(c.getLeft()), w.g.canon(c.getRight())))
                 .collect(Collectors.toList());
-        if (tagged.stream().anyMatch(c -> Boolean.FALSE.equals(Constants.constant(c)))) {
+        if (tagged.stream().anyMatch(evaluation::isNever)) {
             return;
         }
         final List<Condition> conds = Contradictions.merged(tagged);

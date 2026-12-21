@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules.RowRules;
@@ -37,15 +38,16 @@ import java.util.stream.Collectors;
 public final class WritePathsProgram {
 
     private static final String PATHS = ".paths";
-    private static final int SERVERS = 5;
+    private static final int REPORT = 5;
 
     private WritePathsProgram() {
     }
 
     /**
      * @param a the class folders' file, whose jars are the libraries the application runs with, the handler's owner,
-     *     name and descriptor, the file to write and, where the database's rules are read from the stand-in's catalog,
-     *     the agent's file of the stand-in's H2 servers
+     *     name and descriptor, the file to write and, where the agent ran the application, its report, beside which are
+     *     the stand-in's H2 servers, for the database's rules, and the methods each request entered, for the methods
+     *     the handler's requests were seen to run
      * @throws Exception if a file can't be read or written
      */
     @SuppressFBWarnings(value = {"PATH_TRAVERSAL_IN", "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"},
@@ -55,6 +57,8 @@ public final class WritePathsProgram {
         final String folders = new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8);
         final CompletableFuture<String> stamp = CompletableFuture.supplyAsync(() -> stampOf(folders));
         final Walker walker = Walker.ofFolderList(folders, librariesIn(folders));
+        final AgentReport report = a.length > REPORT ? new AgentReport(Paths.get(a[REPORT])) : null;
+        walker.entered(report == null ? Collections.emptySet() : report.enteredWith(new MethodRef(a[1], a[2], a[3])));
         final List<PathTo> paths = new ArrayList<>(walker.paths(a[1], a[2], a[3]));
         try (ObjectOutputStream out = new SharingOutput(new BufferedOutputStream(
                 Files.newOutputStream(Paths.get(a[4]))))) {
@@ -62,7 +66,8 @@ public final class WritePathsProgram {
             out.writeObject(paths);
         }
         final RowRules rows = new RowRules(walker);
-        final Catalog catalog = a.length > SERVERS ? CatalogOfStandIn.read(a[SERVERS], rows.tables(paths)) : null;
+        final Catalog catalog = report == null ? null
+                : CatalogOfStandIn.read(report.servers().toString(), rows.tables(paths));
         final List<Rule> rules = new ArrayList<>(new RuleReading(walker).of(paths));
         rules.addAll(rows.of(paths, catalog));
         RulesFile.write(rulesFile(a[4]), Terms.simple(a[1]) + "." + a[2], new RulesFile.Found(rules,

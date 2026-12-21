@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.bytecode;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.Site;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Thrown;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Thrown;
 import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
