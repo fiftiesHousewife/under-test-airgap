@@ -29,10 +29,11 @@ final class Solving {
     }
 
     // The paths the repair loop solves for: a null use's are left to the rules the body is to be chosen from, as the
-    // loop leaves a field out to try it and a null use breaks each such try
+    // loop leaves a field out to try it and a null use breaks each such try; a saved row's is no error site
     static List<PathTo> withoutNullUses(final List<PathTo> all) {
         return all.stream()
                 .filter(p -> !Site.NULL_USE.equals(p.getSite().getKind()))
+                .filter(p -> !Site.ROW_SAVED.equals(p.getSite().getKind()))
                 .collect(Collectors.toList());
     }
 

@@ -4,6 +4,8 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules.RowRules;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules.RuleReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules.RulesFile;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
@@ -48,7 +50,9 @@ public final class WritePathsProgram {
             out.writeUTF(stamp.get());
             out.writeObject(paths);
         }
-        RulesFile.write(rulesFile(a[4]), Terms.simple(a[1]) + "." + a[2], new RuleReading(walker).of(paths));
+        final List<Rule> rules = new ArrayList<>(new RuleReading(walker).of(paths));
+        rules.addAll(new RowRules(walker).of(paths));
+        RulesFile.write(rulesFile(a[4]), Terms.simple(a[1]) + "." + a[2], rules);
     }
 
     // The rules file beside the paths file: loans.paths gives loans.rules.json

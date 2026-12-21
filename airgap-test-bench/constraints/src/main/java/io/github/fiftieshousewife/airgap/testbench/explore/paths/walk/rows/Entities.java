@@ -1,21 +1,19 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 
-// The application's mapping read from its classes: a repository's entity, from its type, an interface it extends or
-// a repository it holds in a field, and the entity's table
+// The application's mapping read from its classes: a repository's entity and the entity's table
 final class Entities {
 
-    private static final String REPOSITORY_OF = "Repository<L";
     private final Map<String, String> tables = new HashMap<>();
     private final Supplier<Walker> walker;
 
@@ -33,32 +31,7 @@ final class Entities {
     }
 
     String entityOf(final String repository) {
-        final ClassNode n = walker.get().node(repository);
-        if (n == null) {
-            return null;
-        }
-        if (n.signature != null && n.signature.contains(REPOSITORY_OF)) {
-            final String after = n.signature.substring(n.signature.indexOf(REPOSITORY_OF) + REPOSITORY_OF.length());
-            return after.substring(0, after.indexOf(';'));
-        }
-        return Stream.concat(extended(n), held(n))
-                .map(this::entityOf)
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElse(null);
-    }
-
-    // The interfaces a repository extends, other than Spring's own
-    private static Stream<String> extended(final ClassNode n) {
-        return n.interfaces == null ? Stream.empty() : n.interfaces.stream()
-                .filter(i -> !i.startsWith("org/springframework"));
-    }
-
-    // The repositories a wrapper holds in its fields
-    private static Stream<String> held(final ClassNode n) {
-        return n.fields == null ? Stream.empty() : n.fields.stream()
-                .filter(f -> f.desc.endsWith("Repository;"))
-                .map(f -> f.desc.substring(1, f.desc.length() - 1));
+        return RowSaves.entityOf(walker.get()::node, repository);
     }
 
     static String annotationValue(final List<AnnotationNode> as, final String type, final String key) {

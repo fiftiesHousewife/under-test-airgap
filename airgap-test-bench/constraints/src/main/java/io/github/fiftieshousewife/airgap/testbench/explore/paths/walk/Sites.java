@@ -39,13 +39,13 @@ final class Sites {
 
     void addSite(final int i, final Site.SiteBuilder builder, final Condition... more) {
         final Site site = builder.build();
-        final boolean clientError = w.g.clientError(site);
+        final boolean keptAlways = w.g.clientError(site) || Site.ROW_SAVED.equals(site.getKind());
         for (final List<Condition> caught : w.catching.caught(i)) {
             for (final List<Condition> conj : w.reaching.reach(i)) {
                 final List<Condition> all = new ArrayList<>(caught);
                 all.addAll(conj);
                 all.addAll(Arrays.asList(more));
-                addIf(clientError || readsBody(all), new PathTo(all, site));
+                addIf(keptAlways || readsBody(all), new PathTo(all, site));
             }
         }
     }

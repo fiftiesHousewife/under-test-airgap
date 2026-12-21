@@ -45,6 +45,7 @@ public final class RuleReading {
      */
     public List<Rule> of(final List<PathTo> paths) {
         return paths.stream()
+                .filter(p -> !Site.ROW_SAVED.equals(p.getSite().getKind()))
                 .collect(Collectors.groupingBy(p -> p.getSite().getWhere(), TreeMap::new, Collectors.toList()))
                 .values()
                 .stream()
@@ -95,7 +96,7 @@ public final class RuleReading {
                 .collect(Collectors.toList());
     }
 
-    private static List<String> once(final Stream<Condition> conditions) {
+    static List<String> once(final Stream<Condition> conditions) {
         return new ArrayList<>(conditions
                 .filter(c -> c != null)
                 .map(c -> shown(String.valueOf(c)))

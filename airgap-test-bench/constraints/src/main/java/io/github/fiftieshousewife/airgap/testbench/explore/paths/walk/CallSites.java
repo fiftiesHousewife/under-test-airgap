@@ -4,6 +4,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.ter
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.BodyPresence;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
@@ -30,6 +31,7 @@ final class CallSites {
 
     void call(final int i, final MethodInsnNode mi) {
         nullUse(i, mi);
+        rowSaved(i, mi);
         if (isSite(i, mi) || mi.getOpcode() == Opcodes.INVOKEINTERFACE && w.lifting.functional(i, mi)) {
             return;
         }
@@ -72,6 +74,17 @@ final class CallSites {
                     .arguments(Collections.singletonList(recv)), new Condition("==", recv, new Const(null)));
         }
         w.sites.present.presentAfter(i, path);
+    }
+
+    // A row a repository saves is a site whose arguments are its columns and the values they are given, so that the
+    // values are followed to the handler as an error site's are, and the database's rules on the columns read there
+    private void rowSaved(final int i, final MethodInsnNode mi) {
+        final EntityColumns columns = w.g.rowSaves.saved(mi.owner, mi.name);
+        if (columns != null) {
+            final Term row = w.values.top(i, 0);
+            w.sites.addSite(i, w.sites.at(i).kind(Site.ROW_SAVED).code(new Const(columns.getEntity()))
+                    .arguments(columns.values(field -> w.fields.resolve(field, row))));
+        }
     }
 
     private Term receiverOf(final int i, final MethodInsnNode mi) {

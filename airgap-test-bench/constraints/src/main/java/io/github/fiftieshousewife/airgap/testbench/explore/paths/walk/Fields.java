@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
@@ -31,9 +30,9 @@ final class Fields {
             final Term self = actual.get(0);
             return self.equals(MethodWalk.THIS)
                     ? ownField(field.getField(), self)
-                    : resolve(field.getField(), self, 0);
+                    : resolve(field.getField(), self);
         }
-        return resolve(field.getField(), w.substitution.subst(field.getReceiver(), actual), 0);
+        return resolve(field.getField(), w.substitution.subst(field.getReceiver(), actual));
     }
 
     Term constantOf(final Term recv, final String field) {
@@ -50,7 +49,18 @@ final class Fields {
         return new FieldRead(f, recv);
     }
 
-    Term resolve(final String f, final Term recv, final int hops) {
+    Term resolve(final String f, final Term recv) {
+        final FieldRead read = new FieldRead(f, recv);
+        final Term known = w.g.summaries.fieldValues.get(read);
+        if (known != null) {
+            return known;
+        }
+        final Term value = resolve(f, recv, 0);
+        w.g.summaries.fieldValues.put(read, value);
+        return value;
+    }
+
+    private Term resolve(final String f, final Term recv, final int hops) {
         final Term known = constantOf(recv, f);
         if (known != null) {
             return known;
@@ -77,7 +87,7 @@ final class Fields {
     private Term viaCall(final String f, final CallTo c, final int hops) {
         final MethodSummary s = onlyTarget(c);
         if (!s.isReturnsThis() && !isMade(c)) {
-            return new FieldRead(f, c);
+            return throughFactory(f, c, hops);
         }
         if (keeps(s, f)) {
             return stored(s.getStores().get(f), c, f);
@@ -100,17 +110,28 @@ final class Fields {
         return "<init>".equals(c.getName());
     }
 
+    // A field of what a factory returns, where that is an object it made: what the constructor stored in it, then
+    // given the factory's arguments; only that value is substituted, as the object's other arguments may be large
+    private Term throughFactory(final String f, final CallTo c, final int hops) {
+        final Term returned = onlyTarget(c).getReturned();
+        if (hops >= MOST_HOPS || !(returned instanceof CallTo) || !isMade((CallTo) returned)) {
+            return new FieldRead(f, c);
+        }
+        final Term inFactory = viaCall(f, (CallTo) returned, hops + 1);
+        return inFactory instanceof FieldRead ? new FieldRead(f, c) : w.substitution.subst(inFactory, actualsOf(c));
+    }
+
     // A field of an object just made holds what its constructor stored, final or not: a setter called on it before
     // the read is not seen, and a body chosen on that reading is checked in the application
     private static boolean keeps(final MethodSummary s, final String f) {
         return s.getStores().containsKey(f);
     }
 
-    private static Term stored(final Term stored, final CallTo c, final String f) {
+    private Term stored(final Term stored, final CallTo c, final String f) {
         if (stored instanceof Param) {
             return actualsOf(c).getOrDefault(((Param) stored).getSlot(), new Unknown("arg"));
         }
-        return stored instanceof Const ? stored : new FieldRead(f, c);
+        return stored == null ? new FieldRead(f, c) : w.substitution.subst(stored, actualsOf(c));
     }
 
     private static Map<Integer, Term> actualsOf(final CallTo c) {

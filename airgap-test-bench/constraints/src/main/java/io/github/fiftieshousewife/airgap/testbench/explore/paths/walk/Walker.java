@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Er
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.StatusNumbers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ExceptionCodes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RequestConstants;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SuperCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Throwables;
@@ -43,8 +44,9 @@ public final class Walker {
     final Dispatch dispatch;
     final ExceptionCodes exceptionCodes;
     final Map<String, String> siteTypes = new HashMap<>();
+    final RowSaves rowSaves = new RowSaves(this::node);
+    final Summaries summaries = new Summaries(this);
     private final RequestConstants requestConstants;
-    private final Summaries summaries = new Summaries(this);
     private final Map<Term, Term> canonical = new HashMap<>();
     private final ConstantFields.Cache constantFields = new ConstantFields.Cache(this);
 
@@ -79,7 +81,6 @@ public final class Walker {
         return new Walker(ClassFolders.bytes(found), new ArrayList<>(found.keySet()));
     }
 
-    /** @return whether it read no classes at all */
     public boolean hasNoClasses() {
         return classes.names().isEmpty();
     }
@@ -114,7 +115,6 @@ public final class Walker {
         requestConstants.readFrom(handler.getOwner(), handler.getName(), handler.getDesc());
     }
 
-    /** @return each method a call may run, as its class, name and descriptor */
     public List<MethodRef> targets(final String owner, final String name, final String desc) {
         return dispatch.targets(owner, name, desc);
     }
@@ -131,7 +131,7 @@ public final class Walker {
 
     /** @return the status the site ends a request with: its exception's mapper's, and 400 for an error-list site */
     public int statusOf(final Site site) {
-        final String type = Site.NULL_USE.equals(site.getKind()) ? Site.NULL_POINTER : siteTypes.get(site.getWhere());
+        final String type = Site.exceptionOf(site.getKind(), siteTypes.get(site.getWhere()));
         return type == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(type);
     }
 

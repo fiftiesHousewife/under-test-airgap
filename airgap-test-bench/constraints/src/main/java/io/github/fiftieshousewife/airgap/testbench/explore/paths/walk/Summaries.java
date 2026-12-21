@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -9,9 +11,11 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
 
 // Each method's summary, walked once for each handler; a method too deep, already being walked, or with no code
-// the walk can read is opaque
+// the walk can read is opaque. What each field read holds, followed through the summaries, is kept with them, as each
+// read is met many times
 final class Summaries {
 
+    final Map<FieldRead, Term> fieldValues = new HashMap<>();
     private final Walker walker;
     private final Map<String, MethodSummary> done = new HashMap<>();
     private final Set<String> inProgress = new HashSet<>();
@@ -23,6 +27,7 @@ final class Summaries {
 
     void clear() {
         done.clear();
+        fieldValues.clear();
     }
 
     int analysed() {

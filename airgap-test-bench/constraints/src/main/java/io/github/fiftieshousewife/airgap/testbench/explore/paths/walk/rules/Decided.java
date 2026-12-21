@@ -1,13 +1,14 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules;
 
 /**
- * How a rule is decided: from the bytecode alone; by running the application's code, with the call to run; or not
- * yet, with why.
+ * How a rule is decided: from the bytecode alone; by running the application's code, with the call to run; not yet,
+ * with why; or, for the database's rules on a saved row, from the entity's annotations.
  */
 public enum Decided {
     FROM_BYTECODE("from the bytecode"),
     BY_RUNNING("by running the application's code"),
-    UNDECIDED("undecided");
+    UNDECIDED("undecided"),
+    FROM_ANNOTATIONS("from the entity's annotations");
 
     private final String text;
 
