@@ -2,14 +2,14 @@ package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabase;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.StandInDatabase;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;

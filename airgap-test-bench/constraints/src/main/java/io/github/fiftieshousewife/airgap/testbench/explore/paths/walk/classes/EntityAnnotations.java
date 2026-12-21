@@ -14,7 +14,8 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 
 // An entity's columns as its JPA annotations map them, its superclasses' included: @Table's name and unique
-// constraints, and each field's @Column or @JoinColumn with what it declares
+// constraints, and each field's @Column or @JoinColumn with what it declares. A class with neither @Entity nor @Table
+// is no entity
 final class EntityAnnotations {
 
     private static final String STRING_DESCRIPTOR = "Ljava/lang/String;";
@@ -24,21 +25,33 @@ final class EntityAnnotations {
 
     static EntityColumns read(final Function<String, ClassNode> nodes, final String entity) {
         final ClassNode n = nodes.apply(entity);
-        if (n == null) {
+        if (!isEntity(n)) {
             return null;
         }
         final AnnotationNode table = annotation(n.visibleAnnotations, "Table");
         final List<Column> columns = new ArrayList<>();
         for (ClassNode c = n; c != null; c = c.superName == null ? null : nodes.apply(c.superName)) {
             c.fields.stream()
-                    .map(EntityAnnotations::column)
+                    .map(f -> column(f, nodes))
                     .filter(Objects::nonNull)
                     .forEach(columns::add);
         }
-        return new EntityColumns(entity, lower(text(table, "name")), columns, together(table));
+        return new EntityColumns(entity, tableOf(n), columns, together(table));
     }
 
-    private static Column column(final FieldNode f) {
+    private static boolean isEntity(final ClassNode n) {
+        return n != null
+                && (annotation(n.visibleAnnotations, "Table") != null
+                        || annotation(n.visibleAnnotations, "Entity") != null);
+    }
+
+    // The table an entity is mapped to: its @Table's name, else, as JPA has it, the class's own name
+    private static String tableOf(final ClassNode entity) {
+        final String name = text(annotation(entity.visibleAnnotations, "Table"), "name");
+        return lower(name == null ? entity.name.substring(entity.name.lastIndexOf('/') + 1) : name);
+    }
+
+    private static Column column(final FieldNode f, final Function<String, ClassNode> nodes) {
         final AnnotationNode column = annotation(f.visibleAnnotations, "Column");
         final AnnotationNode join = annotation(f.visibleAnnotations, "JoinColumn");
         final AnnotationNode mapped = column != null ? column : join;
@@ -51,7 +64,7 @@ final class EntityAnnotations {
                 .nullable(isNot(mapped, "nullable") && isNot(annotation(f.visibleAnnotations, "ManyToOne"), "optional"))
                 .unique(Boolean.TRUE.equals(value(mapped, "unique")))
                 .length(lengthOf(column, f))
-                .references(join == null ? null : Type.getType(f.desc).getInternalName())
+                .references(join == null ? null : referenced(f, nodes))
                 .build();
     }
 
@@ -59,6 +72,13 @@ final class EntityAnnotations {
     private static String nameOf(final AnnotationNode mapped, final FieldNode f) {
         final String name = text(mapped, "name");
         return lower(name == null ? f.name : name);
+    }
+
+    // The table a join column refers to, or the referenced entity's name where its class isn't read
+    private static String referenced(final FieldNode f, final Function<String, ClassNode> nodes) {
+        final String entity = Type.getType(f.desc).getInternalName();
+        final ClassNode n = nodes.apply(entity);
+        return n == null ? entity : tableOf(n);
     }
 
     private static List<List<String>> together(final AnnotationNode table) {

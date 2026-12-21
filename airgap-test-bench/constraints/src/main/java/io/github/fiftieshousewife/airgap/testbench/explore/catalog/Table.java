@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.tables;
+package io.github.fiftieshousewife.airgap.testbench.explore.catalog;
 
 import java.util.List;
 import java.util.Optional;

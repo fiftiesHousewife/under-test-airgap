@@ -2,10 +2,11 @@ package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.StandInDatabases;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -37,7 +38,7 @@ public final class NewestRows {
      * @throws IOException if the list of databases or the database can't be read
      */
     public static Optional<String> in(final File record, final String table, final String field) throws IOException {
-        try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
+        try (Connection connection = StandInDatabases.largest(BesideRecord.standIns(record))) {
             return in(connection, table, field);
         } catch (SQLException unread) {
             throw new IOException(unread);
@@ -83,7 +84,7 @@ public final class NewestRows {
      */
     public static boolean putInNewestRow(final File record, final List<String> columns, final String value)
             throws IOException {
-        try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
+        try (Connection connection = StandInDatabases.largest(BesideRecord.standIns(record))) {
             for (final String column : columns) {
                 if (putInNewestRow(connection, column, value)) {
                     new WrittenOut(connection, record).table(column.split("\\.", 2)[0]);

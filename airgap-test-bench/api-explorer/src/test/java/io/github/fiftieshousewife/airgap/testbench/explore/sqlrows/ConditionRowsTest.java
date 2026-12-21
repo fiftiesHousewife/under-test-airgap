@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;

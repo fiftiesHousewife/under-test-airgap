@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.states;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
@@ -12,7 +13,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.guards.fixture.Member
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
 import java.io.File;
 import java.net.URISyntaxException;
 import java.sql.Connection;

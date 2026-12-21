@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,8 +26,10 @@ class RulesFileTest {
     @DisplayName("The rules file of an endpoint matches its schema")
     void matchesItsSchema(@TempDir final Path folder) throws IOException {
         final Path file = folder.resolve("lend.rules.json");
-        RulesFile.write(file, "Lend.create", new RuleReading(WalkFixtures.walker()).of(WalkFixtures.walker()
-                .paths(Type.getInternalName(Lend.class), "create", "(Ljava/lang/String;)Ljava/util/List;")));
+        RulesFile.write(file, "Lend.create", new RulesFile.Found(new RuleReading(WalkFixtures.walker())
+                .of(WalkFixtures.walker()
+                        .paths(Type.getInternalName(Lend.class), "create", "(Ljava/lang/String;)Ljava/util/List;")),
+                Collections.singletonList("m_branch.name length: 100 by the annotations, 80 by the catalog")));
         final String schema = new String(Files.readAllBytes(SCHEMA), StandardCharsets.UTF_8);
         assertThat(SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
                 .getSchema(schema)

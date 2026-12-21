@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Column;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashMap;

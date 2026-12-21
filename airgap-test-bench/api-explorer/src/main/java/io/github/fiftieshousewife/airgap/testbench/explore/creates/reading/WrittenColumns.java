@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.CheckClauses;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.StatementReader;
 import java.util.Collection;

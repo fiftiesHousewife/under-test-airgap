@@ -61,6 +61,20 @@ class ColumnFlowsTest {
     }
 
     @Test
+    @DisplayName("A value a static factory makes that is no entity, as an enum's constant read by its name, holds the "
+            + "field it is made from")
+    void aValueAStaticFactoryMakesThatIsNoEntityHoldsTheField() {
+        final CallTo type = CallTo.builder()
+                .owner("example/AccountType")
+                .name("fromName")
+                .descriptor("(Ljava/lang/String;)Lexample/AccountType;")
+                .receiver(null)
+                .arguments(Collections.singletonList(field("loanType")))
+                .build();
+        assertThat(FLOWS.of(type)).containsExactly("loanType");
+    }
+
+    @Test
     @DisplayName("A join column's row looked up by the body's id is the row the field names")
     void aRowLookedUpByTheBodysIdFlowsFromTheId() {
         assertThat(FLOWS.of(on(new Param(0), "getReferenceById", field("officeId"))))

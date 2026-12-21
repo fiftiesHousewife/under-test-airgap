@@ -4,7 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.data.DataFolder;
 import io.github.fiftieshousewife.airgap.dialects.data.TableRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.StandInDatabases;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
@@ -68,7 +68,7 @@ public final class WrittenOut {
             return;
         }
         try {
-            final Optional<String> name = StandInDatabases.nameOf(connection, StandInDatabases.beside(record));
+            final Optional<String> name = StandInDatabases.nameOf(connection, BesideRecord.standIns(record));
             if (name.isPresent()) {
                 logged(new TableRows(new ConnectionDatabase(connection), table.toLowerCase(Locale.ROOT))
                         .written(data, name.get()));

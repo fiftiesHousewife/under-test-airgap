@@ -1,15 +1,15 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Got;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Ran;
-import io.github.fiftieshousewife.airgap.testbench.explore.record.RecordReader;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.RecordReader.Recorded;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.RecordReader;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.Lookups;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.tables;
+package io.github.fiftieshousewife.airgap.testbench.explore.catalog;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;

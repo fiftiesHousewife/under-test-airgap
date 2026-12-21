@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.TryOutcome;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowKeys;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.net.MalformedURLException;

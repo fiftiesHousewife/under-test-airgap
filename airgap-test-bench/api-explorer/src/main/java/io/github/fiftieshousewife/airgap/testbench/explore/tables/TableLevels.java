@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.tables;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.ForeignKey;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;

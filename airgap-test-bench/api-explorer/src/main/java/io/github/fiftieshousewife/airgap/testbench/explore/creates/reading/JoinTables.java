@@ -1,12 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.ForeignKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.Got;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.ReadValue;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.ForeignKey;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.JoinRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;

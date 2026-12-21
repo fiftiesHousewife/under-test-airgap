@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.hook;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
@@ -18,23 +19,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
  * Writes one handler's paths, read outside the application, for the solve inside it to read, stamped with
  * {@link PathsStamp} so a solve blocks them once the classes or path reading change; and beside them its rules file,
- * one rule for each error site (see {@link RuleReading}), for people and the solve to read.
+ * one rule for each error site (see {@link RuleReading}) and for each of the database's rules on a row it saves (see
+ * {@link RowRules}), for people and the solve to read.
  */
 public final class WritePathsProgram {
 
     private static final String PATHS = ".paths";
+    private static final int SERVERS = 5;
 
     private WritePathsProgram() {
     }
 
     /**
-     * @param a the class folders' file, the handler's owner, name and descriptor, and the file to write
+     * @param a the class folders' file, the handler's owner, name and descriptor, the file to write and, where the
+     *     database's rules are read from the stand-in's catalog, the agent's file of the stand-in's H2 servers
      * @throws Exception if a file can't be read or written
      */
     @SuppressFBWarnings(value = {"PATH_TRAVERSAL_IN", "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"},
@@ -50,9 +55,12 @@ public final class WritePathsProgram {
             out.writeUTF(stamp.get());
             out.writeObject(paths);
         }
+        final RowRules rows = new RowRules(walker);
+        final Catalog catalog = a.length > SERVERS ? CatalogOfStandIn.read(a[SERVERS], rows.tables(paths)) : null;
         final List<Rule> rules = new ArrayList<>(new RuleReading(walker).of(paths));
-        rules.addAll(new RowRules(walker).of(paths));
-        RulesFile.write(rulesFile(a[4]), Terms.simple(a[1]) + "." + a[2], rules);
+        rules.addAll(rows.of(paths, catalog));
+        RulesFile.write(rulesFile(a[4]), Terms.simple(a[1]) + "." + a[2], new RulesFile.Found(rules,
+                catalog == null ? Collections.emptyList() : rows.disagreements(paths, catalog)));
     }
 
     // The rules file beside the paths file: loans.paths gives loans.rules.json

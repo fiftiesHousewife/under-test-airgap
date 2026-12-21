@@ -4,9 +4,9 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.TableC
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.SQLException;

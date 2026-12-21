@@ -3,10 +3,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowConditions;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;

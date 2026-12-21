@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 
 // A table's columns as a lookup's conditions name them, in any case, and each condition as SQL the stand-in compares
 final class TableColumns {

@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;

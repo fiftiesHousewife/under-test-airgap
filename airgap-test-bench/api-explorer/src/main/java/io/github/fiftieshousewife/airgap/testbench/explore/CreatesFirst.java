@@ -12,11 +12,11 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.states.MadeRo
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.NamedCreates;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.HeaderLogin;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.RouteTable;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.NewestRows;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
@@ -63,7 +63,7 @@ final class CreatesFirst implements Tries.FreshRows {
 
     // Adds to the behaviours the explorer kept those of every try the creates send, now and for each fresh row
     void run(final Tries sending, final List<Behaviour> kept) throws IOException {
-        if (StandInDatabases.beside(record).isEmpty()) {
+        if (BesideRecord.standIns(record).isEmpty()) {
             progress.row("The creates didn't run: the SQL record has no stand-in database beside it");
             return;
         }

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.tables;
+package io.github.fiftieshousewife.airgap.testbench.explore.catalog;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -6,11 +6,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -23,9 +25,11 @@ public final class Catalog {
     private static final String[] ORDINARY_TABLES = {"TABLE"};
 
     private final List<Table> found;
+    private final Map<String, List<List<String>>> together;
 
-    private Catalog(final List<Table> found) {
+    private Catalog(final List<Table> found, final Map<String, List<List<String>>> together) {
         this.found = found;
+        this.together = together;
     }
 
     /**
@@ -34,16 +38,35 @@ public final class Catalog {
      * @throws SQLException if the metadata can't be read
      */
     public static Catalog read(final Connection connection) throws SQLException {
+        return read(connection, ignored -> true);
+    }
+
+    /**
+     * @param connection a connection to the stand-in database
+     * @param wanted whether a table, by its name, is read
+     * @return the tables wanted
+     * @throws SQLException if the metadata can't be read
+     */
+    public static Catalog read(final Connection connection, final Predicate<String> wanted) throws SQLException {
         final DatabaseMetaData metadata = connection.getMetaData();
         final String schema = connection.getSchema();
         final List<Table> tables = new ArrayList<>();
+        final Map<String, List<List<String>>> together = new HashMap<>();
         final Map<List<String>, String> checks = CatalogChecks.of(connection);
         for (final String table : tableNames(metadata, schema)) {
-            final CatalogKeys keys = CatalogKeys.of(metadata, schema, table);
-            final List<Column> columns = CatalogChecks.on(columns(metadata, schema, keys), table, checks);
-            tables.add(new Table(table, columns, keys.foreignKeys(columns)));
+            if (wanted.test(table)) {
+                final CatalogKeys keys = CatalogKeys.of(metadata, schema, table);
+                final List<Column> columns = CatalogChecks.on(columns(metadata, schema, keys), table, checks);
+                tables.add(new Table(table, columns, keys.foreignKeys(columns)));
+                together.put(table, keys.together());
+            }
         }
-        return new Catalog(tables);
+        return new Catalog(tables, together);
+    }
+
+    /** @return each unique key of the table over several columns, by its columns' names */
+    public List<List<String>> uniqueKeys(final String table) {
+        return together.getOrDefault(table, Collections.emptyList());
     }
 
     /** @return the tables, in the metadata's order */
@@ -59,6 +82,15 @@ public final class Catalog {
     /** @return the tables' names */
     public Set<String> names() {
         return found.stream().map(Table::getName).collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /**
+     * @param connection a connection to the stand-in database
+     * @return how many tables its schema holds, read from their names alone
+     * @throws SQLException if the metadata can't be read
+     */
+    public static int tablesIn(final Connection connection) throws SQLException {
+        return tableNames(connection.getMetaData(), connection.getSchema()).size();
     }
 
     private static List<String> tableNames(final DatabaseMetaData metadata, final String schema)

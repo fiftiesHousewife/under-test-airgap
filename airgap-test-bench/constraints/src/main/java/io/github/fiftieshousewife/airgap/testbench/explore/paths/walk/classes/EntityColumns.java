@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.Value;
 
-/** An entity's table and its mapped fields' columns, with the constraints its annotations declare. */
+/** An entity's table and its mapped fields' columns, with the constraints its annotations, or the catalog, declare. */
 @Value
 public class EntityColumns {
     String entity;
@@ -26,7 +26,10 @@ public class EntityColumns {
     List<Column> columns;
     List<List<String>> uniqueTogether;
 
-    /** A mapped field's column, and what the annotations declare of it; a length of 0 declares none. */
+    /**
+     * A mapped field's column and what its source declares of it: a length of 0 declares none, and the table a join
+     * column refers to.
+     */
     @Value
     @Builder
     public static class Column {

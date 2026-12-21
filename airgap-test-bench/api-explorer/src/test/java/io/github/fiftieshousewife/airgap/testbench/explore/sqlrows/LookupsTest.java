@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;

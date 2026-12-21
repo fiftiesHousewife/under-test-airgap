@@ -51,7 +51,8 @@ final class ColumnFlows {
         return value instanceof FieldRead && !(((FieldRead) value).getReceiver() instanceof Param);
     }
 
-    // An object of the application's own classes, as the JDK's, a number or a date, holds the value it is made from
+    // An object of the application's own classes, as the JDK's, a number or a date, holds the value it is made from;
+    // so does a value a static factory makes that is no entity, as an enum's constant read by its name
     private static boolean isOwnMade(final Term value) {
         return value instanceof CallTo
                 && "<init>".equals(((CallTo) value).getName())

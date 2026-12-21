@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.tables;
+package io.github.fiftieshousewife.airgap.testbench.explore.catalog;
 
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,14 @@ final class CatalogKeys {
     Set<String> uniqueColumns() {
         return unique.stream().filter(columns -> columns.size() == 1).map(columns -> columns.get(0))
                 .collect(Collectors.toSet());
+    }
+
+    // Each unique index over several columns, in its columns' order, the indexes in order of their columns
+    List<List<String>> together() {
+        return unique.stream()
+                .filter(columns -> columns.size() > 1)
+                .sorted(Comparator.comparing(String::valueOf))
+                .collect(Collectors.toList());
     }
 
     // The columns any unique index holds, alone or with others

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import lombok.Value;
 
 /** An endpoint's rules written as JSON, as schema/airgap-explorer-rules.schema.json describes them. */
 public final class RulesFile {
@@ -23,13 +24,22 @@ public final class RulesFile {
      * @param endpoint the method handling the endpoint, as its class and name
      * @throws IOException if the file can't be written
      */
-    public static void write(final Path file, final String endpoint, final List<Rule> rules) throws IOException {
+    public static void write(final Path file, final String endpoint, final Found found) throws IOException {
         final Map<String, Object> document = new LinkedHashMap<>();
         document.put("endpoint", endpoint);
-        document.put("rules", rules.stream()
+        document.put("rules", found.getRules()
+                .stream()
                 .map(RulesFile::json)
                 .collect(Collectors.toList()));
+        document.put("disagreements", found.getDisagreements());
         Files.write(file, JsonWriting.of(document).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** An endpoint's rules, and where the entities' annotations and the database's catalog differ on them. */
+    @Value
+    public static class Found {
+        List<Rule> rules;
+        List<String> disagreements;
     }
 
     // The kind as people say it: not on the body, conditionally required

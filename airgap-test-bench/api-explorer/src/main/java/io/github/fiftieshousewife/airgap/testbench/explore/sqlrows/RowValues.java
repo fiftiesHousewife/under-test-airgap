@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.ForeignKey;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.ForeignKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;

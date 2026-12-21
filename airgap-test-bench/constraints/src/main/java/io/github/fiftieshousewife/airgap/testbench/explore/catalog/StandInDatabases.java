@@ -1,9 +1,8 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.tables;
+package io.github.fiftieshousewife.airgap.testbench.explore.catalog;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
-import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -30,13 +29,12 @@ public final class StandInDatabases {
     }
 
     /**
-     * @param record the SQL record, {@code <report>-sql.jsonl}
+     * @param servers the agent's file of the servers it started, {@code <report>-h2-servers.jsonl}
      * @return each database standing in, in the order the application first connected to them, each at the server
      *     its newest line gives, as the agent adds a line each time the application starts; none if it served none
      * @throws IOException if the servers' file can't be read
      */
-    public static List<StandInDatabase> beside(final File record) throws IOException {
-        final File servers = BesideRecord.of(record, "-h2-servers.jsonl");
+    public static List<StandInDatabase> listedIn(final File servers) throws IOException {
         if (!servers.isFile()) {
             return Collections.emptyList();
         }
@@ -91,7 +89,7 @@ public final class StandInDatabases {
 
     private static int tablesIn(final StandInDatabase database) throws SQLException {
         try (Connection connection = database.connect()) {
-            return Catalog.read(connection).names().size();
+            return Catalog.tablesIn(connection);
         }
     }
 }

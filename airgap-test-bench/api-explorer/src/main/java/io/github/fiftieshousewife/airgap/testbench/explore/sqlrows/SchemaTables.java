@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 import static io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.TableColumns.nameOf;
 
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;

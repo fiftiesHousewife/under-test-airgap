@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates;
 
 import io.github.fiftieshousewife.airgap.testbench.classpath.ProgramCommand;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.StandInDatabases;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.chosen.ChosenRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.faults.FaultCodeValues;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TryReading;
@@ -15,14 +17,13 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBo
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.testbench.explore.entities.EnumColumns;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.Fillers;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.RowKeys;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SourcesLog;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.TableLevels;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
@@ -84,7 +85,7 @@ public final class CreatesRun {
      * @throws SQLException if the stand-in database can't be read
      */
     public Map<String, Next> run() throws IOException, SQLException {
-        try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record));
+        try (Connection connection = StandInDatabases.largest(BesideRecord.standIns(record));
                 ChosenRun chosen = ChosenRun.of(start, record, handlers)) {
             final Catalog catalog = Catalog.read(connection);
             final ConditionRows rows = rowsIn(connection, catalog).notingIn(faults.madeWithSql()::note, record);

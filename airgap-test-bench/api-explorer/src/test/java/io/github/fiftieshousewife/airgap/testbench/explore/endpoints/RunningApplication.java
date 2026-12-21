@@ -1,16 +1,16 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.endpoints;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.RecordedLogin;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SavedCopies;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.testbench.openapi.GivenBody;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
-import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
-import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -54,7 +54,7 @@ public final class RunningApplication implements AutoCloseable {
         final File stages = new File(results, "stages");
         Files.createDirectories(stages.toPath());
         final Map<String, String> loginHeaders = RecordedLogin.headersIn(record().getParentFile());
-        this.copies = SavedCopies.of(StandInDatabases.beside(record()), stages);
+        this.copies = SavedCopies.of(BesideRecord.standIns(record()), stages);
         if (!copies.isSaved(EndpointRun.STAGE_0)) {
             copies.save(EndpointRun.STAGE_0);
         }

@@ -1,17 +1,17 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.lending.runs.endpoints;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.EndpointRun;
+import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.HttpSender;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.IsolatedRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.NumberedRuns;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.EndpointRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.StageRows;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.HttpSender;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.SmallLending;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.runs.CreatesOnLending;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.runs.LendingDatabase;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.KeptHeaders;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SavedCopies;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.servers.Login;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
@@ -43,7 +43,7 @@ final class LendingEndpoints implements AutoCloseable {
         try {
             this.database = LendingDatabase.served(lending, folder);
             this.posts = CreatesOnLending.posts(api.getAddress().getPort());
-            this.copies = SavedCopies.of(StandInDatabases.beside(record().toFile()),
+            this.copies = SavedCopies.of(BesideRecord.standIns(record().toFile()),
                     folder.resolve("stages").toFile());
             copies.save(EndpointRun.STAGE_0);
         } catch (IOException | SQLException | RuntimeException unstarted) {

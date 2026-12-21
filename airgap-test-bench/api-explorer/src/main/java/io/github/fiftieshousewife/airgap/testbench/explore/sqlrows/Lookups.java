@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.sqlrows;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import io.github.fiftieshousewife.airgap.testbench.explore.tables.SqlNames;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;

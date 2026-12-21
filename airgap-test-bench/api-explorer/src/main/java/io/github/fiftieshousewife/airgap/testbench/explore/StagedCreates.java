@@ -5,11 +5,11 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesByDept
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.parents.ParentRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.IsolatedRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.EndpointRun;
+import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.IsolatedRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.endpoints.StagedEndpoints;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SavedCopies;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.io.File;
 import java.io.IOException;
@@ -94,7 +94,7 @@ final class StagedCreates implements AutoCloseable {
 
     private SavedCopies saved() throws IOException, SQLException {
         if (copies == null) {
-            copies = SavedCopies.of(StandInDatabases.beside(record), new File(folder(), "stages"));
+            copies = SavedCopies.of(BesideRecord.standIns(record), new File(folder(), "stages"));
         }
         return copies;
     }

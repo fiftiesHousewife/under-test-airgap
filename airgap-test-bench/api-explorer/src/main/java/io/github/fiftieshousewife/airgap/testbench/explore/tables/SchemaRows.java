@@ -1,5 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.tables;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.ForeignKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.StandInDatabase;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import java.io.File;
 import java.io.IOException;
 import java.sql.Connection;
@@ -27,7 +31,7 @@ public final class SchemaRows {
      */
     public static List<String> of(final File record) throws IOException {
         final List<String> rows = new ArrayList<>();
-        for (final StandInDatabase database : StandInDatabases.beside(record)) {
+        for (final StandInDatabase database : BesideRecord.standIns(record)) {
             rows.add(rowFor(database));
         }
         return rows;

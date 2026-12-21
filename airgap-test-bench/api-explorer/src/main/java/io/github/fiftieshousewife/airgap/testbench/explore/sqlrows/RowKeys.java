@@ -4,10 +4,10 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.TableC
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.ForeignKey;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.ForeignKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collections;

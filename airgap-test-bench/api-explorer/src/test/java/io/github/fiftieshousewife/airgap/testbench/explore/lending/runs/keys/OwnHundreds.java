@@ -2,10 +2,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.lending.runs.keys;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.SmallLending;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Catalog;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Column;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;

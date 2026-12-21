@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.reading;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.ForeignKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Table;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Lookup;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.ForeignKey;
-import io.github.fiftieshousewife.airgap.testbench.explore.tables.Table;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
