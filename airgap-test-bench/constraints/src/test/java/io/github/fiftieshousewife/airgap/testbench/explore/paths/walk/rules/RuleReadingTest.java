@@ -58,12 +58,12 @@ class RuleReadingTest {
     }
 
     @Test
-    @DisplayName("A rule that a row be found is decided from the rows the body names, with the find and its key")
+    @DisplayName("A rule that a row be found is decided as depending on the database's rows, with the find and its key")
     void decidesARuleOnRowsFromTheRows() {
         final Rule rule = rule(LEND, "product.not.found");
         assertAll(
                 () -> assertThat(rule.getKind()).isEqualTo(Category.PREREQUISITE),
-                () -> assertThat(rule.getDecided()).isEqualTo(Decided.FROM_ROWS),
+                () -> assertThat(rule.getDecided()).isEqualTo(Decided.ON_ROWS),
                 () -> assertThat(rule.getWhy()).contains("find"),
                 () -> assertThat(rule.getFields()).containsExactly("productId"));
     }
