@@ -5,12 +5,15 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
 import java.io.BufferedOutputStream;
+import java.io.IOException;
 import java.io.ObjectOutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Writes one handler's paths, read outside the application, for the solve inside it to read, stamped with
@@ -30,13 +33,22 @@ public final class WritePathsProgram {
                     + " ends it")
     public static void main(final String... a) throws Exception {
         final String folders = new String(Files.readAllBytes(Paths.get(a[0])), StandardCharsets.UTF_8);
-        final String stamp = PathsStamp.ofFolderList(folders);
+        final CompletableFuture<String> stamp = CompletableFuture.supplyAsync(() -> stampOf(folders));
         final Walker walker = Walker.ofFolderList(folders);
         final List<PathTo> paths = new ArrayList<>(walker.paths(a[1], a[2], a[3]));
         try (ObjectOutputStream out = new SharingOutput(new BufferedOutputStream(
                 Files.newOutputStream(Paths.get(a[4]))))) {
-            out.writeUTF(stamp);
+            out.writeUTF(stamp.get());
             out.writeObject(paths);
+        }
+    }
+
+    // The stamp, worked out on another thread while the paths are read, from the class files as they were at first
+    private static String stampOf(final String folders) {
+        try {
+            return PathsStamp.ofFolderList(folders);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 }

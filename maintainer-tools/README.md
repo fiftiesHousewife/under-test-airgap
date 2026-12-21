@@ -11,3 +11,4 @@ the Gradle project `:maintainer-tools:<folder>`.
 | [release](release/README.md) | Tags `main` with a release's version and pushes the tag, which starts the release workflow |
 | [diagrams](diagrams/README.md) | Draws an SVG for each view of the test maps in `docs/diagrams/` |
 | [trials](trials/test-bench-trial.sh) | Runs the test bench on a real Gradle project for a trial: builds the module with a progress bar, then the loop with only its own lines on screen, keeping each run's console and build log |
+| [trials](trials/compare-path-reading.sh) | Times the explorer's path reading for one handler with an earlier commit's code and the working tree's, in turn, back to back, each run under JFR and a time limit |

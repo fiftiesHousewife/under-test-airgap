@@ -38,3 +38,11 @@ artifacts {
         builtBy(tasks.named("testClasses"))
     }
 }
+
+tasks.register("pathReadingClasspath") {
+    val classpath = sourceSets.main.get().runtimeClasspath
+    val written = layout.buildDirectory.file("path-reading-classpath.txt")
+    inputs.files(classpath)
+    outputs.file(written)
+    doLast { written.get().asFile.writeText(classpath.asPath) }
+}

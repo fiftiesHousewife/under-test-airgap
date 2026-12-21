@@ -179,6 +179,19 @@ nothing says so:
 | `values` | The values bound, by position, with `thread`; `updated` for an insert, update or delete |
 | `rows` | The rows a query read, each column named `table.column`, with `thread`; `getGeneratedKeys` for an insert's key |
 
+## Timing a change to path reading
+
+Time path reading with the code before a change and after it, back to back, on mains power, with nothing else heavy
+running; a time from another day or another run of the machine is not a fair comparison.
+
+```
+JAVA_HOME=<JDK 25 home> GRADLE_ARGS="-Psandbox -Dorg.gradle.java.installations.paths=<the four JDKs' homes>" \
+    maintainer-tools/trials/compare-path-reading.sh <commit before> <class folders file> <owner> <method> <descriptor>
+```
+
+It builds the earlier commit from a git archive copy, runs each version in turn under JFR and a time limit, and
+prints each run's time; the recordings are kept beside the paths files it writes.
+
 ## Pitfalls
 
 - A run in test mode leaves bound values out of its record. Only a test bench run's record, a kept-running start's
