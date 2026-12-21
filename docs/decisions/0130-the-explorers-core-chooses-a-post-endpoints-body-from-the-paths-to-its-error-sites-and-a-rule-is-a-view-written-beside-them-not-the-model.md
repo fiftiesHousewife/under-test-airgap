@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: "superseded by [The explorer's core turns its paths into a rules file of one rule per error site, chooses the body from the rules in a fixed order, and judges the paths only to check it](0132-the-explorers-core-turns-its-paths-into-a-rules-file-of-one-rule-per-error-site-chooses-the-body-from-the-rules-in-a-fixed-order-and-judges-the-paths-only-to-check-it.md)"
 decision-makers: Airgap maintainers
 group: How it works
 ---
@@ -71,5 +71,5 @@ When accepted, it replaces:
 ## More Information
 
 * Builds on: [Each create's rules are one ruleset, found before the first try and never changed, kept apart from the values to try and from what the tries showed](0128-each-creates-rules-are-one-ruleset-found-before-the-first-try-and-never-changed-kept-apart-from-the-values-to-try-and-from-what-the-tries-showed.md), whose aim (every rule before the first request) it keeps
-* Later decisions that build on this: none yet
+* Later decisions that build on this: [The explorer's core turns its paths into a rules file of one rule per error site, chooses the body from the rules in a fixed order, and judges the paths only to check it](0132-the-explorers-core-turns-its-paths-into-a-rules-file-of-one-rule-per-error-site-chooses-the-body-from-the-rules-in-a-fixed-order-and-judges-the-paths-only-to-check-it.md)
 * Background: [the explorer's new core plan](../explorer-core-plan.md), "What the spikes found"

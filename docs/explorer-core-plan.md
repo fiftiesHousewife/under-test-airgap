@@ -45,7 +45,7 @@ the core joins them.
 | [request's values](../GLOSSARY.md#request-s-values) | Every value a request sends: in its path, its query and its body |
 | [error site](../GLOSSARY.md#error-site) | An instruction that ends a request in an error |
 | path | The conditions under which one error site runs, from the method handling the request: a conjunction of conditions, each a comparison of two values in terms of the request |
-| path reading | Reading every path to an error site from the bytecode, outside the application and before the first request, and writing the paths, the rules view, the cases and the discrepancies |
+| path reading | Reading every path to an error site from the bytecode, outside the application and before the first request, and writing the paths and the [rules file](../GLOSSARY.md#rules-file) |
 | rules view | The rules the paths hold that read one body field each (required, a range, one of a set, a type, a row that must exist), each other condition written as when it applies: written for people and for the API document's comparison, not read to choose a body |
 | discrepancy | A disagreement between the rules view and the API document, such as a field the code requires that the document marks optional |
 | fires, clear, undecided | A path fires for a body when every condition holds; it is clear when one is false; it is undecided when none is false and the core can't evaluate one |
@@ -86,6 +86,8 @@ What makes a site, each found in every framework the same way and named by a cod
 | A catch block, holding "this call in the try block throws" | A date that doesn't parse |
 | A read of a body value as an object, an array or a number, which throws on a value of another type | Gson's `getAsJsonObject` on text |
 | A field not on the list the endpoint allows | `checkForUnsupportedParameters` |
+| A use of a value read from the body that throws when the field is absent: a method called on it, a field read from it, unboxing it, or reading its length. The site's condition is the field being absent, and the request ends in a 500 | `principal.multiply(rate)`, where `principal` is null when the body leaves it out |
+| A call on a value read from the body that throws an unchecked exception on some values, the request ending in a 500: a number's parse, an enum's `valueOf`, an index into a list | `Long.parseLong(body[id])` on text that isn't a number |
 
 Where an interface call has many implementations, as through a command bus, the analysis keeps those whose
 annotations match the constants the handler sets (`@CommandType(entity = "LOAN", action = "CREATE")`).
@@ -104,8 +106,58 @@ What keeps it within bounds and still exact:
 | A branch that can only end in a throw is no way to reach later code | That throw is its own error site, and the core keeps every site clear; without this the ways to reach a late check multiply with every check before it |
 | Two paths to one site with the same conditions on parameters and the body are one | Paths that differ only in the user's rights or the tenant choose the same body |
 | A condition on nothing from the request holds | The user's rights, the tenant, a batch: the generated test runs in the same context |
-| A value past a size bound is unknown; a merged value past it keeps its values but not their conditions | Memory, on the largest endpoints |
+| A value past a size bound becomes an opaque value: its formula is dropped, and the body fields and rows it reads, its recipe, and the cause and place are kept ("Opaque values"); a merged value past it keeps its values but not their conditions | Memory, on the largest endpoints, with nothing a rule needs lost |
 | 16 calls deep, a bound on paths for each site, each bound logged when it is reached | A bound reached is a reason a rule may be missed, not a silent loss |
+
+### Opaque values
+
+Each value is written in terms of the request, up to a size bound. A value holds two things, kept apart:
+
+| Part | Size | Past the bound |
+|---|---|---|
+| The body fields and rows the value reads | At most the body's fields | Always kept |
+| The value's formula | Grows with every call and merge | Replaced by a recipe: the call and the recipes of its arguments, not expanded |
+
+A value whose formula is replaced is an **opaque value**. It holds the fields it reads, its recipe, and why its formula
+was dropped and where. A field read on an object a static factory makes is the argument the factory stored in that
+field, as for a constructor, and a made object is a set of fields, each with its own room. So reading one field of a
+large object doesn't depend on the rest of the object.
+
+A condition on an opaque value is decided inside the application by running its recipe: its arguments are evaluated,
+and its method is run when the write check shows that the method saves no row. A loan's schedule, and so the number of
+its installments, comes from running the application's schedule code on the chosen body. A recipe whose method saves
+a row leaves its condition undecided, with that as the cause.
+
+### The rules file
+
+Path reading turns each endpoint's paths into rules and writes them as one JSON file per endpoint, beside the paths
+file, with its JSON Schema in `schema/`. The paths file is a binary cache, stamped with a hash of the application's
+classes and of path reading's version, and written again when either changes. The rules file is the record people
+read, the one the solve chooses the body from, and the one each step's "done when" checks.
+
+There is one rule for each site. Paths that differ only in conditions off the body (the user's rights, the tenant, a
+setting of a row the chain made) are merged, and each distinct condition on the body that reaches the site is a case.
+Each rule holds:
+
+| Part | Example |
+|---|---|
+| The site, and the status it ends the request with | `LoanApplicationValidator:1678`, 400; a null use in the schedule code, 500 |
+| Its [kind](../GLOSSARY.md#rule-kind), the kind of its cases, complex where they differ | required, conditionally required, simple, complex, prerequisite, not on the body |
+| The fields it checks | `fixedEmiAmount`, `principal`, `numberOfRepayments`, `productId` |
+| Its trigger, for a conditionally required field | `fixedEmiAmount` is sent |
+| Its cases, each as text | the number of installments is at least the product's minimum |
+| How it is decided | from the bytecode; by running the application's code, with the recipe; or undecided, with the cause: cut at a bound and where, the method saves a row, too deep |
+
+A loan rule decided by running:
+
+```json
+{"site": "LoanApplicationValidator:1678", "status": 400, "kind": "complex",
+ "fields": ["fixedEmiAmount", "principal", "numberOfRepayments", "productId"],
+ "trigger": "fixedEmiAmount is sent",
+ "cases": ["installments of the schedule >= the product's minimum"],
+ "decided": "by running the application's code",
+ "recipe": "LoanScheduleGenerator.generate(...) on the chosen body"}
+```
 
 ### Evaluating a path
 
@@ -141,35 +193,29 @@ evaluated for them, since the choice often goes back to one.
 
 ### Choosing the body
 
-1. Start from the API document's example body.
-2. While a path fires, take the first: for each field its true or throwing conditions read, try leaving the field
-   out, or setting it to a value the conditions suggest: the constants compared and one either side, each quoted text
-   in the condition (the `"x"` of `"x".equals(field)`), an enum's names and values, the ids the chain made, what a row
-   the chain made holds under the same name (a loan's number of repayments from its product's), each date the
-   condition compares the field's date with and one day either side, in the body's own date format and locale (a
-   product's start date, a disbursal date plus the minimum days to the first repayment), a locale. A field of a
-   list's items is not left out alone, since the item kept would lack it: the whole list is left out instead.
-Steps 3 to 5 are interim: each works round a path the analysis leaves undecided, and goes once the fix in brackets
-is in (see "The steps").
+The body is chosen from the rules file, in this order:
 
-3. Keep the edit that clears the path with the fewest paths firing, even when more paths then fire: a valid value lets
-   the request reach later checks, so the total rising is progress. An edit costs more for each clear path it makes
-   undecided, as leaving out a mandatory field does when its check reads a list of errors the core can't follow, and
-   an edit that only makes the path undecided comes after every edit that clears it (until error lists are followed
-   across methods). Never keep one that makes a path the request meets earlier fire, where it was clear: that moves
-   the failure forward and repairs nothing. A path is met earlier when the request runs its site first: the order the
-   handler's code reaches the sites, not the order the paths are listed in. A path the
-   edit only decides, such as a date check once the client is chosen, doesn't count. Never return to a body already
-   tried.
-4. An edit that makes another check on the same field fire is kept only with a second edit that clears both, as
-   moving a loan's submitted date after its product's start date moves its disbursal date too. A second edit that
-   clears both comes before one that leaves them undecided (until fields read by one condition are chosen together,
-   from the condition's kind).
-5. Once no path fires, set the fields of each undecided path where an edit clears it and leaves fewer undecided and
-   no more firing, as an object's member a check reads is given a value. A field of the example stays in the body
-   unless a firing path says otherwise: an undecided path is no reason to leave out a field the API document's
-   example sends. A field of a list's items is left out with its whole list (until the item's own checks are decided).
-6. Send once. The log holds, for each field, the edit and the path that made it, and for each field left out, why.
+1. Start from the API document's example body, with the ids the chain gives.
+2. Check each field of the example against its simple rules. Keep the field where it meets them all. Otherwise give it
+   the first value that meets them, taking the sources in a fixed order: the constants the rules compare, an enum's
+   values, the ids the chain made, what a row the chain made holds under the same name, dates from the other parts of
+   the condition in the body's format and locale. Leave the field out where no value meets them and no rule requires
+   it.
+3. Add each required field the example lacks, with its value chosen as in step 2.
+4. For each trigger the body meets, add the field the trigger requires, or check the field the body already sends, as
+   in step 2. Repeat until no more fields join. Where the field can't be given a value that meets its rules, and the
+   trigger's own field is optional, leave the trigger's field out.
+5. For each complex rule and each prerequisite, choose only the fields it reads, from candidates in the same fixed
+   order, judged in the application.
+6. Judge every path once on the body. A path that fires is a defect in the readers: the endpoint stops and the path is
+   reported with its rule, as decision 5 sets out, and the solve doesn't change the body. A path left undecided is reported, and the
+   field it reads stays in the body.
+7. Send once. The log holds, for each field, the rule that chose its value, and for each field left out, the rule
+   that left it out.
+
+The choice is the same from run to run: candidates are ordered by their source, not by a field's name or by hash
+order; the time limit can stop a solve but doesn't change the body it returns; and a test runs each fixture's solve
+twice and compares the bodies.
 
 The same analysis on the same bytecode gives the same body every run.
 
@@ -227,6 +273,8 @@ fixture in the core:
 | 403, days to the first repayment | The first repayment date, past the size bound, became unknown whole | Past the bound a value keeps its outer shape, each part sharing the room, so a merge of the body's date with a long derivation still reads the date |
 | A merge read as today's date | A merge with no branch conditions gave its first value | Known only when its branches agree |
 
+The fixes to the repair loop the spike chose the body with (an edit's cost, pairs of edits, leaving out the fields of undecided paths, the example's fields staying unless a path fires) go with that loop, replaced by the body chosen from the rules. Each failure stays as a fixture the new choice must pass.
+
 The speed, measured with Java Flight Recorder on the loan's 26,000 paths:
 
 | Found | Fix |
@@ -258,16 +306,18 @@ with injected state, and the business date, which is a switch.
 
 | # | Decision |
 |---|---|
-| 6 | The model is the paths to error sites, each a conjunction of conditions over values in terms of the request, evaluated three ways. Each condition is classified once, when it is read: a field present, a field against a constant or a set, a field against another field, a row that exists, a row's column in a state, a value the code computes, a switch, the user and tenant. The body's edits come from a condition's kind. The rules view is the paths whose conditions on the body read one field, each other condition written as when it applies; it is written for people, for comparing with the API document and for the generated tests' names, and the choice doesn't read it. This replaces one class for each kind of rule ([The explorer's core chooses a POST endpoint's body from the paths to its error sites, and a rule is a view written beside them, not the model](decisions/0130-the-explorers-core-chooses-a-post-endpoints-body-from-the-paths-to-its-error-sites-and-a-rule-is-a-view-written-beside-them-not-the-model.md)) |
-| 7 | The body starts from the API document's example and is edited only where a path fires, by the steps in "Choosing the body". A column with a unique index gets a value no stored record holds, from a counter fixed for the run. The same body every run |
+| 6 | The model is the paths to error sites, each a conjunction of conditions over values in terms of the request, evaluated three ways. Each condition is classified once, when it is read: a field present, a field against a constant or a set, a field against another field, a row that exists, a row's column in a state, a value the code computes, a switch, the user and tenant. Path reading turns the paths into rules, one for each site, and writes them in the rules file; the body is chosen from the rules, and the paths are judged to check it ("Choosing the body"). The rules file is also the record for people, for comparing with the API document and for the generated tests' names. This replaces one class for each kind of rule ([The explorer's core chooses a POST endpoint's body from the paths to its error sites, and a rule is a view written beside them, not the model](decisions/0130-the-explorers-core-chooses-a-post-endpoints-body-from-the-paths-to-its-error-sites-and-a-rule-is-a-view-written-beside-them-not-the-model.md)) |
+| 7 | The body starts from the API document's example. Each field of the example stays where it meets its rules, and gets a value from the rules otherwise, by the steps in "Choosing the body". A column with a unique index gets a value no stored record holds, from a counter fixed for the run. The same body every run |
 | 8 | No marker strings. Fields are tied to checks by the name the code reads, followed through every call. The request's recorded comparisons and SQL, and the methods it entered, confirm the ties; a tie found by neither is a gap in the analysis |
-| 9 | The request sends each field of the example that no firing path stops, whether the paths reading it are clear or undecided: an undecided path is a gap in the analysis, not a reason to leave out a field the API document's example sends. Each field left out is logged with the path that stopped it. This replaces the groups of optional fields and halving |
+| 9 | An undecided rule doesn't take a field out: the request sends each field of the example that meets every rule decided for it, and each undecided rule is reported. A failure the request then meets is traced to its site (decision 5). Each field left out is logged with the rule that left it out. This replaces the groups of optional fields and halving |
 | 10 | A selector's cases are read from the conditions on its paths: each value a condition compares the field with is a case |
 | 11 | One request for each case of each selector, with the other selectors at their first case, each with fresh prerequisites and each its own generated test. The number of requests grows by addition, not multiplication |
 | 14 | Values only the application's code computes come from running that method on known values, inside the running application (decision 27). Outside it, as for a fixture, they come from a separate JVM on the application's class path, under the airgap agent, and only methods whose bytecode shows no database, file or network use. A method that throws with no argument from the body is unknown |
 | 27 | The body is chosen inside the running application: the agent hooks each handler, and a request carrying a marker runs the core with the handler's real arguments, user, tenant and database. The paths are read outside it, once, and written to a file, so the application's memory holds only one endpoint's paths at a time. Each solve has a time limit, and what is undecided at it is logged as such |
 | 25 | A condition on nothing from the request holds: the generated test runs as the same user and tenant |
-| 26 | Every bound the analysis has (calls deep, paths for each site, a value's size) is logged when an endpoint reaches it, as a place a rule may be missed |
+| 26 | Every bound the analysis has (calls deep, paths for each site, a value's size, ways for each value, field hops, ways to reach a site) is recorded on the rule it affects when an endpoint reaches it, as the cause of that rule being undecided |
+| 37 | The body is chosen from the rules in a fixed order. The solve doesn't use a repair loop, weights, rounds, costs for edits or pairs of edits. A path that fires on the chosen body is a defect in the readers, fixed in path reading with a fixture test, not worked round in the solve |
+| 38 | A value past the size bound keeps the body fields and rows it reads, its recipe, and the cause and place; only its formula is dropped. A condition on it is decided by running the recipe in the application, where the method saves no row |
 
 ### Failures
 
@@ -280,7 +330,7 @@ with injected state, and the business date, which is a switch.
 
 | # | Decision |
 |---|---|
-| 19 | A site is anything that makes a request fail, all read before the first request: a throw not caught in its own method; a response returned with a status of 400 or more (`ResponseEntity.badRequest()`, a JAX-RS `Response`, `ResponseStatusException`); a status set on the servlet response (`sendError`, `setStatus`); an error added to a list the framework or the application reports (`BindingResult.rejectValue`, Struts `ActionErrors` and `addFieldError`, JSF `FacesMessage`, an application's own list); a typed read of the body; and a framework check read from declarations. Exception handlers and mappers show each throw's status |
+| 19 | A site is anything that makes a request fail, all read before the first request: a throw not caught in its own method; a response returned with a status of 400 or more (`ResponseEntity.badRequest()`, a JAX-RS `Response`, `ResponseStatusException`); a status set on the servlet response (`sendError`, `setStatus`); an error added to a list the framework or the application reports (`BindingResult.rejectValue`, Struts `ActionErrors` and `addFieldError`, JSF `FacesMessage`, an application's own list); a typed read of the body; a use of a value read from the body that throws a `NullPointerException` when the field is absent, or a call on such a value that throws an unchecked exception on some values (a number's parse, an enum's `valueOf`, an index), each ending the request in a 500; and a framework check read from declarations. Exception handlers and mappers show each throw's status |
 | 20 | The analysis is the same for every framework. Each framework adds one adapter for each of five points: the method that handles the request, how a field's name becomes a value (Gson, Jackson, a form), failure in code, declarations (Bean Validation, Struts and Commons Validator XML, JSF views, Jackson's settings, JPA and Hibernate mappings and their woven accessors), and how a failure becomes a response. Each adapter is tested on a small fixture application in its framework. Order: JAX-RS with Gson and Spring MVC with Jackson, then servlets, Struts 1 and 2, then JSF |
 | 21 | Success is the SQL inserting the record, not the status: a form shown again with a 200 is a failure, traced to the site whose condition held in what the agent recorded |
 
@@ -318,7 +368,7 @@ runs after the response, in a background job, is reported, not solved.
 
 | # | Decision |
 |---|---|
-| 18 | Path reading writes, for each endpoint before the first request, the paths, the rules view, the cases and the discrepancies with the API document (step N2). For each endpoint, in `paths.json`: each path to an error site, with the site's class, line and code, its conditions as text, and its state for the body sent; the rules read from them, also as a JSON Schema; each bound reached. For each request, each value with how it was chosen (the document's example, an edit and the path that made it, a unique counter, or the id an earlier named request in the chain returned) and each field left out with its path. For each stopped endpoint, the failure traced to its site, as a gap in the analysis or an application error. `SentValue` (its source and fit) is reshaped to this; it replaces the states on the log's `try` line |
+| 18 | Path reading writes, for each endpoint before the first request, the paths, as a binary cache stamped with a hash of the classes and of path reading's version, and the rules file, as JSON with a schema ("The rules file"). For each request, each value with how it was chosen (the document's example, the rule that chose it, a unique counter, or the id an earlier named request in the chain returned) and each field left out with its rule. For each stopped endpoint, the failure traced to its site, as a gap in the analysis or an application error. `SentValue` (its source and fit) is reshaped to this; it replaces the states on the log's `try` line |
 
 ## What stays and what goes
 
@@ -407,23 +457,31 @@ Path reading and the solve are in `explore.paths.walk`, each fix a fixture test:
 | The solve in the application (E2, E3, N6) | The judge runs inside the trial application through the spike's hook on its JAX-RS handlers. The loan's solve takes about 30 seconds |
 | The solve's safety | A call the solve would run in the application is never run when it saves a row, itself or through any method it reaches, so solving makes no rows |
 | Results on the trial application | The chain runs from the stand-in database with nothing changed by hand. The loan product is solved in about 13 seconds and created on its first request, its unique values made fresh. The client is solved in about 6 seconds and created on its first request. The loan, given the new product's and client's ids, is solved in about 47 seconds. One choice is still wrong: the solve leaves out the principal, which the validators allow, and the schedule the application then computes has no installments. With the principal sent, the loan is created |
-| What the loan still needs | The rule on installments is read on the loan the handler builds, whose parts are cut at the size bound. Running the application's own methods that write nothing (N7), now that a call that saves a row is never run, gives the schedule and decides the rule |
-| The explorer | Still wired to the earlier engine (`explore.paths.calls`, `bytecode`, `evaluate`, `choose`, `run`, `expressions`) through `ChosenBodies`. The census is counted on that engine too |
+| What the loan still needs | The repair loop leaves out the principal to clear a check that runs only while `disbursementData` is sent, then leaves out `disbursementData` for another check, and keeps the principal out. The loan create has no check that the principal is present: the code computes the schedule from it. Path reading lists no site for the principal: the schedule's arithmetic on a null principal throws a `NullPointerException`, a site path reading doesn't read yet. With null uses as sites, the principal is a required field, and choosing the body from the rules (R2 to R4) sends it |
+| The explorer | Still wired to the earlier engine (`explore.paths.calls`, `bytecode`, `evaluate`, `choose`, `run`, `expressions`) through `ChosenBodies`. |
 
 ## The order from here
 
 Each step is tested offline on fixture classes first, and measured on the trial application only after its tests
-pass. Timings are taken on mains power with nothing else running, and recorded with JFR.
+pass. Timings are taken on mains power with nothing else running. Every run on the trial application has a time limit and is recorded with JFR, the recording written to a file 2 minutes after the run starts, so a slow run shows where its time goes before it ends:
+
+| Run | Time limit | Recorded by |
+|---|---|---|
+| Path reading for one endpoint | 2 minutes | `-XX:StartFlightRecording=duration=120s` on its JVM |
+| One solve in the application | 90 seconds, the solve's `seconds` | The solve itself, through `jdk.jfr.Recording`, written at 2 minutes or when the solve ends |
+| The chain of three endpoints | 6 minutes | Each solve's recording |
+
+A run that reaches its limit fails and is not run again until its recording shows why.
 
 | Step | What | Done when |
 |---|---|---|
-| R1. Finish the review's fixes | Path reading's speed measured against the last commit. The loan's path reading took 58 seconds before the review's fixes and 151 after them. It takes 56 now: a term is interned before it is measured, a large term's cut-down form is kept on it, and `Branches.each` copies a list only from its first change. Counting each repeated part once is what the time pays for: without it the paths lose checks the loan needs. `Summaries` keyed by `MethodRef` was measured and gave nothing, so it was left out. The review's smaller fixes left, each measured: `Unknown` interned. A check that a constant's hash is the same in every JVM, so a term read from a file equals the one the solve builds | The loan product's and the loan's path reading take no longer than before the review, and the loan's solve no longer than 30 seconds |
-| R2. Prerequisites found and made | The run's settings, made once before any endpoint: the login (two-factor included), the tenant, the locale and the date format (N2). Then the chains by foreign key (C2 and step 1): each POST endpoint's makers, the maker with fewest prerequisites chosen, each new row's id kept from the insert the agent saw | On a fresh database, the loan create reaches its 2xx on its first request, its loan product and active client made by the chain |
-| R3. Calls by reflection | `Method.invoke`, `Class.forName` with `newInstance`, and a bean found by name: each call's targets read from the constants it is given (a class or method name, an annotation), else from the methods the first request entered | A fixture calling a validator by reflection gives the validator's sites, and the trial application's calls by reflection are counted, with how many are followed |
-| R4. One way to rebuild a term | `Term` gets `parts()` and `withParts(...)`, and one helper maps a term over its parts: it keeps each result for the term it was given, returns the same object when nothing changed, and interns what it makes. Substitution, renaming, sizes, slots and pruning become short uses of it, so their cost grows with the shared parts, not with the tree they stand for. The seven walks over a term by its kind go | Every fixture's paths are unchanged, and the loan product's path reading takes no longer than R1 measured |
-| R5. The explorer on path reading | `ChosenBodies` and the census read paths from `explore.paths.walk`. The earlier engine's packages and the old `discovery` package are deleted | The explorer's tests and the census run on the new engine, and the deleted packages have no users |
-| R6. Paths simplified into rules | Each endpoint's paths reduced before the solve: duplicates dropped, a path whose conditions hold another's dropped, near-twins (the same site and conditions but one constant) merged, and the rest grouped by site and the kind of rule they check. This is the rules view of decision 0130 and N2, written with the census | The loan's 26,000 ways are hundreds of rules, and solving from them gives the same body |
-| R7. The solve from rules | The solve meets each rule by its kind (a field required, a range, a set of values, fields that go together, a row that must exist) and judges the paths only to check the body chosen. The repairs made path by path go | The three endpoints reach their 2xx with the same or fewer requests, and two runs send identical bodies |
+| R1. Finish what is open | Path reading's speed: the loan's takes 56 seconds, against 58 before the review's fixes and 151 after them; `Unknown` interned, and a check that a constant's hash is the same in every JVM, so a term read from a file equals the one the solve builds. The write check counts a call as saving a row where its reach stops at the bound, counts every kind of write (`EntityManager.persist`, deletes, JDBC updates, `@Modifying` queries), and keeps its answer for each handler, not for each call. The paths file stamped (decision 18). The old census (`PathsCensus`, `PathsCensusProgram`) deleted | The loan's path reading takes no longer than 56 seconds, and a fixture shows a save past the bound counted as a write |
+| R2. Paths turned into rules | Path reading writes the rules file ("The rules file"), with its schema: one rule for each site, the paths to it merged where they differ only off the body, each with its kind, status, fields, trigger, cases, and how it is decided. A fixture endpoint gives a conditionally required rule holding its trigger | The loan product, the client and the loan each get a rules file that matches its schema, each rule with every part; the loan has a few hundred rules; and each is written within path reading's limit of 2 minutes |
+| R3. A more complete inference | Each fix in path reading, in general, with a fixture test on the small lending API first, and shown in the loan's rules file: a null use and an unchecked throw on a body value as sites; opaque values keeping their fields, recipe and cause (decision 38); a field read through a static factory, and made objects as sets of fields; recipes run in the application for the values a condition reads; date checks judged as the application parses the date | In the loan's rules file, the principal has a required rule with status 500, from its null use; the installments rule lists `fixedEmiAmount` and `principal` and is decided by running; and no rule is undecided because of a cut at the size bound |
+| R4. The body chosen from the rules | The steps in "Choosing the body": the example's fields checked against their rules, required fields added, triggers followed, complex rules and prerequisites chosen from their own fields, and every path judged once to check the body. The repair loop, its weights and its rounds go (decision 37) | The three endpoints reach their 2xx on their first request, each solve within 90 seconds; two runs send identical bodies; and each fixture from the spike's failures passes |
+| R5. Prerequisites found and made | The run's settings, made once before any endpoint: the login (two-factor included), the tenant, the locale and the date format (N2). Then the chains by foreign key (C2 and step 1): each POST endpoint's makers, the maker with fewest prerequisites chosen, each new row's id kept from the insert the agent saw | On a fresh database, the loan create reaches its 2xx on its first request, its loan product and active client made by the chain |
+| R6. Calls by reflection and the term rework | Where a rules file shows the need. Calls by reflection: `Method.invoke`, `Class.forName` with `newInstance`, a bean found by name, each call's targets read from the constants it is given, else from the methods the first request entered. The term rework: `Term` gets `parts()` and `withParts(...)`, and one helper maps a term over its parts, so substitution, renaming, sizes and pruning become short uses of it | A fixture calling a validator by reflection gives the validator's rules, and every fixture's rules file is unchanged by the term rework |
+| R7. The explorer on path reading | `ChosenBodies` reads the rules file and the paths from `explore.paths.walk`. The earlier engine's packages (`explore.paths.calls`, `bytecode`, `evaluate`, `choose`, `run`, `expressions` and the rest) and the old `discovery` package are deleted | The explorer's tests run on the new engine, and the deleted packages have no users |
 | R8. The hook where requests enter | Step C3: the hook in the agent, on a servlet's `service`, the filter chain and the JDK's `HttpHandler.handle`, so no framework's handlers are named in it. The handler found from the routes the agent reads. Then the fixture applications (C4) | The trial application's loan chain gives the same result through the new hook, and each fixture application's endpoints reach their 2xx from an empty database |
 | R9. Variations recorded, and a test for each | Selectors and their cases (step 2), states (step 3), and each maker a prerequisite could use (decision 34). The generated tests get one test for each significant variation, with its body and chain | A test endpoint with two selectors and two states gives a generated test for each case, and each passes on replay |
 | R10. Document mismatches as tests | Decision 35, with a failing example narrowed to its cause: where the document's example is refused, the parts of the example are put back one at a time into a body that succeeds until the smallest part that is refused is found. Each mismatch becomes a generated test expected to fail, holding only that part | The loan product's example gives a test holding only the part the code refuses, and the test fails as expected |
@@ -431,8 +489,10 @@ pass. Timings are taken on mains power with nothing else running, and recorded w
 
 Why this order:
 
-- R1 and R2 finish what is open and reach the plan's goal: a loan made on a fresh database through its chain.
-- R3 to R5 come before the rules because R6 needs paths read once, on one engine, with terms that rebuild cheaply.
-- R6 and R7 make the solve smaller and the same from run to run before the hook moves (R8), so the new hook is
-  measured against a stable result.
+- R1 finishes what the review left open and still applies once the repair loop goes.
+- R2 comes before the inference fixes: the rules file shows what path reading decides and loses, so each fix in R3
+  shows as a change in it.
+- R4 needs the rules R2 and R3 give. It reaches the plan's goal on the trial application's chain, and makes the
+  solve the same from run to run before the hook moves (R8), so the new hook is measured against a stable result.
+- R5 and R6 widen what R4 handles: chains in general, and calls the bytecode reaches only by reflection.
 - R9 and R10 write tests, which need the variations and mismatches to stay the same from run to run.
