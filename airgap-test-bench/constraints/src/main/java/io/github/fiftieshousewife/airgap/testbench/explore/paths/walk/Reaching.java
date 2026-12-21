@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SwitchCases;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Ways;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import java.util.ArrayList;
@@ -9,8 +10,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
@@ -19,10 +22,10 @@ import org.objectweb.asm.tree.TableSwitchInsnNode;
 
 // The ways to reach an instruction, each the branches taken on the way: a branch counts when the instruction
 // post-dominates one of its successors and not the branch itself. A loop's back edge counts twice: its test on the
-// later passes, and on the first pass the ways the loop's head is reached from outside it
+// later passes, and on the first pass the ways the loop's head is reached from outside it. Past the ways the limits
+// list, one more stands for the rest (see Ways), and the limit reached is listed
 final class Reaching {
 
-    private static final int MOST_WAYS = 16;
     private static final String[] COMPARISONS = {"==", "!=", "<", ">=", ">", "<="};
     private static final int[] NEGATION = {1, 0, 3, 2, 5, 4};
 
@@ -63,16 +66,15 @@ final class Reaching {
     }
 
     private List<List<Condition>> ways(final int x, final boolean withBackEdges) {
-        final List<List<Condition>> out = new ArrayList<>();
-        for (int b = 0; b < w.m.instructions.size() && out.size() < MOST_WAYS; b++) {
-            if (counts(b, x, withBackEdges)) {
-                through(b, x, out);
-            }
+        final Ways out = new Ways(w.g.limits.getWays());
+        IntStream.range(0, w.m.instructions.size())
+                .filter(b -> counts(b, x, withBackEdges))
+                .forEach(b -> through(b, x, out));
+        if (out.isCut()) {
+            w.g.summaries.bounds().reached(w.ref(), String.format(Locale.ROOT,
+                    "listed %d ways to instruction %d, and one for the rest", out.most(), x));
         }
-        if (out.isEmpty()) {
-            out.add(Collections.emptyList());
-        }
-        return out;
+        return out.listed();
     }
 
     private boolean counts(final int b, final int x, final boolean withBackEdges) {
@@ -83,7 +85,7 @@ final class Reaching {
         return w.flow.successors(b).size() >= 2 && w.flow.isLive(b) && (b == x || !w.flow.postDominates(x, b));
     }
 
-    private void through(final int b, final int x, final List<List<Condition>> out) {
+    private void through(final int b, final int x, final Ways out) {
         for (final int s : w.flow.successors(b)) {
             if (w.flow.postDominates(x, s)) {
                 extend(cond(b, s), reach(b), out);
@@ -92,10 +94,10 @@ final class Reaching {
         }
     }
 
-    private void firstPass(final int b, final int s, final List<List<Condition>> out) {
+    private void firstPass(final int b, final int s, final Ways out) {
         if (s <= b) {
             entered(s).stream()
-                    .filter(conj -> !out.contains(conj))
+                    .filter(conj -> !out.has(conj))
                     .forEach(conj -> extend(null, Collections.singletonList(conj), out));
         }
     }
@@ -105,11 +107,8 @@ final class Reaching {
         return w.flow.successors(b).stream().anyMatch(s -> s <= x && s <= b && w.flow.postDominates(x, s));
     }
 
-    private static void extend(final Condition c, final List<List<Condition>> before, final List<List<Condition>> out) {
+    private static void extend(final Condition c, final List<List<Condition>> before, final Ways out) {
         for (final List<Condition> conj : before) {
-            if (out.size() >= MOST_WAYS) {
-                return;
-            }
             final List<Condition> more = new ArrayList<>(conj);
             if (c != null) {
                 more.add(c);

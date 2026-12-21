@@ -46,11 +46,11 @@ public final class Walker {
     final ExceptionCodes exceptionCodes;
     final RowSaves rowSaves = new RowSaves(this::node);
     final Summaries summaries = new Summaries(this);
+    Limits limits = Limits.DEFAULTS;
     private final RequestConstants requestConstants;
     private final Map<Term, Term> canonical = new HashMap<>();
     private final ConstantFields.Cache constantFields = new ConstantFields.Cache(this);
 
-    /** Reads each class file's bytes, by its path; the application's classes it names are all the walk reads. */
     public Walker(final Function<String, Optional<byte[]>> bytes, final Collection<String> classes,
             final Libraries libraries) {
         this.classes = new ClassIndex(bytes, classes);
@@ -61,7 +61,6 @@ public final class Walker {
         this.exceptionCodes = new ExceptionCodes(this.classes, mappers, this::superCall);
     }
 
-    /** @return a walker over the classes in the folders the text lists, separated by white space */
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Reads the class folders the test bench names")
     public static Walker ofFolderList(final String text, final Libraries libraries) throws IOException {
         return ofFolders(Arrays.stream(text.trim().split("\\s+"))
@@ -69,7 +68,6 @@ public final class Walker {
                 .collect(Collectors.toList()), libraries);
     }
 
-    /** @return the walk over every class in the class folders, which are read in the order of the classes' names */
     public static Walker ofFolders(final List<Path> folders, final Libraries libraries) throws IOException {
         final Map<String, Path> found = ClassFolders.found(folders);
         return new Walker(ClassFolders.bytes(found), new ArrayList<>(found.keySet()), libraries);
@@ -83,7 +81,6 @@ public final class Walker {
         return summaries.analysed();
     }
 
-    /** @return each bound path reading reached since the handler's paths were asked for, by where, in order */
     public List<String> bounds() {
         return summaries.bounds().told();
     }
@@ -108,6 +105,10 @@ public final class Walker {
 
     public boolean isLibraryMethod(final String owner, final String name, final String desc) {
         return types.declaresOutside(owner, name, desc);
+    }
+
+    public void limitedBy(final Limits given) {
+        this.limits = given;
     }
 
     public void entered(final Set<MethodRef> methods) {

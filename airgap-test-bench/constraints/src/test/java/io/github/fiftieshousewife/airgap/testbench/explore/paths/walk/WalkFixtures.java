@@ -28,6 +28,13 @@ public final class WalkFixtures {
         return Read.WALKER;
     }
 
+    /** @return a walker of its own given the fixtures' classes, going as far as the limits */
+    public static Walker limited(final Limits limits) {
+        final Walker walker = new Walker(WalkFixtures::bytesOf, classNames(), LIBRARIES);
+        walker.limitedBy(limits);
+        return walker;
+    }
+
     /** @return a walker given the fixtures' classes in the reverse of the order {@link #walker()} is given them */
     public static Walker reversed() {
         final List<String> names = classNames();

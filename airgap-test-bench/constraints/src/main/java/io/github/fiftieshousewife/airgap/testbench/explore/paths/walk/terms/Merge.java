@@ -1,7 +1,11 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
@@ -28,6 +32,24 @@ public final class Merge extends Term {
 
     public Merge(final List<Term> values) {
         this(values, null);
+    }
+
+    /**
+     * @param values each value, in the order of their conditions
+     * @param when the conditions each value is taken under, or null where they aren't known
+     * @return the value where all are the same, otherwise a merge of each distinct value, taken under the conditions of
+     *     every value equal to it
+     */
+    public static Term of(final List<Term> values, final List<List<List<Condition>>> when) {
+        final Map<Term, List<List<Condition>>> ways = new LinkedHashMap<>();
+        for (int k = 0; k < values.size(); k++) {
+            ways.computeIfAbsent(values.get(k), ignored -> new ArrayList<>())
+                    .addAll(when == null ? Collections.emptyList() : when.get(k));
+        }
+        if (ways.size() == 1) {
+            return ways.keySet().iterator().next();
+        }
+        return new Merge(new ArrayList<>(ways.keySet()), when == null ? null : new ArrayList<>(ways.values()));
     }
 
     /** @return whether each of its values that is known passes the test */

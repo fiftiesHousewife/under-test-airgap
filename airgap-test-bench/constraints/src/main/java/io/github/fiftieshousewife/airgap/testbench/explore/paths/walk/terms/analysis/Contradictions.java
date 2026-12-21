@@ -1,12 +1,16 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Conditions repeated in a path, and conditions that can't hold together. */
 public final class Contradictions {
@@ -54,9 +58,19 @@ public final class Contradictions {
         return not == null ? null : new Condition(not, c.getLeft(), c.getRight());
     }
 
-    /** @return whether any two of the conditions compare the same terms with opposite operators */
+    /**
+     * @return whether any two of the conditions compare the same terms with opposite operators; never for terms holding
+     *     a value not known, as two values not known may differ though they read the same
+     */
     public static boolean contradicts(final List<Condition> conds) {
-        return conds.stream().anyMatch(c -> conds.stream().anyMatch(d -> opposed(c, d)));
+        final List<Condition> known = conds.stream()
+                .filter(c -> !holdsUnknown(c))
+                .collect(Collectors.toList());
+        return known.stream().anyMatch(c -> known.stream().anyMatch(d -> opposed(c, d)));
+    }
+
+    private static boolean holdsUnknown(final Condition c) {
+        return Stream.of(c.getLeft(), c.getRight()).anyMatch(t -> Terms.within(t).anyMatch(Unknown.class::isInstance));
     }
 
     private static boolean opposed(final Condition c, final Condition d) {

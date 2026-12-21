@@ -65,13 +65,14 @@ final class Fields {
         return isOurCall(recv, hops) ? viaCall(f, (CallTo) recv, hops) : new FieldRead(f, recv);
     }
 
+    // The field of each value, under the conditions that value is taken: those of values whose fields are the same
+    // are joined
     private Term eachBranch(final String f, final Merge recv, final int hops) {
         final List<Term> xs = recv.getValues()
                 .stream()
                 .map(x -> resolve(f, x, hops + 1))
-                .distinct()
                 .collect(Collectors.toList());
-        return xs.size() == 1 ? xs.get(0) : new Merge(xs);
+        return Merge.of(xs, recv.getWhen());
     }
 
     private boolean isOurCall(final Term recv, final int hops) {

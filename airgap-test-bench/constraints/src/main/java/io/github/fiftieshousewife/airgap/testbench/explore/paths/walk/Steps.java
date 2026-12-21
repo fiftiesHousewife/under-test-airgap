@@ -96,8 +96,6 @@ final class Steps {
     // The different values a place may hold, each with the instructions that set it, kept to a few
     static final class Definitions {
 
-        private static final int MOST = 4;
-
         final List<Term> terms = new ArrayList<>();
         final List<List<Integer>> at = new ArrayList<>();
 
@@ -105,7 +103,7 @@ final class Steps {
             final int k = terms.indexOf(value);
             if (k >= 0) {
                 at.get(k).add(where);
-            } else if (terms.size() < MOST) {
+            } else {
                 terms.add(value);
                 at.add(new ArrayList<>(Collections.singletonList(where)));
             }

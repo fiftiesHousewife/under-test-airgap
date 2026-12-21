@@ -525,12 +525,18 @@ fixture test that fails before the fix, in the order below, as each needs the on
 | Limits reached without saying so | `Fields`: four factories inside each other; `Contents`: 32 elements | Values past the limit are lost unseen | Each limit reached is listed in the rules file, with a fixture that reaches it |
 | Constants are worked out through the JDK only | `Evaluation` | A library call on constants, such as a blank-text check, is not worked out, so a path it rules out stays | Work library methods out from their bytecode, as the application's are |
 | A call's target no recorded request ran disappears | `Dispatch` | Where the record holds some of a call's targets, the others are dropped, and their rules with them, though a request with other data would run them | To agree: keep such a target's rules, marked as not run by any recorded request |
+| A flag set in a loop keeps no conditions | A loop that sets `found` when an item matches | The flag is `phi[0, 1]`, so a rule that each listed id names a row reads as "not on the body" | Keep the conditions of a value set in a loop, as of one set on branches |
 
 Fixed, with its test waiting on the second bug: a value set on many branches kept only its first four values and,
 past four ways or eight conditions, no conditions. It now keeps every value with its conditions, and where it is put
 into a caller, each value the caller's arguments rule out is dropped; a field read on such a value keeps them too.
 Built earlier: a condition on constants is worked out where each path is kept, through the application's methods
 and the JDK's value classes.
+
+Fixed so that change is sound: past the ways to an instruction listed (the limit `ways`, a setting), one more way
+stands for the rest, a condition nothing decides, so a check on the ways listed never rules a site out; the limit
+reached is listed in the rules file. A condition on a value nothing knows, such as a cut term, never contradicts
+another. A collection's elements keep their conditions when one is left, as each is added only under them.
 
 ### Outside path reading
 

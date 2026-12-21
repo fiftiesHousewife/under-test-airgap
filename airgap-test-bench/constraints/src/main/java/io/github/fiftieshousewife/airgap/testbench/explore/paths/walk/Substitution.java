@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Js
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
@@ -34,7 +35,8 @@ final class Substitution {
         byKind.put(Shared.class, (e, a) -> ((Shared) e).in(a));
         byKind.put(FieldRead.class, (e, a) -> w.fields.substituted((FieldRead) e, a));
         byKind.put(CallTo.class, (e, a) -> call((CallTo) e, a));
-        byKind.put(Merge.class, (e, a) -> new MergeSubstitution(this, a).of((Merge) e));
+        byKind.put(Merge.class, (e, a) -> new MergeSubstitution(this, w.evaluation, a).of((Merge) e));
+        byKind.put(Collected.class, (e, a) -> collected((Collected) e, a, w.evaluation));
     }
 
     // Interned before it is measured, so a term met before keeps the size counted on it then
@@ -64,6 +66,14 @@ final class Substitution {
         }
         final BiFunction<Term, Map<Integer, Term>, Term> kind = byKind.get(e.getClass());
         return kind == null ? e.withParts(x -> subst(x, actual)) : kind.apply(e, actual);
+    }
+
+    // A collection's elements are each added under their conditions, which are kept even on one element left
+    private Term collected(final Collected c, final Map<Integer, Term> actual, final Evaluation evaluation) {
+        return c.getElements() instanceof Merge
+                ? new Collected(c.getMade(), new MergeSubstitution(this, evaluation, actual)
+                        .elements((Merge) c.getElements()))
+                : c.withParts(x -> subst(x, actual));
     }
 
     private static boolean isSmall(final Term out) {

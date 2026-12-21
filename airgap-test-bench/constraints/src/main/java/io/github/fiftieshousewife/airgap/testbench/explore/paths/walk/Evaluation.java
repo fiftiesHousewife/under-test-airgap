@@ -26,8 +26,15 @@ final class Evaluation {
         this.w = w;
     }
 
+    // Read and kept in two steps, as working a condition out can ask about another
     boolean isNever(final Condition c) {
-        return never.computeIfAbsent(c, this::fails);
+        final Boolean known = never.get(c);
+        if (known != null) {
+            return known;
+        }
+        final boolean fails = fails(c);
+        never.put(c, fails);
+        return fails;
     }
 
     private boolean fails(final Condition c) {

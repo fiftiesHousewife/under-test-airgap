@@ -39,6 +39,7 @@ final class MethodWalk {
     final CallValues calls;
     final Fields fields;
     final Substitution substitution;
+    final Evaluation evaluation;
     final Contents contents;
     final Catching catching;
     final Sites sites;
@@ -59,6 +60,7 @@ final class MethodWalk {
         this.calls = new CallValues(this);
         this.fields = new Fields(this);
         this.substitution = new Substitution(this);
+        this.evaluation = new Evaluation(this);
         this.contents = new Contents(this);
         this.catching = new Catching(this);
         this.sites = new Sites(this);

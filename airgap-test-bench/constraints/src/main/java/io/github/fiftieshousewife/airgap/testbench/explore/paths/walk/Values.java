@@ -20,12 +20,10 @@ import org.objectweb.asm.tree.analysis.Frame;
 import org.objectweb.asm.tree.analysis.SourceValue;
 
 // The term each value on the stack stands for, built from the instructions that set it; a value set in several places
-// is a merge, with the conditions on each while they stay small
+// is a merge of every value, each with the conditions it is set under
 final class Values {
 
     private static final int MOST_GATING = 2;
-    private static final int MOST_WAYS = 4;
-    private static final int MOST_CONDITIONS = 8;
     private static final int DEEPEST = 30;
 
     private final MethodWalk w;
@@ -88,11 +86,7 @@ final class Values {
         try {
             final List<List<List<Condition>>> when = new ArrayList<>();
             for (final List<Integer> defs : at) {
-                final List<List<Condition>> dnf = conditionsAt(defs);
-                if (isTooLarge(dnf)) {
-                    return new Merge(xs);
-                }
-                when.add(dnf);
+                when.add(conditionsAt(defs));
             }
             return new Merge(xs, when);
         } finally {
@@ -124,9 +118,5 @@ final class Values {
         return defs.stream()
                 .flatMap(i -> w.reaching.reach(i).stream())
                 .collect(Collectors.toList());
-    }
-
-    private static boolean isTooLarge(final List<List<Condition>> dnf) {
-        return dnf.size() > MOST_WAYS || dnf.stream().anyMatch(conj -> conj.size() > MOST_CONDITIONS);
     }
 }

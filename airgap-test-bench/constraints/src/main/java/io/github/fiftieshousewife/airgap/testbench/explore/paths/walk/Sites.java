@@ -26,12 +26,10 @@ final class Sites {
 
     final PresentFields present;
     private final MethodWalk w;
-    private final Evaluation evaluation;
     private final Map<List<Object>, SitePaths> toSite = new HashMap<>();
 
     Sites(final MethodWalk w) {
         this.w = w;
-        this.evaluation = new Evaluation(w);
         this.present = new PresentFields(w.flow, w.m, w.reaching::cond);
     }
 
@@ -126,7 +124,7 @@ final class Sites {
                 .stream()
                 .map(c -> c.on(w.g.canon(c.getLeft()), w.g.canon(c.getRight())))
                 .collect(Collectors.toList());
-        if (tagged.stream().anyMatch(evaluation::isNever)) {
+        if (tagged.stream().anyMatch(w.evaluation::isNever)) {
             return;
         }
         final List<Condition> conds = Contradictions.merged(tagged);

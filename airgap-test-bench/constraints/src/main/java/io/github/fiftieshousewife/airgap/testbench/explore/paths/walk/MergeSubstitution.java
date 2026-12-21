@@ -9,54 +9,76 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
-// A merge with the caller's arguments in place: its conditions too while they fit, otherwise the values alone. A gated
-// value or other part its conditions repeat is counted once
+// A merge with the caller's arguments in place. Each value's conditions are worked out with them, and a value they
+// rule out is dropped. Of a merge of values, one value left is the merge's value, as some way to it was taken. Of a
+// collection's elements, each is added only under its conditions, so they are kept on one value left too, and none
+// left is an empty collection. The conditions are kept on the values left while they fit, otherwise the values
+// alone. A gated value or other part its conditions repeat is counted once
 final class MergeSubstitution {
 
     private final Substitution substitution;
+    private final Evaluation evaluation;
     private final Map<Integer, Term> actual;
     private final Set<Term> counted = Sizes.partsCounted();
-    private int room;
 
-    MergeSubstitution(final Substitution substitution, final Map<Integer, Term> actual) {
+    MergeSubstitution(final Substitution substitution, final Evaluation evaluation, final Map<Integer, Term> actual) {
         this.substitution = substitution;
+        this.evaluation = evaluation;
         this.actual = actual;
     }
 
     Term of(final Merge merge) {
         final List<Term> xs = Branches.each(merge.getValues(), x -> substitution.subst(x, actual));
-        final Merge bare = new Merge(xs);
         if (merge.getWhen() == null) {
-            return bare;
+            return new Merge(xs);
         }
-        room = Sizes.MOST_NODES - Sizes.sizeOnce(bare, 0, counted);
-        final List<List<List<Condition>>> when = new ArrayList<>();
-        for (final List<List<Condition>> dnf : merge.getWhen()) {
-            final List<List<Condition>> out = ways(dnf);
-            if (out == null) {
-                return bare;
-            }
-            when.add(out);
+        final Merge left = possible(xs, merge.getWhen());
+        if (left.getValues().isEmpty()) {
+            return new Merge(xs);
         }
-        return new Merge(xs, when);
+        return left.getValues().size() == 1 ? left.getValues().get(0) : fitted(left);
     }
 
-    private List<List<Condition>> ways(final List<List<Condition>> dnf) {
-        final List<List<Condition>> out = new ArrayList<>();
-        for (final List<Condition> conj : dnf) {
-            final List<Condition> cs = new ArrayList<>();
-            for (final Condition c : conj) {
-                final Condition d = substitution.condition(c, actual);
-                room -= size(d);
-                if (room < 0) {
-                    return null;
-                }
-                cs.add(d);
-            }
-            out.add(cs);
-        }
-        return out;
+    Term elements(final Merge merge) {
+        final List<Term> xs = Branches.each(merge.getValues(), x -> substitution.subst(x, actual));
+        return merge.getWhen() == null ? new Merge(xs) : fitted(possible(xs, merge.getWhen()));
+    }
+
+    // Each value some way to which is left, with those ways
+    private Merge possible(final List<Term> xs, final List<List<List<Condition>>> when) {
+        final List<Integer> kept = new ArrayList<>();
+        final List<List<List<Condition>>> ways = IntStream.range(0, xs.size())
+                .mapToObj(k -> possible(when.get(k)))
+                .collect(Collectors.toList());
+        IntStream.range(0, xs.size())
+                .filter(k -> !ways.get(k).isEmpty())
+                .forEach(kept::add);
+        return new Merge(
+                kept.stream().map(xs::get).collect(Collectors.toList()),
+                kept.stream().map(ways::get).collect(Collectors.toList()));
+    }
+
+    // Each way the value is taken with the caller's arguments in place, but those a condition rules out
+    private List<List<Condition>> possible(final List<List<Condition>> dnf) {
+        return dnf.stream()
+                .map(conj -> conj.stream()
+                        .map(c -> substitution.condition(c, actual))
+                        .collect(Collectors.toList()))
+                .filter(conj -> conj.stream().noneMatch(evaluation::isNever))
+                .collect(Collectors.toList());
+    }
+
+    private Term fitted(final Merge gated) {
+        final Merge bare = new Merge(gated.getValues());
+        final int conditions = gated.getWhen().stream()
+                .flatMap(List::stream)
+                .flatMap(List::stream)
+                .mapToInt(this::size)
+                .sum();
+        return Sizes.sizeOnce(bare, 0, counted) + conditions > Sizes.MOST_NODES ? bare : gated;
     }
 
     private int size(final Condition d) {
