@@ -2,12 +2,16 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms.simple;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.BodyPresence;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Receivers;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.objectweb.asm.Opcodes;
@@ -25,6 +29,7 @@ final class CallSites {
     }
 
     void call(final int i, final MethodInsnNode mi) {
+        nullUse(i, mi);
         if (isSite(i, mi) || mi.getOpcode() == Opcodes.INVOKEINTERFACE && w.lifting.functional(i, mi)) {
             return;
         }
@@ -50,8 +55,28 @@ final class CallSites {
     private void intoApplication(final int i, final MethodInsnNode mi) {
         final Map<Integer, Term> actual = w.values.actuals(i, mi.desc, mi.getOpcode() == Opcodes.INVOKESTATIC);
         for (final MethodRef t : w.g.dispatch.targets(mi.owner, mi.name, mi.desc)) {
-            w.lifting.lift(w.g.summary(t, w.depth + 1), actual, () -> w.reaching.reach(i));
+            w.lifting.lift(w.sites.checked(w.g.summary(t, w.depth + 1), i, actual), actual, () -> w.reaching.reach(i));
         }
+    }
+
+    // A call on a body's value that may be absent is a site where the value is null, as the call then throws; none
+    // where every way to it checked the value is present. After it, the value is present
+    private void nullUse(final int i, final MethodInsnNode mi) {
+        final Term recv = receiverOf(i, mi);
+        if (recv == null || !BodyPresence.mayBeAbsent(recv)) {
+            return;
+        }
+        final String path = BodyPresence.pathOf(recv);
+        if (!w.sites.present.isPresent(path, i)) {
+            w.sites.addSite(i, w.sites.at(i).kind(Site.NULL_USE).code(new Const(Site.NULL_POINTER))
+                    .arguments(Collections.singletonList(recv)), new Condition("==", recv, new Const(null)));
+        }
+        w.sites.present.presentAfter(i, path);
+    }
+
+    private Term receiverOf(final int i, final MethodInsnNode mi) {
+        final boolean none = mi.getOpcode() == Opcodes.INVOKESTATIC || "<init>".equals(mi.name);
+        return none ? null : w.values.top(i, Type.getArgumentTypes(mi.desc).length);
     }
 
     private boolean isOurs(final MethodInsnNode mi) {

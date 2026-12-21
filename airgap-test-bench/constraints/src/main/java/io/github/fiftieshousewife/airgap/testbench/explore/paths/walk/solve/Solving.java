@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.MadeRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Prerequisites;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 // The spike's repair loop: each round takes the first path that fires and tries the edits it suggests. With rows
 // taken as made, the paths those rows decide are left out first
@@ -26,8 +28,16 @@ final class Solving {
         this.s = s;
     }
 
+    // The paths the repair loop solves for: a null use's are left to the rules the body is to be chosen from, as the
+    // loop leaves a field out to try it and a null use breaks each such try
+    static List<PathTo> withoutNullUses(final List<PathTo> all) {
+        return all.stream()
+                .filter(p -> !Site.NULL_USE.equals(p.getSite().getKind()))
+                .collect(Collectors.toList());
+    }
+
     void solve(final List<PathTo> solvedFor) {
-        paths = solvedFor;
+        paths = withoutNullUses(solvedFor);
         stuck.clear();
         seen.clear();
         seen.add(JsonWriting.of(s.body));
@@ -42,8 +52,8 @@ final class Solving {
         }
     }
 
-    private List<PathTo> solvedOn(final List<PathTo> paths) {
-        solve(paths);
+    private List<PathTo> solvedOn(final List<PathTo> given) {
+        solve(given);
         return paths;
     }
 

@@ -73,6 +73,19 @@ class RuleReadingTest {
         assertThat(shown).hasSize(300 + " ... (100 characters more)".length()).endsWith("(100 characters more)");
     }
 
+    @Test
+    @DisplayName("A call on a member the body may lack is a rule that ends in a server error, unless the path checked"
+            + " the body has it")
+    void readsANullUseOfAMemberTheBodyMayLack() {
+        final List<Rule> nullUses = READING.of(APPLY)
+                .stream()
+                .filter(r -> r.getStatus() == 500)
+                .collect(Collectors.toList());
+        assertAll(
+                () -> assertThat(nullUses).anyMatch(r -> r.getFields().contains("locale")),
+                () -> assertThat(nullUses).noneMatch(r -> r.getFields().equals(List.of("total"))));
+    }
+
     private static Rule rule(final List<PathTo> paths, final String code) {
         final List<Rule> found = READING.of(paths)
                 .stream()

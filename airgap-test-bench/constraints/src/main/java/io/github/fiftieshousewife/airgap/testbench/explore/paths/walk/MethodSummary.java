@@ -8,7 +8,7 @@ import java.util.Map;
 import lombok.Builder;
 import lombok.Getter;
 
-@Builder
+@Builder(toBuilder = true)
 @Getter
 public final class MethodSummary {
     public static final MethodSummary EMPTY = MethodSummary.builder()

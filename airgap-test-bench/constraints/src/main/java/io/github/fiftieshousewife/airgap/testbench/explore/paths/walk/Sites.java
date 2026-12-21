@@ -1,15 +1,21 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.BodyPresence;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PresentFields;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -19,29 +25,61 @@ final class Sites {
 
     private static final Map<String, String> OPPOSITE = opposites();
 
+    final PresentFields present;
     private final MethodWalk w;
     private final Map<String, List<PathTo>> toSite = new HashMap<>();
 
     Sites(final MethodWalk w) {
         this.w = w;
+        this.present = new PresentFields(w.flow, w.m, w.reaching::cond);
     }
 
     Site.SiteBuilder at(final int i) {
         return Site.builder().where(w.where(i));
     }
 
-    void addSite(final int i, final Site.SiteBuilder builder) {
+    void addSite(final int i, final Site.SiteBuilder builder, final Condition... more) {
         final Site site = builder.build();
-        if (!w.g.clientError(site)) {
-            return;
-        }
+        final boolean clientError = w.g.clientError(site);
         for (final List<Condition> caught : w.catching.caught(i)) {
             for (final List<Condition> conj : w.reaching.reach(i)) {
                 final List<Condition> all = new ArrayList<>(caught);
                 all.addAll(conj);
-                add(new PathTo(all, site));
+                all.addAll(Arrays.asList(more));
+                addIf(clientError || readsBody(all), new PathTo(all, site));
             }
         }
+    }
+
+    // A site that ends a request with a server error is kept only where the body's values lead to it
+    private static boolean readsBody(final List<Condition> all) {
+        return all.stream().anyMatch(c -> BodyPaths.mentionsBody(c.getLeft()) || BodyPaths.mentionsBody(c.getRight()));
+    }
+
+    private void addIf(final boolean kept, final PathTo p) {
+        if (kept) {
+            add(p);
+        }
+    }
+
+    // The callee's paths but its null uses of members present here; a member it fails without is present after it
+    MethodSummary checked(final MethodSummary s, final int i, final Map<Integer, Term> actual) {
+        s.getPaths()
+                .stream()
+                .filter(p -> p.getConditions().size() == 1)
+                .map(p -> BodyPresence.absentBy(w.substitution.condition(p.getConditions().get(0), actual)))
+                .filter(Objects::nonNull)
+                .forEach(path -> present.presentAfter(i, path));
+        final List<PathTo> kept = s.getPaths()
+                .stream()
+                .filter(p -> !presentHere(p, i, actual))
+                .collect(Collectors.toList());
+        return kept.size() == s.getPaths().size() ? s : s.toBuilder().paths(kept).build();
+    }
+
+    private boolean presentHere(final PathTo p, final int i, final Map<Integer, Term> actual) {
+        return Site.NULL_USE.equals(p.getSite().getKind()) && present.isPresent(
+                BodyPresence.pathOf(w.substitution.subst(p.getSite().getArguments().get(0), actual)), i);
     }
 
     void add(final PathTo p) {

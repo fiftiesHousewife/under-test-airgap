@@ -144,6 +144,6 @@ final class Solve {
             return solving.solveWithRowsMade(all);
         }
         solving.solve(all);
-        return all;
+        return solving.paths;
     }
 }

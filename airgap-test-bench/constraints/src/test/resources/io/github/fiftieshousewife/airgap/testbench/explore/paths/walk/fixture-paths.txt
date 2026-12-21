@@ -4,7 +4,9 @@
 == Handler.limited(I)V
    new IllegalArgumentException at Handler.limited:17 code=* ["amount.above.limit"]  IF p1 > 500
 == Loans.create(Ljava/lang/String;)V
+   null use at Loans.create:18 code=java/lang/NullPointerException [body[clientId]]  IF body[clientId] == null
    new IllegalArgumentException at Loans.lambda$create$0:19 code=* ["client.not.found"]  IF p0.clients.findById(body[clientId]).isEmpty() == 1
+   null use at Loans.create:20 code=java/lang/NullPointerException [body[submittedOn]]  IF body[submittedOn] == null
    new IllegalArgumentException at Loans.create:21 code=* ["submitted.before.activation"]  IF body[submittedOn] < p0.clients.findById(body[clientId]).orElseThrow(lambda Loans.lambda$create$0).activatedOn
    wrong type at Loans.create:18 code=type.number [body[clientId]]  IF body[clientId] not number null
    wrong type at Loans.create:20 code=type.number [body[submittedOn]]  IF body[submittedOn] not number null
@@ -24,21 +26,30 @@
 == Lambdas.whenSet(ILjava/util/function/IntConsumer;)V
 == JsonBody.submit(Ljava/lang/String;)V
    new IllegalArgumentException at JsonBody.create:16 code=* ["name.required"]  IF body[name].present == 0
+   null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address.city]]  IF body[address.city] == null
    new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[address.city].isEmpty() != 0
+   null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] == null
    new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] > 100
    wrong type at JsonBody.lines:30 code=type.number [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] not number null
 == JsonBody.create(Lcom/google/gson/JsonObject;)V
    new IllegalArgumentException at JsonBody.create:16 code=* ["name.required"]  IF body[name].present == 0
+   null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address.city]]  IF body[address.city] == null
    new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[address.city].isEmpty() != 0
+   null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] == null
    new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] > 100
    wrong type at JsonBody.lines:30 code=type.number [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] not number null
 == JsonBody.city(Lcom/google/gson/JsonObject;)V
+   null use at JsonBody.city:23 code=java/lang/NullPointerException [body[city]]  IF body[city] == null
    new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[city].isEmpty() != 0
 == JsonBody.lines(Lcom/google/gson/JsonArray;)V
+   null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[amount]]  IF p0.iterator().hasNext() != 0 & body[amount] == null
    new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF p0.iterator().hasNext() != 0 & body[amount] > 100
    wrong type at JsonBody.lines:30 code=type.number [body[amount]]  IF p0.iterator().hasNext() != 0 & body[amount] not number null
 == Dated.create(Ljava/lang/String;)V
+   null use at Dated.create:21 code=java/lang/NullPointerException [body[clientId]]  IF body[clientId] == null
    new IllegalArgumentException at Dated.lambda$create$0:22 code=* ["client.not.found"]  IF p0.repository.findById(body[clientId]).isEmpty() == 1
+   null use at Dated.create:23 code=java/lang/NullPointerException [body[submittedOnDate]]  IF body[submittedOnDate] == null
+   null use at Dated.create:24 code=java/lang/NullPointerException [body[dateFormat]]  IF body[dateFormat] == null
    new IllegalArgumentException at Dated.create:26 code=* ["submitted.before.activation"]  IF LocalDate.parse(body[submittedOnDate], DateTimeFormatter.ofPattern(body[dateFormat], Locale.ENGLISH)).isBefore(p0.repository.findById(body[clientId]).orElseThrow(lambda Dated.lambda$create$0).activationDate) != 0
    wrong type at Dated.create:21 code=type.number [body[clientId]]  IF body[clientId] not number null
 == Kinds.checked(I)V
@@ -48,20 +59,27 @@
    add to the error list at Collected.validate:12 code=* [new Collected$Problem.<init>("amount.negative")]  IF p1 < 0
    add to the error list at Collected.validate:15 code=* [new Collected$Problem.<init>("term.too.long")]  IF p2 > 360
 == Parsed.create(Ljava/lang/String;)V
+   null use at Parsed.create:10 code=java/lang/NullPointerException [body[period]]  IF body[period] == null
    new IllegalArgumentException at Parsed.create:11 code=* ["period.seven"]  IF Parsed.toWhole(body[period]) == 7
+   null use at Parsed.create:13 code=java/lang/NullPointerException [body[name]]  IF body[name] == null
    new IllegalArgumentException at Parsed.create:14 code=* ["name.blank"]  IF body[name].isEmpty() != 0
 == Parsed.toWhole(Ljava/lang/String;)I
 == Supported.create(Ljava/lang/String;)V
    new IllegalArgumentException at Supported.create:17 code=* ["parameter.unsupported"]  IF eachKey(body).hasNext() != 0 & Supported.SUPPORTED.contains(eachKey(body)) == 0
 == Ordered.create(Ljava/lang/String;)V
+   null use at Ordered.create:10 code=java/lang/NullPointerException [body[a]]  IF body[a] == null
    new IllegalArgumentException at Ordered.create:11 code=* ["a.one"]  IF body[a] == 1
+   null use at Ordered.create:13 code=java/lang/NullPointerException [body[b]]  IF body[b] == null
    new IllegalArgumentException at Ordered.create:14 code=* ["b.zero"]  IF body[b] == 0
+   null use at Ordered.later:20 code=java/lang/NullPointerException [body[c]]  IF body[b] == 1 & body[c] == null
    new IllegalArgumentException at Ordered.later:21 code=* ["c.zero"]  IF body[b] == 1 & body[c] == 0
    wrong type at Ordered.later:20 code=type.number [body[b]]  IF body[b] not number null
    wrong type at Ordered.later:20 code=type.number [body[c]]  IF body[b] == 1 & body[c] not number null
    wrong type at Ordered.create:10 code=type.number [body[a]]  IF body[a] not number null
    wrong type at Ordered.create:13 code=type.number [body[b]]  IF body[b] not number null
 == Ordered.later(Lcom/google/gson/JsonObject;)V
+   null use at Ordered.later:20 code=java/lang/NullPointerException [body[b]]  IF body[b] == null
+   null use at Ordered.later:20 code=java/lang/NullPointerException [body[c]]  IF body[b] == 1 & body[c] == null
    new IllegalArgumentException at Ordered.later:21 code=* ["c.zero"]  IF body[b] == 1 & body[c] == 0
    wrong type at Ordered.later:20 code=type.number [body[b]]  IF body[b] not number null
    wrong type at Ordered.later:20 code=type.number [body[c]]  IF body[b] == 1 & body[c] not number null
@@ -79,6 +97,7 @@
 == Thrown.built(Ljava/lang/String;)V
    new IllegalArgumentException at Thrown.built:28 code=* [new StringBuilder.<init>().append("validation.").append(p1).append(".blank")]  IF 
 == Mappings.create(Ljava/lang/String;)V
+   null use at Mappings$Helper.checkReasons:91 code=java/lang/NullPointerException [body[reasonMappings[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & body[reasonMappings[].reasonId] == null
    new IllegalArgumentException at Mappings$Helper.checkReasons:92 code=* ["reason.invalid"]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & p0.helper.reasons.find(body[reasonMappings[].reasonId]) == null
    wrong type at Mappings$Helper.checkReasons:91 code=type.number [body[reasonMappings[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & body[reasonMappings[].reasonId] not number null
    wrong type at Mappings.arrayNamed:76 code=type.array [body[reasonMappings]]  IF gate[1, 0] != 0 & JsonParser.parseString(p1).isJsonObject() != 0 & body[reasonMappings].present != 0 & body[reasonMappings] not array null
@@ -91,6 +110,7 @@
    new IllegalArgumentException at Mappings.readItems:52 code=* ["reason.and.account.same"]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & (Long.parseLong(body[reasonMappings[].reasonId]) cmp Long.parseLong(body[reasonMappings[].accountId])) == 0
    wrong type at Mappings.readItems:47 code=type.object [gate[null, body[reasonMappings]][]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & gate[null, body[reasonMappings]][] not object null
 == Mappings.validateReasons(Lcom/google/gson/JsonObject;)V
+   null use at Mappings$Helper.checkReasons:91 code=java/lang/NullPointerException [body[reasonMappings[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & body[reasonMappings[].reasonId] == null
    new IllegalArgumentException at Mappings$Helper.checkReasons:92 code=* ["reason.invalid"]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & p0.helper.reasons.find(body[reasonMappings[].reasonId]) == null
    wrong type at Mappings$Helper.checkReasons:91 code=type.number [body[reasonMappings[].reasonId]]  IF gate[1, 0] != 0 & gate[null, body[reasonMappings]] != null & gate[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{gate[gate[null, body[reasonMappings]][]]}.hasNext() != 0 & body[reasonMappings[].reasonId] not number null
    wrong type at Mappings.arrayNamed:76 code=type.array [body[reasonMappings]]  IF gate[1, 0] != 0 & p1.isJsonObject() != 0 & body[reasonMappings].present != 0 & body[reasonMappings] not array null

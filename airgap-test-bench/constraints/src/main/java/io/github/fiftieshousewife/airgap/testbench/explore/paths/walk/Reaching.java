@@ -118,7 +118,7 @@ final class Reaching {
         }
     }
 
-    private Condition cond(final int b, final int s) {
+    Condition cond(final int b, final int s) {
         final AbstractInsnNode in = w.m.instructions.get(b);
         if (in instanceof JumpInsnNode) {
             return jump(b, s, (JumpInsnNode) in);

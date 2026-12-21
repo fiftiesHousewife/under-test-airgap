@@ -131,7 +131,7 @@ public final class Walker {
 
     /** @return the status the site ends a request with: its exception's mapper's, and 400 for an error-list site */
     public int statusOf(final Site site) {
-        final String type = siteTypes.get(site.getWhere());
+        final String type = Site.NULL_USE.equals(site.getKind()) ? Site.NULL_POINTER : siteTypes.get(site.getWhere());
         return type == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(type);
     }
 

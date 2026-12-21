@@ -11,6 +11,9 @@ import lombok.Getter;
 @Getter
 @SuppressWarnings("serial")
 public final class Site implements Serializable {
+
+    public static final String NULL_USE = "null use";
+    public static final String NULL_POINTER = "java/lang/NullPointerException";
     private static final long serialVersionUID = 1L;
     private final String where;
     private final String kind;
