@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The kind of rule each path to an error site checks, read from its last condition, which is the site's own check,
@@ -86,10 +87,25 @@ public final class Categories {
 
     // Whether a condition before the site's own check reads a body field the check does not
     private static boolean isConditional(final List<Condition> conditions, final Condition own) {
+        return !triggers(conditions, own).isEmpty();
+    }
+
+    /**
+     * @param p a path to an error site
+     * @return the conditions before its own check that read a body field the check does not: those it is checked under
+     */
+    public List<Condition> triggersOf(final PathTo p) {
+        final List<Condition> conditions = p.getConditions();
+        return conditions.isEmpty()
+                ? Collections.emptyList()
+                : triggers(conditions, conditions.get(conditions.size() - 1));
+    }
+
+    private static List<Condition> triggers(final List<Condition> conditions, final Condition own) {
         final Set<String> checked = PathFields.fields(own);
         return conditions.subList(0, conditions.size() - 1)
                 .stream()
-                .flatMap(c -> PathFields.fields(c).stream())
-                .anyMatch(f -> !checked.contains(f));
+                .filter(c -> PathFields.fields(c).stream().anyMatch(f -> !checked.contains(f)))
+                .collect(Collectors.toList());
     }
 }

@@ -25,9 +25,6 @@ import org.objectweb.asm.tree.MethodNode;
  */
 public final class ErrorMappers {
 
-    private static final Set<String> CLIENT_ERRORS = new HashSet<>(Arrays.asList("BAD_REQUEST", "NOT_FOUND",
-            "FORBIDDEN", "CONFLICT", "UNAUTHORIZED", "PRECONDITION_FAILED", "UNPROCESSABLE_ENTITY",
-            "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE"));
     private static final Set<String> TOO_WIDE = new HashSet<>(Arrays.asList("java/lang/Throwable",
             "java/lang/Object"));
     private static final Pattern LISTED = Pattern.compile("Ljava/util/(?:List|Collection|Set)<L([\\w/$]+);>");
@@ -51,13 +48,21 @@ public final class ErrorMappers {
 
     /** @return whether the mapper of the type or its nearest superclass with one gives a 4xx status */
     public boolean isClientError(final String type) {
+        return statusOf(type) / 100 == StatusNumbers.BAD_REQUEST / 100;
+    }
+
+    /**
+     * @return the status the mapper of the type or its nearest superclass with one gives; else a server error, as an
+     *     exception no mapper handles ends the request with one
+     */
+    public int statusOf(final String type) {
         for (String t = type; t != null; t = classes.supers().get(t)) {
             final String st = statuses.get(t);
             if (st != null) {
-                return st.startsWith("4") || CLIENT_ERRORS.contains(st);
+                return StatusNumbers.of(st);
             }
         }
-        return false;
+        return StatusNumbers.SERVER_ERROR;
     }
 
     /** @return the code the mapper of the type or a superclass gives it, or null */

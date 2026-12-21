@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Cl
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Dispatch;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ErrorMappers;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.StatusNumbers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ExceptionCodes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RequestConstants;
@@ -126,6 +127,12 @@ public final class Walker {
     boolean clientError(final Site site) {
         final String type = siteTypes.get(site.getWhere());
         return type == null || mappers.isClientError(type);
+    }
+
+    /** @return the status the site ends a request with: its exception's mapper's, and 400 for an error-list site */
+    public int statusOf(final Site site) {
+        final String type = siteTypes.get(site.getWhere());
+        return type == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(type);
     }
 
     Term constantField(final String owner, final String constant, final String field) {
