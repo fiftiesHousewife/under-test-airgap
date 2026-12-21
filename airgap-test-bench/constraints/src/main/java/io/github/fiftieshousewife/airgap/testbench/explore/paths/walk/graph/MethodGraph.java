@@ -6,11 +6,14 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.Value;
 
-/** A method's gates, calls and outcomes, in the order of their instructions, the first where a call of it starts. */
+/**
+ * A method's gates, calls and outcomes, in the order of their instructions, and the nodes a call of it reaches first.
+ */
 @Value
 public class MethodGraph {
-    public static final MethodGraph EMPTY = new MethodGraph(Collections.emptyList());
+    public static final MethodGraph EMPTY = new MethodGraph(Collections.emptyList(), Collections.emptyList());
     List<Node> nodes;
+    List<Integer> entry;
 
     /** @return the node at the instruction, if one is there */
     public Optional<Node> at(final int instruction) {

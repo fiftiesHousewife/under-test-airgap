@@ -100,7 +100,7 @@ final class MethodWalk {
                 .side(reaching::cond)
                 .never(evaluation::isNever)
                 .top(i -> values.top(i, 0))
-                .arguments(values::args)
+                .actuals((i, mi) -> values.actuals(i, mi.desc, mi.getOpcode() == Opcodes.INVOKESTATIC))
                 .targets(mi -> g.classes.names().contains(mi.owner)
                         ? g.dispatch.targetsOf(mi)
                         : Collections.emptyList())

@@ -50,7 +50,7 @@ class GraphReadingTest {
         assertThat(graph("create", CREATE).of(NodeKind.CALL)).anySatisfy(c -> assertAll(
                 () -> assertThat(c.getTargets()).containsExactly(new MethodRef(RECORDED, "notNull",
                         "(Ljava/lang/String;)L" + RECORDED + ";")),
-                () -> assertThat(c.getArguments()).hasToString("[\"name\"]")));
+                () -> assertThat(c.getActuals().get(1)).hasToString("\"name\"")));
     }
 
     @Test

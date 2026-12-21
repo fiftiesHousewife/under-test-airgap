@@ -42,7 +42,7 @@ public final class GraphReading {
     private final BiFunction<Integer, Integer, Condition> side;
     private final Predicate<Condition> never;
     private final IntFunction<Term> top;
-    private final BiFunction<Integer, String, List<Term>> arguments;
+    private final BiFunction<Integer, MethodInsnNode, Map<Integer, Term>> actuals;
     private final Function<MethodInsnNode, List<MethodRef>> targets;
     private final IntUnaryOperator line;
 
@@ -54,7 +54,7 @@ public final class GraphReading {
         return new MethodGraph(nodes.entrySet()
                 .stream()
                 .map(e -> e.getValue().edges(edges(e.getKey(), open, nodes.keySet())).build())
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList()), new ArrayList<>(reached(0, open, nodes.keySet())));
     }
 
     private List<Integer> live() {
@@ -85,7 +85,7 @@ public final class GraphReading {
                 .at(i)
                 .line(line.applyAsInt(i))
                 .targets(Collections.emptyList())
-                .arguments(Collections.emptyList());
+                .actuals(Collections.emptyMap());
         if (open.containsKey(i)) {
             return open.get(i).size() > 1 ? Optional.of(n.kind(NodeKind.GATE)) : Optional.empty();
         }
@@ -95,7 +95,7 @@ public final class GraphReading {
     private Optional<Node.NodeBuilder> call(final int i, final MethodInsnNode mi, final Node.NodeBuilder n) {
         final List<MethodRef> ts = targets.apply(mi);
         return ts.isEmpty() ? Optional.empty()
-                : Optional.of(n.kind(NodeKind.CALL).targets(ts).arguments(arguments.apply(i, mi.desc)));
+                : Optional.of(n.kind(NodeKind.CALL).targets(ts).actuals(actuals.apply(i, mi)));
     }
 
     private Optional<Node.NodeBuilder> outcome(final int i, final int op, final Node.NodeBuilder n) {
