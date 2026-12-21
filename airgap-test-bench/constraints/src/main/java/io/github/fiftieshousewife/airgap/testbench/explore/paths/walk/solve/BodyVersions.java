@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -86,7 +86,7 @@ final class BodyVersions {
     String bodyText() {
         final Version v = version();
         if (v.text == null) {
-            v.text = Json.write(s.body);
+            v.text = JsonWriting.of(s.body);
         }
         return v.text;
     }

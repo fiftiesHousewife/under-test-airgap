@@ -1,8 +1,8 @@
-package example.airgap;
+package example.airgap.jdbc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import example.airgap.jdbc.ReadOnlyStatements;
+import example.airgap.JavaRuns;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;

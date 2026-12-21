@@ -2,11 +2,11 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +45,7 @@ class SwitchedTest {
                 .build(), Sessions.DISCARDED);
         solve.forgetEarlierSolves();
         solve.bodyAt = solve.bodySlot(owner, "create", InAppSolves.TEXT_HANDLER);
-        solve.body = (Map<String, Object>) Json.parse(body);
+        solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(body);
         final List<PathTo> paths = solve.walker.paths(owner, "create", InAppSolves.TEXT_HANDLER);
         return paths.stream()
                 .filter(p -> p.getSite().toString().contains(code))

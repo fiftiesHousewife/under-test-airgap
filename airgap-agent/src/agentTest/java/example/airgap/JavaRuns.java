@@ -21,9 +21,9 @@ public final class JavaRuns {
     private JavaRuns() {
     }
 
-    static final class Result {
-        final int exitCode;
-        final String output;
+    public static final class Result {
+        public final int exitCode;
+        public final String output;
 
         Result(final int exitCode, final String output) {
             this.exitCode = exitCode;
@@ -32,7 +32,7 @@ public final class JavaRuns {
     }
 
     // The running JVM's java program
-    static String java() {
+    public static String java() {
         return new File(new File(System.getProperty("java.home"), "bin"), "java").getPath();
     }
 
@@ -63,7 +63,7 @@ public final class JavaRuns {
         return run(command.toArray(new String[0])).exitCode;
     }
 
-    static Result run(final String... command) throws IOException, InterruptedException {
+    public static Result run(final String... command) throws IOException, InterruptedException {
         final Process process = new ProcessBuilder(Arrays.asList(command)).redirectErrorStream(true).start();
         final String output = read(process.getInputStream());
         process.waitFor(30, TimeUnit.SECONDS);

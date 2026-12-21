@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.SameField.Change;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
@@ -53,7 +53,7 @@ final class Round {
             return;
         }
         s.body = best;
-        solving.seen.add(Json.write(s.body));
+        solving.seen.add(JsonWriting.of(s.body));
         solving.stuck.clear();
         s.log.add("round " + round + ": " + bestWhy + "   (failing paths " + before + " -> " + bestCount % UNDECIDED
                 + ")   for " + p.getSite().getWhere() + " " + Codes.render(p.getSite().getCode()));
@@ -70,7 +70,7 @@ final class Round {
     }
 
     private void tryEdit(final Map.Entry<String, Map<String, Object>> c) {
-        if (solving.seen.contains(Json.write(c.getValue()))) {
+        if (solving.seen.contains(JsonWriting.of(c.getValue()))) {
             tries.add(c.getKey() + ": seen");
             return;
         }
@@ -120,7 +120,7 @@ final class Round {
             return Optional.empty();
         }
         s.body = pair.get().getValue();
-        if (solving.seen.contains(Json.write(s.body))) {
+        if (solving.seen.contains(JsonWriting.of(s.body))) {
             tries.add(pair.get().getKey() + ": seen");
             return Optional.empty();
         }

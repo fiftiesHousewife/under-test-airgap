@@ -3,10 +3,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.MadeRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Prerequisites;
@@ -89,7 +89,7 @@ class MadeRowsTest {
     @SuppressWarnings("unchecked")
     private static MadeRows made(final String body) {
         return new Prerequisites(new DbRows(WalkFixtures::walker), Evaluations.mayHold(body))
-                .made(PATHS, (Map<String, Object>) Json.parse(body));
+                .made(PATHS, (Map<String, Object>) JsonText.parseKeepingWholeNumbers(body));
     }
 
     private static List<String> messages(final List<PathTo> paths) {

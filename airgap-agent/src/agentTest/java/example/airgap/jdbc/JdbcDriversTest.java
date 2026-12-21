@@ -1,4 +1,4 @@
-package example.airgap;
+package example.airgap.jdbc;
 
 import static example.airgap.ClientCalls.assertCallerIs;
 import static example.airgap.ClientCalls.assertRefused;

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -32,16 +33,16 @@ class BodyEditsTest {
     void editsACopyOfTheBody() {
         final Solve s = Sessions.on(BODY);
         assertAll(
-                () -> assertThat(Json.write(s.bodyEdits.with("address.city", "York", false)))
+                () -> assertThat(JsonWriting.of(s.bodyEdits.with("address.city", "York", false)))
                         .isEqualTo("{\"name\":\"x\",\"address\":{\"city\":\"York\"},\"lines\":[{\"amount\":5}]}"),
-                () -> assertThat(Json.write(s.bodyEdits.with("lines[].amount", 7L, false)))
+                () -> assertThat(JsonWriting.of(s.bodyEdits.with("lines[].amount", 7L, false)))
                         .isEqualTo("{\"name\":\"x\",\"address\":{\"city\":\"Leeds\"},\"lines\":[{\"amount\":7}]}"),
-                () -> assertThat(Json.write(s.bodyEdits.with("name", null, true)))
+                () -> assertThat(JsonWriting.of(s.bodyEdits.with("name", null, true)))
                         .isEqualTo("{\"address\":{\"city\":\"Leeds\"},\"lines\":[{\"amount\":5}]}"),
-                () -> assertThat(Json.write(s.bodyEdits.with("tags[]", "a", false))).endsWith(",\"tags\":[\"a\"]}"),
-                () -> assertThat(Json.write(s.bodyEdits.with("client.office.id", 1L, false)))
+                () -> assertThat(JsonWriting.of(s.bodyEdits.with("tags[]", "a", false))).endsWith(",\"tags\":[\"a\"]}"),
+                () -> assertThat(JsonWriting.of(s.bodyEdits.with("client.office.id", 1L, false)))
                         .endsWith(",\"client\":{\"office\":{\"id\":1}}}"),
-                () -> assertThat(Json.write(s.body)).isEqualTo(BODY));
+                () -> assertThat(JsonWriting.of(s.body)).isEqualTo(BODY));
     }
 
     @Test
@@ -76,6 +77,6 @@ class BodyEditsTest {
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> parsed(final String json) {
-        return (Map<String, Object>) Json.parse(json);
+        return (Map<String, Object>) JsonText.parseKeepingWholeNumbers(json);
     }
 }

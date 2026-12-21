@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Prerequisites;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
@@ -65,7 +65,7 @@ final class Reports {
                 .distinct()
                 .limit(15)
                 .forEach(x -> s.out.println("  still fails: " + x));
-        s.out.println("body: " + Json.write(s.body));
+        s.out.println("body: " + JsonWriting.of(s.body));
     }
 
     String describe(final PathTo p) {
@@ -101,7 +101,7 @@ final class Reports {
     // Each row the body chosen refers to, as one JSON line, for the chain to make before the request is sent
     void prerequisites(final List<PathTo> paths) {
         new Prerequisites(s.rows, c -> !Boolean.FALSE.equals(s.evaluating.eval(c))).of(paths, s.body)
-                .forEach(p -> s.out.println("prerequisite: " + Json.write(p.asJson())));
+                .forEach(p -> s.out.println("prerequisite: " + JsonWriting.of(p.asJson())));
     }
 
     // What the solve reports once it ends: its log, the time spent in the application's methods, the paths still

@@ -1,12 +1,13 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Dated;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
@@ -46,11 +47,11 @@ final class InAppSolves {
         final Solve solve = new Solve(new InAppSolver(WalkFixtures.walker()), call, Sessions.DISCARDED);
         solve.forgetEarlierSolves();
         solve.bodyAt = solve.bodySlot(owner, name, TEXT_HANDLER);
-        solve.body = (Map<String, Object>) Json.parse(start);
+        solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(start);
         solve.solving.solve(solve.walker.paths(owner, name, TEXT_HANDLER));
         final StringBuilder out = new StringBuilder("== ").append(handler.getClass().getSimpleName())
                 .append(" -> ")
-                .append(Json.write(solve.body))
+                .append(JsonWriting.of(solve.body))
                 .append('\n');
         solve.log.forEach(line -> out.append("   ").append(line).append('\n'));
         return out.toString();

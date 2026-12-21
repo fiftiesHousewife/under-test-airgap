@@ -1,11 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Examples;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.SolveOptions;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.MadeRows;
@@ -110,7 +111,7 @@ final class Solve {
                 : walker.paths(call.getOwner(), call.getMethod(), call.getDescriptor());
         out.printf(Locale.ROOT, "paths ready after %.1f s%n", (System.nanoTime() - began) / 1e9);
         final List<PathTo> paths = solvedFrom(all, Paths.get(call.getDocument()));
-        final String solved = Json.write(withFreshUniqueValues());
+        final String solved = JsonWriting.of(withFreshUniqueValues());
         out.printf(Locale.ROOT, "solved after %.1f s%n", (System.nanoTime() - began) / 1e9);
         if (System.nanoTime() > deadline) {
             out.println("stopped at the time limit: what is undecided may be only for want of time");
@@ -134,10 +135,11 @@ final class Solve {
 
     // The paths left once the body, started from the API document's example, is solved
     private List<PathTo> solvedFrom(final List<PathTo> all, final Path document) throws IOException {
-        body = SolveOptions.of(realArgs.get(bodyAt)).withGiven(Examples.example(
-                Json.parse(new String(Files.readAllBytes(document), StandardCharsets.UTF_8)), call.getEndpoint()));
+        final Object read = JsonText.parseKeepingWholeNumbers(
+                new String(Files.readAllBytes(document), StandardCharsets.UTF_8));
+        body = SolveOptions.of(realArgs.get(bodyAt)).withGiven(Examples.example(read, call.getEndpoint()));
         exampleBody = body;
-        log.add("start: " + Json.write(body));
+        log.add("start: " + JsonWriting.of(body));
         if ("made".equals(option("rows"))) {
             return solving.solveWithRowsMade(all);
         }

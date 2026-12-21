@@ -3,11 +3,11 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Join;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Prerequisite;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Prerequisites;
@@ -74,7 +74,7 @@ class PrerequisitesTest {
         final List<PathTo> paths = WalkFixtures.walker()
                 .paths(Type.getInternalName(Join.class), "create", "(Ljava/lang/String;)Ljava/util/List;");
         assertThat(new Prerequisites(new DbRows(WalkFixtures::walker), Evaluations.mayHold(body))
-                .made(paths, (Map<String, Object>) Json.parse(body))
+                .made(paths, (Map<String, Object>) JsonText.parseKeepingWholeNumbers(body))
                 .fields())
                 .containsExactly("clientId");
     }
@@ -113,6 +113,6 @@ class PrerequisitesTest {
     @SuppressWarnings("unchecked")
     private static List<Prerequisite> of(final String body) {
         return new Prerequisites(new DbRows(WalkFixtures::walker), Evaluations.mayHold(body))
-                .of(PATHS, (Map<String, Object>) Json.parse(body));
+                .of(PATHS, (Map<String, Object>) JsonText.parseKeepingWholeNumbers(body));
     }
 }

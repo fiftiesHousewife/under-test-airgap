@@ -17,7 +17,7 @@ public final class ReadOnlyStatements {
     }
 
     @SuppressForbidden("A program the test starts; the test reads what it prints, a line for each statement")
-    public static void main(final String... arguments) throws Exception {
+    public static void main(final String... arguments) throws SQLException, InterruptedException {
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:readonly;DB_CLOSE_DELAY=-1");
                 Statement statement = connection.createStatement()) {
             statement.execute("CREATE TABLE loan (id INT PRIMARY KEY)");

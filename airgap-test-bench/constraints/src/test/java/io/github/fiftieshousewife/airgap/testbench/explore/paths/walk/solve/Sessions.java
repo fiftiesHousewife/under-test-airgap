@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
@@ -31,7 +31,7 @@ final class Sessions {
                 .realArgs(Collections.emptyMap())
                 .build();
         final Solve solve = new Solve(new InAppSolver(WalkFixtures.walker()), call, DISCARDED);
-        solve.body = (Map<String, Object>) Json.parse(body);
+        solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(body);
         solve.exampleBody = solve.body;
         return solve;
     }

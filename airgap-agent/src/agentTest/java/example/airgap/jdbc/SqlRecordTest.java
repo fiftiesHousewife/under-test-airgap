@@ -1,8 +1,9 @@
-package example.airgap;
+package example.airgap.jdbc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import example.airgap.JavaRuns;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -55,7 +56,8 @@ class SqlRecordTest {
                         "SELECT * FROM orders WHERE status IN(?)", "SELECT * FROM orders WHERE id = ?",
                         "SELECT total FROM invoices"),
                 () -> assertThat(each(lines, "statement", ".*\"dialect\":\"([^\"]*)\".*\"caller\":\"(example\\"
-                        + ".airgap\\.SqlStatements)\\.[^\"]*\".*")).containsOnly("h2 example.airgap.SqlStatements"),
+                        + ".airgap\\.jdbc\\.SqlStatements)\\.[^\"]*\".*"))
+                        .containsOnly("h2 example.airgap.jdbc.SqlStatements"),
                 () -> assertThat(each(lines, "rejected", ".*\"code\":(\\d+)().*")).containsExactly("42102"));
     }
 

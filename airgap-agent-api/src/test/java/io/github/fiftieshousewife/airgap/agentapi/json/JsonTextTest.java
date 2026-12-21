@@ -27,6 +27,14 @@ class JsonTextTest {
     }
 
     @Test
+    void keepsAWholeNumberAsALongWhenAsked() {
+        final Object read =
+                JsonText.parseKeepingWholeNumbers("[1, -20, 2.5, 1e3, 1234567890123456789, 12345678901234567890]");
+        assertThat(read)
+                .isEqualTo(Arrays.asList(1L, -20L, 2.5, 1000.0, 1234567890123456789L, 1.2345678901234567e19));
+    }
+
+    @Test
     void refusesWhatIsntJson() {
         assertAll(
                 () -> assertThatThrownBy(() -> JsonText.parse("{\"a\": 1,}")).hasMessageContaining("character"),

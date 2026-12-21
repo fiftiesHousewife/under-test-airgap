@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -21,7 +22,7 @@ public final class SolveOptions {
      * @return its settings
      */
     public static SolveOptions of(final Object request) {
-        final Object parsed = request instanceof String ? Json.parse((String) request) : null;
+        final Object parsed = request instanceof String ? JsonText.parseKeepingWholeNumbers((String) request) : null;
         final Object marker = parsed instanceof Map ? ((Map<?, ?>) parsed).get("__airgapSolve") : null;
         return new SolveOptions(marker instanceof Map ? (Map<?, ?>) marker : Collections.emptyMap());
     }

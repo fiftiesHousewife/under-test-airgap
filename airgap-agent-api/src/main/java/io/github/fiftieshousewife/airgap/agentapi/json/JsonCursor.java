@@ -12,10 +12,12 @@ final class JsonCursor {
     private static final Object[][] WORDS = {{"true", Boolean.TRUE}, {"false", Boolean.FALSE}, {"null", null}};
 
     private final String text;
+    private final boolean wholeAsLong;
     private int at;
 
-    JsonCursor(final String text) {
+    JsonCursor(final String text, final boolean wholeAsLong) {
         this.text = text;
+        this.wholeAsLong = wholeAsLong;
     }
 
     boolean atEnd() {
@@ -63,15 +65,30 @@ final class JsonCursor {
         return number();
     }
 
-    private Double number() {
+    private Number number() {
         final int start = at;
         while (at < text.length() && NUMBER_CHARACTERS.indexOf(text.charAt(at)) >= 0) {
             at++;
         }
+        final String written = text.substring(start, at);
         try {
-            return Double.valueOf(text.substring(start, at));
+            return numberOf(written);
         } catch (NumberFormatException notANumber) {
             throw (IllegalArgumentException) wrong("expected a value").initCause(notANumber);
+        }
+    }
+
+    private Number numberOf(final String written) {
+        final Long whole = wholeAsLong ? whole(written) : null;
+        return whole == null ? (Number) Double.valueOf(written) : (Number) whole;
+    }
+
+    // The number as a long, if it is written with no point or exponent and fits one; else null
+    private static Long whole(final String written) {
+        try {
+            return Long.valueOf(written);
+        } catch (NumberFormatException notWhole) {
+            return null;
         }
     }
 

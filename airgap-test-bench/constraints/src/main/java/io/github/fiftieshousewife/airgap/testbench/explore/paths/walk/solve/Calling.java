@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Reflected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
@@ -83,7 +83,7 @@ final class Calling {
 
     static String keyOf(final Object x) {
         if (x instanceof Map || x instanceof List) {
-            return Json.write(x);
+            return JsonWriting.of(x);
         }
         return isPlain(x) ? String.valueOf(x) : "@" + System.identityHashCode(x);
     }

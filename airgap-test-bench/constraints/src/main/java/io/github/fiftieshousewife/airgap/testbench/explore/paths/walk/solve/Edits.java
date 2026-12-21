@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
@@ -91,7 +91,7 @@ final class Edits {
         values.of(c, field)
                 .stream()
                 .filter(v -> s.bodyEdits.sameKind(field, v))
-                .forEach(v -> out.put("set " + field + " = " + Json.write(v), s.bodyEdits.with(field, v, false)));
+                .forEach(v -> out.put("set " + field + " = " + JsonWriting.of(v), s.bodyEdits.with(field, v, false)));
     }
 
     // Leaving out the field, or the list at the top of the body it is an item of

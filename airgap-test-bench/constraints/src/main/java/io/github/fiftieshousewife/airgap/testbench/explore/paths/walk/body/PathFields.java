@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -57,7 +58,7 @@ public final class PathFields {
     public static Set<String> changedFields(final Map<String, Object> before, final Map<String, Object> after) {
         final Set<String> changed = new HashSet<>(before.keySet());
         changed.addAll(after.keySet());
-        changed.removeIf(f -> Objects.equals(Json.write(before.get(f)), Json.write(after.get(f)))
+        changed.removeIf(f -> Objects.equals(JsonWriting.of(before.get(f)), JsonWriting.of(after.get(f)))
                 && before.containsKey(f) == after.containsKey(f));
         return changed;
     }

@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.MadeRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Prerequisites;
@@ -30,7 +30,7 @@ final class Solving {
         paths = solvedFor;
         stuck.clear();
         seen.clear();
-        seen.add(Json.write(s.body));
+        seen.add(JsonWriting.of(s.body));
         for (int round = 0; round < MOST_ROUNDS; round++) {
             final Optional<PathTo> firing = paths.stream()
                     .filter(p -> s.judging.state(p) == State.FIRES && !stuck.contains(PathFields.id(p)))

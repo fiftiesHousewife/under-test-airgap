@@ -3,11 +3,11 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -70,7 +70,7 @@ class RowsTakenAsMadeTest {
     void worksRoundMissingRowsOtherwise() throws ReflectiveOperationException {
         final Solve solve = solve(Sessions.DISCARDED);
         solve.solving.solve(solve.walker.paths(OWNER, "create", CREATE));
-        assertThat(solve.body).isNotEqualTo(Json.parse(START));
+        assertThat(solve.body).isNotEqualTo(JsonText.parseKeepingWholeNumbers(START));
     }
 
     @SuppressWarnings("unchecked")
@@ -88,7 +88,7 @@ class RowsTakenAsMadeTest {
         final Solve solve = new Solve(new InAppSolver(WalkFixtures.walker()), call, out);
         solve.forgetEarlierSolves();
         solve.bodyAt = solve.bodySlot(OWNER, "create", CREATE);
-        solve.body = (Map<String, Object>) Json.parse(start);
+        solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(start);
         return solve;
     }
 

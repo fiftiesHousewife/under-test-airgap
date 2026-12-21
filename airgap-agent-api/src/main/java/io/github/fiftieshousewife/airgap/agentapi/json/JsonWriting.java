@@ -51,17 +51,25 @@ public final class JsonWriting {
         }
     }
 
-    // Text quoted; a whole number without a point, as it was most likely written: 1, not 1.0; anything else as is
+    // A whole number without a point, as it was most likely written: 1, not 1.0; a number JSON can't hold, such as
+    // NaN, as null; null, a boolean or another number as is; anything else, a date or an enum, as its text, quoted
     private static String scalar(final Object value) {
-        if (value instanceof String) {
-            return quoted((String) value);
+        if (value instanceof Double || value instanceof Float) {
+            return decimal(((Number) value).doubleValue());
         }
-        if (value instanceof Double) {
-            final double number = (Double) value;
-            final boolean whole = Double.compare(number, Math.rint(number)) == 0 && Math.abs(number) < WHOLE_LIMIT;
-            return whole ? String.valueOf((long) number) : String.valueOf(number);
+        return isWrittenAsIs(value) ? String.valueOf(value) : quoted(value.toString());
+    }
+
+    private static boolean isWrittenAsIs(final Object value) {
+        return value == null || value instanceof Boolean || value instanceof Number;
+    }
+
+    private static String decimal(final double number) {
+        if (Double.isNaN(number) || Double.isInfinite(number)) {
+            return "null";
         }
-        return String.valueOf(value);
+        final boolean whole = Double.compare(number, Math.rint(number)) == 0 && Math.abs(number) < WHOLE_LIMIT;
+        return whole ? String.valueOf((long) number) : String.valueOf(number);
     }
 
     private static void writeObject(final Map<?, ?> object, final StringBuilder out) {

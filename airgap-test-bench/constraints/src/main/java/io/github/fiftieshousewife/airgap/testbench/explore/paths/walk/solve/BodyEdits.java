@@ -1,20 +1,25 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 // The body held, read by a field's path and changed in a copy, and a date written as the body sends dates
 final class BodyEdits {
 
     private static final Object MISSING = new Object();
+    private static final List<Class<?>> KINDS = Arrays.asList(Number.class, Boolean.class, String.class, List.class,
+            Map.class);
     private final Solve s;
     private final Map<String, String[]> partsOf = new HashMap<>();
 
@@ -35,7 +40,8 @@ final class BodyEdits {
 
     @SuppressWarnings("unchecked")
     Map<String, Object> with(final String field, final Object value, final boolean remove) {
-        final Map<String, Object> copy = (Map<String, Object>) Json.parse(Json.write(s.body));
+        final Map<String, Object> copy =
+                (Map<String, Object>) JsonText.parseKeepingWholeNumbers(JsonWriting.of(s.body));
         final String[] parts = parts(field);
         Object at = copy;
         for (int i = 0; i < parts.length - 1; i++) {
@@ -110,7 +116,7 @@ final class BodyEdits {
         s.body = s.exampleBody;
         final Object given = lookup(field, false);
         s.body = now;
-        return given == null || v == null || Json.kind(given).equals(Json.kind(v));
+        return given == null || v == null || kindOf(given).equals(kindOf(v));
     }
 
     Object asSent(final LocalDate day) {
@@ -123,6 +129,13 @@ final class BodyEdits {
 
     static Locale localeOf(final Object text) {
         return Locale.forLanguageTag(String.valueOf(text).replace('_', '-'));
+    }
+
+    // The JSON kind a value is of: a number, a boolean, text, a list or an object, or none
+    private static Optional<Class<?>> kindOf(final Object v) {
+        return KINDS.stream()
+                .filter(k -> k.isInstance(v))
+                .findFirst();
     }
 
     // A field's path split at each dot, split once for each path, as the solve reads the same few paths many times

@@ -1,10 +1,9 @@
-package example.airgap;
+package example.airgap.jdbc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import example.airgap.jdbc.JdbcEntryPoints;
-import example.airgap.jdbc.StandInServing;
+import example.airgap.JavaRuns;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

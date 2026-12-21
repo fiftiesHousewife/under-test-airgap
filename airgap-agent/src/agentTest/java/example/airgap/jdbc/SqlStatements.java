@@ -1,4 +1,4 @@
-package example.airgap;
+package example.airgap.jdbc;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
