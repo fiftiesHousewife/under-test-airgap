@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -17,6 +18,12 @@ public final class FieldRead extends Term {
         this.field = field;
         this.receiver = receiver;
         this.hash = Objects.hash(field, receiver);
+    }
+
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final Term r = part(f, receiver);
+        return r == receiver ? this : new FieldRead(field, r);
     }
 
     @Override

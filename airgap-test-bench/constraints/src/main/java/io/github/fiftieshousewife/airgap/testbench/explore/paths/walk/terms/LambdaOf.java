@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -15,6 +16,12 @@ public final class LambdaOf extends Term {
     private final String descriptor;
     private final boolean isStatic;
     private final List<Term> captured;
+
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final List<Term> c = Branches.each(captured, x -> part(f, x));
+        return c == captured ? this : toBuilder().captured(c).build();
+    }
 
     @Override
     public boolean equals(final Object o) {

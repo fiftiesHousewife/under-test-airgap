@@ -3,15 +3,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exception
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SuperCall;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Joined;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Shared;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Renamed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.List;
@@ -90,29 +85,7 @@ public final class ExceptionCodes {
     }
 
     static Term substituted(final Term e, final Map<Integer, Term> actual) {
-        if (e instanceof Param) {
-            return actual.getOrDefault(((Param) e).getSlot(), new Unknown("arg"));
-        }
-        if (e instanceof Joined) {
-            final Joined j = (Joined) e;
-            return new Joined(j.getRecipe(), Branches.each(j.getParts(), x -> substituted(x, actual)));
-        }
-        if (e instanceof Shared) {
-            return ((Shared) e).in(actual);
-        }
-        return e instanceof Merge ? merge((Merge) e, actual) : e;
-    }
-
-    private static Term merge(final Merge m, final Map<Integer, Term> actual) {
-        if (m.getWhen() == null) {
-            return new Merge(Branches.each(m.getValues(), x -> substituted(x, actual)), null);
-        }
-        return new Merge(Branches.each(m.getValues(), x -> substituted(x, actual)),
-                Branches.whenEach(m.getWhen(), c -> condition(c, actual)));
-    }
-
-    private static Condition condition(final Condition c, final Map<Integer, Term> actual) {
-        return c.on(substituted(c.getLeft(), actual), c.getRight() == null ? null : substituted(c.getRight(), actual));
+        return Renamed.rename(e, actual, 0);
     }
 
     // An exception made by a constructor, with the arguments it is made with

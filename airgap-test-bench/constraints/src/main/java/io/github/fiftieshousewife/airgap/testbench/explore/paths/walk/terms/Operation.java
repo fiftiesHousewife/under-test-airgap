@@ -1,7 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
-import lombok.AccessLevel;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 @Getter
@@ -19,6 +20,13 @@ public final class Operation extends Term {
         this.left = left;
         this.right = right;
         this.hash = Terms.hashOf(operator, left, right);
+    }
+
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final Term l = part(f, left);
+        final Term r = part(f, right);
+        return l == left && r == right ? this : new Operation(operator, l, r);
     }
 
     @Override

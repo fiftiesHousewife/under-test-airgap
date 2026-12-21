@@ -1,7 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
-import lombok.AccessLevel;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 @Getter
@@ -17,6 +18,12 @@ public final class Collected extends Term {
         this.made = made;
         this.elements = elements;
         this.hash = Terms.hashOf(made, elements);
+    }
+
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final Term e = part(f, elements);
+        return e == elements ? this : new Collected(made, e);
     }
 
     @Override

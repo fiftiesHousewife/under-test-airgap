@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -55,6 +56,13 @@ public final class CallTo extends Term {
             slot += types[k].getSize();
         }
         return slots;
+    }
+
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final Term r = part(f, receiver);
+        final List<Term> as = Branches.each(arguments, x -> part(f, x));
+        return r == receiver && as == arguments ? this : toBuilder().receiver(r).arguments(as).build();
     }
 
     @Override

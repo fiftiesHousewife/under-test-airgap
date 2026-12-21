@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 import lombok.Getter;
 
 @Getter
@@ -11,6 +12,12 @@ public final class EachKey extends Term {
 
     public EachKey(final Term of) {
         this.of = of;
+    }
+
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final Term o = part(f, of);
+        return o == of ? this : new EachKey(o);
     }
 
     @Override

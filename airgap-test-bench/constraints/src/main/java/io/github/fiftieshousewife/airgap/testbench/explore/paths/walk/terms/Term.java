@@ -68,6 +68,19 @@ public abstract class Term implements Serializable {
         return cutDownTerm;
     }
 
+    /**
+     * @return the term with each of its direct parts replaced by what the function gives for it, or itself where none
+     *     changed; a term with no parts is itself
+     */
+    public Term withParts(final UnaryOperator<Term> f) {
+        return this;
+    }
+
+    // What the function gives for the part, or null for a part that is absent
+    protected static Term part(final UnaryOperator<Term> f, final Term t) {
+        return t == null ? null : f.apply(t);
+    }
+
     /** @return its size with each part it repeats counted once, counted once with the count given */
     public final int sizeRepeatsOnce(final ToIntFunction<Term> count) {
         if (repeatsOnceCounted == 0) {

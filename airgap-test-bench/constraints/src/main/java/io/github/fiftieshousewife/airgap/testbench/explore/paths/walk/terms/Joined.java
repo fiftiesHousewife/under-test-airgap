@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import lombok.Getter;
 
 @Getter
@@ -17,6 +18,12 @@ public final class Joined extends Term {
     public Joined(final String recipe, final List<Term> parts) {
         this.recipe = recipe;
         this.parts = parts;
+    }
+
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final List<Term> ps = Branches.each(parts, x -> part(f, x));
+        return ps == parts ? this : new Joined(recipe, ps);
     }
 
     @Override

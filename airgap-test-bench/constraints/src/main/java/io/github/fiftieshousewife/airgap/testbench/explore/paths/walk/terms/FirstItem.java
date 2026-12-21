@@ -1,7 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
-import lombok.AccessLevel;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 @Getter
@@ -15,6 +16,12 @@ public final class FirstItem extends Term {
     public FirstItem(final Term of) {
         this.of = of;
         this.hash = Terms.hashOf(of);
+    }
+
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final Term o = part(f, of);
+        return o == of ? this : new FirstItem(o);
     }
 
     @Override

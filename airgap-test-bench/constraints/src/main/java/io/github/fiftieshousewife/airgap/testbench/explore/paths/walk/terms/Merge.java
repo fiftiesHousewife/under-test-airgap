@@ -1,9 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
-import lombok.AccessLevel;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 @Getter
@@ -26,6 +27,15 @@ public final class Merge extends Term {
 
     public Merge(final List<Term> values) {
         this(values, null);
+    }
+
+    // Its values and the conditions each is taken under
+    @Override
+    public Term withParts(final UnaryOperator<Term> f) {
+        final List<Term> vs = Branches.each(values, x -> part(f, x));
+        final List<List<List<Condition>>> w = when == null ? null
+                : Branches.whenEach(when, c -> Terms.interned(c.on(part(f, c.getLeft()), part(f, c.getRight()))));
+        return vs == values && Objects.equals(w, when) ? this : new Merge(vs, w);
     }
 
     @Override
