@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /** A merge's branches: the conditions under which each of its values is the one taken, and terms made anew. */
@@ -46,10 +46,16 @@ public final class Branches {
      * @return each term changed, in a list that can't be changed
      */
     public static List<Term> each(final List<Term> xs, final UnaryOperator<Term> f) {
-        final List<Term> out = xs.stream().map(f).collect(Collectors.toList());
-        return IntStream.range(0, xs.size()).allMatch(i -> out.get(i) == xs.get(i))
-                ? xs
-                : Collections.unmodifiableList(out);
+        for (int i = 0; i < xs.size(); i++) {
+            final Term changed = f.apply(xs.get(i));
+            if (changed != xs.get(i)) {
+                final List<Term> out = new ArrayList<>(xs.subList(0, i));
+                out.add(changed);
+                xs.subList(i + 1, xs.size()).forEach(x -> out.add(f.apply(x)));
+                return Collections.unmodifiableList(out);
+            }
+        }
+        return xs;
     }
 
     /**
