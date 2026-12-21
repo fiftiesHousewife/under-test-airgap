@@ -3,6 +3,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.LambdaArguments;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Lambdas;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.DeferredCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
@@ -11,6 +14,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.anal
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -106,6 +110,8 @@ final class Lifting {
     private boolean liftAll(final List<Condition> conj, final List<PathTo> callee, final Map<Integer, Term> actual) {
         for (final PathTo p : callee) {
             if (w.paths.size() >= Walker.MOST_PATHS) {
+                w.g.summaries.bounds().reached(w.ref(), String.format(Locale.ROOT,
+                        "stopped at %d paths while adding a call's paths", Walker.MOST_PATHS));
                 return false;
             }
             final List<Condition> conds = new ArrayList<>(conj);

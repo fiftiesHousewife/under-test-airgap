@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;

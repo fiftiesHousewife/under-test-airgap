@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unkn
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -28,8 +29,13 @@ final class Steps {
     }
 
     Steps walked() {
-        for (int i = 0; i < w.m.instructions.size() && w.paths.size() < Walker.MOST_PATHS; i++) {
+        int i = 0;
+        for (; i < w.m.instructions.size() && w.paths.size() < Walker.MOST_PATHS; i++) {
             step(i);
+        }
+        if (i < w.m.instructions.size()) {
+            w.g.summaries.bounds().reached(w.ref(), String.format(Locale.ROOT,
+                    "stopped at %d paths at instruction %d of %d", Walker.MOST_PATHS, i, w.m.instructions.size()));
         }
         return this;
     }

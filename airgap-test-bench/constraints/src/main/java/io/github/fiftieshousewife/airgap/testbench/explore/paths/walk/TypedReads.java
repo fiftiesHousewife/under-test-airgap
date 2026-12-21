@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;

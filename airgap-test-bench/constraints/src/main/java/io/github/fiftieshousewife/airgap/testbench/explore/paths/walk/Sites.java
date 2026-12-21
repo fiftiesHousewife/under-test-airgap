@@ -2,6 +2,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.BodyPresence;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PresentFields;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -68,12 +71,13 @@ final class Sites {
                 .map(p -> BodyPresence.absentBy(w.substitution.condition(p.getConditions().get(0), actual)))
                 .filter(Objects::nonNull)
                 .forEach(path -> present.presentAfter(i, path));
-        final List<PathTo> kept = s.getPaths()
-                .stream()
-                .filter(p -> !presentHere(p, i, actual))
-                .map(p -> withCatch(i, p))
-                .collect(Collectors.toList());
-        return s.toBuilder().paths(kept).build().through(w.place(i));
+        return s.toBuilder().paths(s.getPaths()
+                        .stream()
+                        .filter(p -> !presentHere(p, i, actual))
+                        .map(p -> withCatch(i, p))
+                        .collect(Collectors.toList()))
+                .build()
+                .through(w.place(i));
     }
 
     private PathTo withCatch(final int i, final PathTo p) {
@@ -85,13 +89,11 @@ final class Sites {
         return Site.ROW_SAVED.equals(site.getKind()) ? w.catching.rethrown(i, site) : site;
     }
 
-    // A null use of a value every way here checked present
     private boolean presentHere(final PathTo p, final int i, final Map<Integer, Term> actual) {
         return Site.NULL_USE.equals(p.getSite().getKind()) && present.isPresent(
                 BodyPresence.keyOf(w.substitution.subst(p.getSite().getArguments().get(0), actual)), i);
     }
 
-    // A null use of a value that here can't be absent, such as a list the code made
     private boolean cannotBeNull(final PathTo p) {
         return Site.NULL_USE.equals(p.getSite().getKind()) && !mayBeAbsent(p.getSite().getArguments().get(0));
     }

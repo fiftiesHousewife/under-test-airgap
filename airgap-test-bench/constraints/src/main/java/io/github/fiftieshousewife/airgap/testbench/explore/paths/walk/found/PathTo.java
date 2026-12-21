@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;

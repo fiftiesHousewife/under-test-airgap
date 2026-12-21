@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Slots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
 import java.util.HashMap;

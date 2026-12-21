@@ -2,9 +2,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.hook;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules.RowRules;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules.Rule;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules.RuleReading;
@@ -60,7 +60,7 @@ public final class WritePathsProgram {
         final List<Rule> rules = new ArrayList<>(new RuleReading(walker).of(paths));
         rules.addAll(rows.of(paths, catalog));
         RulesFile.write(rulesFile(a[4]), Terms.simple(a[1]) + "." + a[2], new RulesFile.Found(rules,
-                catalog == null ? Collections.emptyList() : rows.disagreements(paths, catalog)));
+                catalog == null ? Collections.emptyList() : rows.disagreements(paths, catalog), walker.bounds()));
     }
 
     // The rules file beside the paths file: loans.paths gives loans.rules.json

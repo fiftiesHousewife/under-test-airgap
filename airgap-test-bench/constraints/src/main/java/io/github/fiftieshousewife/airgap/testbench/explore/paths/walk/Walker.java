@@ -12,6 +12,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.ExceptionCodes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.StatusNumbers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.Throwables;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -28,10 +31,7 @@ import java.util.stream.Collectors;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
-/**
- * The paths from a handler to each error site its request may reach, read from the application's classes, with each
- * method walked once for each handler.
- */
+/** The paths from a handler to each error site its request may reach, read from the application's classes. */
 public final class Walker {
 
     static final int MOST_HELD = 32;
@@ -70,11 +70,7 @@ public final class Walker {
                 .collect(Collectors.toList()));
     }
 
-    /**
-     * @param folders class folders, each read in the order the file system lists it
-     * @return the walk over every class in them
-     * @throws IOException if a folder can't be read
-     */
+    /** @return the walk over every class in the class folders, which are read in the order of the classes' names */
     public static Walker ofFolders(final List<Path> folders) throws IOException {
         final Map<String, Path> found = ClassFolders.found(folders);
         return new Walker(ClassFolders.bytes(found), new ArrayList<>(found.keySet()));
@@ -90,6 +86,11 @@ public final class Walker {
 
     public int methodsAnalysed() {
         return summaries.analysed();
+    }
+
+    /** @return each bound path reading reached since the handler's paths were asked for, by where, in order */
+    public List<String> bounds() {
+        return summaries.bounds().told();
     }
 
     /** @return the paths to each error site the handler reaches, each with the conditions it is taken under */

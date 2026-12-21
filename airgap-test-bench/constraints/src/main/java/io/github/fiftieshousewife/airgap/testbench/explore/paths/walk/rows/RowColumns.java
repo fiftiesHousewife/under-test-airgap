@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;

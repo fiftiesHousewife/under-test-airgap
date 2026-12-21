@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.CallGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Bounds;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayList;
@@ -25,8 +27,8 @@ final class Summaries {
     private final Map<MethodRef, CallGraph> graphs = new HashMap<>();
     private final Map<String, MethodSummary> done = new HashMap<>();
     private final List<Walking> stack = new ArrayList<>();
+    private Bounds reached = new Bounds();
     private int walks;
-    private int cuts;
 
     Summaries(final Walker walker) {
         this.walker = walker;
@@ -36,15 +38,15 @@ final class Summaries {
         done.clear();
         graphs.clear();
         fieldValues.clear();
+        reached = new Bounds();
     }
 
     int analysed() {
         return walks;
     }
 
-    // A bound reached: a value worked out under it is not kept for others
-    void bounded() {
-        cuts++;
+    Bounds bounds() {
+        return reached;
     }
 
     Term fieldValue(final FieldRead read, final Supplier<Term> resolve) {
@@ -52,9 +54,9 @@ final class Summaries {
         if (known != null) {
             return known;
         }
-        final int before = cuts;
+        final int before = reached.count();
         final Term value = resolve.get();
-        if (cuts == before) {
+        if (reached.count() == before) {
             fieldValues.put(read, value);
         }
         return value;
@@ -68,7 +70,7 @@ final class Summaries {
     MethodSummary calledFrom(final MethodRef caller, final MethodRef method, final int depth) {
         final CallGraph graph = stack.isEmpty() ? null : stack.get(stack.size() - 1).graph;
         if (graph == null || graph.isCut(caller, method)) {
-            bounded();
+            reached.reached();
             return MethodSummary.EMPTY;
         }
         return of(graph, method, depth);
@@ -91,7 +93,7 @@ final class Summaries {
         if (caller < 0) {
             return false;
         }
-        bounded();
+        reached.reached();
         final Walking top = stack.get(stack.size() - 1);
         top.callsBackTo = Math.min(top.callsBackTo, caller);
         return true;

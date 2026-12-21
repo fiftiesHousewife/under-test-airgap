@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Categories;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Categories.Category;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Categories;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;

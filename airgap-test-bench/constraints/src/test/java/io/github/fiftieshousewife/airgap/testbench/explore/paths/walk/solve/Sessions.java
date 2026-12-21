@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;

@@ -144,7 +144,9 @@ method's fewest calls from the handler and the groups of methods that call each 
 is more than 16 calls from the handler, or within a group to a method no further from the handler than the caller, so
 a recursion is followed down and stops where it comes back. So each method's summary is walked once and kept by its
 method. Code outside a handler's walk that asks for a summary (the rows' columns, a constructor's stores) starts a
-call graph of its own. A field's value is kept only where no bound was reached while it was followed. A test walks
+call graph of its own. A field's value is kept only where no bound was reached while it was followed. A bound that
+leaves something out of the rules, such as the most paths a method's walk keeps (40,000), is listed in the rules
+file's `bounds`, by the method in full and where it stopped, so the rules never look whole when they are not. A test walks
 the fixtures with their classes listed in reverse and compares the files, and the trial of a real application's rules
 runs path reading twice and compares them.
 

@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Site;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;

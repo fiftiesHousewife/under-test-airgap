@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.SameField.Change;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import java.util.List;

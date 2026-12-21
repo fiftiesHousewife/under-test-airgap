@@ -2,9 +2,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -43,7 +43,7 @@ class RulesOrderTest {
         final RowRules rows = new RowRules(walker);
         final List<Rule> rules = new ArrayList<>(new RuleReading(walker).of(paths));
         rules.addAll(rows.of(paths, null));
-        RulesFile.write(file, named[0], new RulesFile.Found(rules, Collections.emptyList()));
+        RulesFile.write(file, named[0], new RulesFile.Found(rules, Collections.emptyList(), walker.bounds()));
         return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     }
 }

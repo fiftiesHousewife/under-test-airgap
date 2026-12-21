@@ -32,14 +32,19 @@ public final class RulesFile {
                 .map(RulesFile::json)
                 .collect(Collectors.toList()));
         document.put("disagreements", found.getDisagreements());
+        document.put("bounds", found.getBounds());
         Files.write(file, JsonWriting.of(document).getBytes(StandardCharsets.UTF_8));
     }
 
-    /** An endpoint's rules, and where the entities' annotations and the database's catalog differ on them. */
+    /**
+     * An endpoint's rules, where the entities' annotations and the database's catalog differ on them, and each bound
+     * path reading reached, which left out of the rules what lay beyond it.
+     */
     @Value
     public static class Found {
         List<Rule> rules;
         List<String> disagreements;
+        List<String> bounds;
     }
 
     // The kind as people say it: not on the body, conditionally required

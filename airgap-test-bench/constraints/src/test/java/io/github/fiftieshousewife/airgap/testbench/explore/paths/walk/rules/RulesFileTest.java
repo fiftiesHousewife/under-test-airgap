@@ -29,7 +29,8 @@ class RulesFileTest {
         RulesFile.write(file, "Lend.create", new RulesFile.Found(new RuleReading(WalkFixtures.walker())
                 .of(WalkFixtures.walker()
                         .paths(Type.getInternalName(Lend.class), "create", "(Ljava/lang/String;)Ljava/util/List;")),
-                Collections.singletonList("m_branch.name length: 100 by the annotations, 80 by the catalog")));
+                Collections.singletonList("m_branch.name length: 100 by the annotations, 80 by the catalog"),
+                Collections.singletonList("Lend.create(Ljava/lang/String;)Ljava/util/List; stopped at 40000 paths")));
         final String schema = new String(Files.readAllBytes(SCHEMA), StandardCharsets.UTF_8);
         assertThat(SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
                 .getSchema(schema)

@@ -4,6 +4,9 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.ter
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Flow;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.DeferredCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayList;

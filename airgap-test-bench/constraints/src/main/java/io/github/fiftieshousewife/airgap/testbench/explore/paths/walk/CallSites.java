@@ -3,14 +3,16 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms.simple;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.BodyPresence;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Pruning;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Pruning;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Receivers;
 import java.util.Collections;
 import java.util.List;
@@ -74,14 +76,12 @@ final class CallSites {
         w.sites.present.presentAfter(i, path);
     }
 
-    // A row a repository saves is a site whose arguments are its columns and the values they are given, so that the
-    // values are followed to the handler as an error site's are, and the database's rules on the columns read there
+    // A row a repository saves is a site whose arguments are its columns and values, followed to the handler as any
     private void rowSaved(final int i, final MethodInsnNode mi) {
         final EntityColumns columns = w.g.rowSaves.saved(mi.owner, mi.name);
         if (columns != null) {
-            final Term row = w.values.top(i, 0);
             w.sites.addSite(i, w.sites.at(i).kind(Site.ROW_SAVED).code(new Const(columns.getEntity()))
-                    .arguments(columns.values(field -> w.fields.resolve(field, row))));
+                    .arguments(columns.values(field -> w.fields.resolve(field, w.values.top(i, 0)))));
         }
     }
 
