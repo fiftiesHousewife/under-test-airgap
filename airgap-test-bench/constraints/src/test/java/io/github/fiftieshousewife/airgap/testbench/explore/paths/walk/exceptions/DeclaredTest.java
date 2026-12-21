@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.TypeHierarchy;
 import java.util.Collections;
 import java.util.Optional;
@@ -15,7 +16,8 @@ import org.objectweb.asm.tree.MethodInsnNode;
 class DeclaredTest {
 
     private final Declared declared = new Declared(
-            new TypeHierarchy(new ClassIndex(ignoredName -> Optional.empty(), Collections.emptyList())));
+            new TypeHierarchy(new ClassIndex(ignoredName -> Optional.empty(), Collections.emptyList()),
+                    Libraries.NONE));
 
     @Test
     @DisplayName("A call may throw any unchecked exception, the JDK's too, and a checked one only if it declares it")

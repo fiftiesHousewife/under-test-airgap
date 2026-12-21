@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Handler;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -17,6 +18,7 @@ import org.objectweb.asm.Type;
 
 public final class WalkFixtures {
 
+    static final Libraries LIBRARIES = Libraries.of(WalkFixtures.class.getClassLoader());
     static final String FIXTURES = Type.getInternalName(Handler.class).replace("Handler", "");
 
     private WalkFixtures() {
@@ -30,7 +32,7 @@ public final class WalkFixtures {
     public static Walker reversed() {
         final List<String> names = classNames();
         Collections.reverse(names);
-        return new Walker(WalkFixtures::bytesOf, names);
+        return new Walker(WalkFixtures::bytesOf, names, LIBRARIES);
     }
 
     static List<PathTo> paths(final Class<?> type, final String name, final String descriptor) {
@@ -77,6 +79,6 @@ public final class WalkFixtures {
 
     // Read once, on first use
     private static final class Read {
-        static final Walker WALKER = new Walker(WalkFixtures::bytesOf, classNames());
+        static final Walker WALKER = new Walker(WalkFixtures::bytesOf, classNames(), LIBRARIES);
     }
 }

@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassFolders;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Dispatch;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RequestConstants;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
@@ -50,9 +51,10 @@ public final class Walker {
     private final ConstantFields.Cache constantFields = new ConstantFields.Cache(this);
 
     /** Reads each class file's bytes, by its path; the application's classes it names are all the walk reads. */
-    public Walker(final Function<String, Optional<byte[]>> bytes, final Collection<String> classes) {
+    public Walker(final Function<String, Optional<byte[]>> bytes, final Collection<String> classes,
+            final Libraries libraries) {
         this.classes = new ClassIndex(bytes, classes);
-        this.types = new TypeHierarchy(this.classes);
+        this.types = new TypeHierarchy(this.classes, libraries);
         this.mappers = new ErrorMappers(this.classes, types);
         this.requestConstants = new RequestConstants(this.classes);
         this.dispatch = new Dispatch(this.classes, requestConstants);
@@ -61,16 +63,16 @@ public final class Walker {
 
     /** @return a walker over the classes in the folders the text lists, separated by white space */
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Reads the class folders the test bench names")
-    public static Walker ofFolderList(final String text) throws IOException {
+    public static Walker ofFolderList(final String text, final Libraries libraries) throws IOException {
         return ofFolders(Arrays.stream(text.trim().split("\\s+"))
                 .map(Paths::get)
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList()), libraries);
     }
 
     /** @return the walk over every class in the class folders, which are read in the order of the classes' names */
-    public static Walker ofFolders(final List<Path> folders) throws IOException {
+    public static Walker ofFolders(final List<Path> folders, final Libraries libraries) throws IOException {
         final Map<String, Path> found = ClassFolders.found(folders);
-        return new Walker(ClassFolders.bytes(found), new ArrayList<>(found.keySet()));
+        return new Walker(ClassFolders.bytes(found), new ArrayList<>(found.keySet()), libraries);
     }
 
     public int classesIndexed() {

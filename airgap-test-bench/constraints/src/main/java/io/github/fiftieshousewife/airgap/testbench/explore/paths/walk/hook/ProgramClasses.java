@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.hook;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +21,7 @@ final class ProgramClasses {
 
     private ProgramClasses(final ClassPathFiles files, final List<String> names) {
         this.names = names;
-        this.walker = new Walker(files, names);
+        this.walker = new Walker(files, names, new Libraries(files));
     }
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",

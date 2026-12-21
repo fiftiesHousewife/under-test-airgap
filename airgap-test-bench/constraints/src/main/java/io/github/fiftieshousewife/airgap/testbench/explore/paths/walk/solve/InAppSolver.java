@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsFile;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
@@ -48,7 +49,7 @@ public final class InAppSolver implements Function<Map<String, Object>, String>,
     @SuppressWarnings("unchecked")
     public synchronized String apply(final Map<String, Object> request) {
         try {
-            load((String) request.get("dirsText"));
+            load((String) request.get("dirsText"), (ClassLoader) request.get("app"));
             rows.open((String) request.get("db"));
             final String[] run = (String[]) request.get("run");
             final HandlerCall call = HandlerCall.builder()
@@ -74,12 +75,13 @@ public final class InAppSolver implements Function<Map<String, Object>, String>,
         walker = null;
     }
 
-    // Indexes the class folders once; the walker then reads each handler's paths
-    private void load(final String dirsText) throws IOException {
+    // Indexes the class folders once, the application's class loader holding the libraries it runs with; the walker
+    // then reads each handler's paths
+    private void load(final String dirsText, final ClassLoader app) throws IOException {
         if (walker != null) {
             return;
         }
-        walker = Walker.ofFolderList(dirsText);
+        walker = Walker.ofFolderList(dirsText, app == null ? Libraries.NONE : Libraries.of(app));
         stamp = PathsStamp.ofFolderList(dirsText);
     }
 

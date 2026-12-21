@@ -7,16 +7,19 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 final class TypeHierarchyTest {
 
     private final TypeHierarchy types = new TypeHierarchy(index(
             "app/Invalid", "java/lang/IllegalArgumentException",
             "app/Refused", "lib/DataException",
-            "app/Plain", "java/lang/Object"));
+            "app/Plain", "java/lang/Object"), Libraries.NONE);
 
     @Test
     void anApplicationsExceptionIsReadUpThroughTheJdksClasses() {
@@ -37,6 +40,19 @@ final class TypeHierarchyTest {
                 () -> assertThat(types.isThrowable("app/Refused")).isTrue(),
                 () -> assertThat(types.isUnchecked("app/Refused")).isFalse(),
                 () -> assertThat(types.isThrowable("app/Plain")).isFalse());
+    }
+
+    @Test
+    @DisplayName("A class is read from the libraries given and the JDK's, never from the rest of the JVM's class path")
+    void readsOnlyTheLibrariesGivenAndTheJdks() {
+        final String onTheTestsClassPath = Type.getInternalName(Assertions.class);
+        assertAll(
+                () -> assertThat(types.node(onTheTestsClassPath)).isEmpty(),
+                () -> assertThat(types.node("java/util/ArrayList")).isPresent(),
+                () -> assertThat(new TypeHierarchy(index("app/A", "java/lang/Object", "app/B", "java/lang/Object",
+                                "app/C", "java/lang/Object"), Libraries.of(Assertions.class.getClassLoader()))
+                        .node(onTheTestsClassPath))
+                        .isPresent());
     }
 
     private static ClassIndex index(final String... namesAndSupers) {
