@@ -7,7 +7,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Me
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.DeferredCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphReading;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.MethodGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayList;
@@ -15,7 +16,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
@@ -82,6 +82,7 @@ final class MethodWalk {
         contents.accumulators();
         typed.addSites();
         return MethodSummary.builder()
+                .graph(graph())
                 .paths(paths)
                 .returned(steps.returned())
                 .returnsThis(steps.isThis())
@@ -90,6 +91,22 @@ final class MethodWalk {
                 .superDescriptor(superDesc)
                 .deferred(deferred)
                 .build();
+    }
+
+    // The method's gates, calls and outcomes, read with what this walk reads
+    private MethodGraph graph() {
+        return GraphReading.builder()
+                .flow(flow)
+                .side(reaching::cond)
+                .never(evaluation::isNever)
+                .top(i -> values.top(i, 0))
+                .arguments(values::args)
+                .targets(mi -> g.classes.names().contains(mi.owner)
+                        ? g.dispatch.targetsOf(mi)
+                        : Collections.emptyList())
+                .line(values::line)
+                .build()
+                .read();
     }
 
     boolean isStatic() {
@@ -107,23 +124,6 @@ final class MethodWalk {
     // Lists the limit reached in this method, in the rules file, with what was lost there
     void reached(final String setting, final int value, final String lost) {
         g.summaries.bounds().reached(ref(), Limits.reached(setting, value, lost));
-    }
-
-    // The first ways to a call of a lambda or interface parameter, kept with the call
-    Stream<List<Condition>> firstWays(final List<List<Condition>> ways) {
-        final int most = g.limits.getDeferredWays();
-        if (ways.size() > most) {
-            reached("deferredWays", most, "a lambda's call kept on the first ways to it only");
-        }
-        return ways.stream().limit(most);
-    }
-
-    void defer(final DeferredCall d) {
-        if (deferred.size() < g.limits.getDeferredCalls()) {
-            deferred.add(d);
-        } else {
-            reached("deferredCalls", g.limits.getDeferredCalls(), "a lambda's call not kept");
-        }
     }
 
     // A method's summary as this walk's call to it sees it, cut where the root's call graph cuts the call

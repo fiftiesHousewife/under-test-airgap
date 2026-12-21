@@ -27,22 +27,23 @@ import org.objectweb.asm.tree.MethodInsnNode;
 final class Lifting {
 
     private final MethodWalk w;
+    private final LambdaUse lambdas;
 
     Lifting(final MethodWalk w) {
         this.w = w;
+        this.lambdas = new LambdaUse(w);
     }
 
     void lambda(final int i, final InvokeDynamicInsnNode indy) {
         final Handle h = Lambdas.handleOf(indy);
-        final LambdaUse use = new LambdaUse(w);
-        if (h == null || !w.g.classes.names().contains(h.getOwner()) || use.isPassedOn(i, h)) {
+        if (h == null || !w.g.classes.names().contains(h.getOwner()) || lambdas.isPassedOn(i, h)) {
             return;
         }
         final Map<Integer, Term> actual = w.values.actuals(i, indy.desc, true);
-        use.itemOf(i, h).ifPresent(item -> actual.put((Type.getArgumentsAndReturnSizes(indy.desc) >> 2) - 1, item));
+        lambdas.itemOf(i, h).ifPresent(item -> actual.put((Type.getArgumentsAndReturnSizes(indy.desc) >> 2) - 1, item));
         final MethodSummary s = w.called(new MethodRef(h.getOwner(), h.getName(), h.getDesc()))
                 .through(w.place(i));
-        final List<Condition> extra = use.after(i);
+        final List<Condition> extra = lambdas.after(i);
         lift(s, actual, () -> withExtra(w.reaching.reach(i), extra));
     }
 
@@ -56,17 +57,17 @@ final class Lifting {
         if (!Receivers.onParameters(recv, 0) || !LambdaUse.mayRunALambda(mi.owner)) {
             return false;
         }
-        w.firstWays(w.reaching.reach(i))
+        lambdas.firstWays(w.reaching.reach(i))
                 .map(conj -> deferred(recv, mi.desc, as).conditions(conj).build())
                 .collect(Collectors.toList())
-                .forEach(w::defer);
+                .forEach(lambdas::defer);
         return !w.g.classes.names().contains(mi.owner);
     }
 
     void lift(final MethodSummary callee, final Map<Integer, Term> actual,
             final Supplier<List<List<Condition>>> before) {
         if (!callee.getDeferred().isEmpty()) {
-            w.firstWays(before.get())
+            lambdas.firstWays(before.get())
                     .collect(Collectors.toList())
                     .forEach(conj -> resolveDeferred(callee.getDeferred(), actual, conj));
         }
@@ -123,7 +124,7 @@ final class Lifting {
             if (target instanceof LambdaOf) {
                 runLambda(Collections.singletonList(conds), (LambdaOf) target, as);
             } else if (Receivers.onParameters(target, 0)) {
-                w.defer(deferred(target, d.getDescriptor(), as).conditions(conds).build());
+                lambdas.defer(deferred(target, d.getDescriptor(), as).conditions(conds).build());
             }
         }
     }

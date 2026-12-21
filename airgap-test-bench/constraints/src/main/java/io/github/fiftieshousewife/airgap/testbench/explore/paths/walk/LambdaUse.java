@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.DeferredCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -30,6 +32,23 @@ final class LambdaUse {
 
     LambdaUse(final MethodWalk w) {
         this.w = w;
+    }
+
+    // The first ways to a call of a lambda or interface parameter, kept with the call
+    Stream<List<Condition>> firstWays(final List<List<Condition>> ways) {
+        final int most = w.g.limits.getDeferredWays();
+        if (ways.size() > most) {
+            w.reached("deferredWays", most, "a lambda's call kept on the first ways to it only");
+        }
+        return ways.stream().limit(most);
+    }
+
+    void defer(final DeferredCall d) {
+        if (w.deferred.size() < w.g.limits.getDeferredCalls()) {
+            w.deferred.add(d);
+        } else {
+            w.reached("deferredCalls", w.g.limits.getDeferredCalls(), "a lambda's call not kept");
+        }
     }
 
     List<Condition> after(final int i) {

@@ -82,6 +82,47 @@ Agreed since, from a spike on the loan product create:
 What replaces the paths, and what of path reading stays, is being worked out from here; the sections below describe
 the paths as they are built today.
 
+## The graph of tests: how it is built
+
+A draft, for review before any code. It builds only what is missing, and calls the code that already works.
+
+### What it reuses
+
+| Need | Working code it calls |
+|---|---|
+| Each method's control flow, and each instruction's successors | `Flow` |
+| A test's operands, a call's arguments and what a method returns, with body reads as body fields | `MethodWalk`'s `Values`, run under `Summaries` as today, so a call into the JSON reader still reads as `body[minPrincipal]` |
+| The comparison on each side of a test | `Reaching.cond` |
+| A callee's operands in its caller's terms | `Substitution` |
+| The methods a call may run | `Dispatch.targetsOf`: one from the bytecode; of several, those the requests entered |
+| The status an exception escaping the handler gets | `ErrorMappers`, `ExceptionCodes` |
+| A request's record: comparisons, methods entered | `ComparisonRecords`, `EnteredRecords`, `AgentReport` |
+| The body field a comparison was of, and the values it shows the field takes | `FieldOfComparison`, `Taken`, `OrderedSides`, `FoundAmong` |
+| Sending a request, with the login | the explorer's `Browser` and login |
+
+### What is new
+
+| Piece | Holds or does | Tested by |
+|---|---|---|
+| The model | A test (place, operator, two operands), a call (targets, arguments), an outcome (a return, or an exception's type); an edge from each result of a test to the next node. Plain values | Unit tests of each type |
+| A method's graph | Built in `MethodWalk.run` beside what it builds today, from `Flow`'s successors, skipping instructions that are no node; tests decided by constants alone are followed through, not kept | Fixtures: a validator that records its errors, a switch, a loop over a list, a test on a field set by an earlier call |
+| The whole graph | Each method's graph once, joined at calls; read from the handler | The dispatch fixtures (`Commands`, `Overridden`) |
+| Questions to the graph | Which outcomes an edge can reach; whether every way on from it ends in an error; a test's operands in the handler's terms along one chain of calls | Fixtures, each question once |
+| Laying a request on the graph | Its comparisons matched to tests by place, giving the edges it took and where it ended; where they disagree, the node | Recorded comparisons of a fixture written as the agent writes them |
+| The next request | An edge no request has taken, toward a 2xx; the body change from its test's operands and the values the comparisons show | Fixtures |
+| The loop | Send, read the record, lay it on the graph, choose again, until a 2xx and each variation found | First on a small application under the agent, then on the trial application's loans |
+
+### The steps
+
+| Step | Done when |
+|---|---|
+| 1. The model and a method's graph | Each fixture's graph has the tests, edges and outcomes its source shows |
+| 2. The whole graph and its questions | The trial's loan product create builds in seconds, and `principal < minPrincipal` reads in the handler's terms |
+| 3. Laying a request on the graph | Each recorded loan product request lines up with the graph, or names the node that differs |
+| 4. The next request and the loop | The small application reaches each of its 2xx variations |
+| 5. Loans | The trial application's loan create reaches a 2xx, and its variations are listed |
+| 6. Path reading's paths go | `Reaching`'s ways, `Lifting`'s pairing, `SitePaths`, the rules and triggers, and the limits that bounded them are removed |
+
 ## Words
 
 | Word | Meaning |

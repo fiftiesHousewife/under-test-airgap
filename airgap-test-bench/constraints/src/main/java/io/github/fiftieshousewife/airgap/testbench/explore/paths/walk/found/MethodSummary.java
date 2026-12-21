@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.MethodGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.Collections;
@@ -20,6 +21,7 @@ public final class MethodSummary {
             .superArguments(Collections.emptyList())
             .superDescriptor(null)
             .deferred(Collections.emptyList())
+            .graph(MethodGraph.EMPTY)
             .build();
     private final List<PathTo> paths;
     private final Term returned;
@@ -28,6 +30,7 @@ public final class MethodSummary {
     private final List<Term> superArguments;
     private final String superDescriptor;
     private final List<DeferredCall> deferred;
+    private final MethodGraph graph;
 
     /** @return the summary as a caller sees it through its call at the place given: each site reached through it */
     public MethodSummary through(final String call) {
