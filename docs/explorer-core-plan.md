@@ -146,7 +146,17 @@ a recursion is followed down and stops where it comes back. So each method's sum
 method. Code outside a handler's walk that asks for a summary (the rows' columns, a constructor's stores) starts a
 call graph of its own. A field's value is kept only where no bound was reached while it was followed. A bound that
 leaves something out of the rules, such as the most paths a method's walk keeps (40,000), is listed in the rules
-file's `bounds`, by the method in full and where it stopped, so the rules never look whole when they are not. A
+file's `bounds`, by the method in full and where it stopped, so the rules never look whole when they are not. Agreed: a rule is decided "by running the application's code" only where nothing else can decide it. Most that
+were so decided are not: a small static method or an enum's lookup on other body fields (a locale read from its text,
+an enum from its number or name, a check of which constant it is) is followed into the term it returns, and an enum's
+lookup read as a closed table from its bytecode; a body read reached through a bean looked up by name is read as a
+body read; and a rule waiting on a row the body names (a product found by its id) needs that row as a prerequisite,
+which is not running the code. Each rule is decided one of four ways: from the bytecode; needing a row, a
+prerequisite; needing a switch, such as the business date; or undecided, with its cause. A method's returned term is
+put in place of the call wherever it holds nothing unknown, no call into the application and no merge whose conditions
+were lost; an enum's methods inherited from the JDK (`name`, `equals`) and its lookup tables filled from `values()` are
+read from the bytecode; making a value object is no call to run. "By running the application's code" is left only for
+what none of these decides. A
 method keeps its paths to each way a site ends (its instruction, kind, code, arguments and exceptions), whatever calls
 reached it: a path another of them covers is dropped, and two that differ only in one condition holding or not are
 merged into one without it. A branch that doesn't decide whether a site is reached, such as which of two calls

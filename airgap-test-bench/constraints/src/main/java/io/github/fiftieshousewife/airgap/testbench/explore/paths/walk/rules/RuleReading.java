@@ -36,12 +36,14 @@ public final class RuleReading {
     /** @param walker the walker that read the paths, for each site's exception and the application's classes */
     public RuleReading(final Walker walker) {
         this.walker = walker;
-        this.kinds = new Categories(new DbRows(() -> walker));
-        this.decision = new RuleDecision(walker);
+        final DbRows rows = new DbRows(() -> walker);
+        this.kinds = new Categories(rows);
+        this.decision = new RuleDecision(walker, rows);
     }
 
     /**
-     * @param paths an endpoint's paths to its error sites
+     * @param paths an endpoint's paths to its error sites, the last the walker read, as a rule is decided by the
+     *     summaries it kept while reading them
      * @return a rule for each check, in the order of their sites' places
      */
     public List<Rule> of(final List<PathTo> paths) {

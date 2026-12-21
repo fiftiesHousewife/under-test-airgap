@@ -49,10 +49,7 @@ public final class Walker {
     private final Map<Term, Term> canonical = new HashMap<>();
     private final ConstantFields.Cache constantFields = new ConstantFields.Cache(this);
 
-    /**
-     * @param bytes each class file's bytes, by its path
-     * @param classes the internal names of the application's classes, which are all the walk reads
-     */
+    /** Reads each class file's bytes, by its path; the application's classes it names are all the walk reads. */
     public Walker(final Function<String, Optional<byte[]>> bytes, final Collection<String> classes) {
         this.classes = new ClassIndex(bytes, classes);
         this.types = new TypeHierarchy(this.classes);
@@ -76,10 +73,6 @@ public final class Walker {
         return new Walker(ClassFolders.bytes(found), new ArrayList<>(found.keySet()));
     }
 
-    public boolean hasNoClasses() {
-        return classes.names().isEmpty();
-    }
-
     public int classesIndexed() {
         return classes.names().size();
     }
@@ -93,30 +86,35 @@ public final class Walker {
         return summaries.bounds().told();
     }
 
-    /** @return the paths to each error site the handler reaches, each with the conditions it is taken under */
     public List<PathTo> paths(final String owner, final String name, final String desc) {
         summaries.clear();
         requestConstants.readFrom(owner, name, desc);
         return summary(new MethodRef(owner, name, desc), 0).getPaths();
     }
 
-    /** @return the class as read, or null if it isn't among the classes walked */
     public ClassNode node(final String owner) {
         return classes.node(owner);
     }
 
-    /** @return the method the class declares, or null if it declares none by that name and descriptor */
     public MethodNode method(final String owner, final String name, final String desc) {
         return classes.method(owner, name, desc);
     }
 
-    /** Reads the constants a handler's request loads, which choose among the many classes a call may run. */
     public void handling(final MethodRef handler) {
         requestConstants.readFrom(handler.getOwner(), handler.getName(), handler.getDesc());
     }
 
+    public boolean isLibraryMethod(final String owner, final String name, final String desc) {
+        return types.declaresOutside(owner, name, desc);
+    }
+
     public List<MethodRef> targets(final String owner, final String name, final String desc) {
         return dispatch.targets(owner, name, desc);
+    }
+
+    /** @return the method's summary as path reading read it for the last handler asked about, or null */
+    public MethodSummary readSummary(final MethodRef method) {
+        return summaries.read(method);
     }
 
     /** @return what the method returns, stores and fails with, by its parameters, its calls cut by its call graph */

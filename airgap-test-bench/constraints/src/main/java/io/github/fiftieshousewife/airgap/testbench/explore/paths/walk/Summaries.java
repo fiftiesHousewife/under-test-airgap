@@ -25,7 +25,7 @@ final class Summaries {
     private final Map<FieldRead, Term> fieldValues = new HashMap<>();
     private final Walker walker;
     private final Map<MethodRef, CallGraph> graphs = new HashMap<>();
-    private final Map<String, MethodSummary> done = new HashMap<>();
+    private final KeptSummaries done = new KeptSummaries();
     private final List<Walking> stack = new ArrayList<>();
     private Bounds reached = new Bounds();
     private int walks;
@@ -60,6 +60,10 @@ final class Summaries {
             fieldValues.put(read, value);
         }
         return value;
+    }
+
+    MethodSummary read(final MethodRef method) {
+        return done.of(method);
     }
 
     MethodSummary ofRoot(final MethodRef root, final int depth) {
@@ -109,7 +113,7 @@ final class Summaries {
         try {
             final MethodSummary s = new MethodWalk(walker, new MethodWalk.Walked(ref.getOwner(), m), depth).run();
             if (walking.callsBackTo >= stack.size() - 1) {
-                done.put(walking.key, s);
+                done.put(walking.key, ref, s);
             }
             return s;
         } catch (AnalyzerException e) {

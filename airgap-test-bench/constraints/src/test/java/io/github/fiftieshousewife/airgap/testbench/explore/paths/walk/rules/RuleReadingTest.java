@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Apply;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Coded;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.SharedCheck;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
@@ -14,6 +15,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.objectweb.asm.Type;
 
 class RuleReadingTest {
@@ -55,13 +58,22 @@ class RuleReadingTest {
     }
 
     @Test
-    @DisplayName("A rule checked against rows is decided by running the application's code, with the call to run")
-    void decidesARuleOnRowsByRunning() {
+    @DisplayName("A rule that a row be found is decided from the rows the body names, with the find and its key")
+    void decidesARuleOnRowsFromTheRows() {
         final Rule rule = rule(LEND, "product.not.found");
         assertAll(
                 () -> assertThat(rule.getKind()).isEqualTo(Category.PREREQUISITE),
-                () -> assertThat(rule.getDecided()).isEqualTo(Decided.BY_RUNNING),
-                () -> assertThat(rule.getWhy()).contains("find"));
+                () -> assertThat(rule.getDecided()).isEqualTo(Decided.FROM_ROWS),
+                () -> assertThat(rule.getWhy()).contains("find"),
+                () -> assertThat(rule.getFields()).containsExactly("productId"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"rule.unknown", "basis.not.cash", "count.negative"})
+    @DisplayName("A check by an enum's code table, its name or a library's method is decided from the bytecode")
+    void decidesKnownCallsFromTheBytecode(final String code) {
+        assertThat(rule(WalkFixtures.walker().paths(Type.getInternalName(Coded.class), "create", CREATE), code)
+                        .getDecided()).isEqualTo(Decided.FROM_BYTECODE);
     }
 
     @Test

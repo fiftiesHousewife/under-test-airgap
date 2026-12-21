@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -27,6 +28,13 @@ public final class Merge extends Term {
 
     public Merge(final List<Term> values) {
         this(values, null);
+    }
+
+    /** @return whether each of its values that is known passes the test */
+    public boolean isEach(final Predicate<Term> test) {
+        return values.stream()
+                .filter(Objects::nonNull)
+                .allMatch(test);
     }
 
     // Its values and the conditions each is taken under

@@ -72,11 +72,23 @@ public final class Categories {
     /**
      * @param p a path to an error site
      * @return the body fields its own check checks: those it reads other than as the keys of the rows it finds, or
-     *     to make the locale or the format another field is read in
+     *     to make the locale or the format another field is read in; where it checks only rows, that one is found or
+     *     what it holds, the fields that key them
      */
     public Set<String> checkedBy(final PathTo p) {
         final List<Condition> conditions = p.getConditions();
-        return conditions.isEmpty() ? Collections.emptySet() : checking.of(conditions.get(conditions.size() - 1));
+        if (conditions.isEmpty()) {
+            return Collections.emptySet();
+        }
+        final Condition own = conditions.get(conditions.size() - 1);
+        final Set<String> checked = isMissingRow(own) ? Collections.emptySet() : checking.of(own);
+        return checked.isEmpty() && isOnRowsAlone(own)
+                ? CheckedFields.withoutHolders(PathFields.fields(own))
+                : checked;
+    }
+
+    private boolean isOnRowsAlone(final Condition own) {
+        return isMissingRow(own) || rows.isOnRows(own);
     }
 
     // Whether a condition holds when a find gave no row: a null from any other call is a field left out

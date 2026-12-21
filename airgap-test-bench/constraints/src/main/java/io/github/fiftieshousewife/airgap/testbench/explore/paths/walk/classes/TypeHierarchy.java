@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,6 +45,20 @@ public final class TypeHierarchy {
 
     public boolean isA(final String type, final String other) {
         return ancestors(type).contains(other);
+    }
+
+    /**
+     * @return whether the method comes from a class the application doesn't hold: no application class from the type
+     *     up declares it, and one of its superclasses is a library's, read or not, as an enum's {@code name} comes
+     *     from the JDK's {@code Enum} and an anonymous {@code TypeToken}'s {@code getType} from its library
+     */
+    public boolean declaresOutside(final String type, final String name, final String desc) {
+        final List<String> chain = ancestors(type);
+        return chain.stream().anyMatch(t -> classes.node(t) == null)
+                && chain.stream()
+                        .map(classes::node)
+                        .filter(Objects::nonNull)
+                        .noneMatch(n -> n.methods.stream().anyMatch(m -> m.name.equals(name) && m.desc.equals(desc)));
     }
 
     /** @return whether the type is a runtime exception or an error, which no method has to declare */

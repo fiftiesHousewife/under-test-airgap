@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import java.sql.Connection;
@@ -47,10 +48,7 @@ public final class DbRows {
         return classes.get();
     }
 
-    /**
-     * @param url the stand-in database's address; the connection open to it is kept
-     * @throws SQLException if it can't be reached
-     */
+    /** @throws SQLException if the stand-in database at the address can't be reached; else its connection is kept */
     @SuppressFBWarnings(value = "HARD_CODE_PASSWORD",
             justification = "H2's own user, with no password, on the stand-in database the test bench started")
     public void open(final String url) throws SQLException {
@@ -141,8 +139,10 @@ public final class DbRows {
                 .anyMatch(t -> t instanceof CallTo && entities.entityOf(((CallTo) t).getOwner()) != null);
     }
 
-    // Whether a call finds rows: a method of a repository, or of a class that holds one, called on one held in a field
-    boolean isFind(final CallTo call) {
-        return call.getReceiver() instanceof FieldRead && entities.entityOf(call.getOwner()) != null;
+    /** @return whether a call finds rows: a repository's method, or a wrapper's, held in a field or a bean's */
+    public boolean isFind(final CallTo call) {
+        final Term r = call.getReceiver();
+        return (r instanceof FieldRead || r instanceof Merge && ((Merge) r).isEach(v -> v instanceof FieldRead))
+                && entities.entityOf(call.getOwner()) != null;
     }
 }

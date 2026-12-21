@@ -8,8 +8,13 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Ac
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -55,6 +60,22 @@ class DbRowsTest {
         run(added(11));
         rows.idsByTable.clear();
         assertThat(idsOfferedBy(Accounts.AccountRepository.class)).containsExactly(7L, 9L, 11L);
+    }
+
+    @Test
+    @DisplayName("A lookup on a repository held in one of several beans' fields, chosen at run time, finds rows")
+    void findsThroughARepositoryInOneOfSeveralFields() {
+        final Term held = new Merge(Arrays.asList(
+                new FieldRead("accounts", new Param(1)),
+                new FieldRead("accounts", new Param(2))));
+        assertThat(rows.isFind(CallTo.builder()
+                        .owner(Type.getInternalName(Accounts.AccountRepository.class))
+                        .name("findById")
+                        .descriptor("(J)Ljava/util/Optional;")
+                        .receiver(held)
+                        .arguments(Collections.singletonList(new Const(1L)))
+                        .build()))
+                .isTrue();
     }
 
     private List<Object> idsOfferedBy(final Class<?> repository) {

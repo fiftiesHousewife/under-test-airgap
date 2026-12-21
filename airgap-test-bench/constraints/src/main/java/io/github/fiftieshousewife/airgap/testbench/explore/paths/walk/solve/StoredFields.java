@@ -22,7 +22,7 @@ final class StoredFields {
 
     Term storedBy(final FieldRead g) {
         if (!(g.getReceiver() instanceof CallTo) || !"<init>".equals(((CallTo) g.getReceiver()).getName())
-                || s.walker.hasNoClasses()) {
+                || s.walker.classesIndexed() == 0) {
             return null;
         }
         return stored.computeIfAbsent(g, this::argumentStored).orElse(null);
