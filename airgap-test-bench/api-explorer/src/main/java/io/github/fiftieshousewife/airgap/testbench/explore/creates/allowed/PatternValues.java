@@ -14,7 +14,9 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-// A text a regular expression matches, found by trying: the value proposed; the value followed by a filler, at each
+// A text a regular expression matches: the shortest its automaton holds (see PatternAutomaton), checked with Java's own
+// matcher, as brics reads a few forms otherwise. Where brics can't read the pattern, as for a lookahead, found by
+// trying: the value proposed; the value followed by a filler, at each
 // length at least the value's, so the value stays whole and its marker traces it; the value cut to each shorter
 // length, made a marker once chosen (see UniqueValueMarkers); then each filler alone. The value kept whole comes
 // first, then the rest, and in each a whole match before one that only holds the pattern somewhere. A filler cycles
@@ -26,7 +28,6 @@ final class PatternValues {
     private static final Pattern COUNT = Pattern.compile("\\{(\\d{1,3})(?:,(\\d{1,3}))?}");
     private static final List<String> FILLERS = Arrays.asList("abcdefghijklmnopqrstuvwxyz", "0123456789",
             "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9", "Aa0!Bb1@Cc2#Dd3$Ee4%Ff5^Gg6&Hh7*Ii8-Jj9+");
-    private static final int LONGEST = 200;
 
     private PatternValues() {
     }
@@ -37,6 +38,11 @@ final class PatternValues {
             compiled = Pattern.compile(pattern);
         } catch (PatternSyntaxException unreadable) {
             return Optional.empty();
+        }
+        final Optional<String> exact = PatternAutomaton.matching(pattern, proposed, fittedLength)
+                .filter(text -> compiled.matcher(text).find());
+        if (exact.isPresent()) {
+            return exact.map(text -> marked(text, proposed, compiled));
         }
         final List<String> tried = candidates(proposed, lengths(pattern, fittedLength).boxed()
                 .collect(Collectors.toList()));
@@ -84,7 +90,10 @@ final class PatternValues {
             Optional.ofNullable(count.group(2)).filter(most -> !most.isEmpty()).map(Integer::parseInt)
                     .ifPresent(lengths::add);
         }
-        return lengths.stream().mapToInt(Integer::intValue).map(fittedLength).filter(length -> length <= LONGEST)
+        return lengths.stream()
+                .mapToInt(Integer::intValue)
+                .map(fittedLength)
+                .filter(length -> length <= PatternAutomaton.LONGEST)
                 .distinct();
     }
 

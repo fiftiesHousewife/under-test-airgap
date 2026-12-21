@@ -98,7 +98,7 @@ class FieldValuesTest {
     @DisplayName("No value is given where none is known to meet every rule, nor where none is proposed or listed")
     void givesNoneWhereNoValueIsKnownToMeetTheRules() {
         assertAll(
-                () -> assertThat(valuesOf(rule("pattern", "^\\d{4}-\\d{2}$")).chosen(TERM, "ab12", BODY)).isEmpty(),
+                () -> assertThat(valuesOf(rule("pattern", "^(\\d)\\1-\\d{2}$")).chosen(TERM, "ab12", BODY)).isEmpty(),
                 () -> assertThat(valuesOf().chosen(TERM, null, BODY)).isEmpty(),
                 () -> assertThat(valuesOf(rule("enum", "A")).chosen(TERM, null, BODY)).contains("A"));
     }
@@ -136,7 +136,7 @@ class FieldValuesTest {
         final FieldValues listed = valuesOf(rule("enum", "A"), rule("pattern", "^[0-9]+$"));
         listed.sent(TERM, "A");
         assertAll(
-                () -> assertThat(valuesOf(rule("pattern", "^\\d{4}-\\d{2}$"))
+                () -> assertThat(valuesOf(rule("pattern", "^(\\d)\\1-\\d{2}$"))
                         .toSend(TERM, "ab12", BODY))
                         .contains(Fitted.of("ab12", Fit.UNMET)),
                 () -> assertThat(listed.toSend(TERM, "ab12", BODY)).isEmpty());

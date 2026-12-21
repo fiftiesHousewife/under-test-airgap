@@ -57,6 +57,7 @@ dependencies {
     bundled(libs.asm.analysis)
     bundled(libs.asm.tree)
     bundled(libs.asm)
+    bundled(libs.brics.automaton)
     // Maven provides its own API to every plugin.
     compileOnly(libs.maven.core)
     compileOnly(libs.spotbugs.annotations)

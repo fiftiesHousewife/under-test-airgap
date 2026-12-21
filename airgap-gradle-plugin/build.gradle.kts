@@ -73,6 +73,7 @@ dependencies {
     bundled(libs.asm.analysis)
     bundled(libs.asm.tree)
     bundled(libs.asm)
+    bundled(libs.brics.automaton)
     compileOnly(libs.gradle.api.oldest.supported)
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)

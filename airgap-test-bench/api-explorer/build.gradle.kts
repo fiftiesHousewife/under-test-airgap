@@ -18,6 +18,7 @@ dependencies {
     api(project(":airgap-test-bench:constraints"))
     implementation(project(":airgap-h2:rules"))
     implementation(project(":airgap-mail-stand-in"))
+    implementation(libs.brics.automaton)
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)
     testImplementation(project(":airgap-test-bench:constraints", "fixtureClasses"))

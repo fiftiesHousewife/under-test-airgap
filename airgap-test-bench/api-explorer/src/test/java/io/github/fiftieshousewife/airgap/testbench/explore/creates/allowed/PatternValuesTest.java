@@ -23,20 +23,30 @@ class PatternValuesTest {
     void makesTextMatchAPattern() {
         assertAll(
                 () -> assertThat(fitted(PASSWORD, "agacsw")).matches(Pattern.compile(PASSWORD)).startsWith("agacsw"),
-                () -> assertThat(fitted("^[A-Z]{3}$", "agacsw")).isEqualTo("ABC"),
-                () -> assertThat(fitted("^\\d{4}-\\d{2}$", "agacsw")).isEqualTo("agacsw"),
+                () -> assertThat(fitted("^[A-Z]{3}$", "agacsw")).isEqualTo("AAA"),
+                () -> assertThat(fitted("^\\d{4}-\\d{2}$", "agacsw")).isEqualTo("0000-00"),
                 () -> assertThat(fitted("^[a-z]+$", "agacsw")).isEqualTo("agacsw"),
                 () -> assertThat(fitted("([", "agacsw")).isEqualTo("agacsw"),
-                () -> assertThat(fitted("[A-Z]", "agacsw")).isEqualTo("agacswAB"),
-                () -> assertThat(fitted("\\d", "agacsw")).isEqualTo("agacsw01"),
-                () -> assertThat(fitted("^[0-9]{4}$", "agacsw")).isEqualTo("0123"));
+                () -> assertThat(fitted("[A-Z]", "agacsw")).isEqualTo("agacswA"),
+                () -> assertThat(fitted("\\d", "agacsw")).isEqualTo("agacsw0"),
+                () -> assertThat(fitted("^[0-9]{4}$", "agacsw")).isEqualTo("0000"));
+    }
+
+    @Test
+    @DisplayName("A pattern of fixed parts is met exactly, the value kept at the start where the pattern allows it")
+    void meetsAPatternOfFixedParts() {
+        assertAll(
+                () -> assertThat(fitted("^[A-Z]{2}\\d{6}$", "agacsw")).isEqualTo("AA000000"),
+                () -> assertThat(fitted("^[a-z]+-\\d{3}$", "agacsw")).isEqualTo("agacsw-000"),
+                () -> assertThat(fitted("^(?:[a-z]{2})\"[0-9]\"$", "x")).isEqualTo("xa\"0\""),
+                () -> assertThat(fitted("^\\bab$", "x")).isEqualTo("x"));
     }
 
     @Test
     @DisplayName("Text made to match a pattern stays within the field's lengths")
     void keepsTheFieldsLengths() {
         assertThat(AllowedValues.fittedTo("string", Map.of("pattern", "^[a-z]+$", "minLength", "6"), "AB1"))
-                .isEqualTo("abcdef");
+                .isEqualTo("aaaaaa");
     }
 
     @Test
