@@ -98,12 +98,10 @@ public final class RowRules {
     }
 
     // Each column a saved row's arguments pair with a value, and the body's fields the value is read from
-    private static Map<String, Set<String>> fieldsByColumn(final List<PathTo> saved) {
+    private Map<String, Set<String>> fieldsByColumn(final List<PathTo> saved) {
         final Map<String, Set<String>> fields = new TreeMap<>();
-        saved.forEach(p -> EntityColumns.paired(p.getSite().getArguments())
-                .forEach((column, value) -> fields.computeIfAbsent(column, ignored -> new TreeSet<>())
-                        .addAll(EntityColumns.flowsFrom(value))));
-        fields.values().removeIf(Set::isEmpty);
+        saved.forEach(p -> EntityColumns.bodyFields(p.getSite().getArguments(), e -> saves.columnsOf(e) != null)
+                .forEach((column, read) -> fields.computeIfAbsent(column, ignored -> new TreeSet<>()).addAll(read)));
         return fields;
     }
 

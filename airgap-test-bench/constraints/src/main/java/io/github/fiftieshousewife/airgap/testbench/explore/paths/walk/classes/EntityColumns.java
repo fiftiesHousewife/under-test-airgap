@@ -1,10 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
@@ -12,8 +9,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
@@ -59,26 +58,20 @@ public class EntityColumns {
     }
 
     /**
-     * @param value a column's value at the handler
-     * @return the body's fields the value flows from: each branch's, and none where it is a field path reading
-     *     couldn't follow or an object made from the body, whose fields are not the column's
+     * @param arguments a saved row's site's arguments, each column and then its value
+     * @param isEntity whether a class, by its internal name, is an entity
+     * @return each column and the body's fields its value flows from, for the columns any reaches
      */
-    public static Set<String> flowsFrom(final Term value) {
-        final Set<String> fields = new TreeSet<>();
-        if (value instanceof Merge) {
-            ((Merge) value).getValues().forEach(branch -> fields.addAll(flowsFrom(branch)));
-        } else if (!isUnfollowed(value) && !isMade(value)) {
-            BodyPaths.collect(value, fields, 0);
-        }
+    public static Map<String, Set<String>> bodyFields(final List<Term> arguments, final Predicate<String> isEntity) {
+        final ColumnFlows flows = new ColumnFlows(isEntity);
+        final Map<String, Set<String>> fields = new TreeMap<>();
+        paired(arguments).forEach((column, value) -> {
+            final Set<String> read = flows.of(value);
+            if (!read.isEmpty()) {
+                fields.computeIfAbsent(column, ignored -> new TreeSet<>()).addAll(read);
+            }
+        });
         return fields;
-    }
-
-    private static boolean isUnfollowed(final Term value) {
-        return value instanceof FieldRead && !(((FieldRead) value).getReceiver() instanceof Param);
-    }
-
-    private static boolean isMade(final Term value) {
-        return value instanceof CallTo && "<init>".equals(((CallTo) value).getName());
     }
 
     private static Stream<Term> pair(final Column c, final Term value) {
