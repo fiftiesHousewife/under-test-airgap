@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -20,14 +22,12 @@ public final class BodySlots {
 
     public static int of(final MethodNode m, final String desc) {
         final Type[] ps = Type.getArgumentTypes(desc);
-        int slot = (m.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
-        for (int i = 0; i < ps.length; i++) {
-            if (isBody(annotations(m, i), ps[i])) {
-                return slot;
-            }
-            slot += ps[i].getSize();
-        }
-        return -1;
+        final int[] slots = CallTo.argumentSlots(desc, (m.access & Opcodes.ACC_STATIC) == 0);
+        return IntStream.range(0, ps.length)
+                .filter(i -> isBody(annotations(m, i), ps[i]))
+                .map(i -> slots[i])
+                .findFirst()
+                .orElse(-1);
     }
 
     private static List<AnnotationNode> annotations(final MethodNode m, final int i) {

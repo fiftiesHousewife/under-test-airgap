@@ -26,17 +26,35 @@ public final class CallTo extends Term {
 
     /** @return each argument by the slot the called method reads it from, its receiver at 0 where it has one */
     public Map<Integer, Term> actuals() {
-        final Map<Integer, Term> actual = new HashMap<>();
-        int slot = 0;
+        return bySlot(descriptor, receiver, arguments);
+    }
+
+    /**
+     * @return each value by the slot a method of the descriptor reads it from: the receiver at 0 where there is one,
+     *     then each argument; arguments past the descriptor's are left out
+     */
+    public static Map<Integer, Term> bySlot(final String descriptor, final Term receiver, final List<Term> arguments) {
+        final Map<Integer, Term> out = new HashMap<>();
         if (receiver != null) {
-            actual.put(slot++, receiver);
+            out.put(0, receiver);
         }
+        final int[] slots = argumentSlots(descriptor, receiver != null);
+        for (int k = 0; k < slots.length && k < arguments.size(); k++) {
+            out.put(slots[k], arguments.get(k));
+        }
+        return out;
+    }
+
+    /** @return the slot a method of the descriptor reads each argument from, a long or a double taking two */
+    public static int[] argumentSlots(final String descriptor, final boolean hasReceiver) {
         final Type[] types = Type.getArgumentTypes(descriptor);
-        for (int k = 0; k < arguments.size() && k < types.length; k++) {
-            actual.put(slot, arguments.get(k));
+        final int[] slots = new int[types.length];
+        int slot = hasReceiver ? 1 : 0;
+        for (int k = 0; k < types.length; k++) {
+            slots[k] = slot;
             slot += types[k].getSize();
         }
-        return actual;
+        return slots;
     }
 
     @Override

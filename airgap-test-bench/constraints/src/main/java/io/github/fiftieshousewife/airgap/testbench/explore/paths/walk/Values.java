@@ -1,12 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -51,17 +51,7 @@ final class Values {
     }
 
     Map<Integer, Term> actuals(final int i, final String desc, final boolean isStatic) {
-        final Type[] ts = Type.getArgumentTypes(desc);
-        final Map<Integer, Term> out = new HashMap<>();
-        int slot = 0;
-        if (!isStatic) {
-            out.put(slot++, top(i, ts.length));
-        }
-        for (int k = 0; k < ts.length; k++) {
-            out.put(slot, top(i, ts.length - 1 - k));
-            slot += ts[k].getSize();
-        }
-        return out;
+        return CallTo.bySlot(desc, isStatic ? null : top(i, Type.getArgumentTypes(desc).length), args(i, desc));
     }
 
     int line(final int i) {

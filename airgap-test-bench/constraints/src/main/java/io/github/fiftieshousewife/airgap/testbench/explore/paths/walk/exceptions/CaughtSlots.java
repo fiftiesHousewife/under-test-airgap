@@ -1,10 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Flow;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -29,17 +31,12 @@ final class CaughtSlots {
     }
 
     private Set<Integer> of(final MethodInsnNode call, final Frame<SourceValue> frame) {
-        final Set<Integer> out = new HashSet<>();
-        final Type[] types = Type.getArgumentTypes(call.desc);
-        int stack = frame.getStackSize() - types.length;
-        int slot = call.getOpcode() == Opcodes.INVOKESTATIC ? 0 : 1;
-        for (final Type t : types) {
-            if (isCaught(frame.getStack(stack++))) {
-                out.add(slot);
-            }
-            slot += t.getSize();
-        }
-        return out;
+        final int[] slots = CallTo.argumentSlots(call.desc, call.getOpcode() != Opcodes.INVOKESTATIC);
+        final int first = frame.getStackSize() - slots.length;
+        return IntStream.range(0, slots.length)
+                .filter(k -> isCaught(frame.getStack(first + k)))
+                .mapToObj(k -> slots[k])
+                .collect(Collectors.toSet());
     }
 
     private boolean isCaught(final SourceValue v) {

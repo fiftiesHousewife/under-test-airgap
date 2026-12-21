@@ -9,7 +9,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import org.objectweb.asm.Type;
 
 // The argument a constructor stores in a field, so a read of that field on the object it made is the argument
 final class StoredFields {
@@ -43,16 +42,8 @@ final class StoredFields {
         }
     }
 
-    // The argument passed in a local slot: slots count from 1, and a long or a double takes two
+    // The argument passed in the slot, a constructor's receiver being the object it makes
     private static Optional<Term> argumentAt(final CallTo c, final int wanted) {
-        int slot = 1;
-        final Type[] types = Type.getArgumentTypes(c.getDescriptor());
-        for (int i = 0; i < c.getArguments().size() && i < types.length; i++) {
-            if (slot == wanted) {
-                return Optional.of(c.getArguments().get(i));
-            }
-            slot += types[i].getSize();
-        }
-        return Optional.empty();
+        return wanted == 0 ? Optional.empty() : Optional.ofNullable(c.actuals().get(wanted));
     }
 }

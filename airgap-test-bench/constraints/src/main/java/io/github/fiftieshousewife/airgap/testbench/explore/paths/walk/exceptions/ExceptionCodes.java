@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.ClassIndex;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SuperCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
@@ -13,10 +14,10 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Para
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Shared;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
-import org.objectweb.asm.Type;
+import java.util.stream.Collectors;
 
 /**
  * The code an exception made in the application carries: a code its constructor passes up to a superclass, followed up
@@ -80,13 +81,11 @@ public final class ExceptionCodes {
         if (s.getDescriptor() == null || !classes.names().contains(parent)) {
             return new Unknown("code");
         }
-        final Map<Integer, Term> up = new HashMap<>();
-        int slot = 1;
-        final Type[] ts = Type.getArgumentTypes(s.getDescriptor());
-        for (int k = 0; k < ts.length && k < s.getArguments().size(); k++) {
-            up.put(slot, substituted(s.getArguments().get(k), made.actual));
-            slot += ts[k].getSize();
-        }
+        final List<Term> passed = s.getArguments()
+                .stream()
+                .map(arg -> substituted(arg, made.actual))
+                .collect(Collectors.toList());
+        final Map<Integer, Term> up = CallTo.bySlot(s.getDescriptor(), new Unknown("this"), passed);
         return code(new Made(parent, s.getDescriptor(), up), hops + 1);
     }
 
