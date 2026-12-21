@@ -510,6 +510,52 @@ Path reading and the solve are in `explore.paths.walk`, each fix a fixture test:
 | What the loan still needs | The repair loop leaves out the principal to clear a check that runs only while `disbursementData` is sent, then leaves out `disbursementData` for another check, and keeps the principal out. The loan create has no check that the principal is present: the code computes the schedule from it. Path reading lists no site for the principal: the schedule's arithmetic on a null principal throws a `NullPointerException`, a site path reading doesn't read yet. With null uses as sites, the principal is a required field, and choosing the body from the rules (R2 to R4) sends it |
 | The explorer | Still wired to the earlier engine (`explore.paths.calls`, `bytecode`, `evaluate`, `choose`, `run`, `expressions`) through `ChosenBodies`. |
 
+## The bugs the rules review found
+
+A review of the trial application's three rules files found these. Path reading's come first: each is fixed from a
+fixture test that fails before the fix, in the order below, as each needs the one before.
+
+### In path reading
+
+| Bug | Where | What goes wrong | The fix |
+|---|---|---|---|
+| A term's size limit drops conditions | `Substitution.smaller`: compaction, then `Branches.withoutBranches`, then `Pruning` | A substituted term over 150 nodes loses every merge's conditions and is cut, and nothing says so. Then a merge reads as "any of these values", so a wrong value looks right | Keep terms small by sharing their repeated parts, not by dropping them; a cut that remains is listed in the rules file |
+| A call's returned value is put in place only where judged worth it | `CallSites.returnedBy`, `Receivers.worthLifting` | A method returning a merge of constants chosen by its arguments stays a call, so the caller's constants never choose the value | Put every known returned value in place, once terms stay small without dropping |
+| Merges inside conditions keep no conditions | `Values.gated`, two levels deep | A value set on branches whose own conditions read another merge becomes "any of these" | Keep them, with the same sharing |
+| Limits reached without saying so | `Fields`: four factories inside each other; `Contents`: 32 elements | Values past the limit are lost unseen | Each limit reached is listed in the rules file, with a fixture that reaches it |
+| Constants are worked out through the JDK only | `Evaluation` | A library call on constants, such as a blank-text check, is not worked out, so a path it rules out stays | Work library methods out from their bytecode, as the application's are |
+| A call's target no recorded request ran disappears | `Dispatch` | Where the record holds some of a call's targets, the others are dropped, and their rules with them, though a request with other data would run them | To agree: keep such a target's rules, marked as not run by any recorded request |
+
+Fixed, with its test waiting on the second bug: a value set on many branches kept only its first four values and,
+past four ways or eight conditions, no conditions. It now keeps every value with its conditions, and where it is put
+into a caller, each value the caller's arguments rule out is dropped; a field read on such a value keeps them too.
+Built earlier: a condition on constants is worked out where each path is kept, through the application's methods
+and the JDK's value classes.
+
+### Outside path reading
+
+| Bug | What goes wrong | The fix |
+|---|---|---|
+| A column's constraint is put on every body field its value mentions | A not-null column whose value is the body's field or, where that is blank, a generated one, makes the field required | The constraint becomes a condition on the column's value, read as any site's condition is |
+| Identical trigger alternatives are kept | One rule lists the same alternative 62 times | Merge equal alternatives |
+| The agreed cleanups | The rule's own check worked out in several places, two builders of triggers, two tables of opposite operators, choices where the first wins without saying so, the `finally` fix, entity naming, the artefact rules | As agreed |
+| Settings that decide a request are not a kind of rule | Maker-checker, the business date and permissions show only as "not on the body" | Switches, as the application switches plan says |
+| The status comes from the exception mappers | A database refusal shows as 403, from one mapper | The status the servlet response is given (R8) |
+| The trial reads no library jars | Library classes are partly unknown, such as a type token's parent | List the trial application's libraries in its class folders |
+| The fallback choice of a call's targets reads annotation text | It leans on how one framework names its handlers | Replaced by the record of what ran (R8) |
+
+### Why there were so many
+
+- Path reading keeps itself fast with limits that drop information, and says nothing when one is reached. A merge
+  that lost its conditions still reads as a valid term, so the error shows only far away, in a rule.
+- The fixtures are small and never reach the limits. Only the trial application does, and its rules files were
+  approved by what changed between runs, not checked whole against its source.
+- Several choices were made for what one run showed, such as which returns are worth putting in place, rather than
+  as general rules.
+
+From here, each limit is listed in the rules file where it is reached, each has a fixture that reaches it, and a
+trial's rules file is checked whole against the application's source before it is approved.
+
 ## The order from here
 
 Each step is tested offline on fixture classes first, and measured on the trial application only after its tests
