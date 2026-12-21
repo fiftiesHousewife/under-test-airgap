@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Fiel
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,6 +15,7 @@ import java.util.Map;
 /** A term too large to keep, cut down part by part: each part gets its share of the room. */
 public final class Pruning {
 
+    private static final Unknown BIG = new Unknown("big");
     private static final Map<Class<?>, Cutting> BY_KIND = new HashMap<>();
 
     static {
@@ -43,6 +45,21 @@ public final class Pruning {
         }
         return BY_KIND.getOrDefault(e.getClass(), (ignoredTerm, ignoredRoom, ignoredDepth) -> new Unknown("big"))
                 .cut(e, room, depth);
+    }
+
+    /**
+     * @param returned what a called method returns, in its own terms
+     * @param lifted the same in the caller's terms
+     * @param call the call, kept where a part the called method kept whole had to be cut down in the caller's
+     *     terms, so a field of what it returns can still be read through it
+     * @return what the call returns, as the caller reads it
+     */
+    public static Term liftedOrCall(final Term returned, final Term lifted, final CallTo call) {
+        return isCut(lifted) && !isCut(returned) ? call : lifted;
+    }
+
+    private static boolean isCut(final Term e) {
+        return Terms.within(e).anyMatch(BIG::equals);
     }
 
     private static Term merge(final Term e, final int room, final int depth) {

@@ -8,18 +8,18 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Para
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.objectweb.asm.Type;
 
 // A field read on an object, followed to what the constructor or builder that made it stored in the field
 final class Fields {
 
     private static final int MOST_HOPS = 12;
+    private static final int MOST_FOLLOWED = 4;
 
     private final MethodWalk w;
+    private int following;
 
     Fields(final MethodWalk w) {
         this.w = w;
@@ -101,24 +101,38 @@ final class Fields {
 
     private MethodSummary onlyTarget(final CallTo c) {
         final List<MethodRef> ts = w.g.dispatch.targets(c.getOwner(), c.getName(), c.getDescriptor());
-        return ts.size() == 1
-                ? w.g.summary(ts.get(0), w.depth + 1)
-                : MethodSummary.EMPTY;
+        return ts.size() == 1 ? w.g.summary(ts.get(0), w.depth + 1) : MethodSummary.EMPTY;
     }
 
     private static boolean isMade(final CallTo c) {
         return "<init>".equals(c.getName());
     }
 
-    // A field of what a factory returns, where that is an object it made: what the constructor stored in it, then
-    // given the factory's arguments; only that value is substituted, as the object's other arguments may be large
+    // A field of what a call returns, read in the called method's terms, through what it made, a branch point or
+    // another call, then given the call's arguments: only that value is substituted, as the object's others may be
+    // large. Each substitution may follow another call's field, so how many are followed inside each other is bounded
     private Term throughFactory(final String f, final CallTo c, final int hops) {
         final Term returned = onlyTarget(c).getReturned();
-        if (hops >= MOST_HOPS || !(returned instanceof CallTo) || !isMade((CallTo) returned)) {
+        if (isTooDeep(hops) || returned == null || returned instanceof Unknown) {
             return new FieldRead(f, c);
         }
-        final Term inFactory = viaCall(f, (CallTo) returned, hops + 1);
-        return inFactory instanceof FieldRead ? new FieldRead(f, c) : w.substitution.subst(inFactory, actualsOf(c));
+        following++;
+        try {
+            return givenArguments(f, c, resolve(f, returned, hops + 1));
+        } finally {
+            following--;
+        }
+    }
+
+    // The field's value given the call's arguments, unless it reads a field of no parameter, which they can't give
+    private Term givenArguments(final String f, final CallTo c, final Term inFactory) {
+        return inFactory instanceof FieldRead && !(((FieldRead) inFactory).getReceiver() instanceof Param)
+                ? new FieldRead(f, c)
+                : w.substitution.subst(inFactory, c.actuals());
+    }
+
+    private boolean isTooDeep(final int hops) {
+        return following >= MOST_FOLLOWED || hops >= MOST_HOPS;
     }
 
     // A field of an object just made holds what its constructor stored, final or not: a setter called on it before
@@ -129,22 +143,8 @@ final class Fields {
 
     private Term stored(final Term stored, final CallTo c, final String f) {
         if (stored instanceof Param) {
-            return actualsOf(c).getOrDefault(((Param) stored).getSlot(), new Unknown("arg"));
+            return c.actuals().getOrDefault(((Param) stored).getSlot(), new Unknown("arg"));
         }
-        return stored == null ? new FieldRead(f, c) : w.substitution.subst(stored, actualsOf(c));
-    }
-
-    private static Map<Integer, Term> actualsOf(final CallTo c) {
-        final Map<Integer, Term> actual = new HashMap<>();
-        int slot = 0;
-        if (c.getReceiver() != null) {
-            actual.put(slot++, c.getReceiver());
-        }
-        final Type[] types = Type.getArgumentTypes(c.getDescriptor());
-        for (int k = 0; k < c.getArguments().size() && k < types.length; k++) {
-            actual.put(slot, c.getArguments().get(k));
-            slot += types[k].getSize();
-        }
-        return actual;
+        return stored == null ? new FieldRead(f, c) : w.substitution.subst(stored, c.actuals());
     }
 }

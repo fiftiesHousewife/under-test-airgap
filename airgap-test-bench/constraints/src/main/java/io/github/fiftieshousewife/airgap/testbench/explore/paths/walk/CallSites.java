@@ -5,10 +5,10 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.ter
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.BodyPresence;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Pruning;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Receivers;
@@ -41,17 +41,15 @@ final class CallSites {
     }
 
     Term returnedBy(final Invocation c) {
-        final CallTo call = CallTo.builder()
-                .owner(c.call.owner)
-                .name(c.name())
-                .descriptor(c.call.desc)
-                .receiver(c.receiver)
-                .arguments(c.arguments)
-                .build();
         final MethodSummary s = isOurs(c.call) ? onlyTarget(c.call) : null;
         return s != null && !s.isReturnsThis() && Receivers.worthLifting(s.getReturned())
-                ? w.substitution.subst(s.getReturned(), w.values.actuals(c.at, c.call.desc, c.receiver == null))
-                : call;
+                ? lifted(s.getReturned(), c)
+                : c.asCall();
+    }
+
+    private Term lifted(final Term returned, final Invocation c) {
+        final Term out = w.substitution.subst(returned, w.values.actuals(c.at, c.call.desc, c.receiver == null));
+        return Pruning.liftedOrCall(returned, out, c.asCall());
     }
 
     private void intoApplication(final int i, final MethodInsnNode mi) {

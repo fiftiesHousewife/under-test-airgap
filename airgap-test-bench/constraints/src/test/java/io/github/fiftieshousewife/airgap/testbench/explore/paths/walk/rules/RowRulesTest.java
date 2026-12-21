@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Assembled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Saves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
@@ -64,9 +65,23 @@ class RowRulesTest {
     }
 
     @Test
+    @DisplayName("A row an assembler returns, made by a static factory in each branch, keeps each column's body field")
+    void followsTheColumnsOfARowAnAssemblerMakesInEachBranch() {
+        assertThat(shown(ROWS.of(pathsOf(Assembled.class), null)))
+                .containsExactlyInAnyOrder(
+                        "m_note.title not null REQUIRED [title] from the entity's annotations",
+                        "m_note.title at most 50 characters SIMPLE [title] from the entity's annotations");
+    }
+
+    @Test
     @DisplayName("The catalog is read for the tables of the rows the endpoint saves")
     void namesTheTablesOfTheRowsSaved() {
         assertThat(ROWS.tables(PATHS)).containsExactly("m_branch");
+    }
+
+    private static List<PathTo> pathsOf(final Class<?> handler) {
+        return WalkFixtures.walker()
+                .paths(Type.getInternalName(handler), "create", "(Ljava/lang/String;)Ljava/lang/Object;");
     }
 
     private static Catalog catalog() throws SQLException {

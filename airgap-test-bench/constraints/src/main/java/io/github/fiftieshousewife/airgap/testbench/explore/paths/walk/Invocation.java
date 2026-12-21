@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.List;
 import org.objectweb.asm.Opcodes;
@@ -23,6 +24,16 @@ final class Invocation {
 
     String name() {
         return call.name;
+    }
+
+    CallTo asCall() {
+        return CallTo.builder()
+                .owner(call.owner)
+                .name(call.name)
+                .descriptor(call.desc)
+                .receiver(receiver)
+                .arguments(arguments)
+                .build();
     }
 
     boolean isJson() {
