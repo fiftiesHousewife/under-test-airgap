@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRow
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -65,7 +66,7 @@ public final class RuleReading {
                         .fields(new ArrayList<>(atSite.stream()
                                 .flatMap(p -> kinds.checkedBy(p).stream())
                                 .collect(Collectors.toCollection(TreeSet::new))))
-                        .triggers(once(atSite.stream().flatMap(p -> kinds.triggersOf(p).stream())))
+                        .triggers(alternatives(atSite))
                         .cases(once(atSite.stream().map(RuleReading::ownCheck))))
                 .build();
     }
@@ -80,6 +81,18 @@ public final class RuleReading {
     private static Condition ownCheck(final PathTo p) {
         final List<Condition> conditions = p.getConditions();
         return conditions.isEmpty() ? null : conditions.get(conditions.size() - 1);
+    }
+
+    // Each path's conditions on other fields, which hold together, as one alternative, simplified (see
+    // TriggerAlternatives), in the order of their text
+    private List<List<String>> alternatives(final List<PathTo> atSite) {
+        return TriggerAlternatives.of(atSite.stream()
+                        .map(kinds::triggersOf)
+                        .collect(Collectors.toList()))
+                .stream()
+                .map(alternative -> once(alternative.stream()))
+                .sorted(Comparator.comparing(String::valueOf))
+                .collect(Collectors.toList());
     }
 
     private static List<String> once(final Stream<Condition> conditions) {

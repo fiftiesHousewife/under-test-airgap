@@ -40,7 +40,8 @@ class RuleReadingTest {
         final Rule rule = rule(APPLY, "rate.required.when.fixed");
         assertAll(
                 () -> assertThat(rule.getKind()).isEqualTo(Category.CONDITIONALLY_REQUIRED),
-                () -> assertThat(rule.getTriggers()).isNotEmpty().allMatch(t -> t.contains("body[")),
+                () -> assertThat(rule.getTriggers()).isNotEmpty()
+                        .allMatch(alternative -> alternative.stream().allMatch(t -> t.contains("body["))),
                 () -> assertThat(rule.getCases()).isNotEmpty(),
                 () -> assertThat(rule.getStatus()).isBetween(400, 599));
     }

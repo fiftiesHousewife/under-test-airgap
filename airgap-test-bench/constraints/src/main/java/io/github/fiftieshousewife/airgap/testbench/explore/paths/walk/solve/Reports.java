@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Json;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.CategoryCounts;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Prerequisites;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Codes;
@@ -119,9 +118,6 @@ final class Reports {
         report(paths);
         prerequisites(all);
         whyMaybe(paths);
-        if (s.option("categories") != null) {
-            new CategoryCounts(s.rows).of(all).forEach(s.out::println);
-        }
         if (s.option("explain") != null) {
             new Explaining(s).explain(paths);
         }
