@@ -7,8 +7,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Me
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.DeferredCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.MethodGraph;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading.GraphReading;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayList;
@@ -107,6 +107,8 @@ final class MethodWalk {
                 .line(values::line)
                 .nullable(sites::mayBeAbsent)
                 .failure(typed::failure)
+                .saved(g.rowSaves::saved)
+                .fieldOf((i, field) -> fields.resolve(field, values.top(i, 0)))
                 .build()
                 .read();
     }

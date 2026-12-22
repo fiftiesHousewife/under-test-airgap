@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.graph.Applying;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Saves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
@@ -44,6 +45,19 @@ class FailingCallsTest {
                 "java/lang/NumberFormatException");
         assertThat(notNumber).hasValueSatisfying(r -> assertThat(r.getGates().get(r.getGates().size() - 1)
                 .getInHandler().toString()).contains("not number", "body["));
+    }
+
+    @Test
+    @DisplayName("A saved text longer than its column holds fails with a data integrity violation, past a gate on it")
+    void throwsADataIntegrityViolationWhereATextIsTooLong() {
+        final Walker w = WalkFixtures.walker();
+        final MethodRef create = new MethodRef(Type.getInternalName(Saves.class), "create",
+                "(Ljava/lang/String;)Ljava/lang/Object;");
+        final Optional<Route> tooLong = ending(GraphFixtures.run(w, GraphFixtures.graphRead(w, create),
+                c -> c.toString().contains("length()") ? Boolean.valueOf(c.toString().contains("> 100")) : c),
+                "org/springframework/dao/DataIntegrityViolationException");
+        assertThat(tooLong).hasValueSatisfying(r -> assertThat(r.getGates().get(r.getGates().size() - 1)
+                .getInHandler().toString()).contains("body[name]", "length() > 100"));
     }
 
     private static Optional<Route> nullUse(final Walker w, final HandlerGraph g,

@@ -1,5 +1,10 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.LambdaRuns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
@@ -15,7 +20,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
 // A call that may fail, as a gate for each way it may: its receiver null, where it is a member the body may lack or a
-// parameter below the handler, then whatever else the walk says, such as a read of the body as a type it isn't. The
+// parameter below the handler; a read of the body as a type it isn't; a saved row breaking its table's constraints. The
 // first gate is at the call's place; the failing side of each throws, and the call follows the last. Each is held at
 // a place past three times the method's instructions, beyond those of an optional's lambda
 final class FailingCalls {
@@ -99,6 +104,10 @@ final class FailingCalls {
         final Failure other = g.failure.apply(i, mi);
         if (other != null) {
             out.add(other);
+        }
+        final EntityColumns row = g.saved.apply(mi.owner, mi.name);
+        if (row != null) {
+            out.addAll(SavedRowFailures.of(row, field -> g.fieldOf.apply(i, field)));
         }
         return out;
     }

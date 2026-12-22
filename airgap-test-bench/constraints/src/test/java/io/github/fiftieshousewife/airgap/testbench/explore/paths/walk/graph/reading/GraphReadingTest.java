@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.graph.Recorded;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.MethodGraph;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;

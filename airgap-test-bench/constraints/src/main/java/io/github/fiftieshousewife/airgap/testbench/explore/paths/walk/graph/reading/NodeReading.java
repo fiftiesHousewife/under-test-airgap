@@ -1,6 +1,10 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.LambdaRuns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;

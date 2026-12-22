@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import lombok.Value;

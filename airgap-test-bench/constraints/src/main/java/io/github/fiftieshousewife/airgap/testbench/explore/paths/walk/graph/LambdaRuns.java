@@ -46,21 +46,24 @@ public final class LambdaRuns {
         return new Condition("==", call, new Const(empty ? 1 : 0));
     }
 
-    static MethodRef method(final LambdaOf l) {
+    /** @return the method the lambda runs */
+    public static MethodRef method(final LambdaOf l) {
         return new MethodRef(l.getOwner(), l.getName(), l.getDescriptor());
     }
 
-    // The lambda's method's arguments by slot: what it captured, the receiver first for a method of an object, then the
-    // arguments given
-    static Map<Integer, Term> actuals(final LambdaOf l, final List<Term> given) {
+    /**
+     * @return the lambda's method's arguments by slot: what it captured, the receiver first for a method of an object,
+     *     then the arguments given
+     */
+    public static Map<Integer, Term> actuals(final LambdaOf l, final List<Term> given) {
         final List<Term> all = new ArrayList<>(l.getCaptured());
         all.addAll(given);
         final Term receiver = l.isStatic() || all.isEmpty() ? null : all.remove(0);
         return CallTo.bySlot(l.getDescriptor(), receiver, all);
     }
 
-    // A call's arguments in order, its receiver left out
-    static List<Term> arguments(final Map<Integer, Term> actuals, final boolean isStatic) {
+    /** @return a call's arguments in order, its receiver left out */
+    public static List<Term> arguments(final Map<Integer, Term> actuals, final boolean isStatic) {
         return new TreeMap<>(actuals).entrySet()
                 .stream()
                 .filter(e -> isStatic || e.getKey() > 0)
@@ -68,8 +71,8 @@ public final class LambdaRuns {
                 .collect(Collectors.toList());
     }
 
-    // The lambda a call is given, the first if several
-    static Optional<LambdaOf> given(final Map<Integer, Term> actuals) {
+    /** @return the lambda a call is given, the first if several */
+    public static Optional<LambdaOf> given(final Map<Integer, Term> actuals) {
         return actuals.values()
                 .stream()
                 .filter(LambdaOf.class::isInstance)

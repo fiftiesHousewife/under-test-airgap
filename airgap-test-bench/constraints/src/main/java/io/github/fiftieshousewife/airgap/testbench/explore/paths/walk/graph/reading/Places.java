@@ -1,6 +1,10 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.CatchBlocks;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Catch;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;

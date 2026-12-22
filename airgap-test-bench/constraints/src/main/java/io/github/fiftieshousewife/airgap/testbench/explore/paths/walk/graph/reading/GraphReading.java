@@ -1,7 +1,10 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Flow;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.MethodGraph;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayList;
@@ -40,6 +43,8 @@ public final class GraphReading {
     final IntUnaryOperator line;
     final Predicate<Term> nullable;
     final BiFunction<Integer, MethodInsnNode, Failure> failure;
+    final BiFunction<String, String, EntityColumns> saved;
+    final BiFunction<Integer, String, Term> fieldOf;
 
     /** @return the method's graph */
     public MethodGraph read() {
