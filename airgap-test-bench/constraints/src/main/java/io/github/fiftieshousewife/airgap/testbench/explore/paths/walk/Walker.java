@@ -15,7 +15,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.StatusNumbers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.io.IOException;
@@ -130,9 +129,9 @@ public final class Walker {
         return summaries.ofRoot(method, depth);
     }
 
-    /** @return the status the site ends a request with: its exception's mapper's, and 400 for an error-list site */
-    public int statusOf(final Site site) {
-        return site.exception() == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(site.exception());
+    /** @return the status an exception thrown out of the handler ends a request with; 400 for none, an error list's */
+    public int statusOf(final String exception) {
+        return exception == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(exception);
     }
 
     Term constantField(final String owner, final String constant, final String field) {

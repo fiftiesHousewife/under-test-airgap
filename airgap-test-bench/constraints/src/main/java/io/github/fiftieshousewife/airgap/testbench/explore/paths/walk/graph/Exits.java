@@ -1,9 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -83,7 +80,7 @@ public final class Exits {
         if (n.getKind() == NodeKind.RETURN) {
             out.add(RETURNS);
         } else if (n.getKind() == NodeKind.THROW) {
-            out.add(thrown(n));
+            out.add(n.thrownType());
         } else {
             out.addAll(after(m, n));
         }
@@ -101,11 +98,5 @@ public final class Exits {
             n.getEdges().forEach(e -> out.addAll(from(m, e.getTo())));
         }
         return out;
-    }
-
-    // An exception made where it is thrown reads as its constructor's call on what was made
-    private static String thrown(final Node n) {
-        final Term v = n.getValue() instanceof CallTo ? ((CallTo) n.getValue()).getReceiver() : n.getValue();
-        return v instanceof Made ? ((Made) v).getType() : String.valueOf(n.getValue());
     }
 }

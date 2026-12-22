@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.List;
 import java.util.Map;
@@ -22,4 +24,10 @@ public class Node {
     List<MethodRef> targets;
     Map<Integer, Term> actuals;
     List<Edge> edges;
+
+    /** @return the type of the exception a throw throws, read as its constructor's call on what was made */
+    public String thrownType() {
+        final Term v = value instanceof CallTo ? ((CallTo) value).getReceiver() : value;
+        return v instanceof Made ? ((Made) v).getType() : String.valueOf(value);
+    }
 }

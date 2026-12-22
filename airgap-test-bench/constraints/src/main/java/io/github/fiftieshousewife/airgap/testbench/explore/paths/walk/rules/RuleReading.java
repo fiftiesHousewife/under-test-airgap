@@ -71,7 +71,7 @@ public final class RuleReading {
                                 .stream()
                                 .map(a -> shown(String.valueOf(a)))
                                 .collect(Collectors.toList()))
-                        .status(walker.statusOf(site))
+                        .status(walker.statusOf(site.exception()))
                         .kind(kindOf(atSite))
                         .fields(new ArrayList<>(atSite.stream()
                                 .flatMap(p -> kinds.checkedBy(p).stream())
