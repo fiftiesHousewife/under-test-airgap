@@ -46,10 +46,18 @@ class RanStatementsTest {
     void writesALineEachTimeAStatementRunsInATestBench(@TempDir final Path folder) throws IOException {
         final List<String> lines = recorded(folder, "test-bench");
         final String ran = "{\"line\":\"ran\",\"id\":\"" + StatementId.of(lines.get(0)) + "\",\"thread\":\""
-                + Thread.currentThread().getName() + "\"}";
+                + Thread.currentThread().getName() + "\",\"caller\":";
         assertAll(
                 () -> assertThat(lines).hasSize(4).element(3).asString().contains("\"line\":\"dropped\""),
-                () -> assertThat(lines.subList(1, 3)).containsExactly(ran, ran));
+                () -> assertThat(lines.subList(1, 3)).allMatch(line -> line.startsWith(ran)));
+    }
+
+    @Test
+    void namesTheCodeThatRanEachStatementOfOneShape(@TempDir final Path folder) throws IOException {
+        final List<String> lines = recorded(folder, "test-bench");
+        assertAll(
+                () -> assertThat(lines.get(1)).contains("RanStatementsTest.recorded(RanStatementsTest.java:"),
+                () -> assertThat(lines.get(1)).isNotEqualTo(lines.get(2)));
     }
 
     @Test

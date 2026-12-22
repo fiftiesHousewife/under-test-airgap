@@ -28,7 +28,7 @@ final class SqlFrames {
 
     private static final String UNKNOWN = "(unknown)";
     private static final List<String> RECORDING = Arrays.asList(SqlFile.class.getName(), SqlRecord.class.getName(),
-            SqlFrames.class.getName());
+            SqlFrames.class.getName(), RanStatements.class.getName());
 
     private SqlFrames() {
     }

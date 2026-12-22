@@ -27,9 +27,9 @@ public final class SqlFile {
     static final int SHAPES = 20_000;
     private static final int TEXTS = 50_000;
 
+    final List<String> project;
     private final File file;
     private final String run;
-    private final List<String> project;
     private final Map<String, String> known = new ConcurrentHashMap<>();
     private final Set<String> written = new HashSet<>();
     private final Map<String, LexerRules> rules = new HashMap<>();

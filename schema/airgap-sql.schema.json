@@ -81,7 +81,7 @@
     },
     "caller": {
       "type": "string",
-      "description": "The project's code that sent it, as class.method(File.java:line), or (unknown)."
+      "description": "The project's code that sent it, as class.method(File.java:line), or (unknown). On a statement's shape, the first code that sent it; on ran, the code that ran it this time, so the explorer can match each statement run to the call in the code that ran it."
     },
     "run": {
       "type": "string",
