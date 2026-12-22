@@ -20,8 +20,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
 
-// The walk of one method: the paths to each error site in it, what it returns, and what it stores in its own fields.
-// It holds what its parts share; each part reaches the others through it.
+// The walk of one method: its graph, its error sites' paths, its return and stores; its parts reach each other here
 final class MethodWalk {
 
     static final Param THIS = new Param(0);
@@ -78,11 +77,12 @@ final class MethodWalk {
         flow.analyse(owner, true);
         flow.postDominators();
         contents.read();
+        final MethodGraph read = graph(); // before the paths, whose caches change the values cut at a limit
         final Steps steps = new Steps(this).walked();
         contents.accumulators();
         typed.addSites();
         return MethodSummary.builder()
-                .graph(graph())
+                .graph(read)
                 .paths(paths)
                 .returned(steps.returned())
                 .returnsThis(steps.isThis())

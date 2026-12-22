@@ -168,7 +168,7 @@ can be compared on the same endpoints. Where the code is now, and where it goes:
 |---|---|---|---|
 | Common | Reading the classes, dispatch and the call graph; terms and conditions; exceptions and their mappers; each method's values, what it returns and stores; the summaries | `walk.classes`, `walk.terms`, `walk.exceptions`, most of `walk` | Stays |
 | Path based, with the path solver | The sites, the paths to them, lifting a callee's paths into its caller, lambdas deferred; the rules files; the path solver | `walk.found` (paths and sites), the path parts of `walk` (`Sites`, `CallSites`, `Lifting`, `LambdaUse`, `TypedReads`, error lists in `Contents`), `walk.rules`, `walk.solve` | A package of its own, reached from the common walk only through one interface |
-| Graph based, with rules | Each method's graph of gates, calls and outcomes; a run over the handler's graph; the graph kept as text; the rules read from the graph and the solver over them | `walk.graph`, `walk.agree` | Its own packages, built on the common walk alone |
+| Graph based, with rules | Each method's graph of gates, calls and outcomes; a run over the handler's graph; the graph kept as text; the walk from the handler to a return, keeping each edge's condition on the body as a rule, and the body chosen to meet them | `walk.graph`, `walk.agree` | Its own packages, built on the common walk alone |
 
 The first step is done: the walk has a switch, the summaries' `readingPaths`, which leaves the path parts out.
 Next, the path parts go behind one interface the common walk calls at each call, lambda and site, with one
@@ -180,7 +180,7 @@ once the graph's solver exists, the same requests' outcomes:
 |---|---|---|
 | Make | Walk and build the paths | Walk and build the graph |
 | Analyse | None beyond the paths | Reachability across the graph, if it is added |
-| Solve | The path solver inside the application | The run over the graph and its repairs |
+| Choose the body | The path solver inside the application | The walk to a return, which needs no solver: at each gate the edge that can still reach a return, its condition kept as a rule on the body |
 | Send | Requests until a 2xx | Requests until a 2xx |
 
 Measured so far, the make stage on the trial application: loan product 3.3 s against 0.7 s, client 2.3 s against
