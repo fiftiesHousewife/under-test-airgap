@@ -170,6 +170,13 @@ can be compared on the same endpoints. Where the code is now, and where it goes:
 | Path based, with the path solver | The sites, the paths to them, lifting a callee's paths into its caller, lambdas deferred; the rules files; the path solver | `walk.found` (paths and sites), the path parts of `walk` (`Sites`, `CallSites`, `Lifting`, `LambdaUse`, `TypedReads`, error lists in `Contents`), `walk.rules`, `walk.solve` | A package of its own, reached from the common walk only through one interface |
 | Graph based, with rules | Each method's graph of gates, calls and outcomes; a run over the handler's graph; the graph kept as text; the walk from the handler to a return, keeping each edge's condition on the body as a rule, and the body chosen to meet them | `walk.graph`, `walk.agree` | Its own packages, built on the common walk alone |
 
+Agreed: the graph approach keeps no model of rules. A gate's condition is the rule, and a request is made straight
+from a walk to a return: the conditions on that route, in the handler's terms, are what the body must meet, values
+are chosen to meet them, and another route to a return is another variation of the request. The route's conditions
+are written out only where a person or a later step reads them: the ledger of why each value was chosen, the
+generated test's description, and the disagreements with the API document. The rules model in `walk.rules` stays
+with the path approach.
+
 The first step is done: the walk has a switch, the summaries' `readingPaths`, which leaves the path parts out.
 Next, the path parts go behind one interface the common walk calls at each call, lambda and site, with one
 implementation that builds paths and one that does nothing, and then into their own package. A command runs both on
