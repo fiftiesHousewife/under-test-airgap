@@ -27,7 +27,7 @@ public final class GraphFixtures {
                 .graph(g)
                 .exits(Exits.of(g, w.outcomes()::catches))
                 .catches(w.outcomes()::catches)
-                .inCaller(new Translating(w))
+                .inCaller(new Translating(w, g.handler()))
                 .holds(holds)
                 .build();
     }

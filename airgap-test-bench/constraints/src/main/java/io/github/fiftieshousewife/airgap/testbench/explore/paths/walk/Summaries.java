@@ -88,6 +88,16 @@ final class Summaries {
         return of(graph, root, depth);
     }
 
+    // What is read outside a walk is read by the root's call graph, as its path reading was, so its calls are followed
+    <T> T byGraphOf(final MethodRef root, final Supplier<T> reading) {
+        stack.push(new Walking(root + " read outside a walk", graphs.computeIfAbsent(root, this::graphOf)));
+        try {
+            return reading.get();
+        } finally {
+            stack.pop();
+        }
+    }
+
     MethodSummary calledFrom(final MethodRef caller, final MethodRef method, final int depth) {
         final CallGraph graph = stack.graph();
         if (graph == null || graph.isCut(caller, method)) {
