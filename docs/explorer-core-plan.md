@@ -193,6 +193,38 @@ once the graph's solver exists, the same requests' outcomes:
 Measured so far, the make stage on the trial application: loan product 3.3 s against 0.7 s, client 2.3 s against
 0.8 s, loan 120.4 s against 4.2 s.
 
+The graph holds the server errors as throws, each with the status its error mapper gives, or 500 where none matches.
+A throw goes on from the first catch block that takes it, in its method or a caller. Each way a call may fail is a
+gate before it, its failing side a throw:
+
+| Failure | The gate | Thrown |
+|---|---|---|
+| A call on a value that may be null: from the body, or a parameter below the handler | `value == null` | A null pointer exception |
+| A body's member read as a JSON type it may not be | `not number`, `not object`, `not array` | A number format or an illegal state exception, as Gson's reads |
+| A JDK parse of a text the body may give, a number, a date or a UUID, also in a helper given the text | `not number`, `not date`, `not uuid` | A number format, a date parse or an illegal argument exception |
+| A saved row's column that takes no null, or a text longer than its column holds | `value == null`, `value.length() > n` | A data integrity violation |
+
+A unique column waits for the run inside the application, which can read the table's rows. A parse through
+`java.text.NumberFormat` or a `DecimalFormat`, which the trial application's helpers use for decimals, is not a gate
+yet.
+
+#### Proposed: reachability across the graph
+
+Not agreed yet. The analyse stage in the table above, written as an IFDS problem: IFDS (interprocedural, finite,
+distributive, subset) turns a question about data across methods into reachability over the graph of every method's
+nodes, with a summary for each method, so it answers for every calling context without listing paths. `Exits` is
+already the smallest such problem, its facts the ways out of each node.
+
+| Question | Its facts | What the walk does with the answer |
+|---|---|---|
+| Which body fields and which tables' rows each gate's condition depends on | A body field, a table's row, read into a value | Knows before the first request which gates the body decides, which need a prerequisite row, and which neither can change |
+| Which gates a prerequisite row reaches | A table's row | Orders a chain's prerequisites without a try that fails first |
+| Which returns are still reachable after each edge | A way out | What `Exits` answers today, kept as is |
+
+It would be a small solver of our own over the handler graph, not Soot's or WALA's, since the prior art research
+found moving to their forms of the code too costly. The first question goes first: it is the one the walk to a
+return needs.
+
 ### Where it stands
 
 | Step | State |
