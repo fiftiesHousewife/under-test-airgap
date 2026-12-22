@@ -35,6 +35,7 @@ public final class RecordReader {
     private final Map<String, String> sql = new HashMap<>();
     private final Map<String, List<Integer>> bindable = new HashMap<>();
     private final Map<String, Integer> lists = new HashMap<>();
+    private final Map<String, String> callers = new HashMap<>();
 
     /** @param line a line of the record, read only if it holds a statement's SQL, which later lines refer to by id */
     public void readStatement(final String line) {
@@ -61,14 +62,26 @@ public final class RecordReader {
             bindable.put(id, boundAt(Values.list(line, "placeholders")));
             lists.put(id, ShapeLists.boundListAt(Values.text(line, "sql", ""), Values.list(line, "placeholders")));
         }
-        if ("values".equals(kind)) {
-            return Optional.of(Ran.builder().sql(sqlOf(id)).thread(Values.text(line, "thread", ""))
-                    .updated(line.containsKey("updated") ? Values.number(line, "updated", 0) : null)
-                    .failed(Values.number(line, "failed", 0))
-                    .bound(withLiterals(inShape(id, each(line, "values", value -> new BoundValue(Values.number(value,
-                            "position", 0), Values.text(value, "value", null)))), line)).build());
+        if ("ran".equals(kind)) {
+            callers.put(Values.text(line, "thread", ""), Values.text(line, "caller", ""));
         }
-        return "rows".equals(kind) ? Optional.of(got(line, sqlOf(id))) : Optional.empty();
+        if ("values".equals(kind)) {
+            return Optional.of(ran(line, id));
+        }
+        return "rows".equals(kind) ? Optional.of(got(line, sqlOf(id), callerOn(line))) : Optional.empty();
+    }
+
+    private Ran ran(final Map<?, ?> line, final String id) {
+        return Ran.builder().sql(sqlOf(id)).thread(Values.text(line, "thread", "")).caller(callerOn(line))
+                .updated(line.containsKey("updated") ? Values.number(line, "updated", 0) : null)
+                .failed(Values.number(line, "failed", 0))
+                .bound(withLiterals(inShape(id, each(line, "values", value -> new BoundValue(Values.number(value,
+                        "position", 0), Values.text(value, "value", null)))), line)).build();
+    }
+
+    // The code that ran the statement last on the line's thread, as its ran line names it; empty where none does
+    private String callerOn(final Map<?, ?> line) {
+        return callers.getOrDefault(Values.text(line, "thread", ""), "");
     }
 
     private String sqlOf(final String id) {
@@ -111,8 +124,9 @@ public final class RecordReader {
         return all;
     }
 
-    private static Got got(final Map<?, ?> line, final String sql) {
-        return Got.builder().sql(sql).thread(Values.text(line, "thread", "")).made(Values.text(line, "made", ""))
+    private static Got got(final Map<?, ?> line, final String sql, final String caller) {
+        return Got.builder().sql(sql).thread(Values.text(line, "thread", "")).caller(caller)
+                .made(Values.text(line, "made", ""))
                 .rows(Values.number(line, "rows", 0)).whole(Boolean.TRUE.equals(line.get("whole")))
                 .values(each(line, "read", value -> new ReadValue(Values.text(value, "column", ""),
                         Values.text(value, "value", null)))).build();

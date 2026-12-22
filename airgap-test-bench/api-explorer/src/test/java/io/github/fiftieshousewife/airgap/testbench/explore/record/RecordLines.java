@@ -7,7 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 // SQL record lines, as the agent writes them in a test bench run, for a lookup of an active client by its id, the
-// status written in the statement as a literal and the id bound, that finds no row
+// status written in the statement as a literal and the id bound, that finds no row; and the line naming the code that
+// ran it
 public final class RecordLines {
 
     private static final String ID = "0123456789abcdef";
@@ -26,6 +27,12 @@ public final class RecordLines {
         rows.put("rows", 0);
         rows.put("whole", true);
         return String.join("\n", JsonWriting.of(statement), JsonWriting.of(values), JsonWriting.of(rows));
+    }
+
+    public static String ranBy(final String caller) {
+        final Map<String, Object> ran = line("ran");
+        ran.put("caller", caller);
+        return JsonWriting.of(ran);
     }
 
     private static Map<String, Object> line(final String kind) {

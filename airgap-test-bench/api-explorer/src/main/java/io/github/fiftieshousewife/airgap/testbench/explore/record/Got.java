@@ -6,8 +6,9 @@ import lombok.Builder;
 import lombok.Value;
 
 /**
- * A result a statement gave: from a query, or the keys an insert generated; how many rows were read, whether all
- * were, and the values read, each named table.column as the driver named it
+ * A result a statement gave: from a query, or the keys an insert generated; the code that ran the statement, empty
+ * where the record doesn't say; how many rows were read, whether all were, and the values read, each named
+ * table.column as the driver named it
  */
 @Value
 @Builder
@@ -17,6 +18,7 @@ public class Got implements Recorded {
 
     String sql;
     String thread;
+    String caller;
     String made;
     int rows;
     boolean whole;

@@ -7,8 +7,9 @@ import lombok.Builder;
 import lombok.Value;
 
 /**
- * A statement run with the values bound to it, by position from 1; the rows an update, insert or delete changed, null
- * where the record holds no count; and the error code it failed with, 0 if it ran
+ * A statement run with the values bound to it, by position from 1; the code that ran it, empty where the record doesn't
+ * say; the rows an update, insert or delete changed, null where the record holds no count; and the error code it
+ * failed with, 0 if it ran
  */
 @Value
 @Builder
@@ -16,6 +17,7 @@ public class Ran implements Recorded {
 
     String sql;
     String thread;
+    String caller;
     List<BoundValue> bound;
     Integer updated;
     int failed;
