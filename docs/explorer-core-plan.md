@@ -148,6 +148,13 @@ disagrees. Then the graph is fixed where they disagree: calls made inside lambda
 a null use, a parse of a body text and a broken constraint, as outcomes in the same graph, each with the condition it
 fails under and the status its error mapper gives.
 
+Agreed: the graph gets a walk of its own. It reads each method as path reading does (its control flow, its values,
+each gate's condition, each call's arguments and the methods it may run, and what the method returns and stores), but
+builds no paths: on the loan create, removing duplicate paths took 47% of path reading's 117 s and lifting paths into
+callers most of the rest. A condition is put into the handler's terms only along the route a run takes. Path reading
+stays, as the reference the agreement test checks the graph against and for the path solver; the test is built
+first, on today's walk, then proves the graph-only walk gives the same graph.
+
 ### Where it stands
 
 | Step | State |
