@@ -15,7 +15,8 @@ import java.util.Map;
 import java.util.OptionalInt;
 import org.objectweb.asm.Type;
 
-// Each call on an application's repository in a condition the judge leaves undecided, answered with what its
+// Each call on an application's repository in a condition the judge leaves undecided, answered, as library calls on
+// constants a judge can run, with what its
 // statements found in a request the explorer sent: a row, as an optional or object present, a list of as many, or
 // true; or none, as an empty optional or list, false or 0, or null. A count or other number found stays undecided.
 // TODO: a call no recorded statement is matched to is taken to find nothing, a stub until the stand-in database
@@ -28,14 +29,17 @@ final class RepositoryAnswers {
             "java/util/Set", "java/lang/Iterable");
     private static final String OPTIONAL = "java/util/Optional";
     private static final Const ROW = new Const("row");
-    private static final Term NO_ROW = library(OPTIONAL, "empty", "()Ljava/util/Optional;");
-    private static final Term NO_ROWS = library("java/util/Collections", "emptyList", "()Ljava/util/List;");
+    private static final Term NO_ROW = library(OPTIONAL, "ofNullable", "(Ljava/lang/Object;)Ljava/util/Optional;")
+            .toBuilder()
+            .arguments(Collections.singletonList(new Const(null)))
+            .build();
     private static final Term A_ROW = library(OPTIONAL, "of", "(Ljava/lang/Object;)Ljava/util/Optional;")
             .toBuilder()
             .arguments(Collections.singletonList(ROW))
             .build();
-    private static final CallTo COPIES = library("java/util/Collections", "nCopies",
+    private static final CallTo N_COPIES = library("java/util/Collections", "nCopies",
             "(ILjava/lang/Object;)Ljava/util/List;");
+    private static final Term NO_ROWS = copies(0);
 
     private final Map<Term, Term> byPart = new IdentityHashMap<>();
     private final RowsFound found;
@@ -106,8 +110,12 @@ final class RepositoryAnswers {
             return A_ROW;
         }
         return COLLECTIONS.contains(name)
-                ? COPIES.toBuilder().arguments(Arrays.asList(new Const(rows), ROW)).build()
+                ? copies(rows)
                 : new Made(name, -1);
+    }
+
+    private static Term copies(final int rows) {
+        return N_COPIES.toBuilder().arguments(Arrays.asList(new Const(rows), ROW)).build();
     }
 
     private static CallTo library(final String owner, final String name, final String descriptor) {
