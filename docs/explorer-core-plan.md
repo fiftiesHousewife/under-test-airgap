@@ -144,9 +144,26 @@ What was learnt on the way, on the trial application kept running:
 - **Paths cut to their conditions on the body do worse.** Solving the loan product from its paths with every
   condition not on the body dropped left 219 rules firing, against none on full paths: the dropped conditions keep
   rules that can't hold together apart.
-- **Two wrong choices the real requests showed.** The solver leaves out a loan's principal to clear a check on the
-  disbursement date, and the application then takes a principal of 0; it sends a client inactive to clear a date
-  format check that the application, sent the same client active, doesn't fail.
+- **A chain that creates a loan.** A loan product, an active client and a loan on both, each body chosen by the
+  solver inside the application and sent once, now create a loan with its principal and 12 repayments. Five defects
+  in the solver stood in the way, each fixed with a test:
+
+  | What went wrong | Why | Fixed by |
+  |---|---|---|
+  | A client sent inactive to clear a date check the application passes | A locale set before its branches was taken while a later branch might replace it, so the date was parsed in no locale | A value set before a gate's branches is undecided while a later branch is |
+  | The same check, judged again | A builder's chain was remembered, and another term's calls changed the object | A call on a new object is run again for each term |
+  | A loan switched to semi-monthly repayments, which then failed a rule tying the two frequency types | An edit was scored by the paths still firing, and turning off a whole mode cuts paths | An edit is scored by the sites still failing, each once |
+  | A loan's principal left out, taken as 0 | A running sum's merge took its value before the loop, and the sum then threw | A merge holding a value carried round a loop is undecided |
+  | A field given as null still read as present | The given value replaced the field with JSON null, which the application tells from a field not sent | A field given as null is left out |
+
+- **What the chain still gives by hand.** The client is given as active, the loan product is given no start or close
+  date, and the loan no first repayment date. Each is a state the loan's prerequisites need (the loan's report lists
+  "closeDate is null" and the client's "isNotActive() is false") or a date the solver moves alone where several
+  dates must move together. The solver changes one field at a time, so a body whose dates are all before a
+  product's start date can't be repaired, and a first repayment date 30 days after disbursal is a rule it doesn't
+  read: it is checked while the schedule is built.
+- **A false failure left.** The solver judges the loan's `loanType` range check to fail on every body the application
+  accepts: it reads the range's bound as the first enum constant's value through an array it can't evaluate.
 
 ## Words
 
