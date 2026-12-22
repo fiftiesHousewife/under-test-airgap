@@ -125,8 +125,9 @@ A draft, for review before any code. It builds only what is missing, and calls t
 
 ### The solver reads the graph
 
-Agreed: the solver inside the application stops judging paths and reads the graph, and the path solver gets no more
-fixes. Its term evaluator stays: the merges, locales, loops and calls it evaluates are the gates' operands.
+Agreed: the solver inside the application reads the graph. The path solver is kept as an alternate approach, beside
+it, but gets no more work for now. Its term evaluator is shared: the merges, locales, loops and calls it evaluates are
+the gates' operands.
 
 | Piece | Holds or does | Tested by |
 |---|---|---|
