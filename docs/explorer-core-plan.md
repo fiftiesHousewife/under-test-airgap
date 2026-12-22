@@ -161,6 +161,31 @@ calls and its edges. A graph-only walk's graph is compared with it, line by line
 path reading. Where a real request shows a path the graph lacks, the missing nodes and edges are added by hand to a
 supplement beside it, read with it.
 
+Agreed: the two approaches become two implementations with common files, both kept, so their timings and accuracy
+can be compared on the same endpoints. Where the code is now, and where it goes:
+
+| Part | Holds | Packages now | Goes to |
+|---|---|---|---|
+| Common | Reading the classes, dispatch and the call graph; terms and conditions; exceptions and their mappers; each method's values, what it returns and stores; the summaries | `walk.classes`, `walk.terms`, `walk.exceptions`, most of `walk` | Stays |
+| Path based, with the path solver | The sites, the paths to them, lifting a callee's paths into its caller, lambdas deferred; the rules files; the path solver | `walk.found` (paths and sites), the path parts of `walk` (`Sites`, `CallSites`, `Lifting`, `LambdaUse`, `TypedReads`, error lists in `Contents`), `walk.rules`, `walk.solve` | A package of its own, reached from the common walk only through one interface |
+| Graph based, with rules | Each method's graph of gates, calls and outcomes; a run over the handler's graph; the graph kept as text; the rules read from the graph and the solver over them | `walk.graph`, `walk.agree` | Its own packages, built on the common walk alone |
+
+The first step is done: the walk has a switch, the summaries' `readingPaths`, which leaves the path parts out.
+Next, the path parts go behind one interface the common walk calls at each call, lambda and site, with one
+implementation that builds paths and one that does nothing, and then into their own package. A command runs both on
+an endpoint and reports each one's time for each stage, and what each finds, against the same expected graph and,
+once the graph's solver exists, the same requests' outcomes:
+
+| Stage | Path based | Graph based |
+|---|---|---|
+| Make | Walk and build the paths | Walk and build the graph |
+| Analyse | None beyond the paths | Reachability across the graph, if it is added |
+| Solve | The path solver inside the application | The run over the graph and its repairs |
+| Send | Requests until a 2xx | Requests until a 2xx |
+
+Measured so far, the make stage on the trial application: loan product 3.3 s against 0.7 s, client 2.3 s against
+0.8 s, loan 120.4 s against 4.2 s.
+
 ### Where it stands
 
 | Step | State |
