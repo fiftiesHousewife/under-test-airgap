@@ -201,12 +201,13 @@ gate before it, its failing side a throw:
 |---|---|---|
 | A call on a value that may be null: from the body, or a parameter below the handler | `value == null` | A null pointer exception |
 | A body's member read as a JSON type it may not be | `not number`, `not object`, `not array` | A number format or an illegal state exception, as Gson's reads |
-| A JDK parse of a text the body may give, a number, a date or a UUID, also in a helper given the text | `not number`, `not date`, `not uuid` | A number format, a date parse or an illegal argument exception |
+| A parse of a text the body may give, a number, a date or a UUID, by the JDK's parses or a `NumberFormat`, also in a helper given the text | `not number`, `not date`, `not uuid` | A number format, a parse, a date parse or an illegal argument exception |
 | A saved row's column that takes no null, or a text longer than its column holds | `value == null`, `value.length() > n` | A data integrity violation |
+| A value a unique column, or a set of columns unique together, may already hold, read from the entity's mapping | `value taken in table(columns)` | A data integrity violation |
 
-A unique column waits for the run inside the application, which can read the table's rows. A parse through
-`java.text.NumberFormat` or a `DecimalFormat`, which the trial application's helpers use for decimals, is not a gate
-yet.
+Whether a unique value is taken depends on the table's rows, which the graph doesn't hold, so the walk to a return
+takes the side where it is free and the body is given a fresh value. On the trial application these are the loan
+product's name, short name and external id, and the client's account number, email, mobile number and external id.
 
 #### Proposed: reachability across the graph
 
