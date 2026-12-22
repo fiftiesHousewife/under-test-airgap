@@ -209,22 +209,14 @@ Whether a unique value is taken depends on the table's rows, which the graph doe
 takes the side where it is free and the body is given a fresh value. On the trial application these are the loan
 product's name, short name and external id, and the client's account number, email, mobile number and external id.
 
-#### Proposed: reachability across the graph
+#### Parked: reachability across the graph
 
-Not agreed yet. The analyse stage in the table above, written as an IFDS problem: IFDS (interprocedural, finite,
-distributive, subset) turns a question about data across methods into reachability over the graph of every method's
-nodes, with a summary for each method, so it answers for every calling context without listing paths. `Exits` is
-already the smallest such problem, its facts the ways out of each node.
-
-| Question | Its facts | What the walk does with the answer |
-|---|---|---|
-| Which body fields and which tables' rows each gate's condition depends on | A body field, a table's row, read into a value | Knows before the first request which gates the body decides, which need a prerequisite row, and which neither can change |
-| Which gates a prerequisite row reaches | A table's row | Orders a chain's prerequisites without a try that fails first |
-| Which returns are still reachable after each edge | A way out | What `Exits` answers today, kept as is |
-
-It would be a small solver of our own over the handler graph, not Soot's or WALA's, since the prior art research
-found moving to their forms of the code too costly. The first question goes first: it is the one the walk to a
-return needs.
+Agreed: reachability across the graph, as an IFDS problem (interprocedural, finite, distributive, subset), is parked.
+It would answer for the whole graph at once which body fields and which tables' rows each gate reads, and which gates
+a prerequisite row reaches. It creates no requests: the walk to a return does, and the conditions on its route, put in
+the handler's terms, already show the fields and rows each of its gates reads. It is taken up only if the walk needs
+it: if walking route by route is too slow on a large endpoint, or the walk keeps taking routes a later gate makes
+impossible. `Exits`, which finds the returns each node can still reach, is the smallest such problem and stays.
 
 ### Where it stands
 
