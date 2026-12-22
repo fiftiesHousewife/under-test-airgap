@@ -4,14 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Approvals;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Passed;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Route;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Route;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;

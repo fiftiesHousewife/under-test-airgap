@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Passed;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
 import java.util.Collections;

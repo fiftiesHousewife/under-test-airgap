@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.RowsFound;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.RowsFound;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import java.sql.Connection;
 import java.sql.PreparedStatement;

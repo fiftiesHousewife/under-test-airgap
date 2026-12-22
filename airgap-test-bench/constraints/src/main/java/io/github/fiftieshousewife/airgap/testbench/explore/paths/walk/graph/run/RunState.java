@@ -1,15 +1,20 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.InCaller;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Optional;
-import java.util.function.BiPredicate;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -17,20 +22,25 @@ import lombok.Getter;
 
 // Where a run is: the calls to return to, innermost first; the frames a condition is put into the handler's terms
 // through, each the method whose terms the next method's parameters are in; the method and node it is at; and the
-// gates it has passed, the last first. A run comes to a gate it passed again only round a loop, and is then a place
-// of its own, so each loop is run once and left. The calls and the frames differ only inside a lambda passed in,
-// whose frame is on the frames of the method that made it. Each is shared with the runs it branched from
+// gates it has passed, the last first; and the loops over a list's items it is in and has left. A run comes to a
+// gate it passed again in the same pass only round another loop, and is then a place of its own, so such a loop is
+// run once and left. The calls and the frames differ only inside a lambda passed in, whose frame is on the frames of
+// the method that made it. Each is shared with the runs it branched from
 @Builder(toBuilder = true)
 final class RunState {
 
     @Getter(AccessLevel.PACKAGE)
     private final Link<Return> calls;
+    @Getter(AccessLevel.PACKAGE)
     private final Link<Frame> frames;
     @Getter(AccessLevel.PACKAGE)
     private final MethodRef method;
     @Getter(AccessLevel.PACKAGE)
     private final Node node;
     private final Link<Passed> passed;
+    @Getter(AccessLevel.PACKAGE)
+    @Builder.Default
+    private final Rounds rounds = Rounds.NONE;
 
     static List<RunState> starts(final HandlerGraph graph) {
         return RunState.builder().build().entries(graph, graph.handler());
@@ -40,8 +50,12 @@ final class RunState {
         return Link.size(calls);
     }
 
-    // Where the run is: the calls on the way, the method and the node; the run from here on depends only on these
-    String key() {
+    // The calls on the way, the method, the node and the loops' passes: all the run from here depends on
+    List<Object> key() {
+        return Arrays.asList(place(), rounds.key());
+    }
+
+    private String place() {
         final StringBuilder out = new StringBuilder();
         for (Link<Return> c = calls; c != null; c = c.rest) {
             out.append(c.head.getCaller()).append('@').append(c.head.getCall().getAt()).append('>');
@@ -54,17 +68,35 @@ final class RunState {
     Set<Edge> takenHere() {
         final Set<Edge> out = new HashSet<>();
         for (Link<Passed> p = passed; p != null; p = p.rest) {
-            if (p.head.getGate() == node && p.head.getCall() == calls) {
+            if (p.head.getGate() == node && p.head.getCall() == calls && p.head.getRound() == rounds) {
                 out.add(p.head.getTaken());
             }
         }
         return out;
     }
 
-    Route route() {
+    Route route(final boolean nowhereNext) {
         final List<Passed> gates = Link.toList(passed);
         Collections.reverse(gates);
-        return new Route(gates, method, node, depth());
+        return Route.builder()
+                .gates(gates)
+                .method(method)
+                .end(node)
+                .depth(depth())
+                .thrownOut(nowhereNext && node.getKind() == NodeKind.THROW)
+                .build();
+    }
+
+    Term inHandler(final Term own, final InCaller inCaller) {
+        Term t = own;
+        for (Link<Frame> f = frames; f != null && t != null; f = f.rest) {
+            t = inCaller.termInCaller(f.head.getCaller(), f.head.getActuals(), t);
+        }
+        return t;
+    }
+
+    RunState withRounds(final Rounds in) {
+        return toBuilder().rounds(in).build();
     }
 
     Condition inHandler(final Condition own, final InCaller inCaller) {
@@ -90,49 +122,16 @@ final class RunState {
         return called(new Link<>(new Frame(method, node.getActuals()), frames)).entries(graph, target);
     }
 
-    // Into the lambda the call's receiver holds: one made here, or a parameter followed up the frames to the method
-    // that passed the lambda in, the call's arguments put into that method's terms on the way
-    List<RunState> intoLambda(final HandlerGraph graph, final InCaller inCaller) {
-        final LambdaLookup found = new LambdaLookup(node, method, frames);
-        while (found.receiver instanceof Param && found.below != null) {
-            found.up(inCaller);
-        }
-        if (!(found.receiver instanceof LambdaOf)) {
-            return Collections.emptyList();
-        }
-        final LambdaOf l = (LambdaOf) found.receiver;
-        final Frame frame = new Frame(found.maker, LambdaRuns.actuals(l, found.args));
-        return called(new Link<>(frame, found.below)).entries(graph, LambdaRuns.method(l));
-    }
-
-    // Back in the caller, on from its call; none once the handler returns
-    List<RunState> returned(final HandlerGraph graph) {
-        return calls == null ? Collections.emptyList() : outOfCall().after(graph, calls.head.getCall());
-    }
-
-    // On from the catch block that catches what the node throws: one around the throw, then around each call on the
-    // way back out; none where the handler throws it
-    List<RunState> caught(final HandlerGraph graph, final BiPredicate<String, String> catches) {
-        final String type = node.thrownType();
-        for (RunState at = this; at != null; at = at.calls == null ? null : at.outOfCall()) {
-            final Optional<Catch> c = Catch.taking(at.node, type, catches);
-            if (c.isPresent()) {
-                return at.at(graph, c.get().getTo());
-            }
-        }
-        return Collections.emptyList();
-    }
-
-    private RunState outOfCall() {
+    RunState outOfCall() {
         final Return r = calls.head;
         return toBuilder().calls(calls.rest).frames(r.getFrames()).method(r.getCaller()).node(r.getCall()).build();
     }
 
-    private RunState called(final Link<Frame> inner) {
+    RunState called(final Link<Frame> inner) {
         return toBuilder().calls(new Link<>(new Return(method, node, frames), calls)).frames(inner).build();
     }
 
-    private List<RunState> entries(final HandlerGraph graph, final MethodRef m) {
+    List<RunState> entries(final HandlerGraph graph, final MethodRef m) {
         final RunState in = toBuilder().method(m).build();
         return graph.graph(m)
                 .getEntry()
@@ -141,8 +140,11 @@ final class RunState {
                 .collect(Collectors.toList());
     }
 
-    private List<RunState> at(final HandlerGraph graph, final int instruction) {
+    List<RunState> at(final HandlerGraph graph, final int instruction) {
         final Optional<Node> n = graph.graph(method).at(instruction);
-        return n.map(x -> Collections.singletonList(toBuilder().node(x).build())).orElse(Collections.emptyList());
+        return n.map(x -> Collections.singletonList(toBuilder().node(x)
+                        .rounds(rounds.leaving(r -> Rounding.stays(this, r, x)))
+                        .build()))
+                .orElse(Collections.emptyList());
     }
 }

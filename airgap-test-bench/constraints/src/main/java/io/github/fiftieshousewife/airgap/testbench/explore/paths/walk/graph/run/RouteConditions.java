@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;

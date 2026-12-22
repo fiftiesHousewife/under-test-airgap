@@ -87,12 +87,18 @@ class MergesTest {
     }
 
     @Test
-    @DisplayName("A branch whose conditions hold gives the value, though another branch's conditions are undecided")
-    void takesTheBranchThatHoldsPastAnUndecidedOne() {
-        final Term read = new Merge(Arrays.asList(field("a"), new Const(null)), Arrays.asList(
-                only(new Condition("==", field("a"), new Const(5L))),
-                only(new Condition("<", field("name"), new Const("z")))));
-        assertThat(Sessions.on("{\"a\":5,\"name\":\"x\"}").evaluating.eval(read)).isEqualTo(5L);
+    @DisplayName("A branch whose conditions hold gives the value where a later one is ruled out, not where it may hold")
+    void takesTheBranchThatHoldsOnlyWhereNoLaterOneMay() {
+        final Condition five = new Condition("==", field("a"), new Const(5L));
+        final Condition low = new Condition("<", field("name"), new Const("z"));
+        final Term after = new Merge(Arrays.asList(field("a"), new Const(null)), Arrays.asList(only(five), only(low)));
+        final Term otherwise = new Merge(Arrays.asList(field("a"), new Const(null)), Arrays.asList(only(five),
+                Collections.singletonList(Arrays.asList(new Condition("!=", field("a"), new Const(5L)), low))));
+        assertAll(
+                () -> assertThat(Sessions.on("{\"a\":5,\"name\":\"x\"}").evaluating.eval(after))
+                        .isSameAs(Solve.UNKNOWN),
+                () -> assertThat(Sessions.on("{\"a\":5,\"name\":\"x\"}").evaluating.eval(otherwise))
+                        .isEqualTo(5L));
     }
 
     @Test

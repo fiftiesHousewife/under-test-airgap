@@ -1,5 +1,6 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Flow;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -7,7 +8,6 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.JumpInsnNode;
-import org.objectweb.asm.tree.MethodNode;
 
 /**
  * The loops of one method, from its control flow. An edge is judged by where it lands once each goto on the way is
@@ -65,15 +65,7 @@ public final class Loops {
         return n.getOpcode() < 0 ? i + 1 : i;
     }
 
-    MethodNode method() {
-        return flow.method();
-    }
-
-    Flow controlFlow() {
-        return flow;
-    }
-
-    InsnList instructions() {
+    private InsnList instructions() {
         return flow.method().instructions;
     }
 }

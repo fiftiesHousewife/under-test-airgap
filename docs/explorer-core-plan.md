@@ -280,11 +280,26 @@ isn't recorded leaves the gate undecided: a property the agent hid, as a secret'
 property where no settings were recorded, an environment variable, and what changes as the application runs, the
 clock and random values. A property recorded as not set is null, or the default the read gives.
 
-A condition on a loop's item is judged for one item at a time, each item's values kept apart, and holds where it
-holds for some item. Each loop holds an item of its own, so two loops over one list, one in the other, never share
-one; and an iterator made inside the loop gives its first item each time round. Where a pass may leave the loop
-before the place, by a throw, a return or a jump out reached without passing the place, the ways to it on the loop's
-item are undecided, as an earlier item may have left.
+Agreed: a loop is not worked out when the graph is read; the graph marks it and the run goes round it. Each loop
+over a list's items is marked at its test (a branch on an iterator's `hasNext`, one side going straight to the same
+iterator's `next`) with its item, the side into the loop and the instructions inside it. The run goes round once
+for each item, in order: the test is decided by whether the list has an item at the run's pass, and each gate in
+the pass is judged with that item. Calls, throws and catch blocks inside the loop are followed as anywhere else, so
+a pass that throws, breaks or returns ends the loop where the application's would. Once the run steps outside the
+loop, the loop's last pass is kept, by its item and the passes of the loops around it. A value the loop sets, such as
+`found`, is the one the last pass that set it set, else the one set before the loop; inside the loop, a value set in
+an earlier pass is taken only where this pass's would agree, as path reading doesn't say whether this pass sets it
+before or after it is read. A branch is taken only where no later branch may also be: a later branch left undecided
+leaves the value undecided. Loops one inside another are judged the outermost first, each holding an item of its
+own, so two loops over one list never share one, and an iterator made inside the loop gives its first item each
+time round. Judged with no run, as path reading's paths are, a loop's item and a value it sets are undecided. A list
+the judge can't count, and a loop over an array by its index, are gone round once and left undecided as before. A
+loop is gone round only where each pass takes the list's next item as its term holds them: the iterator is the
+list's own, made fresh, and the method takes no other item from it and doesn't change the list or pass it on. A value
+set where no pass's item decides it, inside the loop on another condition, or on conditions of its own that may hold,
+as after the loop, is undecided. A throw a caller's catch block takes, round the loop or anywhere on the way out, is
+followed into that block, not taken as where the handler ends.
+`LoopRunsTest` checks each case against what the real handler does with the same body.
 
 #### Parked: reachability across the graph
 

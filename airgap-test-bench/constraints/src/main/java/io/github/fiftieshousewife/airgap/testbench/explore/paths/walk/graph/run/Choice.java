@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run;
 
 import java.util.List;
 import java.util.Map;

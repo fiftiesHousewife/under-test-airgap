@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SwitchCases;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Comparing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Undecided;
@@ -44,10 +45,9 @@ final class Evaluating {
         }
     }
 
-    // For the walk to a return: a condition on the body given, a check on each key holding where each key passes it,
-    // and a loop over the keys entered where there are any
-    Object judgedOn(final Map<String, Object> body, final Condition c) {
-        return on(body, () -> onKeys(c));
+    // For the run: a condition on the body given, key by key where it reads each key, in the loops the run is in
+    Object judgedOn(final Map<String, Object> body, final Condition c, final Rounds rounds) {
+        return on(body, () -> s.merges.members.items.within(rounds, () -> onKeys(c)));
     }
 
     private Object onKeys(final Condition c) {

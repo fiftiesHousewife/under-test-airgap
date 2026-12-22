@@ -1,13 +1,11 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.LoopExits;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Loops;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SwitchCases;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Ways;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Loops;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -34,7 +32,6 @@ final class Reaching {
     private static final int[] NEGATION = {1, 0, 3, 2, 5, 4};
 
     final Loops loops;
-    private final LoopExits exits;
     private final MethodWalk w;
     private final Map<Integer, List<List<Condition>>> reachOf = new HashMap<>();
     private final Map<Integer, List<List<Condition>>> enteredOf = new HashMap<>();
@@ -43,7 +40,6 @@ final class Reaching {
     Reaching(final MethodWalk w) {
         this.w = w;
         this.loops = new Loops(w.flow);
-        this.exits = new LoopExits(loops);
     }
 
     List<List<Condition>> reach(final int x) {
@@ -54,7 +50,7 @@ final class Reaching {
         if (!reaching.add(x)) {
             return Collections.singletonList(Collections.emptyList());
         }
-        final List<List<Condition>> out = exits.mayLeaveBefore(x) ? Each.mayHaveLeft(ways(x)) : ways(x);
+        final List<List<Condition>> out = ways(x);
         reaching.remove(x);
         reachOf.put(x, out);
         return out;

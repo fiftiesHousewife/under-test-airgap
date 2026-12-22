@@ -4,6 +4,8 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.sol
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Round;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
@@ -40,14 +42,24 @@ class LoopMembersTest {
         return Collections.singletonList(Collections.singletonList(new Condition("!=", equal, new Const(0))));
     }
 
+    private static Object heldInPass(final String body, final int pass) {
+        final Solve s = Sessions.on(body);
+        final Rounds rounds = Rounds.NONE.round(Round.builder()
+                .item(Each.item(ALLOWED, "loop"))
+                .pass(pass)
+                .outer(Collections.emptyMap())
+                .build());
+        return s.merges.members.items.within(rounds, () -> s.merges.holds(matchesAnItem()));
+    }
+
     @Test
-    @DisplayName("A condition on a loop's item holds where a later item meets it, each item judged on its own")
-    void judgesEachItemOnItsOwn() {
-        final Solve s = Sessions.on("{\"flag\":\"false\"}");
+    @DisplayName("A condition on a loop's item is judged on the item of the run's pass, and undecided in no pass")
+    void judgesTheItemOfThePass() {
         assertAll(
-                () -> assertThat(s.merges.holds(matchesAnItem())).isEqualTo(Boolean.TRUE),
-                () -> assertThat(s.evaluating.eval(Each.item(ALLOWED, "loop"))).isSameAs(Solve.UNKNOWN),
-                () -> assertThat(Sessions.on("{\"flag\":\"no\"}").merges.holds(matchesAnItem()))
-                        .isEqualTo(Boolean.FALSE));
+                () -> assertThat(heldInPass("{\"flag\":\"false\"}", 1)).isEqualTo(Boolean.TRUE),
+                () -> assertThat(heldInPass("{\"flag\":\"false\"}", 0)).isEqualTo(Boolean.FALSE),
+                () -> assertThat(Sessions.on("{\"flag\":\"false\"}").merges.holds(matchesAnItem()))
+                        .isSameAs(Solve.UNKNOWN),
+                () -> assertThat(heldInPass("{\"flag\":\"false\"}", 2)).isSameAs(Solve.UNKNOWN));
     }
 }

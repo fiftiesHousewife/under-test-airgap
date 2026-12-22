@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Approvals;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Choice;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Passed;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.RowsFound;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.RowsFound;
 import java.util.List;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.DisplayName;

@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -78,7 +77,7 @@ final class BodyVersions {
         if (s.key != null && EachKeys.readsKeys(e)) {
             key.add(s.key);
         }
-        final Map<Each, Integer> items = s.merges.members.positions();
+        final Map<Object, Object> items = s.merges.members.items.positions();
         if (!items.isEmpty()) {
             key.add(items);
         }

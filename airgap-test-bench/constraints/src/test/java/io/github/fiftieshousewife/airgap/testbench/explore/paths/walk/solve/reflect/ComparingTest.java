@@ -1,11 +1,10 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Comparing;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 class ComparingTest {
 
@@ -41,15 +40,15 @@ class ComparingTest {
     @DisplayName("An ordering of text, or an operator not known, is undecided")
     void leavesOtherComparisonsUndecided() {
         assertAll(
-                () -> assertThat(Comparing.compare("<", "a", "b")).isSameAs(Solve.UNKNOWN),
-                () -> assertThat(Comparing.compare("cmp", 1, 2)).isSameAs(Solve.UNKNOWN));
+                () -> assertThat(Comparing.compare("<", "a", "b")).isSameAs(Outcomes.UNKNOWN),
+                () -> assertThat(Comparing.compare("cmp", 1, 2)).isSameAs(Outcomes.UNKNOWN));
     }
 
     @Test
     @DisplayName("A comparison with a thrown exception is undecided")
     void leavesAThrownExceptionUndecided() {
         assertThat(Comparing.compare("==", new Thrown(new IllegalStateException()), 1))
-                .isSameAs(Solve.UNKNOWN);
+                .isSameAs(Outcomes.UNKNOWN);
     }
 
     @Test

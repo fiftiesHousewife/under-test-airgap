@@ -66,13 +66,4 @@ class LoopItemsTest {
     void anIteratorMadeInALoopGivesItsFirstItem() {
         assertThat(itemsOnTheWayTo("firstLines", "first.line.empty").distinct()).hasSize(1);
     }
-
-    @Test
-    @DisplayName("A value set for a later item is undecided where an earlier item may have left the loop by a throw")
-    void aLaterItemIsUndecidedWhereAnEarlierOneMayHaveThrown() {
-        assertThat(waysToTheMatch(WalkFixtures.paths(Orders.class, "named", "(Ljava/util/List;)V"), "code.missing")
-                        .map(String::valueOf))
-                .isNotEmpty()
-                .allSatisfy(way -> assertThat(way).contains("an earlier item may have left the loop"));
-    }
 }

@@ -2,14 +2,14 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.BodyChoice;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Choice;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.BodyChoice;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.RowsFound;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.RowsFound;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
 import java.lang.reflect.InvocationTargetException;
@@ -17,7 +17,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.objectweb.asm.Type;
 
 final class GraphSolves {
 
@@ -48,19 +47,19 @@ final class GraphSolves {
                         .rowsFound(found)
                         .build())
                 .judge(self == null
-                        ? (b, c) -> isOffline(w, c) ? solve.evaluating.judgedOn(b, c) : c
-                        : solve.evaluating::judgedOn)
+                        ? (b, c) -> isOffline(w, c) ? solve.evaluating.judgedOn(b, c, Rounds.NONE) : c
+                        : (b, c) -> solve.evaluating.judgedOn(b, c, Rounds.NONE))
                 .edits(solve.edits::toHold)
                 .build()
                 .chosen(solve.body);
     }
 
-    private static boolean isOffline(final Walker w, final Condition c) {
+    static boolean isOffline(final Walker w, final Condition c) {
         return Offline.decides(c, owner -> w.node(owner) != null);
     }
 
     @SuppressWarnings("unchecked")
-    private static Solve solve(final Walker w, final Asked asked, final Object self) {
+    static Solve solve(final Walker w, final Asked asked, final Object self) {
         final Solve solve = new Solve(new InAppSolver(w), HandlerCall.builder()
                 .app(GraphSolves.class.getClassLoader())
                 .self(self)
@@ -71,13 +70,6 @@ final class GraphSolves {
         solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(asked.start());
         solve.exampleBody = solve.body;
         return solve;
-    }
-
-    private record Asked(Object handler, String name, String start) {
-
-        MethodRef ref() {
-            return new MethodRef(Type.getInternalName(handler.getClass()), name, InAppSolves.TEXT_HANDLER);
-        }
     }
 
     // Each body the walk says returns, sent to the handler: what it threw, or "returned"

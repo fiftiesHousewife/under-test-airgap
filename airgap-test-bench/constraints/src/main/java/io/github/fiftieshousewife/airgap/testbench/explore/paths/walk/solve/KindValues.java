@@ -77,7 +77,7 @@ final class KindValues {
     }
 
     private Object each(final Each e) {
-        return Each.isItem(e) ? s.merges.members.item(e) : key(e);
+        return Each.isItem(e) ? s.merges.members.items.item(e) : key(e);
     }
 
     private Object key(final Each e) {

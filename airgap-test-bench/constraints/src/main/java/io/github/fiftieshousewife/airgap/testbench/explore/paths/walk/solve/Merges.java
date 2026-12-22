@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.LastPasses;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Comparing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -37,38 +38,36 @@ final class Merges {
     }
 
     Object gate(final Merge p, final int d) throws Exception {
-        final int taken = taken(p);
+        final int taken = LastPasses.chosen(p, members.items);
         return taken < 0 ? Solve.UNKNOWN : s.evaluating.evaluate(p.getValues().get(taken), d + 1);
     }
 
-    // The last branch whose conditions hold; none while a later one reached under all its conditions is undecided
-    private int taken(final Merge p) {
-        final List<List<Condition>> undecided = new ArrayList<>();
+    // The last branch whose conditions, on the ways the test passes, hold; undecided where a later one may hold
+    int taken(final Merge p, final Predicate<List<Condition>> fits) {
+        boolean undecided = false;
         for (int k = p.getValues().size() - 1; k >= 0; k--) {
-            final List<List<Condition>> ways = p.getWhen().get(k);
-            final Object held = holds(ways);
+            final Object held = holds(ways(p, k, fits));
             if (Boolean.TRUE.equals(held)) {
-                return unlessReplaced(k, ways, undecided);
+                return unless(undecided, k);
             }
-            if (held == Solve.UNKNOWN) {
-                undecided.addAll(ways);
-            }
+            undecided |= held == Solve.UNKNOWN;
         }
-        return -1;
+        return unless(undecided, LastPasses.NONE);
     }
 
-    private static int unlessReplaced(final int k, final List<List<Condition>> ways,
-            final List<List<Condition>> undecided) {
-        final boolean replaceable = ways.stream()
-                .anyMatch(way -> undecided.stream().anyMatch(later -> later.containsAll(way)));
-        return replaceable ? -1 : k;
+    private static int unless(final boolean undecided, final int taken) {
+        return undecided ? LastPasses.UNDECIDED : taken;
+    }
+
+    private static List<List<Condition>> ways(final Merge p, final int k, final Predicate<List<Condition>> fits) {
+        return p.getWhen().get(k).stream().filter(fits).collect(Collectors.toList());
     }
 
     // Whether any of the conjunctions holds: true if one does, unknown if one may, false if none can
     Object holds(final List<List<Condition>> dnf) {
         boolean unknown = false;
         for (final List<Condition> conj : dnf) {
-            final Object all = members.forSomeItem(conj, this::allHold);
+            final Object all = allHold(conj);
             if (Boolean.TRUE.equals(all)) {
                 return Boolean.TRUE;
             }

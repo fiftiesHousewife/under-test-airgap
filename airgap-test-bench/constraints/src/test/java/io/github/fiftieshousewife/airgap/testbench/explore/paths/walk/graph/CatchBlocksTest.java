@@ -7,6 +7,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.graph.R
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.GraphRun;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Route;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -19,6 +19,11 @@ public final class BodyPaths {
         COLLECTED.put(Operation.class, BodyPaths::collectOperation);
         COLLECTED.put(Merge.class, BodyPaths::collectMerge);
         COLLECTED.put(FirstItem.class, (e, out, d) -> collect(((FirstItem) e).getOf(), out, d + 1));
+        COLLECTED.put(Each.class, (e, out, d) -> {
+            if (Each.isItem(e)) {
+                collect(((Each) e).getOf(), out, d + 1);
+            }
+        });
         COLLECTED.put(Joined.class, (e, out, d) -> ((Joined) e).getParts().forEach(x -> collect(x, out, d + 1)));
         COLLECTED.put(Collected.class, (e, out, d) -> collect(((Collected) e).getElements(), out, d + 1));
         PARENTS.put(BodyRead.class, (e, ignoredDepth) -> path((BodyRead) e));

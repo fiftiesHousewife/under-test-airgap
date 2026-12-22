@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.LambdaRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.LoopHeads;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
@@ -22,27 +23,27 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
-// Each instruction's node: a gate; a call of the application's methods, or of a lambda, made here or passed in to be
-// found by the run; a return or a throw. An optional's orElseThrow or orElseGet given a lambda is a gate on whether it
-// is empty, its empty side running the lambda at a place after the method's last instruction, then for orElseThrow
-// throwing what the lambda made at the place after that
+// Each instruction's node: a gate, with the loop it tests if any; a call of the application's methods, or of a lambda,
+// made here or passed in to be found by the run; a return or a throw. An optional's orElseThrow or orElseGet given a
+// lambda is a gate on whether it is empty, its empty side running the lambda after the method's last instruction,
+// then for orElseThrow throwing what the lambda made at the place after that
 final class NodeReading {
 
     private final GraphReading g;
+    private final LoopHeads loops;
 
     NodeReading(final GraphReading g) {
         this.g = g;
+        this.loops = new LoopHeads(g.flow, g.side, g.stack);
     }
 
     Optional<Node.NodeBuilder> node(final int i, final boolean gate) {
         final AbstractInsnNode in = g.flow.method().instructions.get(i);
         final Node.NodeBuilder n = Node.builder()
                 .at(i)
-                .line(g.line.applyAsInt(i))
-                .targets(Collections.emptyList())
-                .actuals(Collections.emptyMap());
+                .line(g.line.applyAsInt(i));
         if (gate || isOrElse(i)) {
-            return Optional.of(n.kind(NodeKind.GATE));
+            return Optional.of(n.kind(NodeKind.GATE).loop(gate ? loops.at(i).orElse(null) : null));
         }
         return in instanceof MethodInsnNode ? call(i, (MethodInsnNode) in, n) : outcome(i, in.getOpcode(), n);
     }

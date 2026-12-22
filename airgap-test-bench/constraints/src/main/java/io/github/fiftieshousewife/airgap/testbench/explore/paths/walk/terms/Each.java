@@ -1,10 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import java.util.function.UnaryOperator;
 import lombok.Getter;
 
@@ -48,28 +44,6 @@ public final class Each extends Term {
             return list;
         }
         return list instanceof BodyRead ? new FirstItem(list) : item(list, takenAt);
-    }
-
-    /**
-     * @return the ways, each on a loop's item undecided: an earlier item may have left the loop before the place they
-     *     reach, so it is reached for an item only where each item before it stayed in the loop
-     */
-    public static List<List<Condition>> mayHaveLeft(final List<List<Condition>> ways) {
-        return ways.stream()
-                .map(way -> way.stream().anyMatch(Each::readsAnItem) ? withEarlierItems(way) : way)
-                .collect(Collectors.toList());
-    }
-
-    private static boolean readsAnItem(final Condition c) {
-        return Stream.of(c.getLeft(), c.getRight())
-                .flatMap(Terms::within)
-                .anyMatch(Each::isItem);
-    }
-
-    private static List<Condition> withEarlierItems(final List<Condition> way) {
-        final List<Condition> more = new ArrayList<>(way);
-        more.add(new Condition("!=", new Unknown("an earlier item may have left the loop"), new Const(0)));
-        return more;
     }
 
     /** @return the item the same loop takes from another list, as a caller's list put in for a parameter */

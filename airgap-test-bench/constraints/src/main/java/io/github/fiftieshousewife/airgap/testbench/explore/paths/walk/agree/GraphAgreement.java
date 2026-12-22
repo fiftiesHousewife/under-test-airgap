@@ -2,9 +2,9 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.agree;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Exits;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.InCaller;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.GraphRun;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiPredicate;
