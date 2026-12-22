@@ -139,6 +139,15 @@ the gates' operands.
 The recorded requests still guide it where a gate is undecided (step 3), and the chain finding its own prerequisites
 comes after.
 
+Agreed: the graph is fixed before the solver is built on it, and a test proves it agrees with path reading. Path
+reading is the reference: for each fixture handler, each path it finds is run over the graph, each gate taking the edge
+whose condition the path holds and either edge where the path says nothing, and the run must reach the path's site. A
+site of a kind the graph doesn't hold yet (a null use, a saved row, an error added to a list) is reported, not
+failed, until the graph holds it. The same check on the trial application's loan create lists where the graph
+disagrees. Then the graph is fixed where they disagree: calls made inside lambdas first, then the implicit failures,
+a null use, a parse of a body text and a broken constraint, as outcomes in the same graph, each with the condition it
+fails under and the status its error mapper gives.
+
 ### Where it stands
 
 | Step | State |
