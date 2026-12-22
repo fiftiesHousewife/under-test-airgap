@@ -22,7 +22,7 @@ public final class SolveOptions {
      * @return its settings
      */
     public static SolveOptions of(final Object request) {
-        final Object parsed = request instanceof String ? JsonText.parseKeepingWholeNumbers((String) request) : null;
+        final Object parsed = request instanceof String ? parsed((String) request) : null;
         final Object marker = parsed instanceof Map ? ((Map<?, ?>) parsed).get("__airgapSolve") : null;
         return new SolveOptions(marker instanceof Map ? (Map<?, ?>) marker : Collections.emptyMap());
     }
@@ -31,6 +31,14 @@ public final class SolveOptions {
     public String option(final String name) {
         final Object v = marker.get(name);
         return v == null ? null : String.valueOf(v);
+    }
+
+    private static Object parsed(final String text) {
+        try {
+            return JsonText.parseKeepingWholeNumbers(text);
+        } catch (IllegalArgumentException notJson) {
+            return null;
+        }
     }
 
     /**

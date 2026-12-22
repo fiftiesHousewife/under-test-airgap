@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -28,17 +29,19 @@ public final class Branches {
     }
 
     /**
+     * @param kept whether a merge keeps its conditions, as a small one may while the large ones around it lose theirs
      * @param depth how deep in the term the change is
-     * @return the term with no merge keeping the conditions of its values, within calls and field reads
+     * @return the term with no other merge keeping the conditions of its values, within calls and field reads
      */
-    public static Term withoutBranches(final Term e, final int depth) {
+    public static Term withoutBranches(final Term e, final Predicate<Merge> kept, final int depth) {
         if (e == null || depth > 40) {
             return e;
         }
         if (e instanceof Merge) {
-            return new Merge(each(((Merge) e).getValues(), x -> withoutBranches(x, depth + 1)), null);
+            return mergeWithoutBranches((Merge) e, kept, depth);
         }
-        return e instanceof CallTo ? callWithoutBranches((CallTo) e, depth) : fieldWithoutBranches(e, depth);
+        return e instanceof CallTo ? callWithoutBranches((CallTo) e, kept, depth)
+                : fieldWithoutBranches(e, kept, depth);
     }
 
     /**
@@ -71,18 +74,22 @@ public final class Branches {
                 .collect(Collectors.toList());
     }
 
-    private static Term callWithoutBranches(final CallTo c, final int depth) {
+    private static Term mergeWithoutBranches(final Merge m, final Predicate<Merge> kept, final int depth) {
+        return kept.test(m) ? m : new Merge(each(m.getValues(), x -> withoutBranches(x, kept, depth + 1)), null);
+    }
+
+    private static Term callWithoutBranches(final CallTo c, final Predicate<Merge> kept, final int depth) {
         return c.toBuilder()
-                .receiver(withoutBranches(c.getReceiver(), depth + 1))
-                .arguments(each(c.getArguments(), x -> withoutBranches(x, depth + 1)))
+                .receiver(withoutBranches(c.getReceiver(), kept, depth + 1))
+                .arguments(each(c.getArguments(), x -> withoutBranches(x, kept, depth + 1)))
                 .build();
     }
 
-    private static Term fieldWithoutBranches(final Term e, final int depth) {
+    private static Term fieldWithoutBranches(final Term e, final Predicate<Merge> kept, final int depth) {
         if (!(e instanceof FieldRead)) {
             return e;
         }
         final FieldRead g = (FieldRead) e;
-        return new FieldRead(g.getField(), withoutBranches(g.getReceiver(), depth + 1));
+        return new FieldRead(g.getField(), withoutBranches(g.getReceiver(), kept, depth + 1));
     }
 }

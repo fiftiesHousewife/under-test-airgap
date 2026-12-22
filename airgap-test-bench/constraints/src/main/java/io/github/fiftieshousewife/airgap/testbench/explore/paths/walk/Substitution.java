@@ -27,6 +27,7 @@ import java.util.function.BiFunction;
 // shared term substituted once for the same arguments (see KeptSubstitutions)
 final class Substitution {
 
+    private static final int SMALL_PART = 5;
     private final Map<Class<?>, BiFunction<Term, Map<Integer, Term>, Term>> byKind = new HashMap<>();
     private final KeptSubstitutions kept = new KeptSubstitutions();
     private final MethodWalk w;
@@ -90,13 +91,20 @@ final class Substitution {
         return out == null || out instanceof Param || out instanceof Const || Sizes.fits(out, room());
     }
 
-    // Shared parts first; then, telling of it, the conditions dropped, and then the largest parts cut
+    // Shared parts first; then, telling of it, the conditions of the large merges dropped, the small ones' kept, as
+    // a status chosen by one body field is; then every merge's conditions; and then the largest parts cut
     private Term smaller(final Term large) {
         final Term compacted = Compacted.compact(large, 0);
         if (Sizes.fits(compacted, room())) {
             return compacted;
         }
-        final Term plain = Branches.withoutBranches(compacted, 0);
+        final int small = room() / SMALL_PART;
+        final Term fewer = Branches.withoutBranches(compacted, m -> Sizes.fits(m, small), 0);
+        if (Sizes.fits(fewer, room())) {
+            tooLarge("a value put into a caller lost the conditions of its large merges");
+            return fewer;
+        }
+        final Term plain = Branches.withoutBranches(fewer, ignored -> false, 0);
         if (Sizes.fits(plain, room())) {
             tooLarge("a value put into a caller lost its conditions");
             return plain;

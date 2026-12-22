@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.SolveOptions;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.SolveRecording;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsFile;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.PathsStamp;
@@ -15,6 +17,7 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -46,26 +49,44 @@ public final class InAppSolver implements Function<Map<String, Object>, String>,
      * @return the body chosen, as JSON
      */
     @Override
-    @SuppressWarnings("unchecked")
     public synchronized String apply(final Map<String, Object> request) {
         try {
             load((String) request.get("dirsText"), (ClassLoader) request.get("app"));
             rows.open((String) request.get("db"));
-            final String[] run = (String[]) request.get("run");
-            final HandlerCall call = HandlerCall.builder()
-                    .app((ClassLoader) request.get("app"))
-                    .self(request.get("self"))
-                    .realArgs((Map<Integer, Object>) request.get("realArgs"))
-                    .document(run[1])
-                    .endpoint(run[2])
-                    .owner(run[3])
-                    .method(run[4])
-                    .descriptor(run[5])
-                    .build();
-            return new Solve(this, call, (PrintStream) request.get("out")).run();
+            final HandlerCall call = callOf(request);
+            final PrintStream out = (PrintStream) request.get("out");
+            try (SolveRecording recorded = SolveRecording.started(recordingFile(call.getRealArgs()))) {
+                recorded.describe().ifPresent(out::println);
+                return new Solve(this, call, out).run();
+            }
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static HandlerCall callOf(final Map<String, Object> request) {
+        final String[] run = (String[]) request.get("run");
+        return HandlerCall.builder()
+                .app((ClassLoader) request.get("app"))
+                .self(request.get("self"))
+                .realArgs((Map<Integer, Object>) request.get("realArgs"))
+                .document(run[1])
+                .endpoint(run[2])
+                .owner(run[3])
+                .method(run[4])
+                .descriptor(run[5])
+                .build();
+    }
+
+    // Where the request's settings ask the solve to be recorded, from whichever argument holds them
+    static String recordingFile(final Map<Integer, Object> realArgs) {
+        return realArgs.values()
+                .stream()
+                .map(a -> SolveOptions.of(a).option("jfr"))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     @Override

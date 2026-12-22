@@ -26,7 +26,8 @@ class SolveOptionsTest {
                         .containsEntry("clientId", 2L)
                         .containsEntry("productId", 14L)
                         .containsEntry("principal", 100),
-                () -> assertThat(SolveOptions.of(null).withGiven(start)).isSameAs(start));
+                () -> assertThat(SolveOptions.of(null).withGiven(start)).isSameAs(start),
+                () -> assertThat(SolveOptions.of("loans").option("rows")).isNull());
     }
 
     @Test
