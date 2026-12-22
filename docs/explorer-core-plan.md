@@ -123,6 +123,21 @@ A draft, for review before any code. It builds only what is missing, and calls t
 | 5. Loans | The trial application's loan create reaches a 2xx, and its variations are listed |
 | 6. Path reading's paths go | `Reaching`'s ways, `Lifting`'s pairing, `SitePaths`, the rules and triggers, and the limits that bounded them are removed |
 
+### The solver reads the graph
+
+Agreed: the solver inside the application stops judging paths and reads the graph, and the path solver gets no more
+fixes. Its term evaluator stays: the merges, locales, loops and calls it evaluates are the gates' operands.
+
+| Piece | Holds or does | Tested by |
+|---|---|---|
+| A run of the body over the graph | From the handler's first node: a gate's edge taken where its condition, in the handler's terms, holds on the body; a call followed into the method it runs, with its arguments; ended by the handler's return or a throw the handler doesn't catch. A gate it can't decide takes the edge that can still reach a return, and is kept as undecided | A fixture validator run on a body that passes, one that fails, and one with a value only the application can compute |
+| The route | The gates it passed, each with the edge taken, and where it ended | The same fixtures |
+| The repair | Where the run ends in a failure, the last gate on the route whose other edge can still reach a return and whose condition reads the body: the body changed so that edge's condition holds, with the edits the path solver already makes for a condition. Kept where the next run gets past that gate | A fixture with two rules in turn, solved in two repairs |
+| An error recorded, not thrown | A validator adding an error to a list it throws on later: the add is the failure, and the gate before it is repaired | A fixture validator that collects its errors in a builder |
+
+The recorded requests still guide it where a gate is undecided (step 3), and the chain finding its own prerequisites
+comes after.
+
 ### Where it stands
 
 | Step | State |
