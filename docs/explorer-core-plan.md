@@ -236,7 +236,11 @@ values bound and the rows found. A repository call in a gate is matched to the s
 code; that statement becomes the gate's rule (a row in the table with these columns equal to these parts of the body
 must exist, or must not), and the run decides the gate by running it on the stand-in H2 with the next body's values.
 Reads of permissions and settings come the same way, as lazy loading sends SQL too. A repository call no request has
-reached yet keeps the stub's "found nothing".
+reached yet keeps the stub's "found nothing". Built so far: the agent writes the code that ran each statement on its
+ran line, the record's reader carries it to the statement's values and rows, and the run answers a repository call
+in a gate that doesn't read the body with the rows its query found, the query matched to the call where the code
+that ran it calls the repository's method on that line. Next: the explorer gives the run the rows each request's
+queries found, and a gate that reads the body is decided by running its query on H2 with the next body's values.
 
 #### Parked: reachability across the graph
 

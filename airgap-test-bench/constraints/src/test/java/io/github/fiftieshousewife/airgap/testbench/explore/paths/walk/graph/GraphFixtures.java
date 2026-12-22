@@ -23,13 +23,15 @@ public final class GraphFixtures {
     }
 
     public static GraphRun run(final Walker w, final HandlerGraph g, final Function<Condition, Object> holds) {
+        return runOver(w, g).holds(holds).build();
+    }
+
+    public static GraphRun.GraphRunBuilder runOver(final Walker w, final HandlerGraph g) {
         return GraphRun.builder()
                 .graph(g)
                 .exits(Exits.of(g, w.outcomes()::catches))
                 .catches(w.outcomes()::catches)
-                .inCaller(new Translating(w, g.handler()))
-                .holds(holds)
-                .build();
+                .inCaller(new Translating(w, g.handler()));
     }
 
     // The last gate on the first route to a throw of the type, every condition left open

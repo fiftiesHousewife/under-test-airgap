@@ -16,7 +16,8 @@ import java.util.function.Function;
 
 // Whether a condition holds: TRUE or FALSE where a comparison with null its terms decide alone, as something made or
 // constructed, a lambda, a collection built, a text joined or a constant other than null is never null; else the body's
-// evaluation gives, an exception leaving it undecided. A call on a repository the judge can't decide finds nothing
+// evaluation gives, an exception leaving it undecided. A call on a repository the judge can't decide is answered with
+// the rows a request found
 final class Holding {
 
     private static final List<Class<? extends Term>> MADE = Arrays.asList(Made.class, LambdaOf.class,
@@ -25,10 +26,10 @@ final class Holding {
     private Holding() {
     }
 
-    // Where the judge leaves it undecided and it calls a repository, judged again with each such call found nothing
-    static Object held(final Condition c, final Function<Condition, Object> holds) {
+    // Where the judge leaves it undecided and it calls a repository, judged again with what each such call found
+    static Object held(final Condition c, final Function<Condition, Object> holds, final RowsFound found) {
         final Object judged = heldAsIs(c, holds);
-        final Condition stubbed = judged instanceof Boolean ? c : FoundNothing.answered(c);
+        final Condition stubbed = judged instanceof Boolean ? c : RepositoryAnswers.answered(c, found);
         return stubbed == c ? judged : heldAsIs(stubbed, holds);
     }
 
