@@ -209,6 +209,13 @@ Whether a unique value is taken depends on the table's rows, which the graph doe
 takes the side where it is free and the body is given a fresh value. On the trial application these are the loan
 product's name, short name and external id, and the client's account number, email, mobile number and external id.
 
+Agreed: the graph approach runs outside the application, as an ordinary client. The walk to a return chooses a body
+for each route; each condition on the route is judged offline where it can be, on the body alone or on the stand-in
+database's rows by SQL, and left open where only the application's code can decide it. The body is sent as a real
+request. Where it fails, the exception the agent records for that request, by its type and the frame it was thrown
+from, names the throw in the graph, and the gate before it is the condition to edit the body for, before the body is
+sent again. A gate on a row no table holds is a prerequisite, made through the API by the create of that table first.
+
 #### Parked: reachability across the graph
 
 Agreed: reachability across the graph, as an IFDS problem (interprocedural, finite, distributive, subset), is parked.
