@@ -27,12 +27,30 @@ final class Merges {
     // The value of the branch whose conditions hold: a gate's branches are ways into one join, so one that holds
     // decides it, whatever the others' conditions are
     Object gate(final Merge p, final int d) throws Exception {
+        final int taken = taken(p);
+        return taken < 0 ? Solve.UNKNOWN : s.evaluating.evaluate(p.getValues().get(taken), d + 1);
+    }
+
+    // The last branch whose conditions hold, or none. A value set before the branches is reached on a way with no
+    // conditions, which rules no later branch out: while a later one may replace it, no branch is taken
+    private int taken(final Merge p) {
+        boolean laterUndecided = false;
         for (int k = p.getValues().size() - 1; k >= 0; k--) {
-            if (Boolean.TRUE.equals(holds(p.getWhen().get(k)))) {
-                return s.evaluating.evaluate(p.getValues().get(k), d + 1);
+            final Object held = holds(p.getWhen().get(k));
+            if (Boolean.TRUE.equals(held)) {
+                return takenUnless(laterUndecided, p.getWhen().get(k), k);
             }
+            laterUndecided |= held == Solve.UNKNOWN;
         }
-        return Solve.UNKNOWN;
+        return -1;
+    }
+
+    private static int takenUnless(final boolean laterUndecided, final List<List<Condition>> ways, final int k) {
+        return laterUndecided && isUnconditional(ways) ? -1 : k;
+    }
+
+    private static boolean isUnconditional(final List<List<Condition>> ways) {
+        return ways.stream().anyMatch(List::isEmpty);
     }
 
     // Whether any of the conjunctions holds: true if one does, unknown if one may, false if none can

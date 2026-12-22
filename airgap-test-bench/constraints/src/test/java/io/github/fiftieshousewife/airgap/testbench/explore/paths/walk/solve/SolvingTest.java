@@ -24,6 +24,15 @@ class SolvingTest {
     }
 
     @Test
+    @DisplayName("A solve allowed no rounds keeps the body as given, so its report explains that body")
+    void keepsTheBodyGivenWithNoRounds() {
+        assertThat(InAppSolves.solved(new Ordered(), "create",
+                        "{\"a\":1,\"b\":0,\"c\":0,\"__airgapSolve\":{\"rounds\":\"0\"}}"))
+                .contains("\"a\":1,\"b\":0,\"c\":0")
+                .doesNotContain("round 0");
+    }
+
+    @Test
     @DisplayName("A member the handler doesn't support is left out")
     void leavesOutAnUnsupportedMember() {
         assertThat(InAppSolves.solved(new Supported(), "create", "{\"name\":\"x\",\"other\":1}"))

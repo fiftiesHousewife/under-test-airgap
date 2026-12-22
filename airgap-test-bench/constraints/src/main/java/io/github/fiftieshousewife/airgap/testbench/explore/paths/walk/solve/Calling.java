@@ -35,13 +35,24 @@ final class Calling {
         if (s.made.finds(c)) {
             return Solve.UNKNOWN;
         }
-        if ("<init>".equals(c.getName())) {
+        if (isOnANewObject(c)) {
             return calledOnce(c, d);
         }
         final Object at = s.versions.keyed(c);
         final Map<Object, Object> calls = s.versions.version().calls;
         final Object known = calls.getOrDefault(at, BodyVersions.MISSING);
         return known != BodyVersions.MISSING ? known : s.versions.remembered(calls, at, calledOnce(c, d));
+    }
+
+    // A new object, or a call on one, as a builder's chain is: run again each time, never remembered, as the calls of
+    // another term that shares the chain's start change the object the remembered value would be
+    private static boolean isOnANewObject(final CallTo c) {
+        for (Term t = c; t instanceof CallTo; t = ((CallTo) t).getReceiver()) {
+            if ("<init>".equals(((CallTo) t).getName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     Object calledOnce(final CallTo c, final int d) throws Exception {

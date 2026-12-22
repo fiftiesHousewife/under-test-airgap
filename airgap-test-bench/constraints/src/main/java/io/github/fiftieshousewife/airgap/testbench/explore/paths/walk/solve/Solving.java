@@ -42,7 +42,8 @@ final class Solving {
         stuck.clear();
         seen.clear();
         seen.add(JsonWriting.of(s.body));
-        for (int round = 0; round < MOST_ROUNDS; round++) {
+        final int most = mostRounds();
+        for (int round = 0; round < most; round++) {
             final Optional<PathTo> firing = paths.stream()
                     .filter(p -> s.judging.state(p) == State.FIRES && !stuck.contains(PathFields.id(p)))
                     .findFirst();
@@ -51,6 +52,12 @@ final class Solving {
             }
             new Round(this, firing.get()).run(round);
         }
+    }
+
+    // The rounds the request's settings allow: none judges the body as given, for a report that explains it
+    private int mostRounds() {
+        final String given = s.option("rounds");
+        return given == null ? MOST_ROUNDS : Integer.parseInt(given);
     }
 
     private List<PathTo> solvedOn(final List<PathTo> given) {

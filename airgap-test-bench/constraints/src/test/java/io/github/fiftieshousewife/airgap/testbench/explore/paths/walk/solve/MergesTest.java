@@ -77,6 +77,20 @@ class MergesTest {
     }
 
     @Test
+    @DisplayName("A value set before the branches is undecided while a later branch that may replace it is undecided")
+    void keepsAValueSetBeforeTheBranchesUndecidedWhileALaterOneMayReplaceIt() {
+        final Term locale = new Merge(Arrays.asList(new Const(null), field("locale")), Arrays.asList(
+                Collections.singletonList(Collections.emptyList()),
+                Collections.singletonList(Arrays.asList(
+                        new Condition("<", field("name"), new Const("z")),
+                        new Condition("!=", field("locale"), new Const(null))))));
+        assertAll(
+                () -> assertThat(Sessions.on("{\"locale\":\"en\",\"name\":\"x\"}").evaluating.eval(locale))
+                        .isSameAs(Solve.UNKNOWN),
+                () -> assertThat(Sessions.on("{\"name\":\"x\"}").evaluating.eval(locale)).isNull());
+    }
+
+    @Test
     @DisplayName("Alternatives hold if one holds in full, are undecided if one might, and fail otherwise")
     void judgesAlternatives() {
         final Solve s = Sessions.on("{\"a\":0,\"b\":2,\"name\":\"x\"}");
