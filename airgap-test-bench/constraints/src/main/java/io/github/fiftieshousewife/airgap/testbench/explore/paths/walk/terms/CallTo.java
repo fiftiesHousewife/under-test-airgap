@@ -46,6 +46,11 @@ public final class CallTo extends Term {
         return out;
     }
 
+    /** @return whether the call is on an application's repository: a class whose name ends {@code Repository} */
+    public boolean isOnRepository() {
+        return owner.endsWith("Repository") || owner.endsWith("RepositoryWrapper");
+    }
+
     /** @return the slot a method of the descriptor reads each argument from, a long or a double taking two */
     public static int[] argumentSlots(final String descriptor, final boolean hasReceiver) {
         final Type[] types = Type.getArgumentTypes(descriptor);

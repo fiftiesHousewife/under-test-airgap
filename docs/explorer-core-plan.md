@@ -223,6 +223,21 @@ a term's size, and its shrinking (`Compacted`, `Branches.withoutBranches`, `Prun
 are not used by the run. A term keeps its repeated parts shared, so nothing on the run turns a term into text or copies
 its shared parts out.
 
+Agreed, and a stub until the database gates are decided by SQL on the stand-in database: the run answers each call
+on an application's repository in a gate's condition with "found nothing" (an empty result, null, false or 0) and
+decides the condition from that, logging each gate it decides so. On the trial application a create's maker-checker
+approval route then ends in a throw, as no command is pending, so the run takes the normal route, where the validator
+checks the body. The body choice then varies the body along it: it searches again with each condition on the body
+ruled out in turn, so a gate on the body whose sides meet again gives a body for each side.
+
+Agreed: the database gates are decided from the SQL the agent records, not from SQL built from the repository's
+method names and the entity mappings. Each request's record holds each statement it ran, the code that sent it, the
+values bound and the rows found. A repository call in a gate is matched to the statement sent from its place in the
+code; that statement becomes the gate's rule (a row in the table with these columns equal to these parts of the body
+must exist, or must not), and the run decides the gate by running it on the stand-in H2 with the next body's values.
+Reads of permissions and settings come the same way, as lazy loading sends SQL too. A repository call no request has
+reached yet keeps the stub's "found nothing".
+
 #### Parked: reachability across the graph
 
 Agreed: reachability across the graph, as an IFDS problem (interprocedural, finite, distributive, subset), is parked.

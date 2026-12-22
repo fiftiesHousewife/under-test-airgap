@@ -25,6 +25,7 @@ public abstract class Term implements Serializable {
     private transient Term cutDownTerm;
     private transient Boolean unknownHeld;
     private transient Boolean eachKeyRead;
+    private transient Boolean repositoryCalled;
 
     // The term read from a file, as the one object of the terms equal to it
     protected final Object readResolve() {
@@ -53,6 +54,15 @@ public abstract class Term implements Serializable {
             eachKeyRead = this instanceof EachKey || readParts().stream().anyMatch(Term::readsEachKey);
         }
         return eachKeyRead;
+    }
+
+    /** @return whether it holds a call on an application's repository, itself or any part, found once */
+    public final boolean callsRepository() {
+        if (repositoryCalled == null) {
+            repositoryCalled = this instanceof CallTo && ((CallTo) this).isOnRepository()
+                    || readParts().stream().anyMatch(Term::callsRepository);
+        }
+        return repositoryCalled;
     }
 
     // Its direct parts, a shared term's being the values it is given, as the body's fields are read from them

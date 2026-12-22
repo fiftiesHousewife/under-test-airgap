@@ -103,16 +103,12 @@ public final class DbRows {
     }
 
     private List<Object> repositoryIds(final Term e) {
-        if (!(e instanceof CallTo) || !isRepository(((CallTo) e).getOwner())) {
+        if (!(e instanceof CallTo) || !((CallTo) e).isOnRepository()) {
             return Collections.emptyList();
         }
         final String entity = entities.entityOf(((CallTo) e).getOwner());
         final String t = entity == null ? null : entities.table(entity);
         return t == null ? Collections.emptyList() : idsByTable.computeIfAbsent(t, this::ids);
-    }
-
-    private static boolean isRepository(final String owner) {
-        return owner.endsWith("Repository") || owner.endsWith("RepositoryWrapper");
     }
 
     // The first few ids of a table, read again only once the ids are forgotten
