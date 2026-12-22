@@ -5,7 +5,7 @@ import java.util.OptionalInt;
 
 /**
  * The rows the statements a call on an application's repository ran found, as a request's recorded SQL shows them;
- * where none are recorded, each call is taken to find nothing.
+ * where none are recorded, each call is left undecided.
  */
 @FunctionalInterface
 public interface RowsFound {

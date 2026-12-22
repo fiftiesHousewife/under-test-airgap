@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 class RepositoryAnswersTest {
 
     private static final String BODY = "{\"name\":\"a\"}";
+    private static final String AT_THE_LOOKUP = Approvals.class.getName() + ".create(Approvals.java:26)";
     private static final Approvals UNREACHABLE = new Approvals(
             ignoredEntity -> {
                 throw new IllegalStateException("no database");
@@ -32,15 +33,22 @@ class RepositoryAnswersTest {
     }
 
     @Test
-    @DisplayName("A route needing a row no query recorded found ends in its throw, so the body's route is taken")
+    @DisplayName("A lookup no recorded query is matched to is left undecided, both its sides kept")
+    void leavesALookupWithNoQueryUndecided() {
+        assertThat(firstRoute(Collections.emptyList())).anyMatch(p -> looksUpThePending(p) && !p.isDecided());
+    }
+
+    @Test
+    @DisplayName("A route needing a row its query found none of ends in its throw, so the body's route is taken")
     void takesTheRouteThatNeedsNoRow() {
-        assertThat(firstRoute(Collections.emptyList())).noneMatch(RepositoryAnswersTest::looksUpThePending);
+        final FoundRows none = new FoundRows(AT_THE_LOOKUP, 0, true);
+        assertThat(firstRoute(Collections.singletonList(none))).noneMatch(RepositoryAnswersTest::looksUpThePending);
     }
 
     @Test
     @DisplayName("A route needing a row a query recorded at the call found is taken, its gate decided")
     void takesTheRouteThroughARowFound() {
-        final FoundRows pending = new FoundRows(Approvals.class.getName() + ".create(Approvals.java:26)", 1, true);
+        final FoundRows pending = new FoundRows(AT_THE_LOOKUP, 1, true);
         assertThat(firstRoute(Collections.singletonList(pending)))
                 .anyMatch(p -> looksUpThePending(p) && p.isDecided());
     }

@@ -223,12 +223,13 @@ a term's size, and its shrinking (`Compacted`, `Branches.withoutBranches`, `Prun
 are not used by the run. A term keeps its repeated parts shared, so nothing on the run turns a term into text or copies
 its shared parts out.
 
-Agreed, and a stub until the database gates are decided by SQL on the stand-in database: the run answers each call
-on an application's repository in a gate's condition with "found nothing" (an empty result, null, false or 0) and
-decides the condition from that, logging each gate it decides so. On the trial application a create's maker-checker
-approval route then ends in a throw, as no command is pending, so the run takes the normal route, where the validator
-checks the body. The body choice then varies the body along it: it searches again with each condition on the body
-ruled out in turn, so a gate on the body whose sides meet again gives a body for each side.
+Agreed, replacing a stub tried first: the run answers each call on an application's repository in a gate's
+condition with the rows the query a request ran there found, and leaves a call no recorded query is matched to
+undecided, both sides kept. The stub that answered every such call "found nothing" left no route to the return on
+the trial application, as some lookups must find a row for a create to pass; the first request shows what the
+database holds, and the next run uses its rows. The body choice then varies the body along the route: it searches
+again with each condition on the body ruled out in turn, so a gate on the body whose sides meet again gives a body
+for each side.
 
 Agreed: the database gates are decided from the SQL the agent records, not from SQL built from the repository's
 method names and the entity mappings. Each request's record holds each statement it ran, the code that sent it, the
@@ -236,7 +237,7 @@ values bound and the rows found. A repository call in a gate is matched to the s
 code; that statement becomes the gate's rule (a row in the table with these columns equal to these parts of the body
 must exist, or must not), and the run decides the gate by running it on the stand-in H2 with the next body's values.
 Reads of permissions and settings come the same way, as lazy loading sends SQL too. A repository call no request has
-reached yet keeps the stub's "found nothing". Built so far: the agent writes the code that ran each statement on its
+reached yet stays undecided. Built so far: the agent writes the code that ran each statement on its
 ran line, the record's reader carries it to the statement's values and rows, and the run answers a repository call
 in a gate that doesn't read the body with the rows its query found, the query matched to the call where the code
 that ran it calls the repository's method on that line. Next: the explorer gives the run the rows each request's

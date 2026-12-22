@@ -16,13 +16,11 @@ import java.util.OptionalInt;
 import org.objectweb.asm.Type;
 
 // Each call on an application's repository in a condition the judge leaves undecided, answered, as library calls on
-// constants a judge can run, with what its
-// statements found in a request the explorer sent: a row, as an optional or object present, a list of as many, or
-// true; or none, as an empty optional or list, false or 0, or null. A count or other number found stays undecided.
-// TODO: a call no recorded statement is matched to is taken to find nothing, a stub until the stand-in database
-// decides it by SQL (see the explorer's new core plan). A condition that reads the body is left as it is, as the
-// body choice picks its values; it is to be decided by the statement run again on H2 with the next body's values.
-// Each part is answered once, however often a term shares it
+// constants a judge can run, with what its query found in a request the explorer sent: a row, as an optional or
+// object present, a list of as many, or true; or none, as an empty optional or list, false or 0, or null. A count or
+// other number found, and a call no recorded query is matched to, stay undecided. A condition that reads the body is
+// left as it is, as the body choice picks its values; it is to be decided by the query run again on H2 with the next
+// body's values (see the explorer's new core plan). Each part is answered once, however often a term shares it
 final class RepositoryAnswers {
 
     private static final List<String> COLLECTIONS = Arrays.asList("java/util/List", "java/util/Collection",
@@ -80,10 +78,14 @@ final class RepositoryAnswers {
     private Term answerOnce(final Term t) {
         if (t instanceof CallTo && ((CallTo) t).isOnRepository()) {
             final OptionalInt rows = found.of((CallTo) t);
-            final Type returned = Type.getReturnType(((CallTo) t).getDescriptor());
-            return rows.orElse(0) > 0 ? rowsOf(returned, rows.getAsInt(), t) : nothing(returned);
+            return rows.isPresent() ? answerWith(rows.getAsInt(), (CallTo) t) : t;
         }
         return t instanceof Shared ? answer(((Shared) t).whole()) : t.withParts(this::answer);
+    }
+
+    private static Term answerWith(final int rows, final CallTo call) {
+        final Type returned = Type.getReturnType(call.getDescriptor());
+        return rows > 0 ? rowsOf(returned, rows, call) : nothing(returned);
     }
 
     // As a library's call, which the evaluator runs, as a constant can hold only text, numbers and the like
