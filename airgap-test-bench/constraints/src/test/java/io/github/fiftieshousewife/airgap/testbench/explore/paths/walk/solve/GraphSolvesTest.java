@@ -6,7 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBod
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Validated;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Products;
 import org.junit.jupiter.api.DisplayName;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -67,7 +67,7 @@ class GraphSolvesTest {
     @Test
     @DisplayName("Offline, a value kept in a fluent builder's field and a constant compared with a field are judged")
     void judgesABuildersFieldAndAConstantOffline() {
-        assertThat(GraphSolves.bodies(GraphSolves.offline(new Validated(), "create",
+        assertThat(GraphSolves.bodies(GraphSolves.offline(new Products(), "create",
                 "{\"fixedLength\":0,\"strategy\":\"other\"}"))).containsExactly(
                 "{}", "{\"strategy\":\"other\"}", "{\"fixedLength\":1,\"strategy\":\"advanced-allocation\"}");
     }

@@ -19,12 +19,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Shar
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Supplier;
 
 // The value of each kind of term on the body held: a constant, a key or a field of the body, an element, a merge, a
 // lambda, text joined, an operation, a static field, a parameter, a field of an object, and a call
@@ -34,7 +31,6 @@ final class KindValues {
     private final Evaluating evaluating;
     private final StoredFields fields;
     private final Solve s;
-    private Set<Term> bodyRoots = Collections.emptySet();
 
     KindValues(final Solve s, final Evaluating evaluating) {
         this.s = s;
@@ -64,19 +60,8 @@ final class KindValues {
         byKind.put(CallTo.class, (e, d) -> evaluating.call((CallTo) e, d));
     }
 
-    // While the condition the roots were found in is judged, each is the body, however the handler reached it
-    <T> T rootedAt(final Set<Term> roots, final Supplier<T> f) {
-        final Set<Term> saved = bodyRoots;
-        try {
-            bodyRoots = roots;
-            return f.get();
-        } finally {
-            bodyRoots = saved;
-        }
-    }
-
     Object of(final Term e, final int d) throws Exception {
-        final Evaluator how = bodyRoots.contains(e) ? (ignoredTerm, ignoredDepth) -> s.body : byKind.get(e.getClass());
+        final Evaluator how = byKind.get(e.getClass());
         return how == null ? Solve.UNKNOWN : how.evaluate(e, d);
     }
 

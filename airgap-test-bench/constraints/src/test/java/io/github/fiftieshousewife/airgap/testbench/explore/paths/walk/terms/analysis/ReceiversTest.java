@@ -14,12 +14,15 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Para
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.Arrays;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class ReceiversTest {
 
     private static final Term OWN_FIELD = new FieldRead("limit", new Param(0));
+    private static final Predicate<String> APPLICATION = ignoredOwner -> true;
+    private static final Predicate<String> LIBRARY = ignoredOwner -> false;
 
     @Test
     @DisplayName("A term on the receiver only holds constants and what the handler's own object holds")
@@ -52,10 +55,19 @@ class ReceiversTest {
     @DisplayName("A callee's result is worth lifting when it reads the body, the receiver or a parameter")
     void findsResultsWorthLifting() {
         assertAll(
-                () -> assertThat(Receivers.worthLifting(field("a"))).isTrue(),
-                () -> assertThat(Receivers.worthLifting(OWN_FIELD)).isTrue(),
-                () -> assertThat(Receivers.worthLifting(new Param(1))).isTrue(),
-                () -> assertThat(Receivers.worthLifting(new FirstItem(new Unknown("x")))).isTrue(),
-                () -> assertThat(Receivers.worthLifting(call(null))).isFalse());
+                () -> assertThat(Receivers.worthLifting(field("a"), APPLICATION)).isTrue(),
+                () -> assertThat(Receivers.worthLifting(OWN_FIELD, APPLICATION)).isTrue(),
+                () -> assertThat(Receivers.worthLifting(new Param(1), APPLICATION)).isTrue(),
+                () -> assertThat(Receivers.worthLifting(new FirstItem(new Unknown("x")), APPLICATION)).isTrue(),
+                () -> assertThat(Receivers.worthLifting(call(null), APPLICATION)).isFalse());
+    }
+
+    @Test
+    @DisplayName("A callee's result computed from its parameters by a library's call is worth lifting, by its own not")
+    void liftsALibraryCallOnParameters() {
+        assertAll(
+                () -> assertThat(Receivers.worthLifting(call(null, new Param(1)), LIBRARY)).isTrue(),
+                () -> assertThat(Receivers.worthLifting(call(null, new Param(1)), APPLICATION)).isFalse(),
+                () -> assertThat(Receivers.worthLifting(call(null, new Unknown("x")), LIBRARY)).isFalse());
     }
 }

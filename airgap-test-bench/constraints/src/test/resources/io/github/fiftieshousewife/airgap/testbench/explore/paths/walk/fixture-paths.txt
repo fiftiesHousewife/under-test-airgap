@@ -64,7 +64,7 @@
    add to the error list at Collected.validate:15 code=* [new Collected$Problem.<init>("term.too.long")]  IF p2 > 360
 == Parsed.create(Ljava/lang/String;)V
    null use at Parsed.create:10 code=java/lang/NullPointerException [body[period]]  IF body[period] == null
-   new IllegalArgumentException at Parsed.create:11 code=* ["period.seven"]  IF Parsed.toWhole(body[period]) == 7
+   new IllegalArgumentException at Parsed.create:11 code=* ["period.seven"]  IF Integer.parseInt(body[period]) == 7
    null use at Parsed.create:13 code=java/lang/NullPointerException [body[name]]  IF body[name] == null
    new IllegalArgumentException at Parsed.create:14 code=* ["name.blank"]  IF body[name].isEmpty() != 0
 == Parsed.toWhole(Ljava/lang/String;)I

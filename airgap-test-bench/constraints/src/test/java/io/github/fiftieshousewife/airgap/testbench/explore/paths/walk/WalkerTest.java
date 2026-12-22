@@ -112,7 +112,8 @@ class WalkerTest {
                         .map(WalkFixtures::described)
                         .filter(p -> p.contains("amount.invalid")))
                 .isNotEmpty()
-                .allSatisfy(p -> assertThat(p).contains("Parsing.amount(").doesNotContain(".get(\"amount\") throws"));
+                .allSatisfy(p -> assertThat(p).contains(".parse(body[amount]) throws ParseException")
+                        .doesNotContain(".get(\"amount\") throws"));
     }
 
     static String dump() {

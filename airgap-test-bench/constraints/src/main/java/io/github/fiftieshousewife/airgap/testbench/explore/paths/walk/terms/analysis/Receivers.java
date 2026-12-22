@@ -66,10 +66,14 @@ public final class Receivers {
 
     /**
      * @param r a term a callee returns
-     * @return whether it is worth keeping in the caller rather than leaving opaque
+     * @param isApplication whether a class, by its internal name, is the application's own
+     * @return whether it is worth keeping in the caller rather than leaving opaque: it reads the body or the
+     *     receiver, is a parameter or a part of one, or is computed from the parameters by calls outside the
+     *     application
      */
-    public static boolean worthLifting(final Term r) {
-        return BodyPaths.mentionsBody(r) || onReceiverOnly(r) || isParameterOrPart(r);
+    public static boolean worthLifting(final Term r, final Predicate<String> isApplication) {
+        return BodyPaths.mentionsBody(r) || onReceiverOnly(r) || isParameterOrPart(r)
+                || new LibraryTerms(isApplication, Receivers::anySlot).computes(r);
     }
 
     private static boolean isParameterOrPart(final Term r) {
@@ -100,5 +104,9 @@ public final class Receivers {
         final Merge p = (Merge) e;
         return p.getValues().stream().anyMatch(x -> onParameters(x, depth + 1))
                 || Branches.whenParts(p).stream().anyMatch(x -> onParameters(x, depth + 1));
+    }
+
+    private static boolean anySlot(final int slot) {
+        return slot >= 0;
     }
 }

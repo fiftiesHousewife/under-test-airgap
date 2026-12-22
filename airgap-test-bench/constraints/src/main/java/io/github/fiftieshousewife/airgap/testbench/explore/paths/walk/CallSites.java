@@ -42,11 +42,11 @@ final class CallSites {
         }
     }
 
-    // What a call returns: what the method returns, in the caller's terms, where it reads the body or the receiver or
-    // is a parameter; else the call itself
+    // What a call returns: what the method returns, in the caller's terms, where it reads the body or the receiver, is
+    // a parameter, or is computed from its parameters by calls outside the application; else the call itself
     Term returnedBy(final Invocation c) {
         final MethodSummary s = onlyTarget(c.call);
-        return s != null && !s.isReturnsThis() && Receivers.worthLifting(s.getReturned())
+        return s != null && !s.isReturnsThis() && Receivers.worthLifting(s.getReturned(), w.g.classes.names()::contains)
                 ? lifted(s.getReturned(), c)
                 : c.asCall();
     }

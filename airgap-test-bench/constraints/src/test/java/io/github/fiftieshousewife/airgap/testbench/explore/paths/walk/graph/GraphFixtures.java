@@ -34,8 +34,13 @@ public final class GraphFixtures {
 
     // The last gate on the first route to a throw of the type, every condition left open
     public static Optional<Condition> gateBefore(final MethodRef handler, final String thrown) {
+        return routeTo(handler, thrown).map(GraphFixtures::lastGate);
+    }
+
+    // The first route to a throw of the type, every condition left open
+    public static Optional<Route> routeTo(final MethodRef handler, final String thrown) {
         final Walker w = WalkFixtures.walker();
-        return ending(run(w, graphRead(w, handler), c -> c), thrown).map(GraphFixtures::lastGate);
+        return ending(run(w, graphRead(w, handler), c -> c), thrown);
     }
 
     static Condition lastGate(final Route r) {

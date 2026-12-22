@@ -76,7 +76,7 @@ public final class Terms {
 
     /**
      * @return the terms the one given is made of: a call's receiver and arguments, a field's object, a merge's values
-     *     and an operation's sides
+     *     and the sides of the conditions each is taken under, and an operation's sides
      */
     public static List<Term> parts(final Term e) {
         if (e instanceof CallTo) {
@@ -87,7 +87,8 @@ public final class Terms {
             return Collections.singletonList(((FieldRead) e).getReceiver());
         }
         if (e instanceof Merge) {
-            return ((Merge) e).getValues();
+            return Stream.concat(((Merge) e).getValues().stream(), Branches.whenParts((Merge) e).stream())
+                    .collect(Collectors.toList());
         }
         return e instanceof Operation
                 ? Arrays.asList(((Operation) e).getLeft(), ((Operation) e).getRight())
