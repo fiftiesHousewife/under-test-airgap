@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -38,23 +37,27 @@ public final class GraphRun {
     @Builder.Default
     private final int deepest = 40;
 
-    /**
-     * @param goal whether a run may stop at the place it has reached, given the route so far
-     * @return the first route the goal accepts, or none within the steps allowed
-     */
+    /** @return the first route the goal, given the route so far, accepts, or none within the steps allowed */
     public Optional<Route> first(final Predicate<Route> goal) {
+        return all(goal, 1).stream().findFirst();
+    }
+
+    /** @return up to the most given of the routes the goal accepts, each leaving the others somewhere */
+    public List<Route> all(final Predicate<Route> goal, final int most) {
+        final List<Route> found = new ArrayList<>();
         final Deque<RunState> todo = new ArrayDeque<>();
         final Set<String> seen = new HashSet<>();
         pushInTurn(todo, seen, RunState.starts(graph));
-        for (int step = 0; step < mostSteps && !todo.isEmpty(); step++) {
+        for (int step = 0; step < mostSteps && !todo.isEmpty() && found.size() < most; step++) {
             final RunState s = todo.pop();
             final Route r = s.route();
             if (goal.test(r)) {
-                return Optional.of(r);
+                found.add(r);
+            } else {
+                pushInTurn(todo, seen, next(s));
             }
-            pushInTurn(todo, seen, next(s));
         }
-        return Optional.empty();
+        return found;
     }
 
     // Each place not met before, the preferred first: pushed last, so it is popped first
@@ -96,15 +99,21 @@ public final class GraphRun {
         return into.isEmpty() ? s.after(graph, s.getNode()) : into;
     }
 
-    // The edge whose condition holds; else each edge not ruled out, those that can still reach a return first
+    // The edge whose condition holds; else each edge not ruled out, those that can still reach a return first. Round a
+    // loop, each edge not taken the first time, which leaves the loop
     private List<RunState> gateNext(final RunState s) {
+        final Set<Edge> before = s.takenHere();
         final List<Passed> sides = s.getNode()
                 .getEdges()
                 .stream()
+                .filter(e -> !before.contains(e))
                 .map(e -> side(s, e))
                 .collect(Collectors.toList());
+        if (!before.isEmpty()) {
+            return open(s, sides, Collections.nCopies(sides.size(), null));
+        }
         final List<Object> held = sides.stream()
-                .map(p -> held(p.getInHandler()))
+                .map(p -> Holding.held(p.getInHandler(), holds))
                 .collect(Collectors.toList());
         final int taken = held.indexOf(Boolean.TRUE);
         if (taken >= 0) {
@@ -117,21 +126,15 @@ public final class GraphRun {
         final List<Passed> left = new ArrayList<>();
         for (int k = 0; k < sides.size(); k++) {
             if (!Boolean.FALSE.equals(held.get(k))) {
-                left.add(reachesReturn(s.getMethod(), sides.get(k).getTaken()) ? 0 : left.size(), sides.get(k));
+                final boolean returns = exits.from(s.getMethod(), sides.get(k).getTaken().getTo())
+                        .contains(Exits.RETURNS);
+                left.add(returns ? 0 : left.size(), sides.get(k));
             }
         }
         final boolean only = left.size() == 1;
         return left.stream()
                 .flatMap(p -> s.through(graph, p.toBuilder().decided(only).build()).stream())
                 .collect(Collectors.toList());
-    }
-
-    private boolean reachesReturn(final MethodRef m, final Edge e) {
-        return exits.from(m, e.getTo()).contains(Exits.RETURNS);
-    }
-
-    private Object held(final Condition c) {
-        return Holding.held(c, holds);
     }
 
     private Passed side(final RunState s, final Edge e) {

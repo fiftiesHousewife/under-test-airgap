@@ -42,7 +42,7 @@ final class EditValues {
         addQuoted(c, name, vs);
         Stream.of(c.getLeft(), c.getRight() == null ? new Unknown("none") : c.getRight())
                 .flatMap(EditValues::compared)
-                .forEach(side -> vs.addAll(sideValues(side)));
+                .forEach(side -> vs.addAll(sideValues(side, field)));
         if (DATE_NAME.matcher(name).find()) {
             nearDates(c, field, vs);
         }
@@ -65,9 +65,9 @@ final class EditValues {
         }
     }
 
-    // A value the condition compares with, and those either side of it
-    private List<Object> sideValues(final Term side) {
-        final Object v = PathFields.fieldsIn(side).isEmpty() ? s.evaluating.eval(side) : Solve.UNKNOWN;
+    // A value the condition compares with, and those either side of it, where that side doesn't read the field
+    private List<Object> sideValues(final Term side, final String field) {
+        final Object v = PathFields.fieldsIn(side).contains(field) ? Solve.UNKNOWN : s.evaluating.eval(side);
         if (v instanceof Number) {
             final long n = ((Number) v).longValue();
             return Arrays.asList(n, n + 1, n - 1);

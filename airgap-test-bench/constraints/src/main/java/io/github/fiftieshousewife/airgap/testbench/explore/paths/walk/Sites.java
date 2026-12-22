@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Meth
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.SitePaths;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading.NullReturns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -99,6 +100,11 @@ final class Sites {
 
     private boolean cannotBeNull(final PathTo p) {
         return Site.NULL_USE.equals(p.getSite().getKind()) && !mayBeAbsent(p.getSite().getArguments().get(0));
+    }
+
+    // For the graph: a value that may be absent, or that a method of the application may return as null
+    boolean mayBeNull(final Term v) {
+        return mayBeAbsent(v) || NullReturns.of(m -> w.called(m).getGraph(), w.g.classes.names()::contains).test(v);
     }
 
     // A member the body may lack, or, below the handler, a parameter of this method other than this

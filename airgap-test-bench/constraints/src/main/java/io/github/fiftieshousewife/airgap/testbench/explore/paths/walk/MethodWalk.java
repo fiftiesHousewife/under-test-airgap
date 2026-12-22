@@ -105,7 +105,7 @@ final class MethodWalk {
                         ? g.dispatch.targetsOf(mi)
                         : Collections.emptyList())
                 .line(values::line)
-                .nullable(sites::mayBeAbsent)
+                .nullable(sites::mayBeNull)
                 .failure(typed::failure)
                 .saved(g.rowSaves::saved)
                 .fieldOf((i, field) -> fields.resolve(field, values.top(i, 0)))

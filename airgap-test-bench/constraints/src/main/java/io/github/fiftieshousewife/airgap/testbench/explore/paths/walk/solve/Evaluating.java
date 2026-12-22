@@ -9,16 +9,17 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
-// A condition or a value evaluated on the body held, with the application's own objects and methods where the value
-// needs them
+// A condition or a value evaluated on the body held, with the application's own objects and methods where needed
 final class Evaluating {
 
     private static final int DEEPEST = 40;
-    private static final Pattern SPECIAL = Pattern.compile("switch|not |throws");
+    private static final Pattern SPECIAL = Pattern.compile("switch|not |throws|returns");
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
     private final KindValues kinds;
     private final Solve s;
@@ -43,6 +44,35 @@ final class Evaluating {
         }
     }
 
+    // For the walk to a return: a condition on the body given, a check on each key holding where each key passes it,
+    // and a loop over the keys entered where there are any
+    Object judgedOn(final Map<String, Object> body, final Condition c) {
+        return on(body, () -> onKeys(c));
+    }
+
+    private Object onKeys(final Condition c) {
+        if (!EachKeys.readsKeys(c)) {
+            return eval(c);
+        }
+        return isKeyWise(c) ? s.edits.keysHolding(c).size() == s.body.size()
+                : compared(c, s.body.isEmpty() ? 0 : 1, eval(c.getRight()));
+    }
+
+    // Not the loop's own test of whether a key is left
+    static boolean isKeyWise(final Condition c) {
+        return EachKeys.readsKeys(c) && !String.valueOf(c.getLeft()).endsWith(".hasNext()");
+    }
+
+    <T> T on(final Map<String, Object> body, final Supplier<T> f) {
+        final Map<String, Object> saved = s.body;
+        try {
+            s.body = body;
+            return f.get();
+        } finally {
+            s.body = saved;
+        }
+    }
+
     Object judged(final Condition c) {
         if (!BodyPaths.mentionsBody(c.getLeft()) && !BodyPaths.mentionsBody(c.getRight())) {
             return compared(c, eval(c.getLeft()), eval(c.getRight()));
@@ -50,7 +80,7 @@ final class Evaluating {
         return SPECIAL.matcher(c.getOperator()).lookingAt() ? specialCase(c) : onBody(c);
     }
 
-    // A switch, which no single value decides; a value not of a JSON type; or whether a call throws
+    // A switch, which no single value decides; a value not of a JSON type; or whether a call throws or returns
     private Object specialCase(final Condition c) {
         final String op = c.getOperator();
         if (op.startsWith("switch")) {
@@ -58,8 +88,11 @@ final class Evaluating {
                     .<Object>map(taken -> taken)
                     .orElse(Solve.UNKNOWN);
         }
-        return op.startsWith("throws") ? s.calling.probeThrows(c.getLeft())
-                : notOfType(op.substring(4), eval(c.getLeft()));
+        if (op.startsWith("not ")) {
+            return notOfType(op.substring(4), eval(c.getLeft()));
+        }
+        final Object threw = s.calling.probeThrows(c.getLeft());
+        return op.startsWith("throws") || !(threw instanceof Boolean) ? threw : !(Boolean) threw;
     }
 
     private Object onBody(final Condition c) {

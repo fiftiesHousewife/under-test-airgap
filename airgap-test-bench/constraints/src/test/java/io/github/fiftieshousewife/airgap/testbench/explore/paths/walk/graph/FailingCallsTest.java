@@ -57,13 +57,13 @@ class FailingCallsTest {
     @Test
     @DisplayName("A helper parsing a member's text as a number fails with a number format exception where it is none")
     void throwsANumberFormatExceptionWhereAHelperParsesNoNumber() {
-        assertThat(gateBefore(PARSING, "java/lang/NumberFormatException")).contains("not number", "body[count]");
+        assertThat(gateBefore(PARSING, "java/lang/NumberFormatException")).contains("throws", "body[count]");
     }
 
     @Test
     @DisplayName("A decimal format's parse of a member's text fails where it is no number, and its catch block throws")
     void throwsFromTheCatchBlockWhereADecimalFormatParsesNoNumber() {
-        assertThat(gateBefore(PARSING, "java/lang/IllegalStateException")).contains("not number", "body[amount]");
+        assertThat(gateBefore(PARSING, "java/lang/IllegalStateException")).contains("throws", "body[amount]");
     }
 
     @Test

@@ -5,7 +5,9 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Cond
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
@@ -15,8 +17,9 @@ import lombok.Getter;
 
 // Where a run is: the calls to return to, innermost first; the frames a condition is put into the handler's terms
 // through, each the method whose terms the next method's parameters are in; the method and node it is at; and the
-// gates it has passed, the last first. The calls and the frames differ only inside a lambda passed in, whose frame
-// is on the frames of the method that made it. Each is shared with the runs it branched from
+// gates it has passed, the last first. A run comes to a gate it passed again only round a loop, and is then a place
+// of its own, so each loop is run once and left. The calls and the frames differ only inside a lambda passed in,
+// whose frame is on the frames of the method that made it. Each is shared with the runs it branched from
 @Builder(toBuilder = true)
 final class RunState {
 
@@ -42,7 +45,22 @@ final class RunState {
         for (Link<Return> c = calls; c != null; c = c.rest) {
             out.append(c.head.getCaller()).append('@').append(c.head.getCall().getAt()).append('>');
         }
-        return out.append(method).append('@').append(node.getAt()).toString();
+        return out.append(method)
+                .append('@')
+                .append(node.getAt())
+                .append(takenHere().isEmpty() ? "" : "#again")
+                .toString();
+    }
+
+    // The edges this run took before at the gate it is at, in the same method: none but on a way round a loop
+    Set<Edge> takenHere() {
+        final Set<Edge> out = new HashSet<>();
+        for (Link<Passed> p = passed; p != null; p = p.rest) {
+            if (p.head.getGate() == node && p.head.getMethod().equals(method)) {
+                out.add(p.head.getTaken());
+            }
+        }
+        return out;
     }
 
     Route route() {

@@ -74,12 +74,13 @@ final class BodyEdits {
         return member instanceof List && !((List) member).isEmpty() ? ((List) member).get(0) : MISSING;
     }
 
-    // The member a part of the path names, made as an object, or as a list of one object, where it isn't one
+    // The member a part of the path names, made as an object, or as a list of one object, where it isn't one; a list
+    // of objects is kept, as a step into it is into its first item
     @SuppressWarnings("unchecked")
     private static Object descend(final Map<String, Object> m, final String part) {
         final Object next = m.get(nameOf(part));
         if (!isItem(part)) {
-            return next instanceof Map ? next : put(m, nameOf(part), new LinkedHashMap<>());
+            return firstItem(next) instanceof Map ? next : put(m, nameOf(part), new LinkedHashMap<>());
         }
         final List<Object> items = next instanceof List ? (List<Object>) next
                 : (List<Object>) put(m, nameOf(part), new ArrayList<>());

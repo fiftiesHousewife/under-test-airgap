@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.LambdaRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
@@ -13,7 +14,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -26,6 +29,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 final class FailingCalls {
 
     static final String NULL_POINTER = "java/lang/NullPointerException";
+    private static final String OUT_OF_BOUNDS = "java/lang/IndexOutOfBoundsException";
 
     private final GraphReading g;
     private final Places places;
@@ -94,22 +98,41 @@ final class FailingCalls {
 
     private static List<Failure> ways(final GraphReading g, final int i, final MethodInsnNode mi) {
         final List<Failure> out = new ArrayList<>();
-        if (hasReceiver(mi)) {
-            final Term receiver = g.stack.apply(i, Type.getArgumentTypes(mi.desc).length);
-            if (g.nullable.test(receiver)) {
-                out.add(new Failure(new Condition("==", receiver, new Const(null)),
-                        new Condition("!=", receiver, new Const(null)), NULL_POINTER));
-            }
-        }
-        final Failure other = g.failure.apply(i, mi);
-        if (other != null) {
-            out.add(other);
-        }
+        Stream.of(nullUse(g, i, mi), isIndexed(mi) ? outOfBounds(g, i, mi) : null, g.failure.apply(i, mi))
+                .filter(Objects::nonNull)
+                .forEach(out::add);
         final EntityColumns row = g.saved.apply(mi.owner, mi.name);
         if (row != null) {
             out.addAll(SavedRowFailures.of(row, field -> g.fieldOf.apply(i, field)));
         }
         return out;
+    }
+
+    private static Failure nullUse(final GraphReading g, final int i, final MethodInsnNode mi) {
+        if (!hasReceiver(mi)) {
+            return null;
+        }
+        final Term receiver = g.stack.apply(i, Type.getArgumentTypes(mi.desc).length);
+        return g.nullable.test(receiver) ? new Failure(new Condition("==", receiver, new Const(null)),
+                new Condition("!=", receiver, new Const(null)), NULL_POINTER) : null;
+    }
+
+    // A list's or a JSON array's item read by its index, failing where the index is past the last
+    private static boolean isIndexed(final MethodInsnNode mi) {
+        return "get".equals(mi.name) && mi.desc.startsWith("(I)")
+                && ("java/util/List".equals(mi.owner) || "com/google/gson/JsonArray".equals(mi.owner));
+    }
+
+    private static Failure outOfBounds(final GraphReading g, final int i, final MethodInsnNode mi) {
+        final Term size = CallTo.builder()
+                .owner(mi.owner)
+                .name("size")
+                .descriptor("()I")
+                .receiver(g.stack.apply(i, 1))
+                .arguments(Collections.emptyList())
+                .build();
+        final Term index = g.stack.apply(i, 0);
+        return new Failure(new Condition(">=", index, size), new Condition("<", index, size), OUT_OF_BOUNDS);
     }
 
     private static boolean hasReceiver(final MethodInsnNode mi) {

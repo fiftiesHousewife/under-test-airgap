@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading.Failure;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading.TextParses;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -14,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.MethodInsnNode;
 
 // The reads of the request's body as a JSON type, each a site reached when the value is of another type
@@ -47,10 +49,21 @@ final class TypedReads {
                 "number".equals(type) ? "java/lang/NumberFormatException" : "java/lang/IllegalStateException") : null;
     }
 
+    // The parse itself is the condition, so a judge runs it, with any format it is given
     private Failure parse(final int i, final MethodInsnNode mi, final String kind) {
-        final Term text = w.values.args(i, mi.desc).get(0);
-        final boolean fromBody = BodyPaths.mentionsBody(text) || w.sites.mayBeAbsent(text);
-        return fromBody ? failing(kind, text, TextParses.thrownBy(mi.owner, mi.name)) : null;
+        final List<Term> args = w.values.args(i, mi.desc);
+        if (!BodyPaths.mentionsBody(args.get(0)) && !w.sites.mayBeAbsent(args.get(0))) {
+            return null;
+        }
+        final Term call = CallTo.builder()
+                .owner(mi.owner)
+                .name(mi.name)
+                .descriptor(mi.desc)
+                .receiver(mi.getOpcode() == Opcodes.INVOKESTATIC ? null : w.values.top(i, args.size()))
+                .arguments(args)
+                .build();
+        return new Failure(new Condition("throws", call, new Const(kind)), new Condition("returns", call,
+                new Const(kind)), TextParses.thrownBy(mi.owner, mi.name));
     }
 
     private static Failure failing(final String kind, final Term value, final String thrown) {
