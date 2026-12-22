@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ana
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import java.util.ArrayDeque;
@@ -33,7 +34,7 @@ public final class Offline {
      * @return whether it holds only what can be judged with no application running
      */
     public static boolean decides(final Condition c, final Predicate<String> isApplication) {
-        return !blocking(c, isApplication).isPresent() && (readsRequest(c) || !readsState(c));
+        return !blocking(c, isApplication).isPresent() && (readsParameters(c) || !readsState(c));
     }
 
     /**
@@ -48,7 +49,19 @@ public final class Offline {
                 .findFirst();
     }
 
-    private static boolean readsRequest(final Condition c) {
+    /**
+     * @return whether it reads the request: a field of the body, or a parameter of the handler after its own object,
+     *     once each call on an object the application built is expanded into what it reads
+     */
+    public static boolean readsRequest(final Condition c) {
+        return BodyPaths.mentionsBody(c.getLeft()) || BodyPaths.mentionsBody(c.getRight())
+                || Stream.of(c.getLeft(), c.getRight())
+                        .filter(Objects::nonNull)
+                        .flatMap(Terms::within)
+                        .anyMatch(t -> t instanceof Param && ((Param) t).getSlot() > 0);
+    }
+
+    private static boolean readsParameters(final Condition c) {
         return BodyPaths.mentionsBody(c.getLeft()) || BodyPaths.mentionsBody(c.getRight())
                 || Receivers.onParameters(c.getLeft(), 0) || Receivers.onParameters(c.getRight(), 0);
     }

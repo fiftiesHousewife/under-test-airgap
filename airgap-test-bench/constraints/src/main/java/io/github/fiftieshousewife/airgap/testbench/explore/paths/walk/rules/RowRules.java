@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.EntityColumns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.RowSaves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;

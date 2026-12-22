@@ -20,8 +20,9 @@ import lombok.Builder;
  * goes into the method it runs and back. A gate left undecided goes either way, the side that can reach a return, or
  * the exception {@code toward} names, first. The first run that stops where the goal says is the route. Each place is
  * visited once with the same calls on the way, so loops end. {@code holds} decides a condition, after a check against
- * null its terms decide alone; {@code rowsFound} answers the repository calls it leaves undecided. A throw goes on
- * from the catch block that catches it, as {@code catches} says whether a block for the first type catches the second.
+ * null its terms decide alone; {@code rowsFound} answers the repository calls it leaves undecided, and
+ * {@code sidesTaken} whether a request took a side of a gate it leaves undecided. A throw goes on from the catch block
+ * that catches it, as {@code catches} says whether a block for the first type catches the second.
  */
 @Builder
 public final class GraphRun {
@@ -39,6 +40,8 @@ public final class GraphRun {
     private final String toward = Exits.RETURNS;
     @Builder.Default
     private final RowsFound rowsFound = RowsFound.NONE_RECORDED;
+    @Builder.Default
+    private final Function<Passed, Optional<Boolean>> sidesTaken = ignoredSide -> Optional.empty();
 
     /** @return the first route the goal, given the route so far, accepts, or none within the steps allowed */
     public Optional<Route> first(final Predicate<Route> goal) {
@@ -109,19 +112,25 @@ public final class GraphRun {
                 .getEdges()
                 .stream()
                 .filter(e -> !before.contains(e))
-                .map(e -> side(s, e))
+                .map(e -> Passed.side(s, e, inCaller))
                 .collect(Collectors.toList());
         if (!before.isEmpty()) {
             return open(s, sides, Collections.nCopies(sides.size(), null));
         }
         final List<Object> held = sides.stream()
-                .map(p -> Holding.held(p.getInHandler(), holds, rowsFound))
+                .map(this::held)
                 .collect(Collectors.toList());
         final int taken = held.indexOf(Boolean.TRUE);
         if (taken >= 0) {
             return s.through(graph, sides.get(taken).toBuilder().decided(true).build());
         }
         return open(s, sides, held);
+    }
+
+    // As the judge and the rows found decide it; else as the side a request took there shows
+    private Object held(final Passed side) {
+        final Object judged = Holding.held(side.getInHandler(), holds, rowsFound);
+        return judged instanceof Boolean ? judged : sidesTaken.apply(side).<Object>map(taken -> taken).orElse(judged);
     }
 
     private List<RunState> open(final RunState s, final List<Passed> sides, final List<Object> held) {
@@ -136,15 +145,5 @@ public final class GraphRun {
         return left.stream()
                 .flatMap(p -> s.through(graph, p.toBuilder().decided(only).build()).stream())
                 .collect(Collectors.toList());
-    }
-
-    private Passed side(final RunState s, final Edge e) {
-        return Passed.builder()
-                .method(s.getMethod())
-                .gate(s.getNode())
-                .taken(e)
-                .inHandler(s.inHandler(e.getWhen(), inCaller))
-                .call(s.getCalls())
-                .build();
     }
 }

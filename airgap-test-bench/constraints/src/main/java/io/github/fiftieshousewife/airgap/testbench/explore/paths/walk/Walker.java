@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Di
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RequestConstants;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.RowSaves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SuperCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.TypeHierarchy;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.ErrorMappers;

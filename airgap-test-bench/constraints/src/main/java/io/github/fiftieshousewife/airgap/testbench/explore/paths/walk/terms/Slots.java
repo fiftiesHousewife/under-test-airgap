@@ -19,7 +19,7 @@ public final class Slots {
         BY_KIND.put(Joined.class, (e, out, d) -> ((Joined) e).getParts().forEach(x -> slots(x, out, d + 1)));
         BY_KIND.put(BodyRead.class, Slots::body);
         BY_KIND.put(FirstItem.class, (e, out, d) -> slots(((FirstItem) e).getOf(), out, d + 1));
-        BY_KIND.put(EachKey.class, (e, out, d) -> slots(((EachKey) e).getOf(), out, d + 1));
+        BY_KIND.put(Each.class, (e, out, d) -> slots(((Each) e).getOf(), out, d + 1));
         BY_KIND.put(LambdaOf.class, (e, out, d) -> ((LambdaOf) e).getCaptured().forEach(x -> slots(x, out, d + 1)));
         BY_KIND.put(Collected.class, (e, out, d) -> slots(((Collected) e).getElements(), out, d + 1));
         BY_KIND.put(Merge.class, Slots::merge);

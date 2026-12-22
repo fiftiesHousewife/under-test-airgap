@@ -6,7 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Call
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.EachKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FirstItem;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Joined;
@@ -81,7 +81,7 @@ public final class EachKeys {
         if (e == null || depth > 200 || NEVER.contains(e.getClass())) {
             return false;
         }
-        return e instanceof EachKey || remembered(e, depth);
+        return Each.isKey(e) || remembered(e, depth);
     }
 
     private static boolean remembered(final Term e, final int depth) {

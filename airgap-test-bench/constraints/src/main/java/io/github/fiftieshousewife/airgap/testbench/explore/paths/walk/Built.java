@@ -57,7 +57,7 @@ final class Built {
     }
 
     private static boolean passesTop(final int op) {
-        return op == Opcodes.DUP || op == Opcodes.CHECKCAST || between(op, Opcodes.I2L, Opcodes.I2S);
+        return op == Opcodes.DUP || op == Opcodes.CHECKCAST;
     }
 
     private Term variable(final VarInsnNode in, final int i) {
@@ -125,8 +125,9 @@ final class Built {
     }
 
     private Term operation(final int i, final int op) {
-        if (op == Opcodes.ARRAYLENGTH) {
-            return new Operation("length", w.values.top(i, 0), null);
+        final String ofOne = ofOneValue(op);
+        if (ofOne != null) {
+            return new Operation(ofOne, w.values.top(i, 0), null);
         }
         if (between(op, Opcodes.IALOAD, Opcodes.SALOAD)) {
             return new Operation("[]", w.values.top(i, 1), w.values.top(i, 0));
@@ -137,5 +138,13 @@ final class Built {
         return between(op, Opcodes.IADD, Opcodes.LXOR)
                 ? new Operation(OpcodeNames.of(op), w.values.top(i, 1), w.values.top(i, 0))
                 : new Unknown(OpcodeNames.of(op));
+    }
+
+    // A length, or a number converted to another type, which the judge makes as the JVM does
+    private static String ofOneValue(final int op) {
+        if (op == Opcodes.ARRAYLENGTH) {
+            return "length";
+        }
+        return between(op, Opcodes.I2L, Opcodes.I2S) ? OpcodeNames.of(op) : null;
     }
 }

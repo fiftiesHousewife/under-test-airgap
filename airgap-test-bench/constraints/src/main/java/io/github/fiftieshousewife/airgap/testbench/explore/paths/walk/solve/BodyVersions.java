@@ -1,10 +1,13 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 // What is known of each of the last bodies held: its text, and each call's and condition's value on it, found by the
@@ -68,11 +71,18 @@ final class BodyVersions {
         return v;
     }
 
+    // What a value is remembered by: the term, with the body's key a loop over the keys holds where the term reads
+    // it, and the position of each item a loop over a list holds, so no item's value is taken for another's
     Object keyed(final Object e) {
-        if (s.key == null || !EachKeys.readsKeys(e)) {
-            return e;
+        final List<Object> key = new ArrayList<>(Collections.singletonList(e));
+        if (s.key != null && EachKeys.readsKeys(e)) {
+            key.add(s.key);
         }
-        return Arrays.asList(e, s.key);
+        final Map<Each, Integer> items = s.merges.members.positions();
+        if (!items.isEmpty()) {
+            key.add(items);
+        }
+        return key.size() == 1 ? e : key;
     }
 
     // A value worked out on the body held, kept for it unless the solve ran out of time while working it out

@@ -12,20 +12,23 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 // The value of values merged where branches join: the one whose conditions hold, or the one they agree on
 final class Merges {
 
+    private static final Predicate<Object> REACHED = v -> v != Solve.UNKNOWN && !(v instanceof Thrown);
+    final LoopMembers members;
     private final Map<Merge, Boolean> loops = new IdentityHashMap<>();
     private final Solve s;
 
     Merges(final Solve s) {
         this.s = s;
+        this.members = new LoopMembers(s, s.evaluating);
     }
 
-    // A merge whose branch holds the value a loop carries round, as a running sum's does, is undecided: its value
-    // before the loop is not its value after it
+    // A merge holding a value a loop carries round, as a running sum does, is undecided: it changes each round
     Object phi(final Merge p, final int d) throws Exception {
         if (p.getWhen() != null) {
             return gate(p, d);
@@ -33,36 +36,39 @@ final class Merges {
         return loops.computeIfAbsent(p, Unknown::holdsALoop) ? Solve.UNKNOWN : merged(p, d);
     }
 
-    // The value of the branch whose conditions hold: a gate's branches are ways into one join, so one that holds
-    // decides it, whatever the others' conditions are
     Object gate(final Merge p, final int d) throws Exception {
         final int taken = taken(p);
         return taken < 0 ? Solve.UNKNOWN : s.evaluating.evaluate(p.getValues().get(taken), d + 1);
     }
 
-    // The last branch whose conditions hold, or none. A value set before the branches is reached on a way with no
-    // conditions, which rules no later branch out: while a later one may replace it, no branch is taken
+    // The last branch whose conditions hold; none while a later one reached under all its conditions is undecided
     private int taken(final Merge p) {
-        boolean laterUndecided = false;
+        final List<List<Condition>> undecided = new ArrayList<>();
         for (int k = p.getValues().size() - 1; k >= 0; k--) {
-            final Object held = holds(p.getWhen().get(k));
+            final List<List<Condition>> ways = p.getWhen().get(k);
+            final Object held = holds(ways);
             if (Boolean.TRUE.equals(held)) {
-                return takenUnless(laterUndecided, p.getWhen().get(k), k);
+                return unlessReplaced(k, ways, undecided);
             }
-            laterUndecided |= held == Solve.UNKNOWN;
+            if (held == Solve.UNKNOWN) {
+                undecided.addAll(ways);
+            }
         }
         return -1;
     }
 
-    private static int takenUnless(final boolean laterUndecided, final List<List<Condition>> ways, final int k) {
-        return laterUndecided && ways.stream().anyMatch(List::isEmpty) ? -1 : k;
+    private static int unlessReplaced(final int k, final List<List<Condition>> ways,
+            final List<List<Condition>> undecided) {
+        final boolean replaceable = ways.stream()
+                .anyMatch(way -> undecided.stream().anyMatch(later -> later.containsAll(way)));
+        return replaceable ? -1 : k;
     }
 
     // Whether any of the conjunctions holds: true if one does, unknown if one may, false if none can
     Object holds(final List<List<Condition>> dnf) {
         boolean unknown = false;
         for (final List<Condition> conj : dnf) {
-            final Object all = allHold(conj);
+            final Object all = members.forSomeItem(conj, this::allHold);
             if (Boolean.TRUE.equals(all)) {
                 return Boolean.TRUE;
             }
@@ -79,7 +85,7 @@ final class Merges {
             values.add(s.evaluating.evaluate(x, d + 1));
         }
         final List<Object> reached = values.stream()
-                .filter(Merges::isReached)
+                .filter(REACHED)
                 .collect(Collectors.toList());
         final List<Object> set = setValues(reached);
         if (!set.isEmpty()) {
@@ -113,10 +119,6 @@ final class Merges {
                 .collect(Collectors.toList());
     }
 
-    private static boolean isReached(final Object v) {
-        return v != Solve.UNKNOWN && !(v instanceof Thrown);
-    }
-
     // The values set, other than false, each once
     private static List<Object> setValues(final List<Object> reached) {
         final List<Object> values = new ArrayList<>();
@@ -128,8 +130,7 @@ final class Merges {
         return values;
     }
 
-    // Where no branch gives a value set: the last constant set, else the first value a branch reached, else null
-    // where a constant branch is null, else what the branches threw
+    // No value set: the last constant set, else the first value reached, else null for a null constant, or a throw
     private static Object unset(final Merge p, final List<Object> reached, final Object thrown) {
         final Object lastSet = p.getValues()
                 .stream()

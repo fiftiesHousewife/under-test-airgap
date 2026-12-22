@@ -16,8 +16,10 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /** What a term depends on: only the handler's own object and constants, or the parameters of the method it is in. */
 public final class Receivers {
@@ -68,12 +70,26 @@ public final class Receivers {
      * @param r a term a callee returns
      * @param isApplication whether a class, by its internal name, is the application's own
      * @return whether it is worth keeping in the caller rather than leaving opaque: it reads the body or the
-     *     receiver, is a parameter or a part of one, or is computed from the parameters by calls outside the
-     *     application
+     *     receiver, is a parameter or a part of one, or is computed from the parameters, or from constants and what
+     *     the receiver holds, by calls outside the application
      */
     public static boolean worthLifting(final Term r, final Predicate<String> isApplication) {
-        return BodyPaths.mentionsBody(r) || onReceiverOnly(r) || isParameterOrPart(r)
-                || new LibraryTerms(isApplication, Receivers::anySlot).computes(r);
+        return BodyPaths.mentionsBody(r) || onReceiverOnly(r) || isParameterOrPart(r) || byLibrary(r, isApplication);
+    }
+
+    private static boolean byLibrary(final Term r, final Predicate<String> isApplication) {
+        return new LibraryTerms(isApplication, Receivers::anySlot).computes(r) || libraryOnReceiver(r, isApplication);
+    }
+
+    // A call outside the application on constants and what the receiver holds, such as a constant's equalsIgnoreCase
+    // of one of the receiver's fields
+    private static boolean libraryOnReceiver(final Term r, final Predicate<String> isApplication) {
+        if (!(r instanceof CallTo) || isApplication.test(((CallTo) r).getOwner())) {
+            return false;
+        }
+        final CallTo c = (CallTo) r;
+        return Stream.concat(Stream.of(c.getReceiver()).filter(Objects::nonNull), c.getArguments().stream())
+                .allMatch(x -> onReceiverOnly(x) || libraryOnReceiver(x, isApplication));
     }
 
     private static boolean isParameterOrPart(final Term r) {

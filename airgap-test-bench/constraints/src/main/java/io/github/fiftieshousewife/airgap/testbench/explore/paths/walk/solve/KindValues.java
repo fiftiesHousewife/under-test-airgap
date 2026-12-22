@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Call
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ClassLiteral;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.EachKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FirstItem;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Joined;
@@ -37,12 +37,12 @@ final class KindValues {
         this.evaluating = evaluating;
         this.fields = new StoredFields(s);
         readsByKind();
-        operationsByKind(new Operations(evaluating), new LoopMembers(s, evaluating));
+        operationsByKind(new Operations(evaluating));
     }
 
     private void readsByKind() {
         byKind.put(Const.class, (e, ignoredDepth) -> constant((Const) e));
-        byKind.put(EachKey.class, (e, ignoredDepth) -> key((EachKey) e));
+        byKind.put(Each.class, (e, ignoredDepth) -> each((Each) e));
         byKind.put(BodyRead.class, (e, ignoredDepth) -> bodyRead((BodyRead) e));
         byKind.put(FirstItem.class, (e, d) -> first(evaluating.evaluate(((FirstItem) e).getOf(), d + 1)));
         byKind.put(StaticRead.class, (e, ignoredDepth) -> s.reflecting.instances.staticField((StaticRead) e));
@@ -50,8 +50,8 @@ final class KindValues {
         byKind.put(FieldRead.class, (e, d) -> field((FieldRead) e, d));
     }
 
-    private void operationsByKind(final Operations operations, final LoopMembers loops) {
-        byKind.put(Collected.class, (e, d) -> loops.members((Collected) e, d));
+    private void operationsByKind(final Operations operations) {
+        byKind.put(Collected.class, (e, d) -> s.merges.members.members((Collected) e, d));
         byKind.put(Shared.class, (e, d) -> evaluating.evaluate(((Shared) e).whole(), d));
         byKind.put(Merge.class, (e, d) -> s.merges.phi((Merge) e, d));
         byKind.put(LambdaOf.class, (e, d) -> lambda((LambdaOf) e, d));
@@ -76,7 +76,11 @@ final class KindValues {
         return s.reflecting.instances.loaded(c.getClassName()).<Object>map(k -> k).orElse(Solve.UNKNOWN);
     }
 
-    private Object key(final EachKey e) {
+    private Object each(final Each e) {
+        return Each.isItem(e) ? s.merges.members.item(e) : key(e);
+    }
+
+    private Object key(final Each e) {
         return s.key == null || e.getOf() != null && BodyPaths.mentionsBody(e.getOf()) ? Solve.UNKNOWN : s.key;
     }
 

@@ -51,7 +51,7 @@ public abstract class Term implements Serializable {
     /** @return whether it reads each of the body's keys, itself or any part, found once from its parts' answers */
     public final boolean readsEachKey() {
         if (eachKeyRead == null) {
-            eachKeyRead = this instanceof EachKey || readParts().stream().anyMatch(Term::readsEachKey);
+            eachKeyRead = Each.isKey(this) || readParts().stream().anyMatch(Term::readsEachKey);
         }
         return eachKeyRead;
     }

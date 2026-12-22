@@ -10,6 +10,11 @@ public class WrapperBuilder {
         return this;
     }
 
+    public WrapperBuilder forProduct() {
+        this.entity = "PRODUCT";
+        return this;
+    }
+
     public WrapperBuilder withJson(final String text) {
         this.json = text;
         return this;

@@ -247,8 +247,44 @@ Agreed, how: each repository gate is supplemented with the query recorded at its
 by running that query on the stand-in H2, not by reusing the rows the request found, so it reads the database as it
 is now. A lookup that doesn't depend on the body runs with the values recorded; one that does runs with the next
 body's values in place of those the body gave, each bound value matched to the body field that held it. A field of
-the row found, such as its status, is read from the query's columns, each matched to the entity's field by the
-mapping DbRows reads.
+the row found, such as its status, is read from the query's column it was written from, linked exactly and with no framework named. Where the
+application's own code calls the result's column getter, as plain JDBC or a row mapper does, the bytecode is traced
+from the field to that getter. Through a mapping library no path exists in the bytecode (which column goes to which
+field is data the library builds at start-up), so the link is found with marker values: the found row's columns in
+the stand-in database are set to values no two of which can be equal (numbers above 127, distinct texts and dates;
+not its keys), the request is sent again, the value the gate compared, in the comparisons record, names the column,
+and the row is put back. A marker the application can't take before the gate, such as a number it turns into an
+enum, leaves the field undecided; taint tracking through every class is the fallback if markers miss too many.
+Neither JPA's annotations nor a library's aliases are read, and no value is matched to a column by chance.
+
+Agreed, first: a gate whose condition doesn't read the body takes the side the last request took there, as the
+agent's comparisons record holds its outcome; the side depends on the application's state, which the request has
+just shown. Only where every outcome recorded at that place agrees; else, or where none is recorded, it stays
+undecided. The markers are for gates that read the body together with a row's field. The comparisons record keeps
+500 a request and 3 a place, so a helper run for each field, as a number's reader is, has outcomes only from its first
+three calls. Agreed, after the review's findings are fixed: the record is restructured. Each place is written once a
+run, in a table; each request's outcomes are one line, or a file of its own named by its id, each outcome the place's
+number, the call site it was called from, and the side taken; the kind and relation, which the bytecode holds, are
+left out, and the values compared are kept only where they read the request's own data. Keyed by call site, an
+outcome is matched to the gate the graph holds for that call, and the cap per place goes. A recorded comparison is matched to its gate by the place the agent
+numbers it with, its count among its method's comparisons, not by its line alone, as one line can hold several gates
+(each part of an `&&` is a gate of its own). The agent and the graph count with one shared rule of which instructions
+are comparisons, so the numbers agree by construction. Whether a gate reads the request is told exactly: a call on an object the
+application built, such as a getter on a command built with the body's text, is expanded into what it reads (term
+expansion through the builder), so a gate reading only what a constant set reads no request, and one reading the
+text does. A gate that reads the request is left to the judge; neither a gate touching the text anywhere nor only
+one naming a body field is the test. A gate that reads the body together with the application's own JVM state,
+such as its default locale, is judged with that state's value as the application has it, not the explorer's: the
+agent records the JVM's settings a gate can read, each read in a term is put in its place, and a read whose value
+isn't recorded leaves the gate undecided: a property the agent hid, as a secret's or for the credentials in it, any
+property where no settings were recorded, an environment variable, and what changes as the application runs, the
+clock and random values. A property recorded as not set is null, or the default the read gives.
+
+A condition on a loop's item is judged for one item at a time, each item's values kept apart, and holds where it
+holds for some item. Each loop holds an item of its own, so two loops over one list, one in the other, never share
+one; and an iterator made inside the loop gives its first item each time round. Where a pass may leave the loop
+before the place, by a throw, a return or a jump out reached without passing the place, the ways to it on the loop's
+item are undecided, as an earlier item may have left.
 
 #### Parked: reachability across the graph
 
@@ -265,7 +301,9 @@ impossible. `Exits`, which finds the returns each node can still reach, is the s
 |---|---|
 | 1. The model and a method's graph | Done: `walk.graph`'s `GraphReading`, run in `MethodWalk.run`, tested on a fixture validator |
 | 2. The whole graph and its questions | Done: `HandlerGraph`, `Exits` and `Translating`. On the trial's loan product create, 958 methods and 1,336 tests, the graph and its ways out read in 0.1 s after path reading's 3.9 s; 842 tests read on the body in the handler's terms |
-| 3. Laying a request on the graph | Not started. The agent that recorded the trial's requests writes no comparison's number within its method, so a record matches a test by its line alone, and a line with several tests is ambiguous |
+| 3. Laying a request on the graph | Built, tried outside the explorer only. The agent and the graph number each comparison with one shared rule, and a gate that reads no request takes the side the recorded request took; the judge computes with the application's JVM settings and judges a loop's items one at a time. All of it is so far run only by a program kept outside the repo |
+| 4. The output files restructured | Agreed, next. The comparisons record: each place written once a run, each request's outcomes on one line or in a file of its own, each outcome by its call site, so the cap per place goes |
+| 5. The explorer running what step 3 built | Agreed, after step 4: the recorded sides, the JVM settings and the loop of requests sent and compared, in the explorer itself. Trial runs on the trial application wait until this is done |
 
 What was learnt on the way, on the trial application kept running:
 

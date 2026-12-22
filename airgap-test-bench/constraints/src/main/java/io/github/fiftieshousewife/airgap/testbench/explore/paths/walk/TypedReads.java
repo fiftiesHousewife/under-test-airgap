@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading.Failure;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading.TextParses;
+import io.github.fiftieshousewife.airgap.testbench.types.TextParses;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -12,6 +12,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -20,6 +21,8 @@ import org.objectweb.asm.tree.MethodInsnNode;
 
 // The reads of the request's body as a JSON type, each a site reached when the value is of another type
 final class TypedReads {
+
+    static final Map<String, String> TYPED = typedReads();
 
     private final MethodWalk w;
     private final Map<Integer, Map.Entry<String, Term>> reads = new TreeMap<>();
@@ -40,7 +43,7 @@ final class TypedReads {
         if (parsed != null) {
             return parse(i, mi, parsed);
         }
-        final String type = CallValues.TYPED.get(mi.name);
+        final String type = TYPED.get(mi.name);
         if (type == null) {
             return null;
         }
@@ -94,5 +97,15 @@ final class TypedReads {
             all.add(new Condition("not " + typed.getKey(), read, null));
             w.sites.add(new PathTo(all, site));
         }
+    }
+
+    private static Map<String, String> typedReads() {
+        final Map<String, String> typed = new HashMap<>();
+        typed.put("getAsJsonObject", "object");
+        typed.put("getAsJsonArray", "array");
+        typed.put("getAsLong", "number");
+        typed.put("getAsInt", "number");
+        typed.put("getAsBigDecimal", "number");
+        return typed;
     }
 }

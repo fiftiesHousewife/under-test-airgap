@@ -110,6 +110,17 @@ class MergesTest {
     }
 
     @Test
+    @DisplayName("A value set under conditions is undecided while a branch reached under the same ones is undecided")
+    void keepsAValueUndecidedWhileABranchOnItsWayIsUndecided() {
+        final Condition present = new Condition("!=", field("a"), new Const(null));
+        final Term flag = new Merge(Arrays.asList(new Const(1L), new Const(0L)), Arrays.asList(
+                only(present),
+                Collections.singletonList(Arrays.asList(present,
+                        new Condition("<", field("name"), new Const("z"))))));
+        assertThat(Sessions.on("{\"a\":5,\"name\":\"x\"}").evaluating.eval(flag)).isSameAs(Solve.UNKNOWN);
+    }
+
+    @Test
     @DisplayName("Alternatives hold if one holds in full, are undecided if one might, and fail otherwise")
     void judgesAlternatives() {
         final Solve s = Sessions.on("{\"a\":0,\"b\":2,\"name\":\"x\"}");

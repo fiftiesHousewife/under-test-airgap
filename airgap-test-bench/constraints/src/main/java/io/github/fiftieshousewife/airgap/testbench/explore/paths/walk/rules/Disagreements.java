@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rules;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.EntityColumns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.EntityColumns.Column;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
 import java.util.Arrays;

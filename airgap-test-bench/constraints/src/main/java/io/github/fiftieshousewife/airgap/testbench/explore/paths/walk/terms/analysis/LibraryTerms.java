@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.EachKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FirstItem;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Joined;
@@ -31,7 +31,7 @@ public final class LibraryTerms {
 
     private static final int DEEPEST = 60;
     private static final Set<Class<?>> PLAIN = new HashSet<>(Arrays.asList(BodyRead.class, Const.class, Joined.class,
-            Operation.class, EachKey.class, FirstItem.class, Merge.class));
+            Operation.class, Each.class, FirstItem.class, Merge.class));
     private final Predicate<String> isApplication;
     private final IntPredicate isKnownSlot;
 

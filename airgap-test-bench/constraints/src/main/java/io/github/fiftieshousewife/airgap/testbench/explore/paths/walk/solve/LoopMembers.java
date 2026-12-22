@@ -2,19 +2,31 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 // The elements a loop collected, each the value of the branch it was reached by, for each key of the body where the
-// loop runs over them
+// loop runs over them; and the item a loop over a list holds, one at a time, while conditions on it are judged
 final class LoopMembers {
 
     private static final Object NOT_REACHED = new Object();
     private final Solve s;
     private final Evaluating evaluating;
+    private final Map<Each, Object> itemOf = new HashMap<>();
+    private final Map<Each, Integer> positionOf = new HashMap<>();
 
     LoopMembers(final Solve s, final Evaluating evaluating) {
         this.s = s;
@@ -75,6 +87,60 @@ final class LoopMembers {
             return reached == Solve.UNKNOWN ? Solve.UNKNOWN : NOT_REACHED;
         }
         return evaluating.evaluate(p.getValues().get(j), d + 1);
+    }
+
+    // Where each list a loop is judged on stands, by its item's position: part of the key a value is remembered by,
+    // so a value worked out for one item is never taken for another's, nor for none
+    Map<Each, Integer> positions() {
+        return positionOf.isEmpty() ? Collections.emptyMap() : new HashMap<>(positionOf);
+    }
+
+    // The item the loop over the list holds now, unknown where none is held
+    Object item(final Each e) {
+        return itemOf.getOrDefault(e, Solve.UNKNOWN);
+    }
+
+    // Whether the conditions hold for some item of each list a loop in them takes items from, one item at a time: a
+    // place in a loop is reached where it is reached for any item
+    Object forSomeItem(final List<Condition> conj, final Function<List<Condition>, Object> holds) {
+        final Optional<Each> loop = conj.stream()
+                .flatMap(c -> Stream.of(c.getLeft(), c.getRight()))
+                .flatMap(Terms::within)
+                .filter(Each::isItem)
+                .map(Each.class::cast)
+                .filter(e -> !itemOf.containsKey(e))
+                .findFirst();
+        return loop.isPresent() ? forEachItem(loop.get(), conj, holds) : holds.apply(conj);
+    }
+
+    private Object forEachItem(final Each loop, final List<Condition> conj,
+            final Function<List<Condition>, Object> holds) {
+        final Object items = evaluating.eval(loop.getOf());
+        if (!(items instanceof Iterable)) {
+            return Solve.UNKNOWN;
+        }
+        boolean unknown = false;
+        int at = 0;
+        for (final Object item : (Iterable<?>) items) {
+            final Object held = heldFor(loop, new SimpleImmutableEntry<>(at++, item), () -> forSomeItem(conj, holds));
+            if (Boolean.TRUE.equals(held)) {
+                return Boolean.TRUE;
+            }
+            unknown |= held == Solve.UNKNOWN;
+        }
+        return unknown ? Solve.UNKNOWN : Boolean.FALSE;
+    }
+
+    // The conditions judged while the loop holds the item at its position, and no longer
+    private Object heldFor(final Each loop, final Map.Entry<Integer, Object> item, final Supplier<Object> judged) {
+        itemOf.put(loop, item.getValue());
+        positionOf.put(loop, item.getKey());
+        try {
+            return judged.get();
+        } finally {
+            itemOf.remove(loop);
+            positionOf.remove(loop);
+        }
     }
 
     private static boolean isGated(final Term elements) {

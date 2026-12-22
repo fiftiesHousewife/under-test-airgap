@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-jvm-settings.schema.json",
+  "title": "The settings of the application's JVM (<report>-jvm-settings.jsonl)",
+  "description": "One JSON line, written by the agent beside its report in a start by the test bench as a request the explorer sent ends, the first time and each time the settings differ from those last written: the settings the application's code can read that a value it computes can depend on, such as the default locale a number is parsed in. The explorer judges a condition with these, not its own JVM's. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["id", "locale", "formatLocale", "displayLocale", "timeZone", "charset", "properties"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id of the request the explorer sent that had just ended, in its X-Airgap-Request header."
+    },
+    "locale": {"type": "string", "description": "The default locale, as a language tag, such as en-US."},
+    "formatLocale": {"type": "string", "description": "The default locale for formatting numbers and dates, as a language tag."},
+    "displayLocale": {"type": "string", "description": "The default locale for display, as a language tag."},
+    "timeZone": {"type": "string", "description": "The default time zone's id, such as Europe/London."},
+    "charset": {"type": "string", "description": "The default charset's name, such as UTF-8."},
+    "properties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "oneOf": [{"required": ["value"]}, {"required": ["hidden"]}],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "value": {"type": "string", "description": "The value, as the application has it."},
+          "hidden": {"const": true, "description": "The property's name is a secret's, or its value holds credentials, so its value is left out."}
+        }
+      },
+      "description": "Each system property, in name order."
+    }
+  }
+}

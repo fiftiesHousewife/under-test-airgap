@@ -1,6 +1,6 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.EntityColumns.Column;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

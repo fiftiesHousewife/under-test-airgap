@@ -6,7 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Call
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ClassLiteral;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.EachKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FirstItem;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Joined;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
@@ -54,7 +54,7 @@ class EvaluatingTest {
         final Solve s = Sessions.on("{\"amount\":5}");
         assertAll(
                 () -> assertThat(s.evaluating.eval(new BodyRead(new Param(3), null, "get"))).isSameAs(Solve.UNKNOWN),
-                () -> assertThat(s.evaluating.eval(new EachKey(null))).isSameAs(Solve.UNKNOWN));
+                () -> assertThat(s.evaluating.eval(Each.key(null))).isSameAs(Solve.UNKNOWN));
     }
 
     @Test

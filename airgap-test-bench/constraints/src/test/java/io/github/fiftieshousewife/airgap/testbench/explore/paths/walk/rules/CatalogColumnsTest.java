@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.catalog.Catalog;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns.Column;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.EntityColumns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.EntityColumns.Column;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;

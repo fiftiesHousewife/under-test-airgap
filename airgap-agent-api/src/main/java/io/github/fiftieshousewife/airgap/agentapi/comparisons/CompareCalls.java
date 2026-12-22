@@ -1,14 +1,17 @@
-package io.github.fiftieshousewife.airgap.agent.comparisons;
+package io.github.fiftieshousewife.airgap.agentapi.comparisons;
 
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-// The calls that compare two values the probe can copy from the stack: one object's method taking one object and
-// returning a boolean, such as equals, contains or startsWith; compareTo and compareToIgnoreCase of any two values,
-// such as two amounts or two dates; a date's comparison with another, isBefore, isAfter and isEqual of java.time,
-// and Date's before and after; Objects.equals; and Enum.valueOf, whose class is compared with by its constants
-final class CompareCalls {
+/**
+ * The calls that compare two values the agent's probe can copy from the stack: one object's method taking one object
+ * and returning a boolean, such as equals, contains or startsWith; compareTo and compareToIgnoreCase of any two
+ * values, such as two amounts or two dates; a date's comparison with another, isBefore, isAfter and isEqual of
+ * java.time, and Date's before and after; Objects.equals; and Enum.valueOf, whose class is compared with by its
+ * constants.
+ */
+public final class CompareCalls {
 
     private static final Set<String> STATIC = new HashSet<>(Arrays.asList("java/util/Objects.equals",
             "java/lang/Enum.valueOf"));
@@ -23,11 +26,21 @@ final class CompareCalls {
     private CompareCalls() {
     }
 
-    static boolean comparesStatic(final String owner, final String name) {
+    /**
+     * @param owner the class the static method is on, in its internal form
+     * @param name the method's name
+     * @return whether a call of it compares two values
+     */
+    public static boolean comparesStatic(final String owner, final String name) {
         return STATIC.contains(owner + "." + name);
     }
 
-    static boolean compares(final String name, final String descriptor) {
+    /**
+     * @param name the name of a method called on an object
+     * @param descriptor the method's descriptor
+     * @return whether a call of it compares two values
+     */
+    public static boolean compares(final String name, final String descriptor) {
         return takesAValue(name, descriptor) || orders(name, descriptor)
                 || DATED.contains(name) && takesADate(descriptor);
     }

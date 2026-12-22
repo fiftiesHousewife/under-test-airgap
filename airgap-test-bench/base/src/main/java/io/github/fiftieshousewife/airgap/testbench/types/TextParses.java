@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading;
+package io.github.fiftieshousewife.airgap.testbench.types;
 
 import java.util.HashMap;
 import java.util.Map;

@@ -12,10 +12,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
+import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.analysis.Frame;
 import org.objectweb.asm.tree.analysis.SourceValue;
 
@@ -48,6 +50,23 @@ final class Values {
 
     Map<Integer, Term> actuals(final int i, final String desc, final boolean isStatic) {
         return CallTo.bySlot(desc, isStatic ? null : top(i, Type.getArgumentTypes(desc).length), args(i, desc));
+    }
+
+    // Where the value on top of the stack was last made: the instruction that pushed it, or that stored the local read
+    int madeAt(final int i) {
+        final Frame<SourceValue> f = w.flow.frame(i);
+        return latest(f.getStack(f.getStackSize() - 1));
+    }
+
+    private int latest(final SourceValue v) {
+        return v.insns.stream()
+                .mapToInt(x -> x.getOpcode() == Opcodes.ALOAD ? latest(local(x)) : w.m.instructions.indexOf(x))
+                .max()
+                .orElse(-1);
+    }
+
+    private SourceValue local(final AbstractInsnNode load) {
+        return w.flow.frame(w.m.instructions.indexOf(load)).getLocal(((VarInsnNode) load).var);
     }
 
     int line(final int i) {

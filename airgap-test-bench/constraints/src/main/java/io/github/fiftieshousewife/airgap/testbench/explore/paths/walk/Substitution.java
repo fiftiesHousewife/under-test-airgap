@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
@@ -42,6 +43,8 @@ final class Substitution {
         byKind.put(CallTo.class, (e, a) -> call((CallTo) e, a));
         byKind.put(Merge.class, (e, a) -> new MergeSubstitution(this, w.evaluation, a).of((Merge) e));
         byKind.put(Collected.class, (e, a) -> collected((Collected) e, a, w.evaluation));
+        byKind.put(Each.class, (e, a) -> Each.isItem(e) ? ((Each) e).over(subst(((Each) e).getOf(), a))
+                : e.withParts(x -> subst(x, a)));
     }
 
     // From here on no term is limited in size: none is compacted, loses a merge's conditions or is cut

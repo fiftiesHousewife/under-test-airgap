@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.RowSaves;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.RowSaves;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;

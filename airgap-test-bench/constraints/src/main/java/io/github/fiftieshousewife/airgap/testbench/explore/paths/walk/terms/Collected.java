@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
 import lombok.AccessLevel;
@@ -18,6 +19,15 @@ public final class Collected extends Term {
         this.made = made;
         this.elements = elements;
         this.hash = Terms.hashOf(made, elements);
+    }
+
+    /** @return the element taken from it: the one value added, or any of those added, their conditions left out */
+    public Term element() {
+        if (!(elements instanceof Merge)) {
+            return elements;
+        }
+        final List<Term> values = ((Merge) elements).getValues();
+        return values.size() == 1 ? values.get(0) : new Merge(values);
     }
 
     @Override

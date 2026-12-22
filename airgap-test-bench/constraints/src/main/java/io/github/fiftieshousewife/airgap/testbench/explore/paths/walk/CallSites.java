@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms.simple;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.BodyPresence;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.EntityColumns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;

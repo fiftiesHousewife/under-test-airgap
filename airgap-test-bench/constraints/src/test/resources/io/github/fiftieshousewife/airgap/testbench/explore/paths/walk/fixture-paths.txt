@@ -30,18 +30,18 @@
    null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address.city]]  IF body[address.city] == null
    new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[address.city].isEmpty() != 0
    null use at JsonBody.lines:29 code=java/lang/NullPointerException [body[lines]]  IF body[lines] == null
-   null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] == null
-   new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] > 100
-   wrong type at JsonBody.lines:30 code=type.number [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] not number null
+   null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[lines[].amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines[].amount] == null
+   new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines[].amount] > 100
+   wrong type at JsonBody.lines:30 code=type.number [body[lines[].amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines[].amount] not number null
 == JsonBody.create(Lcom/google/gson/JsonObject;)V
    new IllegalArgumentException at JsonBody.create:16 code=* ["name.required"]  IF body[name].present == 0
    null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address]]  IF body[address] == null
    null use at JsonBody.city:23 code=java/lang/NullPointerException [body[address.city]]  IF body[address.city] == null
    new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[address.city].isEmpty() != 0
    null use at JsonBody.lines:29 code=java/lang/NullPointerException [body[lines]]  IF body[lines] == null
-   null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] == null
-   new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] > 100
-   wrong type at JsonBody.lines:30 code=type.number [body[lines.amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines.amount] not number null
+   null use at JsonBody.lines:30 code=java/lang/NullPointerException [body[lines[].amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines[].amount] == null
+   new IllegalArgumentException at JsonBody.lines:31 code=* ["line.amount"]  IF body[lines].iterator().hasNext() != 0 & body[lines[].amount] > 100
+   wrong type at JsonBody.lines:30 code=type.number [body[lines[].amount]]  IF body[lines].iterator().hasNext() != 0 & body[lines[].amount] not number null
 == JsonBody.city(Lcom/google/gson/JsonObject;)V
    null use at JsonBody.city:23 code=java/lang/NullPointerException [body[city]]  IF body[city] == null
    new IllegalArgumentException at JsonBody.city:24 code=* ["city.blank"]  IF body[city].isEmpty() != 0
@@ -98,7 +98,7 @@
 == Thrown.coded(Ljava/lang/String;)V
    new IllegalArgumentException at Thrown.coded:23 code=* [concat(error.msg.*.invalid)]  IF 
 == Thrown.built(Ljava/lang/String;)V
-   new IllegalArgumentException at Thrown.built:28 code=* [new StringBuilder.<init>().append("validation.").append(p1).append(".blank")]  IF 
+   new IllegalArgumentException at Thrown.built:28 code=* [new StringBuilder.<init>().append("validation.").append(p1).append(".blank").toString()]  IF 
 == Mappings.create(Ljava/lang/String;)V
    null use at Mappings$Helper.checkReasons:91 code=java/lang/NullPointerException [body[reasonMappings[].reasonId]]  IF either[1, 0] != 0 & either[null, body[reasonMappings]] != null & either[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{either[either[null, body[reasonMappings]][]]}.hasNext() != 0 & body[reasonMappings[].reasonId] == null
    new IllegalArgumentException at Mappings$Helper.checkReasons:92 code=* ["reason.invalid"]  IF either[1, 0] != 0 & either[null, body[reasonMappings]] != null & either[null, body[reasonMappings]].isEmpty() == 0 & lambda Mappings$Helper.checkReasons != null & collection{either[either[null, body[reasonMappings]][]]}.hasNext() != 0 & p0.helper.reasons.find(body[reasonMappings[].reasonId]) == null

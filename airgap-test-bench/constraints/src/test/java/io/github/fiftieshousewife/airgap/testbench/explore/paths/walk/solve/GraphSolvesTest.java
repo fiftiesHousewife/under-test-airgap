@@ -6,6 +6,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBod
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Counts;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Flags;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Products;
 import org.junit.jupiter.api.DisplayName;
 import java.util.stream.Stream;
@@ -70,6 +72,20 @@ class GraphSolvesTest {
         assertThat(GraphSolves.bodies(GraphSolves.offline(new Products(), "create",
                 "{\"fixedLength\":0,\"strategy\":\"other\"}"))).containsExactly(
                 "{}", "{\"strategy\":\"other\"}", "{\"fixedLength\":1,\"strategy\":\"advanced-allocation\"}");
+    }
+
+    @Test
+    @DisplayName("A number checked whole by comparing it as a double and as an int is judged with each conversion")
+    void judgesAWholeNumberThroughItsConversions() {
+        assertThat(GraphSolves.bodies(GraphSolves.chosen(new Counts(), "create", "{\"count\":\"2\"}")))
+                .contains("{\"count\":\"2\"}");
+    }
+
+    @Test
+    @DisplayName("A value matched against any item of a list, the loop stopping at the match, is judged on each item")
+    void judgesAMatchOnAnyItemOfALoop() {
+        assertThat(GraphSolves.bodies(GraphSolves.chosen(new Flags(), "create", "{\"flag\":\"false\"}")))
+                .contains("{\"flag\":\"false\"}");
     }
 
     @ParameterizedTest

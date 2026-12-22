@@ -1,0 +1,71 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Passed;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.objectweb.asm.tree.MethodNode;
+
+/**
+ * Whether a request took a side of a gate, from the comparisons the agent kept for it: the comparison at the gate's
+ * place, its line and the number {@link GateNumbers} gives it, as the agent numbers it, where every one kept there came
+ * out the same. The side whose condition tests the relation the jump tests is taken when it held, the other when it
+ * didn't; for a call returning a boolean, the side testing it with {@code != 0} when it returned true. A gate whose
+ * condition reads the request, the body or any parameter of the handler, is left to the judge, as another request
+ * may take another side.
+ */
+public final class RecordedSides implements Function<Passed, Optional<Boolean>> {
+
+    private final Walker walker;
+    private final Map<String, List<Outcome>> byPlace;
+    private final Map<MethodRef, Map<Integer, Integer>> numbers = new HashMap<>();
+
+    /**
+     * @param walker the classes the gates' methods are read from
+     * @param comparisons the comparisons the agent kept for the request
+     */
+    public RecordedSides(final Walker walker, final List<Comparison> comparisons) {
+        this.walker = walker;
+        this.byPlace = comparisons.stream()
+                .map(Comparison::getOutcome)
+                .filter(o -> o.getPlace() != null)
+                .collect(Collectors.groupingBy(Outcome::getPlace));
+    }
+
+    @Override
+    public Optional<Boolean> apply(final Passed side) {
+        final Integer number = numbers.computeIfAbsent(side.getMethod(), this::numbered).get(side.getGate().getAt());
+        final List<Outcome> here = number == null ? null : byPlace.get(placeOf(side, number));
+        if (here == null || !readsNoRequest(side.getInHandler()) || !allAgree(here)) {
+            return Optional.empty();
+        }
+        return SideTests.taken(here.get(0), side.getTaken().getWhen());
+    }
+
+    private Map<Integer, Integer> numbered(final MethodRef method) {
+        final MethodNode node = walker.method(method.getOwner(), method.getName(), method.getDesc());
+        return node == null ? Collections.emptyMap() : GateNumbers.of(node);
+    }
+
+    private static String placeOf(final Passed side, final int number) {
+        return String.format(Locale.ROOT, "%s.%s:%d#%d", side.getMethod().getOwner().replace('/', '.'),
+                side.getMethod().getName(), side.getGate().getLine(), number);
+    }
+
+    private static boolean readsNoRequest(final Condition c) {
+        return c != null && !Offline.readsRequest(c);
+    }
+
+    private static boolean allAgree(final List<Outcome> here) {
+        return here.stream().map(Outcome::getResult).distinct().count() == 1;
+    }
+}

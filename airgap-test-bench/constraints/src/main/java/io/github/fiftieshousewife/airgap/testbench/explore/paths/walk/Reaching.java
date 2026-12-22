@@ -1,10 +1,13 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.LoopExits;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Loops;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SwitchCases;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Ways;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -22,13 +25,16 @@ import org.objectweb.asm.tree.TableSwitchInsnNode;
 
 // The ways to reach an instruction, each the branches taken on the way: a branch counts when the instruction
 // post-dominates one of its successors and not the branch itself. A loop's back edge counts twice: its test on the
-// later passes, and on the first pass the ways the loop's head is reached from outside it. Past the ways the limits
+// later passes, and on the first pass the ways the loop's head is reached from outside it. A way on a loop's item is
+// undecided where an earlier item may have left the loop before reaching the instruction. Past the ways the limits
 // list, one more stands for the rest (see Ways), and the limit reached is listed
 final class Reaching {
 
     private static final String[] COMPARISONS = {"==", "!=", "<", ">=", ">", "<="};
     private static final int[] NEGATION = {1, 0, 3, 2, 5, 4};
 
+    final Loops loops;
+    private final LoopExits exits;
     private final MethodWalk w;
     private final Map<Integer, List<List<Condition>>> reachOf = new HashMap<>();
     private final Map<Integer, List<List<Condition>>> enteredOf = new HashMap<>();
@@ -36,6 +42,8 @@ final class Reaching {
 
     Reaching(final MethodWalk w) {
         this.w = w;
+        this.loops = new Loops(w.flow);
+        this.exits = new LoopExits(loops);
     }
 
     List<List<Condition>> reach(final int x) {
@@ -46,7 +54,7 @@ final class Reaching {
         if (!reaching.add(x)) {
             return Collections.singletonList(Collections.emptyList());
         }
-        final List<List<Condition>> out = ways(x);
+        final List<List<Condition>> out = exits.mayLeaveBefore(x) ? Each.mayHaveLeft(ways(x)) : ways(x);
         reaching.remove(x);
         reachOf.put(x, out);
         return out;
@@ -78,7 +86,7 @@ final class Reaching {
     }
 
     private boolean counts(final int b, final int x, final boolean withBackEdges) {
-        return decides(b, x) && (withBackEdges || !isBackEdgeOf(b, x));
+        return decides(b, x) && (withBackEdges || !loops.isBackEdgeOf(b, x));
     }
 
     private boolean decides(final int b, final int x) {
@@ -95,16 +103,12 @@ final class Reaching {
     }
 
     private void firstPass(final int b, final int s, final Ways out) {
-        if (s <= b) {
-            entered(s).stream()
+        final int head = loops.landing(s);
+        if (head <= b) {
+            entered(head).stream()
                     .filter(conj -> !out.has(conj))
                     .forEach(conj -> extend(null, Collections.singletonList(conj), out));
         }
-    }
-
-    // Whether the branch jumps back to a head at or before the instruction, so the instruction is in its loop
-    private boolean isBackEdgeOf(final int b, final int x) {
-        return w.flow.successors(b).stream().anyMatch(s -> s <= x && s <= b && w.flow.postDominates(x, s));
     }
 
     private static void extend(final Condition c, final List<List<Condition>> before, final Ways out) {

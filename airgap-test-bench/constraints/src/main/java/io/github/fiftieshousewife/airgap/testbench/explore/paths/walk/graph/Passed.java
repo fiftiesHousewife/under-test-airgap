@@ -23,4 +23,13 @@ public class Passed {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     Object call;
+
+    static Passed side(final RunState s, final Edge e, final InCaller inCaller) {
+        return builder().method(s.getMethod())
+                .gate(s.getNode())
+                .taken(e)
+                .inHandler(s.inHandler(e.getWhen(), inCaller))
+                .call(s.getCalls())
+                .build();
+    }
 }

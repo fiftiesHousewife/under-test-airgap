@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Comparing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Reflected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Thrown;
@@ -12,13 +13,19 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BinaryOperator;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
+import org.objectweb.asm.Opcodes;
 
-// An operation of the bytecode's evaluated on values: a length, an item of a list, a comparison or a sum, and text
+// An operation of the bytecode's evaluated on values: a length, a number converted to another type as the JVM converts
+// it (i2d, l2i, d2i and the rest, made by the type each ends with), an item of a list, a comparison or a sum, and text
 // joined from parts
 final class Operations {
 
     private static final char PART = '\u0001';
     private static final Map<String, BinaryOperator<Number>> SUMS = sumsByOperator();
+    private static final Map<String, UnaryOperator<Object>> OF_ONE = ofOneByOperator();
 
     private final Evaluating evaluating;
 
@@ -31,8 +38,9 @@ final class Operations {
         if (a == Solve.UNKNOWN || o.getOperator().startsWith("instanceof")) {
             return Solve.UNKNOWN;
         }
-        if ("length".equals(o.getOperator())) {
-            return length(a);
+        final UnaryOperator<Object> ofOne = OF_ONE.get(o.getOperator());
+        if (ofOne != null) {
+            return ofOne.apply(a);
         }
         final Object b = evaluating.evaluate(o.getRight(), d + 1);
         return "[]".equals(o.getOperator()) ? item(a, b) : numeric(o.getOperator(), a, b);
@@ -71,13 +79,6 @@ final class Operations {
         return a != null && a != Solve.UNKNOWN && a.getClass().isArray() ? Reflected.arrayList(a) : a;
     }
 
-    private static Object length(final Object a) {
-        if (a instanceof String) {
-            return ((String) a).length();
-        }
-        return a instanceof List ? (Object) ((List<?>) a).size() : Solve.UNKNOWN;
-    }
-
     private static Object item(final Object a, final Object at) {
         if (!(a instanceof List) || !(Comparing.norm(at) instanceof Number)) {
             return Solve.UNKNOWN;
@@ -102,5 +103,34 @@ final class Operations {
         m.put("lsub", m.get("isub"));
         m.put("lmul", m.get("imul"));
         return m;
+    }
+
+    private static Map<String, UnaryOperator<Object>> ofOneByOperator() {
+        final Map<String, Function<Number, Object>> to = new HashMap<>();
+        to.put("i", Number::intValue);
+        to.put("l", Number::longValue);
+        to.put("f", Number::floatValue);
+        to.put("d", Number::doubleValue);
+        to.put("b", n -> (byte) n.intValue());
+        to.put("c", n -> (char) n.intValue());
+        to.put("s", n -> (short) n.intValue());
+        final Map<String, UnaryOperator<Object>> m = new HashMap<>();
+        m.put("length", Operations::length);
+        IntStream.rangeClosed(Opcodes.I2L, Opcodes.I2S)
+                .mapToObj(OpcodeNames::of)
+                .forEach(name -> m.put(name, a -> converted(a, to.get(name.substring(name.length() - 1)))));
+        return m;
+    }
+
+    private static Object converted(final Object a, final Function<Number, Object> made) {
+        final Object n = Comparing.norm(a);
+        return n instanceof Number ? made.apply((Number) n) : Solve.UNKNOWN;
+    }
+
+    private static Object length(final Object a) {
+        if (a instanceof String) {
+            return ((String) a).length();
+        }
+        return a instanceof List ? (Object) ((List<?>) a).size() : Solve.UNKNOWN;
     }
 }

@@ -28,4 +28,17 @@ public class Approvals {
         }
         saved.add("approved");
     }
+
+    public void submit(final String text) {
+        if (checkerOnly.getAsBoolean() && saved.isEmpty() && pending.findPending(text).isPresent()) {
+            throw new IllegalStateException("duplicate");
+        }
+        keep(text);
+    }
+
+    public void keep(final String text) {
+        if (text.equals("approved")) {
+            saved.add(text);
+        }
+    }
 }

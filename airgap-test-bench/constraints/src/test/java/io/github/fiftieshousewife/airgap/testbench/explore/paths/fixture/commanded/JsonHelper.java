@@ -23,6 +23,10 @@ public class JsonHelper {
                 : null;
     }
 
+    public Boolean booleanNamed(final String name, final JsonElement element) {
+        return parameterExists(name, element) ? element.getAsJsonObject().get(name).getAsBoolean() : null;
+    }
+
     public String stringNamed(final String name, final JsonElement element) {
         return parameterExists(name, element) ? element.getAsJsonObject().get(name).getAsString() : null;
     }

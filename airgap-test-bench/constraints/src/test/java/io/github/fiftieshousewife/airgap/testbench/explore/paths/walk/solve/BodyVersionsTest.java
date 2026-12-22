@@ -4,7 +4,7 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.sol
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.EachKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.Arrays;
@@ -52,7 +52,7 @@ class BodyVersionsTest {
     @DisplayName("A value is remembered by the key in its turn only when it reads each key")
     void keysOnlyValuesThatReadEachKey() {
         final Solve s = Sessions.on("{\"a\":1}");
-        final Term eachKey = new EachKey(new Param(1));
+        final Term eachKey = Each.key(new Param(1));
         s.key = "a";
         assertAll(
                 () -> assertThat(s.versions.keyed(eachKey)).isEqualTo(Arrays.asList(eachKey, "a")),

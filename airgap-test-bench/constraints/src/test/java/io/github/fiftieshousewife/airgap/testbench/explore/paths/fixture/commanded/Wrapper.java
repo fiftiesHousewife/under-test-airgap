@@ -9,4 +9,12 @@ public class Wrapper {
         this.entity = entity;
         this.json = json;
     }
+
+    public boolean isUserResource() {
+        return "USER".equals(entity);
+    }
+
+    public boolean isOwnChange(final String user) {
+        return isUserResource() && user.equals(entity);
+    }
 }

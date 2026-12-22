@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.EntityColumns;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.entities.EntityColumns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.LambdaRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;

@@ -4,15 +4,12 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Js
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.EachKey;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FirstItem;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
@@ -22,12 +19,11 @@ import org.objectweb.asm.tree.MethodInsnNode;
 // returns when the walk can follow it, or else the call itself
 final class CallValues {
 
-    static final Set<String> PASS_THROUGH = new HashSet<>(Arrays.asList("intValue", "longValue", "booleanValue",
-            "toString", "getAsString", "getAsJsonPrimitive", "getAsJsonObject", "trim", "getAsLong", "getAsInt",
-            "getAsBigDecimal", "getAsJsonArray", "asText", "asLong", "asInt", "asList"));
+    static final Set<String> PASS_THROUGH = new HashSet<>(Arrays.asList("getAsString",
+            "getAsJsonPrimitive", "getAsJsonObject", "trim", "getAsLong", "getAsInt", "getAsBigDecimal",
+            "getAsJsonArray", "asText", "asLong", "asInt", "asList"));
     static final Set<String> READS = new HashSet<>(Arrays.asList("get", "next", "getFirst", "getLast", "peek",
             "poll", "pop", "element", "orElseThrow"));
-    static final Map<String, String> TYPED = typedReads();
     private static final Set<String> JSON_MEMBERS = new HashSet<>(Arrays.asList("get", "has", "path",
             "getAsJsonArray", "getAsJsonObject"));
     private static final Set<String> KEY_STEPS = new HashSet<>(Arrays.asList("iterator", "next", "getKey", "stream"));
@@ -41,7 +37,7 @@ final class CallValues {
 
     CallValues(final MethodWalk w) {
         this.w = w;
-        this.readings = Arrays.asList(this::bodyRead, this::mapRead, this::firstOfJson, this::eachKey, this::keyStep,
+        this.readings = Arrays.asList(this::bodyRead, this::mapRead, this::firstOfJson, this::each, this::keyStep,
                 this::item, this::typedRead, this::passedThrough, this::element, this::keyOfEntry, this::boxed,
                 this::persisted);
     }
@@ -61,27 +57,9 @@ final class CallValues {
         }
         final Collected c = (Collected) recv;
         if (READS.contains(name)) {
-            return elementsOf(c.getElements());
+            return c.element();
         }
         return STILL_COLLECTED.contains(name) ? c : null;
-    }
-
-    private static Map<String, String> typedReads() {
-        final Map<String, String> typed = new HashMap<>();
-        typed.put("getAsJsonObject", "object");
-        typed.put("getAsJsonArray", "array");
-        typed.put("getAsLong", "number");
-        typed.put("getAsInt", "number");
-        typed.put("getAsBigDecimal", "number");
-        return typed;
-    }
-
-    private static Term elementsOf(final Term elements) {
-        if (!(elements instanceof Merge)) {
-            return elements;
-        }
-        final List<Term> values = ((Merge) elements).getValues();
-        return values.size() == 1 ? values.get(0) : new Merge(values);
     }
 
     private Term bodyRead(final Invocation c) {
@@ -97,13 +75,22 @@ final class CallValues {
         return c.isJson() && "get".equals(c.name()) && c.arguments.size() == 1 ? new FirstItem(c.receiver) : null;
     }
 
-    private Term eachKey(final Invocation c) {
-        final boolean keys = "keySet".equals(c.name()) || "entrySet".equals(c.name());
-        return keys && c.receiver != null ? new EachKey(c.receiver) : null;
+    // Each key of a map the walk iterates, or each item of a list a loop takes from an iterator made before it; an
+    // iterator made in the loop gives its first item each time round
+    private Term each(final Invocation c) {
+        if (isKeys(c)) {
+            return Each.key(c.receiver);
+        }
+        final boolean eachTime = c.iterated() != null && w.reaching.loops.isInLoopAfter(w.values.madeAt(c.at), c.at);
+        return eachTime ? Each.itemOf(c.iterated(), w.place(c.at)) : null;
+    }
+
+    private static boolean isKeys(final Invocation c) {
+        return c.receiver != null && ("keySet".equals(c.name()) || "entrySet".equals(c.name()));
     }
 
     private Term keyStep(final Invocation c) {
-        return c.receiver instanceof EachKey && KEY_STEPS.contains(c.name()) ? c.receiver : null;
+        return Each.isKey(c.receiver) && KEY_STEPS.contains(c.name()) ? c.receiver : null;
     }
 
     private Term item(final Invocation c) {
@@ -114,15 +101,15 @@ final class CallValues {
     }
 
     private Term typedRead(final Invocation c) {
-        if (c.hasNoArguments() && TYPED.containsKey(c.name()) && isItem(c.receiver) && c.isJson()) {
-            w.typed.add(c.at, TYPED.get(c.name()), c.receiver);
+        if (c.hasNoArguments() && TypedReads.TYPED.containsKey(c.name()) && isItem(c.receiver) && c.isJson()) {
+            w.typed.add(c.at, TypedReads.TYPED.get(c.name()), c.receiver);
         }
         return null;
     }
 
     private Term passedThrough(final Invocation c) {
         final boolean passes = c.receiver != null && c.hasNoArguments();
-        return passes && PASS_THROUGH.contains(c.name()) ? c.receiver : null;
+        return passes && (PASS_THROUGH.contains(c.name()) || c.isSameValue()) ? c.receiver : null;
     }
 
     private Term element(final Invocation c) {
@@ -130,7 +117,7 @@ final class CallValues {
     }
 
     private Term keyOfEntry(final Invocation c) {
-        final boolean onKeys = c.receiver instanceof CallTo && ((CallTo) c.receiver).getReceiver() instanceof EachKey;
+        final boolean onKeys = c.receiver instanceof CallTo && Each.isKey(((CallTo) c.receiver).getReceiver());
         return onKeys ? ((CallTo) c.receiver).getReceiver() : null;
     }
 

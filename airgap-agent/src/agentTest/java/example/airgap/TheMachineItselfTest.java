@@ -17,6 +17,7 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.util.Collections;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -41,6 +42,7 @@ class TheMachineItselfTest {
 
     // RMI and JMX hand out the machine's own network address for objects in the same JVM.
     @Test
+    @Tag("no-sandbox")
     void allowsTheMachinesOwnNetworkAddresses() throws IOException {
         final InetAddress own = ownNetworkAddress();
         assumeTrue(own != null, "this machine has no network address but loopback");
