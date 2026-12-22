@@ -50,7 +50,7 @@ final class TypedReads {
     private Failure parse(final int i, final MethodInsnNode mi, final String kind) {
         final Term text = w.values.args(i, mi.desc).get(0);
         final boolean fromBody = BodyPaths.mentionsBody(text) || w.sites.mayBeAbsent(text);
-        return fromBody ? failing(kind, text, TextParses.thrownBy(kind)) : null;
+        return fromBody ? failing(kind, text, TextParses.thrownBy(mi.owner, mi.name)) : null;
     }
 
     private static Failure failing(final String kind, final Term value, final String thrown) {

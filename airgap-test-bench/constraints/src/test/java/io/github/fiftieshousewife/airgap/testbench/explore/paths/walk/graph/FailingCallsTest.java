@@ -18,6 +18,10 @@ import org.objectweb.asm.Type;
 
 class FailingCallsTest {
 
+    private static final MethodRef SAVES = new MethodRef(Type.getInternalName(Saves.class), "create",
+            "(Ljava/lang/String;)Ljava/lang/Object;");
+    private static final MethodRef PARSING = new MethodRef(Type.getInternalName(Parsing.class), "create",
+            "(Ljava/lang/String;)V");
     private static final MethodRef CREATE = new MethodRef(Type.getInternalName(Applying.class), "create",
             "(Ljava/lang/String;)V");
     private static final String NULL_POINTER = "java/lang/NullPointerException";
@@ -47,20 +51,36 @@ class FailingCallsTest {
     @Test
     @DisplayName("A saved text longer than its column holds fails with a data integrity violation, past a gate on it")
     void throwsADataIntegrityViolationWhereATextIsTooLong() {
-        final Walker w = WalkFixtures.walker();
-        final MethodRef create = new MethodRef(Type.getInternalName(Saves.class), "create",
-                "(Ljava/lang/String;)Ljava/lang/Object;");
-        final Optional<Route> tooLong = ending(GraphFixtures.run(w, GraphFixtures.graphRead(w, create),
-                c -> c.toString().contains("length()") ? Boolean.valueOf(c.toString().contains("> 100")) : c),
-                "org/springframework/dao/DataIntegrityViolationException");
-        assertThat(tooLong.map(FailingCallsTest::lastGate).orElse("")).contains("body[name]", "length() > 100");
+        assertThat(savedGate("length()", "> 100")).contains("body[name]", "length() > 100");
     }
 
     @Test
-    @DisplayName("A helper parsing a member's text as a number fails with a number format exception where it isn't one")
+    @DisplayName("A helper parsing a member's text as a number fails with a number format exception where it is none")
     void throwsANumberFormatExceptionWhereAHelperParsesNoNumber() {
-        final MethodRef create = new MethodRef(Type.getInternalName(Parsing.class), "create", "(Ljava/lang/String;)V");
-        assertThat(gateBefore(create, "java/lang/NumberFormatException")).contains("not number", "body[count]");
+        assertThat(gateBefore(PARSING, "java/lang/NumberFormatException")).contains("not number", "body[count]");
+    }
+
+    @Test
+    @DisplayName("A decimal format's parse of a member's text fails where it is no number, and its catch block throws")
+    void throwsFromTheCatchBlockWhereADecimalFormatParsesNoNumber() {
+        assertThat(gateBefore(PARSING, "java/lang/IllegalStateException")).contains("not number", "body[amount]");
+    }
+
+    @Test
+    @DisplayName("A saved value its unique column may already hold fails with a data integrity violation, past a gate")
+    void throwsADataIntegrityViolationWhereAUniqueValueIsTaken() {
+        assertThat(savedGate("taken in", "(name)")).contains("body[name]", "taken in", "m_branch(name)");
+    }
+
+    private static String savedGate(final String kind, final String failing) {
+        final Walker w = WalkFixtures.walker();
+        final Function<Condition, Object> holds = c -> c.toString().contains(kind)
+                ? Boolean.valueOf(c.toString().contains(failing))
+                : c;
+        return ending(GraphFixtures.run(w, GraphFixtures.graphRead(w, SAVES), holds),
+                "org/springframework/dao/DataIntegrityViolationException")
+                .map(FailingCallsTest::lastGate)
+                .orElse("no route to a data integrity violation");
     }
 
     private static Optional<Route> nullUse(final Walker w, final HandlerGraph g,
