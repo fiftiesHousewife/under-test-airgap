@@ -5,7 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Exit
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.InCaller;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -16,12 +16,12 @@ import java.util.stream.Collectors;
 /**
  * Whether a handler's graph agrees with path reading: each path path reading found is run over the graph, each gate
  * taking the edge whose condition the path holds and either edge where the path says nothing, and the run must reach
- * the path's site. A site of a kind the graph holds no node for, a null use, a saved row or an error added to a list,
- * is left out.
+ * the path's site. A site of a kind the graph holds no node for, a saved row or an error added to a list, is left
+ * out.
  */
 public final class GraphAgreement {
 
-    private static final Set<String> NOT_IN_GRAPH = new HashSet<>(Arrays.asList(Site.NULL_USE, Site.ROW_SAVED));
+    private static final Set<String> NOT_IN_GRAPH = new HashSet<>(Collections.singletonList(Site.ROW_SAVED));
     private final HandlerGraph graph;
     private final Exits exits;
     private final InCaller inCaller;
@@ -41,7 +41,7 @@ public final class GraphAgreement {
 
     /** @return whether the graph holds nodes for the site's kind */
     public static boolean isInGraph(final Site site) {
-        return site.getThrown() != null && !NOT_IN_GRAPH.contains(site.getKind());
+        return site.exception() != null && !NOT_IN_GRAPH.contains(site.getKind());
     }
 
     /** @return each path no run over the graph reaches the site of */

@@ -93,18 +93,18 @@ final class MethodWalk {
                 .build();
     }
 
-    // The method's gates, calls and outcomes, read with what this walk reads
     private MethodGraph graph() {
         return GraphReading.builder()
                 .flow(flow)
                 .side(reaching::cond)
                 .never(evaluation::isNever)
-                .top(i -> values.top(i, 0))
+                .stack(values::top)
                 .actuals((i, mi) -> values.actuals(i, mi.desc, mi.getOpcode() == Opcodes.INVOKESTATIC))
                 .targets(mi -> g.classes.names().contains(mi.owner)
                         ? g.dispatch.targetsOf(mi)
                         : Collections.emptyList())
                 .line(values::line)
+                .nullable(sites::mayBeAbsent)
                 .build()
                 .read();
     }

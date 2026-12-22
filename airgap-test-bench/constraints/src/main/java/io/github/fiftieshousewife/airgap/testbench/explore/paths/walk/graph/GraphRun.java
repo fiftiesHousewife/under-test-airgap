@@ -20,10 +20,10 @@ import lombok.Builder;
  * Runs a body over a handler's graph: from the handler's first node, each gate takes the edge whose condition, in the
  * handler's terms, holds; a call goes into the method it runs and comes back to the node after it. A gate the body
  * leaves undecided may go either way, the side that can still reach a return tried first. The first run that stops
- * where the goal says is the route: one stopping at a return or a throw for a solve, one reaching a site for the check
- * against path reading. Each place is visited once with the same calls on the way, so loops end. The body decides a
- * condition where {@code holds} gives TRUE or FALSE; anything else leaves it undecided. A throw goes on from the catch
- * block that catches it, as {@code catches} says whether a block for the first type, null for all, catches the second.
+ * where the goal says is the route. Each place is visited once with the same calls on the way, so loops end. The body
+ * decides a condition where {@code holds} gives TRUE or FALSE, after a check against null its terms decide alone. A
+ * throw goes on from the catch block that catches it, as {@code catches} says whether a block for the first type,
+ * null for all, catches the second.
  */
 @Builder
 public final class GraphRun {
@@ -130,13 +130,8 @@ public final class GraphRun {
         return exits.from(m, e.getTo()).contains(Exits.RETURNS);
     }
 
-    // TRUE or FALSE where the body decides the condition, anything else where it doesn't
     private Object held(final Condition c) {
-        try {
-            return holds.apply(c);
-        } catch (RuntimeException undecided) {
-            return undecided;
-        }
+        return Holding.held(c, holds);
     }
 
     private Passed side(final RunState s, final Edge e) {

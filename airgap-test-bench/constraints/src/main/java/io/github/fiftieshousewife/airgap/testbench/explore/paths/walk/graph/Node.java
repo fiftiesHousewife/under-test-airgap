@@ -23,8 +23,10 @@ public class Node {
     int line;
     NodeKind kind;
     Term value;
-    List<MethodRef> targets;
-    Map<Integer, Term> actuals;
+    @Builder.Default
+    List<MethodRef> targets = Collections.emptyList();
+    @Builder.Default
+    Map<Integer, Term> actuals = Collections.emptyMap();
     List<Edge> edges;
     @Builder.Default
     List<Catch> catches = Collections.emptyList();

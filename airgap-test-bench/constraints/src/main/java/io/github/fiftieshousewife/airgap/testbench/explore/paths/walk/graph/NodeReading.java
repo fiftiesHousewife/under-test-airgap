@@ -43,14 +43,20 @@ final class NodeReading {
         return in instanceof MethodInsnNode ? call(i, (MethodInsnNode) in, n) : outcome(i, in.getOpcode(), n);
     }
 
-    boolean isOrElse(final int i) {
+    // The node or, at an optional's orElse, the nodes at the instruction, with their edges and catch blocks
+    List<Node> at(final int i, final Node.NodeBuilder n, final Places places) {
+        return isOrElse(i) ? orElse(i, n, places.after(i))
+                : Collections.singletonList(places.withCatches(n.edges(places.edges(i)).build(), i));
+    }
+
+    private boolean isOrElse(final int i) {
         final AbstractInsnNode in = g.flow.method().instructions.get(i);
         return in instanceof MethodInsnNode && LambdaRuns.isOrElse(((MethodInsnNode) in).owner,
                 ((MethodInsnNode) in).name) && LambdaRuns.given(actuals(i)).isPresent();
     }
 
     // The gate at an orElse call, the lambda's call on its empty side and, for orElseThrow, the throw after it
-    List<Node> orElse(final int i, final Node.NodeBuilder gate, final Set<Integer> after) {
+    private List<Node> orElse(final int i, final Node.NodeBuilder gate, final Set<Integer> after) {
         final int size = g.flow.method().instructions.size();
         final MethodInsnNode mi = (MethodInsnNode) g.flow.method().instructions.get(i);
         final boolean throwing = "orElseThrow".equals(mi.name);
@@ -124,10 +130,10 @@ final class NodeReading {
 
     private Optional<Node.NodeBuilder> outcome(final int i, final int op, final Node.NodeBuilder n) {
         if (op == Opcodes.ATHROW) {
-            return Optional.of(n.kind(NodeKind.THROW).value(g.top.apply(i)));
+            return Optional.of(n.kind(NodeKind.THROW).value(g.stack.apply(i, 0)));
         }
         if (op >= Opcodes.IRETURN && op <= Opcodes.ARETURN) {
-            return Optional.of(n.kind(NodeKind.RETURN).value(g.top.apply(i)));
+            return Optional.of(n.kind(NodeKind.RETURN).value(g.stack.apply(i, 0)));
         }
         return op == Opcodes.RETURN ? Optional.of(n.kind(NodeKind.RETURN)) : Optional.empty();
     }
