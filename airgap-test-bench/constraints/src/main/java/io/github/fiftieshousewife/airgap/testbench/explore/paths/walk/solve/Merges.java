@@ -6,22 +6,31 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Cond
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 // The value of values merged where branches join: the one whose conditions hold, or the one they agree on
 final class Merges {
 
+    private final Map<Merge, Boolean> loops = new IdentityHashMap<>();
     private final Solve s;
 
     Merges(final Solve s) {
         this.s = s;
     }
 
+    // A merge whose branch holds the value a loop carries round, as a running sum's does, is undecided: its value
+    // before the loop is not its value after it
     Object phi(final Merge p, final int d) throws Exception {
-        return p.getWhen() != null ? gate(p, d) : merged(p, d);
+        if (p.getWhen() != null) {
+            return gate(p, d);
+        }
+        return loops.computeIfAbsent(p, Unknown::holdsALoop) ? Solve.UNKNOWN : merged(p, d);
     }
 
     // The value of the branch whose conditions hold: a gate's branches are ways into one join, so one that holds
@@ -46,11 +55,7 @@ final class Merges {
     }
 
     private static int takenUnless(final boolean laterUndecided, final List<List<Condition>> ways, final int k) {
-        return laterUndecided && isUnconditional(ways) ? -1 : k;
-    }
-
-    private static boolean isUnconditional(final List<List<Condition>> ways) {
-        return ways.stream().anyMatch(List::isEmpty);
+        return laterUndecided && ways.stream().anyMatch(List::isEmpty) ? -1 : k;
     }
 
     // Whether any of the conjunctions holds: true if one does, unknown if one may, false if none can
@@ -126,13 +131,10 @@ final class Merges {
     // Where no branch gives a value set: the last constant set, else the first value a branch reached, else null
     // where a constant branch is null, else what the branches threw
     private static Object unset(final Merge p, final List<Object> reached, final Object thrown) {
-        final List<Const> constants = p.getValues()
+        final Object lastSet = p.getValues()
                 .stream()
                 .filter(Const.class::isInstance)
-                .map(Const.class::cast)
-                .collect(Collectors.toList());
-        final Object lastSet = constants.stream()
-                .map(Const::getValue)
+                .map(x -> ((Const) x).getValue())
                 .filter(Objects::nonNull)
                 .reduce((ignoredFirst, second) -> second)
                 .orElse(null);
@@ -142,6 +144,6 @@ final class Merges {
         if (!reached.isEmpty()) {
             return reached.get(0);
         }
-        return constants.isEmpty() ? thrown : null;
+        return p.getValues().stream().noneMatch(Const.class::isInstance) ? thrown : null;
     }
 }

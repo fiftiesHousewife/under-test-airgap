@@ -10,6 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Cond
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -53,6 +54,24 @@ class MergesTest {
                 () -> assertThat(s.evaluating.eval(merge(parsed, new Const(null)))).isNull(),
                 () -> assertThat(s.evaluating.eval(merge(parsed, new Const(7L)))).isEqualTo(7L),
                 () -> assertThat(s.evaluating.eval(merge(parsed))).isInstanceOf(Thrown.class));
+    }
+
+    @Test
+    @DisplayName("A value carried round a loop is undecided, though its value before the loop is known")
+    void keepsAValueCarriedRoundALoopUndecided() {
+        final Solve s = Sessions.on("{\"a\":5}");
+        final Term carried = merge(field("a"), new Unknown("loop"));
+        final Term added = CallTo.builder()
+                .owner("java/lang/Long")
+                .name("sum")
+                .descriptor("(JJ)J")
+                .receiver(null)
+                .arguments(Arrays.asList(carried, field("a")))
+                .build();
+        assertAll(
+                () -> assertThat(s.evaluating.eval(carried)).isSameAs(Solve.UNKNOWN),
+                () -> assertThat(s.evaluating.eval(merge(field("a"), added))).isSameAs(Solve.UNKNOWN),
+                () -> assertThat(s.evaluating.eval(merge(field("a"), new Unknown("other")))).isEqualTo(5L));
     }
 
     @Test

@@ -5,11 +5,17 @@ import lombok.Getter;
 @Getter
 public final class Unknown extends Term {
 
+    public static final Unknown LOOP = new Unknown("loop");
     private static final long serialVersionUID = 1L;
     private final String why;
 
     public Unknown(final String why) {
         this.why = why;
+    }
+
+    /** @return whether the term holds, at any depth, the value a loop carries round */
+    public static boolean holdsALoop(final Term e) {
+        return Terms.within(e).anyMatch(LOOP::equals);
     }
 
     @Override

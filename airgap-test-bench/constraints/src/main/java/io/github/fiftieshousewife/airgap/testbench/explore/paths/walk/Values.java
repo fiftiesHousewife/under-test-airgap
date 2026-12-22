@@ -108,7 +108,7 @@ final class Values {
 
     private Term insn(final AbstractInsnNode in) {
         if (!building.add(in)) {
-            return new Unknown("loop");
+            return Unknown.LOOP;
         }
         try {
             return w.built.build(in);

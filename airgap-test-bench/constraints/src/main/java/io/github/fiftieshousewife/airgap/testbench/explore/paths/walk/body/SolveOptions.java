@@ -35,7 +35,8 @@ public final class SolveOptions {
 
     /**
      * @param body the body the solve starts from
-     * @return the body with each given field's value in place of the one it had
+     * @return the body with each given field's value in place of the one it had, and each field given as null left
+     *     out, as an application reading JSON tells a null it was sent from a field it was not
      */
     @SuppressWarnings("unchecked")
     public Map<String, Object> withGiven(final Map<String, Object> body) {
@@ -44,7 +45,13 @@ public final class SolveOptions {
             return body;
         }
         final Map<String, Object> out = new LinkedHashMap<>(body);
-        out.putAll((Map<String, Object>) given);
+        ((Map<String, Object>) given).forEach((field, value) -> {
+            if (value == null) {
+                out.remove(field);
+            } else {
+                out.put(field, value);
+            }
+        });
         return out;
     }
 }

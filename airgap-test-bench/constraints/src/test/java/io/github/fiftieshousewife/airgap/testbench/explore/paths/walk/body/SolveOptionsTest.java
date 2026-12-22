@@ -28,4 +28,14 @@ class SolveOptionsTest {
                         .containsEntry("principal", 100),
                 () -> assertThat(SolveOptions.of(null).withGiven(start)).isSameAs(start));
     }
+
+    @Test
+    @DisplayName("A field given as null is left out of the start body")
+    void leavesOutAFieldGivenAsNull() {
+        final Map<String, Object> start = new LinkedHashMap<>();
+        start.put("closeDate", "10 July 2022");
+        start.put("principal", 100);
+        assertThat(SolveOptions.of("{\"__airgapSolve\": {\"given\": {\"closeDate\": null}}}").withGiven(start))
+                .containsOnlyKeys("principal");
+    }
 }

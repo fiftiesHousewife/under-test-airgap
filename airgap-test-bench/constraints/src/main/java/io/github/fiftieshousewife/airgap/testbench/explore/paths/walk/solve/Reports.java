@@ -89,8 +89,14 @@ final class Reports {
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 
+    // The sites that fire, each once however many paths reach it: an edit that only cuts the paths to a site that
+    // still fails ends no error the application reports
     int firingCount(final List<PathTo> paths) {
-        return (int) paths.stream().filter(p -> s.judging.state(p) == State.FIRES).count();
+        return (int) paths.stream()
+                .filter(p -> s.judging.state(p) == State.FIRES)
+                .map(p -> p.getSite().getWhere() + " " + Codes.render(p.getSite().getCode()))
+                .distinct()
+                .count();
     }
 
     static String shape(final Condition c) {
