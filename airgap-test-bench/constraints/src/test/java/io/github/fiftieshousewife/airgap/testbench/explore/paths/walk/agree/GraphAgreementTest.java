@@ -49,7 +49,7 @@ class GraphAgreementTest {
         final Walker w = WalkFixtures.walker();
         final List<PathTo> paths = w.paths(handler.getOwner(), handler.getName(), handler.getDesc());
         final GraphAgreement agreement = new GraphAgreement(HandlerGraph.of(handler, m -> graphOf(w, m)),
-                new Translating(w));
+                new Translating(w), w.outcomes()::catches);
         final List<ExpectedPath> expected = ExpectedPath.inGraph(paths);
         assertAll(
                 () -> assertThat(expected).isNotEmpty(),
@@ -64,7 +64,8 @@ class GraphAgreementTest {
         final List<PathTo> paths = w.paths(handler.getOwner(), handler.getName(), handler.getDesc());
         final HandlerGraph withoutLambdas = HandlerGraph.of(handler, m -> m.getName().startsWith("lambda$") ? null
                 : graphOf(w, m));
-        assertThat(new GraphAgreement(withoutLambdas, new Translating(w)).of(ExpectedPath.inGraph(paths))).isNotEmpty();
+        assertThat(new GraphAgreement(withoutLambdas, new Translating(w), w.outcomes()::catches)
+                .of(ExpectedPath.inGraph(paths))).isNotEmpty();
     }
 
     static MethodRef handler(final Class<?> type, final String name) {

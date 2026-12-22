@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 
 /**
@@ -24,12 +25,18 @@ public final class GraphAgreement {
     private final HandlerGraph graph;
     private final Exits exits;
     private final InCaller inCaller;
+    private final BiPredicate<String, String> catches;
 
-    /** @param inCaller how a called method's condition reads in its caller's terms */
-    public GraphAgreement(final HandlerGraph graph, final InCaller inCaller) {
+    /**
+     * @param inCaller how a called method's condition reads in its caller's terms
+     * @param catches whether a catch block for the first type, null for all, catches the second
+     */
+    public GraphAgreement(final HandlerGraph graph, final InCaller inCaller,
+            final BiPredicate<String, String> catches) {
         this.graph = graph;
-        this.exits = Exits.of(graph);
+        this.exits = Exits.of(graph, catches);
         this.inCaller = inCaller;
+        this.catches = catches;
     }
 
     /** @return whether the graph holds nodes for the site's kind */
@@ -52,6 +59,7 @@ public final class GraphAgreement {
                 .graph(graph)
                 .exits(exits)
                 .inCaller(inCaller)
+                .catches(catches)
                 .holds(oracle)
                 .build()
                 .first(new SiteGoal(p))

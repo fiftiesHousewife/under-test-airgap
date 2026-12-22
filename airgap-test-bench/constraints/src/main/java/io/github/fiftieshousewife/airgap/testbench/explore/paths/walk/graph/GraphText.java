@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -20,9 +21,9 @@ import java.util.stream.Collectors;
 
 /**
  * A handler's graph as text, kept as the graph a walk is expected to read: for each method, a line for its entry and a
- * line for each node, with its place, source line, kind, what it returns or throws, the methods it calls and each
- * edge's condition and the node it leads to. One JSON object a line for each method; files of the same form, such
- * as a node found missing and added by hand, are read together.
+ * line for each node, with its place, source line, kind, what it returns or throws, the methods it calls, each
+ * edge's condition and the node it leads to, and its catch blocks. One JSON object a line for each method; files of
+ * the same form, such as a node found missing and added by hand, are read together.
  */
 public final class GraphText {
 
@@ -94,8 +95,16 @@ public final class GraphText {
                 .stream()
                 .map(GraphText::name)
                 .collect(Collectors.joining(" "));
-        return String.format(Locale.ROOT, "%d line %d %s%s%s [%s]", n.getAt(), n.getLine(), n.getKind(),
-                n.getValue() == null ? "" : " " + n.getValue(), calls.isEmpty() ? "" : " calls " + calls, edges);
+        return String.format(Locale.ROOT, "%d line %d %s%s%s [%s]%s", n.getAt(), n.getLine(), n.getKind(),
+                n.getValue() == null ? "" : " " + n.getValue(), calls.isEmpty() ? "" : " calls " + calls, edges,
+                caught(n));
+    }
+
+    private static String caught(final Node n) {
+        return n.getCatches().isEmpty() ? "" : n.getCatches()
+                .stream()
+                .map(c -> String.format(Locale.ROOT, "%s -> %d", Objects.toString(c.getType(), "any"), c.getTo()))
+                .collect(Collectors.joining(", ", " catches [", "]"));
     }
 
     private static String json(final String method, final Set<String> lines) {

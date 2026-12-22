@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.graph.Applying;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Translating;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
@@ -52,12 +51,7 @@ class GraphRunTest {
         final Walker w = WalkFixtures.walker();
         w.paths(CREATE.getOwner(), CREATE.getName(), CREATE.getDesc());
         final HandlerGraph g = HandlerGraph.of(CREATE, m -> graphOf(w, m));
-        return GraphRun.builder()
-                .graph(g)
-                .exits(Exits.of(g))
-                .inCaller(new Translating(w))
-                .holds(holds)
-                .build()
+        return GraphFixtures.run(w, g, holds)
                 .first(r -> String.valueOf(r.getEnd().getValue()).contains(code));
     }
 

@@ -12,7 +12,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Su
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.TypeHierarchy;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.ErrorMappers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.ExceptionCodes;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.StatusNumbers;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.Outcomes;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
@@ -129,9 +129,9 @@ public final class Walker {
         return summaries.ofRoot(method, depth);
     }
 
-    /** @return the status an exception thrown out of the handler ends a request with; 400 for none, an error list's */
-    public int statusOf(final String exception) {
-        return exception == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(exception);
+    /** @return what an exception thrown does: the blocks that catch it and the status it ends a request with */
+    public Outcomes outcomes() {
+        return new Outcomes(mappers, types);
     }
 
     Term constantField(final String owner, final String constant, final String field) {

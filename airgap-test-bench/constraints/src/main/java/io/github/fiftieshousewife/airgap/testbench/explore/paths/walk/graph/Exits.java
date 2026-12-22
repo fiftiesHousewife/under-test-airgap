@@ -7,12 +7,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 
 /**
  * The ways out of a handler's methods each node can reach: a return, or the type of an exception thrown out of the
  * method, a called method's thrown out of the call. Worked out over every method until none changes, so a method is
- * read once however many call it. An exception a call's caller catches is still counted as thrown out of it.
+ * read once however many call it. An exception a catch block around the throw or the call catches goes on from the
+ * block, and isn't thrown out.
  */
 public final class Exits {
 
@@ -22,15 +24,20 @@ public final class Exits {
     private static final Function<Integer, Set<String>> NONE = ignored -> new TreeSet<>();
 
     private final HandlerGraph graph;
+    private final BiPredicate<String, String> catches;
     private final Map<MethodRef, Map<Integer, Set<String>>> byNode = new HashMap<>();
 
-    private Exits(final HandlerGraph graph) {
+    private Exits(final HandlerGraph graph, final BiPredicate<String, String> catches) {
         this.graph = graph;
+        this.catches = catches;
     }
 
-    /** @return the ways out each node of the handler's methods can reach */
-    public static Exits of(final HandlerGraph graph) {
-        final Exits out = new Exits(graph);
+    /**
+     * @param catches whether a catch block for the first type, null for all, catches the second
+     * @return the ways out each node of the handler's methods can reach
+     */
+    public static Exits of(final HandlerGraph graph, final BiPredicate<String, String> catches) {
+        final Exits out = new Exits(graph, catches);
         boolean changed = true;
         for (int round = 0; changed && round < MOST_ROUNDS; round++) {
             changed = graph.methods()
@@ -80,23 +87,33 @@ public final class Exits {
         if (n.getKind() == NodeKind.RETURN) {
             out.add(RETURNS);
         } else if (n.getKind() == NodeKind.THROW) {
-            out.add(n.thrownType());
+            out.addAll(thrown(m, n, n.thrownType()));
         } else {
             out.addAll(after(m, n));
         }
         return out;
     }
 
-    // A call's ways out are its methods' exceptions, and the nodes after it where any of its methods can return
+    // A call's ways out are its methods' exceptions, and the nodes after it where any of its methods can return, as a
+    // lambda's call the run finds later may
     private Set<String> after(final MethodRef m, final Node n) {
         final Set<String> out = new TreeSet<>();
-        final boolean returns = n.getKind() == NodeKind.GATE || n.getTargets()
+        final boolean returns = n.getKind() == NodeKind.GATE || n.getTargets().isEmpty() || n.getTargets()
                 .stream()
                 .anyMatch(t -> !graph.methods().contains(t) || ofMethod(t).contains(RETURNS));
-        n.getTargets().forEach(t -> ofMethod(t).stream().filter(x -> !RETURNS.equals(x)).forEach(out::add));
+        n.getTargets().forEach(t -> ofMethod(t).stream()
+                .filter(x -> !RETURNS.equals(x))
+                .forEach(x -> out.addAll(thrown(m, n, x))));
         if (returns) {
             n.getEdges().forEach(e -> out.addAll(from(m, e.getTo())));
         }
         return out;
+    }
+
+    // The type thrown out of the node, or where the catch block that catches it goes on to
+    private Set<String> thrown(final MethodRef m, final Node n, final String type) {
+        return Catch.taking(n, type, catches)
+                .map(c -> from(m, c.getTo()))
+                .orElse(Collections.singleton(type));
     }
 }

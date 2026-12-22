@@ -97,7 +97,8 @@ final class NodeReading {
         return LambdaRuns.mayRunALambda(mi.owner) ? lambdaCall(mi, actuals, n) : Optional.empty();
     }
 
-    // A call of a lambda made here, of one given to a library's method, or of a parameter, which the run finds
+    // A call of a lambda made here, of one given to a library's method, or of a parameter through an interface, the
+    // only way a lambda is called, which the run finds
     private static Optional<Node.NodeBuilder> lambdaCall(final MethodInsnNode mi, final Map<Integer, Term> actuals,
             final Node.NodeBuilder n) {
         final boolean isStatic = mi.getOpcode() == Opcodes.INVOKESTATIC;
@@ -110,7 +111,11 @@ final class NodeReading {
         if (given.isPresent()) {
             return Optional.of(into(n, given.get(), LambdaRuns.actuals(given.get(), Collections.emptyList())));
         }
-        return receiver instanceof Param ? Optional.of(n.kind(NodeKind.CALL).actuals(actuals)) : Optional.empty();
+        return isOfParam(mi, receiver) ? Optional.of(n.kind(NodeKind.CALL).actuals(actuals)) : Optional.empty();
+    }
+
+    private static boolean isOfParam(final MethodInsnNode mi, final Term receiver) {
+        return mi.getOpcode() == Opcodes.INVOKEINTERFACE && receiver instanceof Param;
     }
 
     private static Node.NodeBuilder into(final Node.NodeBuilder n, final LambdaOf l, final Map<Integer, Term> as) {

@@ -93,7 +93,7 @@ public final class RowRules {
         return SavedRow.builder()
                 .entity(inCatalog == null ? annotated : inCatalog)
                 .fields(fieldsByColumn(saved))
-                .status(walker.statusOf(saved.get(0).getSite().exception()))
+                .status(walker.outcomes().statusOf(saved.get(0).getSite().exception()))
                 .triggers(triggers(saved))
                 .decided(inCatalog == null ? Decided.FROM_ANNOTATIONS : Decided.FROM_CATALOG)
                 .build()

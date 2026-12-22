@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Flow;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions.CatchBlocks;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayDeque;
@@ -26,6 +27,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LookupSwitchInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.TableSwitchInsnNode;
 
@@ -55,8 +57,23 @@ public final class GraphReading {
         final List<Node> out = new ArrayList<>();
         nodes.forEach((i, n) -> out.addAll(reading.isOrElse(i)
                 ? reading.orElse(i, n, after(i, open, nodes.keySet()))
-                : Collections.singletonList(n.edges(edges(i, open, nodes.keySet())).build())));
+                : Collections.singletonList(withCatches(n.edges(edges(i, open, nodes.keySet())).build(), open,
+                        nodes.keySet()))));
         return new MethodGraph(out, new ArrayList<>(reached(0, open, nodes.keySet())));
+    }
+
+    // A call's or a throw's catch blocks, the innermost first, each going on to the nodes its handler reaches
+    private Node withCatches(final Node n, final Map<Integer, List<Integer>> open, final Set<Integer> nodes) {
+        if (n.getKind() != NodeKind.CALL && n.getKind() != NodeKind.THROW) {
+            return n;
+        }
+        final MethodNode m = flow.method();
+        final List<Catch> out = new ArrayList<>();
+        m.tryCatchBlocks.stream()
+                .filter(t -> CatchBlocks.covers(m, t, n.getAt()))
+                .forEach(t -> reached(m.instructions.indexOf(t.handler), open, nodes)
+                        .forEach(to -> out.add(new Catch(t.type, to))));
+        return out.isEmpty() ? n : n.toBuilder().catches(out).build();
     }
 
     private List<Integer> live() {

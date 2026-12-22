@@ -46,7 +46,7 @@ class HandlerGraphTest {
     @DisplayName("Each side of a gate reaches the ways out after it, a call's exceptions among them")
     void readsTheWaysOutEachSideReaches() {
         final HandlerGraph g = graph();
-        final Exits exits = Exits.of(g);
+        final Exits exits = Exits.of(g, WalkFixtures.walker().outcomes()::catches);
         final Node own = g.graph(AMOUNT).of(NodeKind.GATE).get(0);
         final Node term = g.graph(CREATE).of(NodeKind.GATE).get(0);
         assertAll(

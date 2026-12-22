@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -21,7 +22,8 @@ import lombok.Builder;
  * leaves undecided may go either way, the side that can still reach a return tried first. The first run that stops
  * where the goal says is the route: one stopping at a return or a throw for a solve, one reaching a site for the check
  * against path reading. Each place is visited once with the same calls on the way, so loops end. The body decides a
- * condition where {@code holds} gives TRUE or FALSE; anything else leaves it undecided.
+ * condition where {@code holds} gives TRUE or FALSE; anything else leaves it undecided. A throw goes on from the catch
+ * block that catches it, as {@code catches} says whether a block for the first type, null for all, catches the second.
  */
 @Builder
 public final class GraphRun {
@@ -30,6 +32,7 @@ public final class GraphRun {
     private final Exits exits;
     private final InCaller inCaller;
     private final Function<Condition, Object> holds;
+    private final BiPredicate<String, String> catches;
     @Builder.Default
     private final int mostSteps = 200_000;
     @Builder.Default
@@ -71,6 +74,8 @@ public final class GraphRun {
                 return callNext(s);
             case RETURN:
                 return s.returned(graph);
+            case THROW:
+                return s.caught(graph, catches);
             default:
                 return Collections.emptyList();
         }

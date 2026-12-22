@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Para
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -90,16 +91,25 @@ final class RunState {
 
     // Back in the caller, on from its call; none once the handler returns
     List<RunState> returned(final HandlerGraph graph) {
-        if (calls == null) {
-            return Collections.emptyList();
+        return calls == null ? Collections.emptyList() : outOfCall().after(graph, calls.head.getCall());
+    }
+
+    // On from the catch block that catches what the node throws: one around the throw, then around each call on the
+    // way back out; none where the handler throws it
+    List<RunState> caught(final HandlerGraph graph, final BiPredicate<String, String> catches) {
+        final String type = node.thrownType();
+        for (RunState at = this; at != null; at = at.calls == null ? null : at.outOfCall()) {
+            final Optional<Catch> c = Catch.taking(at.node, type, catches);
+            if (c.isPresent()) {
+                return at.at(graph, c.get().getTo());
+            }
         }
+        return Collections.emptyList();
+    }
+
+    private RunState outOfCall() {
         final Return r = calls.head;
-        return toBuilder().calls(calls.rest)
-                .frames(r.getFrames())
-                .method(r.getCaller())
-                .node(r.getCall())
-                .build()
-                .after(graph, r.getCall());
+        return toBuilder().calls(calls.rest).frames(r.getFrames()).method(r.getCaller()).node(r.getCall()).build();
     }
 
     private RunState called(final Link<Frame> inner) {
