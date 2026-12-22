@@ -243,6 +243,13 @@ in a gate that doesn't read the body with the rows its query found, the query ma
 that ran it calls the repository's method on that line. Next: the explorer gives the run the rows each request's
 queries found, and a gate that reads the body is decided by running its query on H2 with the next body's values.
 
+Agreed, how: each repository gate is supplemented with the query recorded at its call, and the run decides the gate
+by running that query on the stand-in H2, not by reusing the rows the request found, so it reads the database as it
+is now. A lookup that doesn't depend on the body runs with the values recorded; one that does runs with the next
+body's values in place of those the body gave, each bound value matched to the body field that held it. A field of
+the row found, such as its status, is read from the query's columns, each matched to the entity's field by the
+mapping DbRows reads.
+
 #### Parked: reachability across the graph
 
 Agreed: reachability across the graph, as an IFDS problem (interprocedural, finite, distributive, subset), is parked.

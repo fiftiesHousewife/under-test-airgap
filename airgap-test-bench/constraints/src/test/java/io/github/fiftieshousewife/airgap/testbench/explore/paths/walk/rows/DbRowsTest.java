@@ -32,12 +32,12 @@ class DbRowsTest {
     void openAccounts() throws SQLException {
         rows = new DbRows(WalkFixtures::walker);
         rows.open("jdbc:h2:mem:walk-db-rows;DB_CLOSE_DELAY=-1");
-        run(Sql.of("CREATE TABLE {} ({} BIGINT PRIMARY KEY)", ACCOUNTS, Sql.name("ID")), added(7), added(9));
+        run(rows, Sql.of("CREATE TABLE {} ({} BIGINT PRIMARY KEY)", ACCOUNTS, Sql.name("ID")), added(7), added(9));
     }
 
     @AfterEach
     void closeAccounts() throws SQLException {
-        run(Sql.of("DROP TABLE {}", ACCOUNTS));
+        run(rows, Sql.of("DROP TABLE {}", ACCOUNTS));
         rows.close();
     }
 
@@ -57,7 +57,7 @@ class DbRowsTest {
     @DisplayName("A row made after one solve is offered in the next")
     void offersARowMadeAfterAnEarlierSolve() throws SQLException {
         idsOfferedBy(Accounts.AccountRepository.class);
-        run(added(11));
+        run(rows, added(11));
         rows.idsByTable.clear();
         assertThat(idsOfferedBy(Accounts.AccountRepository.class)).containsExactly(7L, 9L, 11L);
     }
@@ -94,8 +94,8 @@ class DbRowsTest {
 
     @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC", "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"},
             justification = "Test code: each statement is built by Sql from constants")
-    private void run(final Sql... statements) throws SQLException {
-        try (Statement s = rows.db.createStatement()) {
+    static void run(final DbRows on, final Sql... statements) throws SQLException {
+        try (Statement s = on.db.createStatement()) {
             for (final Sql sql : statements) {
                 s.execute(sql.toString());
             }

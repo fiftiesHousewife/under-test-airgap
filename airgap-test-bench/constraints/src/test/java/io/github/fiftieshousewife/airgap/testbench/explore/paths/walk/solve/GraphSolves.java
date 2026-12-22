@@ -10,15 +10,12 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Choi
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.RowsFound;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.FoundRows;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.RecordedRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.objectweb.asm.Type;
 
@@ -28,25 +25,23 @@ final class GraphSolves {
     }
 
     static List<Choice> chosen(final Object handler, final String name, final String start) {
-        return chosen(new Asked(handler, name, start), handler, ignoredWalker -> RowsFound.NONE_RECORDED);
+        return chosen(new Asked(handler, name, start), handler, RowsFound.NONE_RECORDED);
     }
 
-    // As chosen, each repository call answered with the rows the queries given found
-    static List<Choice> chosen(final Object handler, final String start, final List<FoundRows> found) {
-        return chosen(new Asked(handler, "create", start), handler, w -> new RecordedRows(w, found));
+    // As chosen, each repository call answered with the rows given
+    static List<Choice> chosenWith(final Object handler, final String start, final RowsFound found) {
+        return chosen(new Asked(handler, "create", start), handler, found);
     }
 
     // As chosen, judging only what needs no application running: no handler object, and no call of its classes
     static List<Choice> offline(final Object handler, final String name, final String start) {
-        return chosen(new Asked(handler, name, start), null, ignoredWalker -> RowsFound.NONE_RECORDED);
+        return chosen(new Asked(handler, name, start), null, RowsFound.NONE_RECORDED);
     }
 
-    private static synchronized List<Choice> chosen(final Asked asked, final Object self,
-            final Function<Walker, RowsFound> rows) {
+    private static synchronized List<Choice> chosen(final Asked asked, final Object self, final RowsFound found) {
         final Walker w = WalkFixtures.walker();
         final Solve solve = solve(w, asked, self);
         final HandlerGraph g = GraphFixtures.graphRead(w, asked.ref());
-        final RowsFound found = rows.apply(w);
         return BodyChoice.builder()
                 .runs(holds -> GraphFixtures.runOver(w, g)
                         .holds(holds)
