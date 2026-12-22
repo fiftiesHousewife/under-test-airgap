@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.DeferredCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.LambdaRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -69,12 +70,6 @@ final class LambdaUse {
                 .filter(j -> w.m.instructions.get(j) instanceof MethodInsnNode && w.flow.isLive(j));
     }
 
-    // A call through a functional interface may run a lambda passed in; a collection's or a JSON value's never does
-    static boolean mayRunALambda(final String owner) {
-        return owner.startsWith("java/util/function/")
-                || !owner.startsWith("java/util/") && !owner.startsWith("com/google/gson/");
-    }
-
     // The item a lambda made here is given, where a stream or a list of the body's items runs it
     Optional<Term> itemOf(final int i, final Handle h) {
         return callsAfter(i).filter(j -> passes(j, h))
@@ -128,21 +123,11 @@ final class LambdaUse {
 
     private boolean isOrElse(final int j) {
         final AbstractInsnNode in = w.m.instructions.get(j);
-        return in instanceof MethodInsnNode && w.flow.isLive(j) && isOrElse(((MethodInsnNode) in).name);
-    }
-
-    private static boolean isOrElse(final String name) {
-        return "orElseThrow".equals(name) || "orElseGet".equals(name);
+        return in instanceof MethodInsnNode && w.flow.isLive(j)
+                && LambdaRuns.isOrElse(((MethodInsnNode) in).owner, ((MethodInsnNode) in).name);
     }
 
     private Condition isEmpty(final int j) {
-        final CallTo empty = CallTo.builder()
-                .owner(((MethodInsnNode) w.m.instructions.get(j)).owner)
-                .name("isEmpty")
-                .descriptor("()Z")
-                .receiver(w.values.top(j, 1))
-                .arguments(Collections.emptyList())
-                .build();
-        return new Condition("==", empty, new Const(1));
+        return LambdaRuns.isEmpty(((MethodInsnNode) w.m.instructions.get(j)).owner, w.values.top(j, 1), true);
     }
 }

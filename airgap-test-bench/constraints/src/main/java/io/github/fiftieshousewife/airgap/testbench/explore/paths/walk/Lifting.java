@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Me
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.DeferredCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.LambdaRuns;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
@@ -54,7 +55,7 @@ final class Lifting {
             runLambda(w.reaching.reach(i), (LambdaOf) recv, as);
             return true;
         }
-        if (!Receivers.onParameters(recv, 0) || !LambdaUse.mayRunALambda(mi.owner)) {
+        if (!Receivers.onParameters(recv, 0) || !LambdaRuns.mayRunALambda(mi.owner)) {
             return false;
         }
         lambdas.firstWays(w.reaching.reach(i))

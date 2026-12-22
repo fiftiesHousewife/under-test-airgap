@@ -1,0 +1,145 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import lombok.Builder;
+
+/**
+ * Runs a body over a handler's graph: from the handler's first node, each gate takes the edge whose condition, in the
+ * handler's terms, holds; a call goes into the method it runs and comes back to the node after it. A gate the body
+ * leaves undecided may go either way, the side that can still reach a return tried first. The first run that stops
+ * where the goal says is the route: one stopping at a return or a throw for a solve, one reaching a site for the check
+ * against path reading. Each place is visited once with the same calls on the way, so loops end. The body decides a
+ * condition where {@code holds} gives TRUE or FALSE; anything else leaves it undecided.
+ */
+@Builder
+public final class GraphRun {
+
+    private final HandlerGraph graph;
+    private final Exits exits;
+    private final InCaller inCaller;
+    private final Function<Condition, Object> holds;
+    @Builder.Default
+    private final int mostSteps = 200_000;
+    @Builder.Default
+    private final int deepest = 40;
+
+    /**
+     * @param goal whether a run may stop at the place it has reached, given the route so far
+     * @return the first route the goal accepts, or none within the steps allowed
+     */
+    public Optional<Route> first(final Predicate<Route> goal) {
+        final Deque<RunState> todo = new ArrayDeque<>();
+        final Set<String> seen = new HashSet<>();
+        pushInTurn(todo, seen, RunState.starts(graph));
+        for (int step = 0; step < mostSteps && !todo.isEmpty(); step++) {
+            final RunState s = todo.pop();
+            final Route r = s.route();
+            if (goal.test(r)) {
+                return Optional.of(r);
+            }
+            pushInTurn(todo, seen, next(s));
+        }
+        return Optional.empty();
+    }
+
+    // Each place not met before, the preferred first: pushed last, so it is popped first
+    private static void pushInTurn(final Deque<RunState> todo, final Set<String> seen, final List<RunState> next) {
+        for (int k = next.size() - 1; k >= 0; k--) {
+            if (seen.add(next.get(k).key())) {
+                todo.push(next.get(k));
+            }
+        }
+    }
+
+    private List<RunState> next(final RunState s) {
+        switch (s.getNode().getKind()) {
+            case GATE:
+                return gateNext(s);
+            case CALL:
+                return callNext(s);
+            case RETURN:
+                return s.returned(graph);
+            default:
+                return Collections.emptyList();
+        }
+    }
+
+    // Into each method the call runs that has a graph, or the lambda its receiver holds; past it where none is found
+    private List<RunState> callNext(final RunState s) {
+        if (s.depth() >= deepest) {
+            return s.after(graph, s.getNode());
+        }
+        final List<RunState> into = s.getNode().getTargets().isEmpty() ? s.intoLambda(graph, inCaller)
+                : s.getNode()
+                        .getTargets()
+                        .stream()
+                        .filter(t -> !graph.graph(t).getNodes().isEmpty())
+                        .flatMap(t -> s.into(graph, t).stream())
+                        .collect(Collectors.toList());
+        return into.isEmpty() ? s.after(graph, s.getNode()) : into;
+    }
+
+    // The edge whose condition holds; else each edge not ruled out, those that can still reach a return first
+    private List<RunState> gateNext(final RunState s) {
+        final List<Passed> sides = s.getNode()
+                .getEdges()
+                .stream()
+                .map(e -> side(s, e))
+                .collect(Collectors.toList());
+        final List<Object> held = sides.stream()
+                .map(p -> held(p.getInHandler()))
+                .collect(Collectors.toList());
+        final int taken = held.indexOf(Boolean.TRUE);
+        if (taken >= 0) {
+            return s.through(graph, sides.get(taken).toBuilder().decided(true).build());
+        }
+        return open(s, sides, held);
+    }
+
+    private List<RunState> open(final RunState s, final List<Passed> sides, final List<Object> held) {
+        final List<Passed> left = new ArrayList<>();
+        for (int k = 0; k < sides.size(); k++) {
+            if (!Boolean.FALSE.equals(held.get(k))) {
+                left.add(reachesReturn(s.getMethod(), sides.get(k).getTaken()) ? 0 : left.size(), sides.get(k));
+            }
+        }
+        final boolean only = left.size() == 1;
+        return left.stream()
+                .flatMap(p -> s.through(graph, p.toBuilder().decided(only).build()).stream())
+                .collect(Collectors.toList());
+    }
+
+    private boolean reachesReturn(final MethodRef m, final Edge e) {
+        return exits.from(m, e.getTo()).contains(Exits.RETURNS);
+    }
+
+    // TRUE or FALSE where the body decides the condition, anything else where it doesn't
+    private Object held(final Condition c) {
+        try {
+            return holds.apply(c);
+        } catch (RuntimeException undecided) {
+            return undecided;
+        }
+    }
+
+    private Passed side(final RunState s, final Edge e) {
+        return Passed.builder()
+                .method(s.getMethod())
+                .gate(s.getNode())
+                .taken(e)
+                .inHandler(s.inHandler(e.getWhen(), inCaller))
+                .build();
+    }
+}

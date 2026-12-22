@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The graphs of the methods a handler reaches through the calls in them, each method's once, and for each method the
@@ -42,9 +43,12 @@ public final class HandlerGraph {
         return out;
     }
 
+    // The methods the call runs, and a lambda it passes on, which the method it calls may run
     private void follow(final MethodRef caller, final Node call, final Deque<MethodRef> todo) {
-        call.getTargets()
-                .stream()
+        Stream.concat(call.getTargets().stream(), LambdaRuns.given(call.getActuals())
+                        .map(LambdaRuns::method)
+                        .map(Stream::of)
+                        .orElseGet(Stream::empty))
                 .filter(t -> !t.equals(root) && !reachedBy.containsKey(t))
                 .forEach(t -> {
                     reachedBy.put(t, new CallStep(caller, call));

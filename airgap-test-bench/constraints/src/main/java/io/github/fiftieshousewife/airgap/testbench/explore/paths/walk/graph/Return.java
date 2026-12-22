@@ -1,0 +1,12 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import lombok.Value;
+
+// Where a run goes back to once a call returns: the method, its call and the frames it had there
+@Value
+class Return {
+    MethodRef caller;
+    Node call;
+    Link<Frame> frames;
+}

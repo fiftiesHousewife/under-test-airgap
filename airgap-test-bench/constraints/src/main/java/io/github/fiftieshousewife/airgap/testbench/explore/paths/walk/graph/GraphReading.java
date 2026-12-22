@@ -12,7 +12,6 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -38,23 +37,26 @@ import org.objectweb.asm.tree.TableSwitchInsnNode;
 @Builder
 public final class GraphReading {
 
-    private final Flow flow;
-    private final BiFunction<Integer, Integer, Condition> side;
-    private final Predicate<Condition> never;
-    private final IntFunction<Term> top;
-    private final BiFunction<Integer, MethodInsnNode, Map<Integer, Term>> actuals;
-    private final Function<MethodInsnNode, List<MethodRef>> targets;
-    private final IntUnaryOperator line;
+    final Flow flow;
+    final BiFunction<Integer, Integer, Condition> side;
+    final Predicate<Condition> never;
+    final IntFunction<Term> top;
+    final BiFunction<Integer, MethodInsnNode, Map<Integer, Term>> actuals;
+    final Function<MethodInsnNode, List<MethodRef>> targets;
+    final IntUnaryOperator line;
 
     /** @return the method's graph */
     public MethodGraph read() {
         final Map<Integer, List<Integer>> open = openSides();
+        final NodeReading reading = new NodeReading(this);
         final Map<Integer, Node.NodeBuilder> nodes = new TreeMap<>();
-        live().forEach(i -> node(i, open).ifPresent(n -> nodes.put(i, n)));
-        return new MethodGraph(nodes.entrySet()
-                .stream()
-                .map(e -> e.getValue().edges(edges(e.getKey(), open, nodes.keySet())).build())
-                .collect(Collectors.toList()), new ArrayList<>(reached(0, open, nodes.keySet())));
+        live().forEach(i -> reading.node(i, open.containsKey(i) && open.get(i).size() > 1)
+                .ifPresent(n -> nodes.put(i, n)));
+        final List<Node> out = new ArrayList<>();
+        nodes.forEach((i, n) -> out.addAll(reading.isOrElse(i)
+                ? reading.orElse(i, n, after(i, open, nodes.keySet()))
+                : Collections.singletonList(n.edges(edges(i, open, nodes.keySet())).build())));
+        return new MethodGraph(out, new ArrayList<>(reached(0, open, nodes.keySet())));
     }
 
     private List<Integer> live() {
@@ -79,33 +81,10 @@ public final class GraphReading {
         return out;
     }
 
-    private Optional<Node.NodeBuilder> node(final int i, final Map<Integer, List<Integer>> open) {
-        final AbstractInsnNode in = insn(i);
-        final Node.NodeBuilder n = Node.builder()
-                .at(i)
-                .line(line.applyAsInt(i))
-                .targets(Collections.emptyList())
-                .actuals(Collections.emptyMap());
-        if (open.containsKey(i)) {
-            return open.get(i).size() > 1 ? Optional.of(n.kind(NodeKind.GATE)) : Optional.empty();
-        }
-        return in instanceof MethodInsnNode ? call(i, (MethodInsnNode) in, n) : outcome(i, in.getOpcode(), n);
-    }
-
-    private Optional<Node.NodeBuilder> call(final int i, final MethodInsnNode mi, final Node.NodeBuilder n) {
-        final List<MethodRef> ts = targets.apply(mi);
-        return ts.isEmpty() ? Optional.empty()
-                : Optional.of(n.kind(NodeKind.CALL).targets(ts).actuals(actuals.apply(i, mi)));
-    }
-
-    private Optional<Node.NodeBuilder> outcome(final int i, final int op, final Node.NodeBuilder n) {
-        if (op == Opcodes.ATHROW) {
-            return Optional.of(n.kind(NodeKind.THROW).value(top.apply(i)));
-        }
-        if (op >= Opcodes.IRETURN && op <= Opcodes.ARETURN) {
-            return Optional.of(n.kind(NodeKind.RETURN).value(top.apply(i)));
-        }
-        return op == Opcodes.RETURN ? Optional.of(n.kind(NodeKind.RETURN)) : Optional.empty();
+    private Set<Integer> after(final int i, final Map<Integer, List<Integer>> open, final Set<Integer> nodes) {
+        final Set<Integer> out = new TreeSet<>();
+        flow.successors(i).forEach(s -> out.addAll(reached(s, open, nodes)));
+        return out;
     }
 
     private List<Edge> edges(final int i, final Map<Integer, List<Integer>> open, final Set<Integer> nodes) {
