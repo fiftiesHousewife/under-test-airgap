@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.BodyRoots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
 import java.util.List;
 import java.util.Map;
@@ -44,10 +45,9 @@ final class Evaluating {
         }
     }
 
-    // For the walk to a return: a condition on the body given, a check on each key holding where each key passes it,
-    // and a loop over the keys entered where there are any
+    // For the walk to a return: a condition on the body given, a key-wise check, or a loop over the keys entered
     Object judgedOn(final Map<String, Object> body, final Condition c) {
-        return on(body, () -> onKeys(c));
+        return on(body, () -> kinds.rootedAt(BodyRoots.of(c), () -> onKeys(c)));
     }
 
     private Object onKeys(final Condition c) {

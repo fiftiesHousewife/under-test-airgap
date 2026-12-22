@@ -89,20 +89,16 @@ class FailingCallsTest {
     }
 
     private static String gateBefore(final MethodRef handler, final String thrown) {
-        final Walker w = WalkFixtures.walker();
-        return ending(GraphFixtures.run(w, GraphFixtures.graphRead(w, handler), c -> c), thrown)
-                .map(FailingCallsTest::lastGate)
+        return GraphFixtures.gateBefore(handler, thrown)
+                .map(Condition::toString)
                 .orElse("no route to " + thrown);
     }
 
     private static String lastGate(final Route r) {
-        return r.getGates()
-                .get(r.getGates().size() - 1)
-                .getInHandler()
-                .toString();
+        return GraphFixtures.lastGate(r).toString();
     }
 
     private static Optional<Route> ending(final GraphRun run, final String thrown) {
-        return run.first(r -> r.getEnd().getKind() == NodeKind.THROW && thrown.equals(r.getEnd().thrownType()));
+        return GraphFixtures.ending(run, thrown);
     }
 }

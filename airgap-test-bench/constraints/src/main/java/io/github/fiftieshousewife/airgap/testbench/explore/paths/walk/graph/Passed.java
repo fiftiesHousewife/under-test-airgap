@@ -3,11 +3,14 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import lombok.Builder;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.Value;
 
 /**
- * A gate a run passed: where it is, the edge taken, that edge's condition in the handler's terms, and whether the
- * body decided it or the run chose it.
+ * A gate a run passed: where it is, the edge taken, that edge's condition in the handler's terms, whether the body
+ * decided it or the run chose it, and the call of its method it was passed in, which two calls of the method don't
+ * share.
  */
 @Value
 @Builder(toBuilder = true)
@@ -17,4 +20,7 @@ public class Passed {
     Edge taken;
     Condition inHandler;
     boolean decided;
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    Object call;
 }

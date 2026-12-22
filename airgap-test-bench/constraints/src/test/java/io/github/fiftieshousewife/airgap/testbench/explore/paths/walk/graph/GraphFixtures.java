@@ -1,10 +1,12 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Translating;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import java.util.Optional;
 import java.util.function.Function;
 
 public final class GraphFixtures {
@@ -28,5 +30,21 @@ public final class GraphFixtures {
                 .inCaller(new Translating(w))
                 .holds(holds)
                 .build();
+    }
+
+    // The last gate on the first route to a throw of the type, every condition left open
+    public static Optional<Condition> gateBefore(final MethodRef handler, final String thrown) {
+        final Walker w = WalkFixtures.walker();
+        return ending(run(w, graphRead(w, handler), c -> c), thrown).map(GraphFixtures::lastGate);
+    }
+
+    static Condition lastGate(final Route r) {
+        return r.getGates()
+                .get(r.getGates().size() - 1)
+                .getInHandler();
+    }
+
+    static Optional<Route> ending(final GraphRun run, final String thrown) {
+        return run.first(r -> r.getEnd().getKind() == NodeKind.THROW && thrown.equals(r.getEnd().thrownType()));
     }
 }

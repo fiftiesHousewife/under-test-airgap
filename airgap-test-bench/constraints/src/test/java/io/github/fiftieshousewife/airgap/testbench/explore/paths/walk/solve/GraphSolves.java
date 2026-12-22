@@ -9,6 +9,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Choice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Collections;
 import java.util.List;
@@ -21,26 +23,52 @@ final class GraphSolves {
     private GraphSolves() {
     }
 
-    @SuppressWarnings("unchecked")
-    static synchronized List<Choice> chosen(final Object handler, final String name, final String start) {
+    static List<Choice> chosen(final Object handler, final String name, final String start) {
+        return chosen(new Asked(handler, name, start), handler);
+    }
+
+    // As chosen, judging only what needs no application running: no handler object, and no call of its classes
+    static List<Choice> offline(final Object handler, final String name, final String start) {
+        return chosen(new Asked(handler, name, start), null);
+    }
+
+    private static synchronized List<Choice> chosen(final Asked asked, final Object self) {
         final Walker w = WalkFixtures.walker();
-        final MethodRef ref = new MethodRef(Type.getInternalName(handler.getClass()), name, InAppSolves.TEXT_HANDLER);
-        final Solve solve = new Solve(new InAppSolver(w), HandlerCall.builder()
-                .app(GraphSolves.class.getClassLoader())
-                .self(handler)
-                .realArgs(Collections.singletonMap(1, start))
-                .build(), Sessions.DISCARDED);
-        solve.forgetEarlierSolves();
-        solve.bodyAt = solve.bodySlot(ref.getOwner(), name, InAppSolves.TEXT_HANDLER);
-        solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(start);
-        solve.exampleBody = solve.body;
-        final HandlerGraph g = GraphFixtures.graphRead(w, ref);
+        final Solve solve = solve(w, asked, self);
+        final HandlerGraph g = GraphFixtures.graphRead(w, asked.ref());
         return BodyChoice.builder()
                 .runs(holds -> GraphFixtures.run(w, g, holds))
-                .judge(solve.evaluating::judgedOn)
+                .judge(self == null
+                        ? (b, c) -> isOffline(w, c) ? solve.evaluating.judgedOn(b, c) : c
+                        : solve.evaluating::judgedOn)
                 .edits(solve.edits::toHold)
                 .build()
                 .chosen(solve.body);
+    }
+
+    private static boolean isOffline(final Walker w, final Condition c) {
+        return Offline.decides(c, owner -> w.node(owner) != null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Solve solve(final Walker w, final Asked asked, final Object self) {
+        final Solve solve = new Solve(new InAppSolver(w), HandlerCall.builder()
+                .app(GraphSolves.class.getClassLoader())
+                .self(self)
+                .realArgs(Collections.singletonMap(1, asked.start()))
+                .build(), Sessions.DISCARDED);
+        solve.forgetEarlierSolves();
+        solve.bodyAt = solve.bodySlot(asked.ref().getOwner(), asked.name(), InAppSolves.TEXT_HANDLER);
+        solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(asked.start());
+        solve.exampleBody = solve.body;
+        return solve;
+    }
+
+    private record Asked(Object handler, String name, String start) {
+
+        MethodRef ref() {
+            return new MethodRef(Type.getInternalName(handler.getClass()), name, InAppSolves.TEXT_HANDLER);
+        }
     }
 
     // Each body the walk says returns, sent to the handler: what it threw, or "returned"

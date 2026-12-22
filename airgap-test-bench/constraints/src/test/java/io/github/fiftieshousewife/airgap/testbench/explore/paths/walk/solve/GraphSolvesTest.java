@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBod
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Validated;
 import org.junit.jupiter.api.DisplayName;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,14 @@ class GraphSolvesTest {
     void choosesABodyForEachWayPastTwoChecks() {
         assertThat(GraphSolves.bodies(GraphSolves.chosen(new Ordered(), "create", "{\"a\":1,\"b\":0,\"c\":0}")))
                 .containsExactly("{\"a\":2,\"b\":2,\"c\":0}", "{\"a\":2,\"b\":1,\"c\":1}");
+    }
+
+    @Test
+    @DisplayName("Offline, a value kept in a fluent builder's field and a constant compared with a field are judged")
+    void judgesABuildersFieldAndAConstantOffline() {
+        assertThat(GraphSolves.bodies(GraphSolves.offline(new Validated(), "create",
+                "{\"fixedLength\":0,\"strategy\":\"other\"}"))).containsExactly(
+                "{}", "{\"strategy\":\"other\"}", "{\"fixedLength\":1,\"strategy\":\"advanced-allocation\"}");
     }
 
     @ParameterizedTest

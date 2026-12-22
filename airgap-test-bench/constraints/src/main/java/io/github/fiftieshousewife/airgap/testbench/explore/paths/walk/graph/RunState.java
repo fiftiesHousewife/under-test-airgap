@@ -23,6 +23,7 @@ import lombok.Getter;
 @Builder(toBuilder = true)
 final class RunState {
 
+    @Getter(AccessLevel.PACKAGE)
     private final Link<Return> calls;
     private final Link<Frame> frames;
     @Getter(AccessLevel.PACKAGE)
@@ -45,18 +46,15 @@ final class RunState {
         for (Link<Return> c = calls; c != null; c = c.rest) {
             out.append(c.head.getCaller()).append('@').append(c.head.getCall().getAt()).append('>');
         }
-        return out.append(method)
-                .append('@')
-                .append(node.getAt())
-                .append(takenHere().isEmpty() ? "" : "#again")
-                .toString();
+        final String again = takenHere().isEmpty() ? "" : "#again";
+        return out.append(method).append('@').append(node.getAt()).append(again).toString();
     }
 
-    // The edges this run took before at the gate it is at, in the same method: none but on a way round a loop
+    // The edges this run took before at the gate it is at, in the same call: none but on a way round a loop
     Set<Edge> takenHere() {
         final Set<Edge> out = new HashSet<>();
         for (Link<Passed> p = passed; p != null; p = p.rest) {
-            if (p.head.getGate() == node && p.head.getMethod().equals(method)) {
+            if (p.head.getGate() == node && p.head.getCall() == calls) {
                 out.add(p.head.getTaken());
             }
         }

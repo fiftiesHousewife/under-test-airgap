@@ -18,11 +18,11 @@ import lombok.Builder;
 /**
  * Runs a body over a handler's graph: from the handler's first node, each gate takes the edge whose condition, in the
  * handler's terms, holds; a call goes into the method it runs and comes back to the node after it. A gate the body
- * leaves undecided may go either way, the side that can still reach a return tried first. The first run that stops
- * where the goal says is the route. Each place is visited once with the same calls on the way, so loops end. The body
- * decides a condition where {@code holds} gives TRUE or FALSE, after a check against null its terms decide alone. A
- * throw goes on from the catch block that catches it, as {@code catches} says whether a block for the first type,
- * null for all, catches the second.
+ * leaves undecided may go either way, the side that can still reach a return, or the exception {@code toward} names,
+ * first. The first run that stops where the goal says is the route. Each place is visited once with the same calls on
+ * the way, so loops end. The body decides a condition where {@code holds} gives TRUE or FALSE, after a check against
+ * null its terms decide alone. A throw goes on from the catch block that catches it, as {@code catches} says whether
+ * a block for the first type, null for all, catches the second.
  */
 @Builder
 public final class GraphRun {
@@ -36,6 +36,8 @@ public final class GraphRun {
     private final int mostSteps = 200_000;
     @Builder.Default
     private final int deepest = 40;
+    @Builder.Default
+    private final String toward = Exits.RETURNS;
 
     /** @return the first route the goal, given the route so far, accepts, or none within the steps allowed */
     public Optional<Route> first(final Predicate<Route> goal) {
@@ -126,9 +128,8 @@ public final class GraphRun {
         final List<Passed> left = new ArrayList<>();
         for (int k = 0; k < sides.size(); k++) {
             if (!Boolean.FALSE.equals(held.get(k))) {
-                final boolean returns = exits.from(s.getMethod(), sides.get(k).getTaken().getTo())
-                        .contains(Exits.RETURNS);
-                left.add(returns ? 0 : left.size(), sides.get(k));
+                final boolean ahead = exits.from(s.getMethod(), sides.get(k).getTaken().getTo()).contains(toward);
+                left.add(ahead ? 0 : left.size(), sides.get(k));
             }
         }
         final boolean only = left.size() == 1;
@@ -143,6 +144,7 @@ public final class GraphRun {
                 .gate(s.getNode())
                 .taken(e)
                 .inHandler(s.inHandler(e.getWhen(), inCaller))
+                .call(s.getCalls())
                 .build();
     }
 }
