@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
@@ -105,6 +106,7 @@ final class MethodWalk {
                         : Collections.emptyList())
                 .line(values::line)
                 .nullable(sites::mayBeAbsent)
+                .failure(typed::failure)
                 .build()
                 .read();
     }
@@ -137,14 +139,10 @@ final class MethodWalk {
     }
 
     // A method of a class, as the walk reads it
+    @RequiredArgsConstructor
     static final class Walked {
 
         final String owner;
         final MethodNode method;
-
-        Walked(final String owner, final MethodNode method) {
-            this.owner = owner;
-            this.method = method;
-        }
     }
 }

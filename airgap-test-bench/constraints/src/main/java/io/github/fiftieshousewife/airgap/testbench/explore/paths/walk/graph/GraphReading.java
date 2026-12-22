@@ -39,6 +39,7 @@ public final class GraphReading {
     final Function<MethodInsnNode, List<MethodRef>> targets;
     final IntUnaryOperator line;
     final Predicate<Term> nullable;
+    final BiFunction<Integer, MethodInsnNode, Failure> failure;
 
     /** @return the method's graph */
     public MethodGraph read() {
@@ -47,13 +48,13 @@ public final class GraphReading {
         final Map<Integer, Node.NodeBuilder> nodes = new TreeMap<>();
         live().forEach(i -> reading.node(i, open.containsKey(i) && open.get(i).size() > 1)
                 .ifPresent(n -> nodes.put(i, n)));
-        final Map<Integer, Term> nullable = NullUses.of(this, live());
+        final Map<Integer, List<Failure>> failing = FailingCalls.of(this, live());
         final Set<Integer> places = new TreeSet<>(nodes.keySet());
-        places.addAll(nullable.keySet());
+        places.addAll(failing.keySet());
         final Places at = new Places(this, open, places);
-        final NullUses nulls = new NullUses(this, at);
+        final FailingCalls calls = new FailingCalls(this, at);
         final List<Node> out = new ArrayList<>();
-        places.forEach(i -> out.addAll(nullable.containsKey(i) ? nulls.around(i, nullable.get(i), nodes.get(i))
+        places.forEach(i -> out.addAll(failing.containsKey(i) ? calls.around(i, failing.get(i), nodes.get(i))
                 : reading.at(i, nodes.get(i), at)));
         return new MethodGraph(out, new ArrayList<>(at.reached(0)));
     }

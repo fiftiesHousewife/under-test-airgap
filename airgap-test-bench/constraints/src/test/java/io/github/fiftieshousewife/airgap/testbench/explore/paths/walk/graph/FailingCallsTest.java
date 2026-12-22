@@ -14,7 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
-class NullUsesTest {
+class FailingCallsTest {
 
     private static final MethodRef CREATE = new MethodRef(Type.getInternalName(Applying.class), "create",
             "(Ljava/lang/String;)V");
@@ -36,9 +36,22 @@ class NullUsesTest {
                 () -> assertThat(nullUse(w, g, everyMember)).isEmpty());
     }
 
+    @Test
+    @DisplayName("A member read as a number fails with a number format exception where it isn't one, past a gate on it")
+    void throwsANumberFormatExceptionWhereAMemberIsNoNumber() {
+        final Walker w = WalkFixtures.walker();
+        final Optional<Route> notNumber = ending(GraphFixtures.run(w, GraphFixtures.graphRead(w, CREATE), c -> c),
+                "java/lang/NumberFormatException");
+        assertThat(notNumber).hasValueSatisfying(r -> assertThat(r.getGates().get(r.getGates().size() - 1)
+                .getInHandler().toString()).contains("not number", "body["));
+    }
+
     private static Optional<Route> nullUse(final Walker w, final HandlerGraph g,
             final Function<Condition, Object> holds) {
-        return GraphFixtures.run(w, g, holds)
-                .first(r -> r.getEnd().getKind() == NodeKind.THROW && NULL_POINTER.equals(r.getEnd().thrownType()));
+        return ending(GraphFixtures.run(w, g, holds), NULL_POINTER);
+    }
+
+    private static Optional<Route> ending(final GraphRun run, final String thrown) {
+        return run.first(r -> r.getEnd().getKind() == NodeKind.THROW && thrown.equals(r.getEnd().thrownType()));
     }
 }

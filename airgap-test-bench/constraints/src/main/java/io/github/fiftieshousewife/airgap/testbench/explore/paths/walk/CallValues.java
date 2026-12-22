@@ -144,7 +144,7 @@ final class CallValues {
         return getter ? w.fields.ownField(c.name().substring(PERSISTENCE_GET.length()), c.receiver) : null;
     }
 
-    private static boolean isItem(final Term t) {
+    static boolean isItem(final Term t) {
         return t instanceof BodyRead || t instanceof FirstItem;
     }
 }

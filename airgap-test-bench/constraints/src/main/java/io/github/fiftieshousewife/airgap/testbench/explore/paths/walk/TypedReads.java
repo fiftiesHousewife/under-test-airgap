@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Failure;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -11,6 +12,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.objectweb.asm.tree.MethodInsnNode;
 
 // The reads of the request's body as a JSON type, each a site reached when the value is of another type
 final class TypedReads {
@@ -24,6 +26,26 @@ final class TypedReads {
 
     void add(final int at, final String type, final Term read) {
         reads.putIfAbsent(at, new SimpleImmutableEntry<>(type, read));
+    }
+
+    // A read of a body's member as a JSON type, failing where the member is of another: a number's with a number
+    // format exception, an object's or an array's with an illegal state exception, as Gson's do
+    Failure failure(final int i, final MethodInsnNode mi) {
+        final String type = CallValues.TYPED.get(mi.name);
+        if (type == null) {
+            return null;
+        }
+        final Invocation c = new Invocation(w.values, i, mi);
+        if (!isTypedRead(c)) {
+            return null;
+        }
+        return new Failure(new Condition("not " + type, c.receiver, null),
+                new Condition("is " + type, c.receiver, null),
+                "number".equals(type) ? "java/lang/NumberFormatException" : "java/lang/IllegalStateException");
+    }
+
+    private static boolean isTypedRead(final Invocation c) {
+        return c.hasNoArguments() && CallValues.isItem(c.receiver) && c.isJson();
     }
 
     void addSites() {
