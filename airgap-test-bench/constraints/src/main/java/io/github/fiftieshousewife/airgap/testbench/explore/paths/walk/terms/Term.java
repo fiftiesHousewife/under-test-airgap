@@ -2,7 +2,10 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -21,6 +24,7 @@ public abstract class Term implements Serializable {
     private transient Set<Integer> slotsFound;
     private transient Term cutDownTerm;
     private transient Boolean unknownHeld;
+    private transient Boolean eachKeyRead;
 
     // The term read from a file, as the one object of the terms equal to it
     protected final Object readResolve() {
@@ -41,6 +45,28 @@ public abstract class Term implements Serializable {
             unknownHeld = Terms.within(this).anyMatch(Unknown.class::isInstance);
         }
         return unknownHeld;
+    }
+
+    /** @return whether it reads each of the body's keys, itself or any part, found once from its parts' answers */
+    public final boolean readsEachKey() {
+        if (eachKeyRead == null) {
+            eachKeyRead = this instanceof EachKey || readParts().stream().anyMatch(Term::readsEachKey);
+        }
+        return eachKeyRead;
+    }
+
+    // Its direct parts, a shared term's being the values it is given, as the body's fields are read from them
+    private List<Term> readParts() {
+        final List<Term> parts = new ArrayList<>();
+        if (this instanceof Shared) {
+            final Map<Integer, Term> env = ((Shared) this).getEnv();
+            return env == null ? parts : new ArrayList<>(env.values());
+        }
+        withParts(p -> {
+            parts.add(p);
+            return p;
+        });
+        return parts;
     }
 
     /** @return the body's fields it reads, found once */

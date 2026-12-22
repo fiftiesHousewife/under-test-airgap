@@ -216,6 +216,13 @@ request. Where it fails, the exception the agent records for that request, by it
 from, names the throw in the graph, and the gate before it is the condition to edit the body for, before the body is
 sent again. A gate on a row no table holds is a prerequisite, made through the API by the create of that table first.
 
+Agreed: the run puts a called method's gate into the handler's terms with [term expansion](../GLOSSARY.md#term-expansion)
+alone: the caller's arguments in place of the parameters, and what a constructor or setter stored in place of a read
+of that field. It keeps every part of the term, with no size limit and nothing dropped or cut: path reading's limit on
+a term's size, and its shrinking (`Compacted`, `Branches.withoutBranches`, `Pruning`), are for its rules files and
+are not used by the run. A term keeps its repeated parts shared, so nothing on the run turns a term into text or copies
+its shared parts out.
+
 #### Parked: reachability across the graph
 
 Agreed: reachability across the graph, as an IFDS problem (interprocedural, finite, distributive, subset), is parked.
@@ -753,7 +760,7 @@ fixture test that fails before the fix, in the order below, as each needs the on
 | A call's returned value is put in place only where judged worth it | `CallSites.returnedBy`, `Receivers.worthLifting` | A method returning a merge of constants chosen by its arguments stays a call, so the caller's constants never choose the value | Put every known returned value in place, once terms stay small without dropping |
 | Merges inside conditions keep no conditions | `Values.gated`, two levels deep | A value set on branches whose own conditions read another merge becomes "any of these" | Keep them, with the same sharing |
 | Constants are worked out through the JDK only | `Evaluation` | A library call on constants, such as a blank-text check, is not worked out, so a path it rules out stays | Work library methods out from their bytecode, as the application's are |
-| A flag set in a loop keeps no conditions | A loop that sets `found` when an item matches | The flag is `phi[0, 1]`, so a rule that each listed id names a row reads as "not on the body" | Keep the conditions of a value set in a loop, as of one set on branches |
+| A flag set in a loop keeps no conditions | A loop that sets `found` when an item matches | The flag is `anyOf[0, 1]`, so a rule that each listed id names a row reads as "not on the body" | Keep the conditions of a value set in a loop, as of one set on branches |
 
 Fixed, with its test waiting on the second bug: a value set on many branches kept only its first four values and,
 past four ways or eight conditions, no conditions. It now keeps every value with its conditions, and where it is put

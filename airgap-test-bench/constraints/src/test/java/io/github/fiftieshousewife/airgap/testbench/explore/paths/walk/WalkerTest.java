@@ -102,7 +102,7 @@ class WalkerTest {
         assertThat(WalkFixtures.walker().summary(new MethodRef(Type.getInternalName(Mappings.class), "readItems",
                                 "(Lcom/google/gson/JsonArray;)Ljava/util/List;"), 1)
                         .getReturned())
-                .hasToString("collection{gate[p0[]]}");
+                .hasToString("collection{either[p0[]]}");
     }
 
     @Test

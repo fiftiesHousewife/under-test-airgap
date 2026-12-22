@@ -23,14 +23,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
-// A callee's terms with the caller's arguments put in place of its parameters, kept small enough to carry on; each
-// shared term substituted once for the same arguments (see KeptSubstitutions)
+// A callee's terms with the caller's arguments put in place of its parameters, kept small enough to carry on, or kept
+// whole where the graph's run puts its gates into a caller's terms; each shared term substituted once for the same
+// arguments (see KeptSubstitutions)
 final class Substitution {
 
     private static final int SMALL_PART = 5;
     private final Map<Class<?>, BiFunction<Term, Map<Integer, Term>, Term>> byKind = new HashMap<>();
     private final KeptSubstitutions kept = new KeptSubstitutions();
     private final MethodWalk w;
+    private boolean whole;
 
     Substitution(final MethodWalk w) {
         this.w = w;
@@ -42,6 +44,15 @@ final class Substitution {
         byKind.put(Collected.class, (e, a) -> collected((Collected) e, a, w.evaluation));
     }
 
+    // From here on no term is limited in size: none is compacted, loses a merge's conditions or is cut
+    void keepingWhole() {
+        whole = true;
+    }
+
+    boolean isWhole() {
+        return whole;
+    }
+
     // Interned before it is measured, so a term met before keeps the size counted on it then
     Term subst(final Term e, final Map<Integer, Term> actual) {
         return kept.of(e, actual, x -> substitutedSmall(x, actual));
@@ -49,7 +60,7 @@ final class Substitution {
 
     private Term substitutedSmall(final Term e, final Map<Integer, Term> actual) {
         final Term out = Terms.interned(substituted(e, actual));
-        return isSmall(out) ? out : out.cutDown(large -> Terms.interned(smaller(large)));
+        return whole || isSmall(out) ? out : out.cutDown(large -> Terms.interned(smaller(large)));
     }
 
     Condition condition(final Condition c, final Map<Integer, Term> actual) {

@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 final class Reports {
 
     private static final Pattern OWNER = Pattern.compile("p0\\.[\\w.$]*\\.(\\w+\\()");
-    private static final Pattern MERGE_START = Pattern.compile("phi\\[null, ");
+    private static final Pattern MERGE_START = Pattern.compile("anyOf\\[null, ");
 
     private final Solve s;
 

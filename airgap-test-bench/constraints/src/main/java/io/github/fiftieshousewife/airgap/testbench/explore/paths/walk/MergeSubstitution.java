@@ -73,6 +73,9 @@ final class MergeSubstitution {
     }
 
     private Term fitted(final Merge gated) {
+        if (substitution.isWhole()) {
+            return gated;
+        }
         final Merge bare = new Merge(gated.getValues());
         final int conditions = gated.getWhen().stream()
                 .flatMap(List::stream)

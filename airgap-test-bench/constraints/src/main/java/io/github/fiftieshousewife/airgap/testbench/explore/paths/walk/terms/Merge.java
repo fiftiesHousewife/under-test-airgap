@@ -84,6 +84,6 @@ public final class Merge extends Term {
 
     @Override
     public String toString() {
-        return when == null ? "phi" + values : "gate" + values;
+        return when == null ? "anyOf" + values : "either" + values;
     }
 }

@@ -11,7 +11,8 @@ import java.util.Map;
  * Puts a condition a called method holds into the terms of the method that called it, the call's arguments in place
  * of its parameters, with the substitution path reading uses, so a call of a JSON reader on the body reads there as
  * the body's field. The calls a substitution follows are read by the handler's call graph, as its path reading was.
- * Each caller is set up once.
+ * Each term is kept whole, with no limit on its size: path reading's limit is for its rules files. Each caller is set
+ * up once.
  */
 public final class Translating implements InCaller {
 
@@ -36,7 +37,13 @@ public final class Translating implements InCaller {
     }
 
     private MethodWalk walkOf(final MethodRef caller) {
-        return callers.computeIfAbsent(caller, m -> new MethodWalk(walker,
-                new MethodWalk.Walked(m.getOwner(), walker.method(m.getOwner(), m.getName(), m.getDesc())), 1));
+        return callers.computeIfAbsent(caller, Translating.this::keptWhole);
+    }
+
+    private MethodWalk keptWhole(final MethodRef m) {
+        final MethodWalk w = new MethodWalk(walker,
+                new MethodWalk.Walked(m.getOwner(), walker.method(m.getOwner(), m.getName(), m.getDesc())), 1);
+        w.substitution.keepingWhole();
+        return w;
     }
 }

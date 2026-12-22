@@ -32,11 +32,18 @@ public final class BodyPaths {
     }
 
     /**
+     * Adds the body's fields the term reads. Below the term itself each part gives the fields kept on it, found once
+     * however often the part is shared.
+     *
      * @param out the paths found so far, to which its own are added
-     * @param depth how deep in the term the search is
+     * @param depth how deep in the term the search is: 0 for the term asked about
      */
     public static void collect(final Term e, final Set<String> out, final int depth) {
-        if (e == null || depth > 40) {
+        if (e == null) {
+            return;
+        }
+        if (depth > 0) {
+            out.addAll(e.fields());
             return;
         }
         COLLECTED.getOrDefault(e.getClass(), (ignoredTerm, ignoredOut, ignoredDepth) -> { }).add(e, out, depth);
@@ -47,7 +54,7 @@ public final class BodyPaths {
      * @return whether it reads the body: one of its fields, or each of its keys
      */
     public static boolean mentionsBody(final Term e) {
-        return e != null && (!e.fields().isEmpty() || e.text().contains("eachKey"));
+        return e != null && (!e.fields().isEmpty() || e.readsEachKey());
     }
 
     /**
