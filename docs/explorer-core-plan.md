@@ -155,6 +155,12 @@ callers most of the rest. A condition is put into the handler's terms only along
 stays, as the reference the agreement test checks the graph against and for the path solver; the test is built
 first, on today's walk, then proves the graph-only walk gives the same graph.
 
+Agreed: for the trial application, the expected graph is extracted once for each of the three creates, the loan
+product, the client and the loan, from today's walk, and kept as text: a line for each node, with its condition, its
+calls and its edges. A graph-only walk's graph is compared with it, line by line, so the check runs in seconds with no
+path reading. Where a real request shows a path the graph lacks, the missing nodes and edges are added by hand to a
+supplement beside it, read with it.
+
 ### Where it stands
 
 | Step | State |

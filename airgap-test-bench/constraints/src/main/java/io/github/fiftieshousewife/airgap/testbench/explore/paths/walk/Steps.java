@@ -74,18 +74,33 @@ final class Steps {
             store(i, ((FieldInsnNode) in).name);
         } else if (in instanceof MethodInsnNode) {
             invoked(i, (MethodInsnNode) in);
-        } else if (in instanceof InvokeDynamicInsnNode) {
+        } else if (in instanceof InvokeDynamicInsnNode && w.g.summaries.readingPaths) {
             w.lifting.lambda(i, (InvokeDynamicInsnNode) in);
         }
     }
 
     private void invoked(final int i, final MethodInsnNode mi) {
-        if (mi.name.startsWith(PERSISTENCE_SET) && Type.getArgumentTypes(mi.desc).length == 1
-                && w.values.top(i, 1).equals(MethodWalk.THIS)) {
+        if (isPersistenceSet(i, mi)) {
             w.storedSoFar.put(mi.name.substring(PERSISTENCE_SET.length()), w.values.top(i, 0));
-            return;
+        } else if (w.g.summaries.readingPaths) {
+            w.callSites.call(i, mi);
+        } else if ("<init>".equals(mi.name)) {
+            superCall(i, mi);
         }
-        w.callSites.call(i, mi);
+    }
+
+    // A woven entity's setter of its own field
+    private boolean isPersistenceSet(final int i, final MethodInsnNode mi) {
+        return mi.name.startsWith(PERSISTENCE_SET) && Type.getArgumentTypes(mi.desc).length == 1
+                && w.values.top(i, 1).equals(MethodWalk.THIS);
+    }
+
+    // A constructor's call of its class's super constructor, whose arguments a subclass's walk reads
+    private void superCall(final int i, final MethodInsnNode mi) {
+        if (w.callSites.isSuperCall(w.values.top(i, Type.getArgumentTypes(mi.desc).length), mi)) {
+            w.superArgs = w.values.args(i, mi.desc);
+            w.superDesc = mi.desc;
+        }
     }
 
     private void store(final int i, final String field) {

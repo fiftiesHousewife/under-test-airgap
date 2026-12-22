@@ -6,9 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Handler;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Translating;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -59,11 +57,6 @@ class HandlerGraphTest {
     }
 
     private static HandlerGraph graph() {
-        final Walker w = WalkFixtures.walker();
-        w.paths(CREATE.getOwner(), CREATE.getName(), CREATE.getDesc());
-        return HandlerGraph.of(CREATE, m -> {
-            final MethodSummary s = w.readSummary(m);
-            return s == null ? null : s.getGraph();
-        });
+        return GraphFixtures.graphRead(WalkFixtures.walker(), CREATE);
     }
 }

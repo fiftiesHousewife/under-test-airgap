@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.agree;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Exits;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphRun;
@@ -38,17 +37,16 @@ public final class GraphAgreement {
         return site.getThrown() != null && !NOT_IN_GRAPH.contains(site.getKind());
     }
 
-    /** @return each path of a kind the graph holds that no run over it reaches */
-    public List<Disagreement> of(final List<PathTo> paths) {
+    /** @return each path no run over the graph reaches the site of */
+    public List<Disagreement> of(final List<ExpectedPath> paths) {
         return paths.stream()
-                .filter(p -> isInGraph(p.getSite()))
                 .map(this::disagreement)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .collect(Collectors.toList());
     }
 
-    private Optional<Disagreement> disagreement(final PathTo p) {
+    private Optional<Disagreement> disagreement(final ExpectedPath p) {
         final PathOracle oracle = new PathOracle(p);
         final boolean reached = GraphRun.builder()
                 .graph(graph)
@@ -56,7 +54,7 @@ public final class GraphAgreement {
                 .inCaller(inCaller)
                 .holds(oracle)
                 .build()
-                .first(new SiteGoal(p.getSite()))
+                .first(new SiteGoal(p))
                 .isPresent();
         return reached ? Optional.empty() : Optional.of(new Disagreement(p, p.getConditions()
                 .stream()

@@ -50,9 +50,10 @@ class GraphAgreementTest {
         final List<PathTo> paths = w.paths(handler.getOwner(), handler.getName(), handler.getDesc());
         final GraphAgreement agreement = new GraphAgreement(HandlerGraph.of(handler, m -> graphOf(w, m)),
                 new Translating(w));
+        final List<ExpectedPath> expected = ExpectedPath.inGraph(paths);
         assertAll(
-                () -> assertThat(paths).anyMatch(p -> GraphAgreement.isInGraph(p.getSite())),
-                () -> assertThat(agreement.of(paths)).isEmpty());
+                () -> assertThat(expected).isNotEmpty(),
+                () -> assertThat(agreement.of(expected)).isEmpty());
     }
 
     @Test
@@ -63,10 +64,10 @@ class GraphAgreementTest {
         final List<PathTo> paths = w.paths(handler.getOwner(), handler.getName(), handler.getDesc());
         final HandlerGraph withoutLambdas = HandlerGraph.of(handler, m -> m.getName().startsWith("lambda$") ? null
                 : graphOf(w, m));
-        assertThat(new GraphAgreement(withoutLambdas, new Translating(w)).of(paths)).isNotEmpty();
+        assertThat(new GraphAgreement(withoutLambdas, new Translating(w)).of(ExpectedPath.inGraph(paths))).isNotEmpty();
     }
 
-    private static MethodRef handler(final Class<?> type, final String name) {
+    static MethodRef handler(final Class<?> type, final String name) {
         final Method m = Arrays.stream(type.getDeclaredMethods())
                 .filter(x -> x.getName().equals(name))
                 .findFirst()

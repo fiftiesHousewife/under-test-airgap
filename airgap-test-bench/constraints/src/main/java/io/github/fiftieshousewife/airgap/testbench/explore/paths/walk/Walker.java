@@ -16,6 +16,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.exceptions
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -60,13 +61,9 @@ public final class Walker {
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Reads the class folders the test bench names")
     public static Walker ofFolderList(final String text, final Libraries libraries) throws IOException {
-        return ofFolders(Arrays.stream(text.trim().split("\\s+"))
+        final Map<String, Path> found = ClassFolders.found(Arrays.stream(text.trim().split("\\s+"))
                 .map(Paths::get)
-                .collect(Collectors.toList()), libraries);
-    }
-
-    public static Walker ofFolders(final List<Path> folders, final Libraries libraries) throws IOException {
-        final Map<String, Path> found = ClassFolders.found(folders);
+                .collect(Collectors.toList()));
         return new Walker(ClassFolders.bytes(found), new ArrayList<>(found.keySet()), libraries);
     }
 
@@ -86,6 +83,12 @@ public final class Walker {
         summaries.clear();
         requestConstants.readFrom(owner, name, desc);
         return summary(new MethodRef(owner, name, desc), 0).getPaths();
+    }
+
+    /** @return the handler's graph, each method it reaches read once for its graph alone, with no paths */
+    public HandlerGraph graph(final MethodRef handler) {
+        handling(handler);
+        return summaries.graph(handler);
     }
 
     public ClassNode node(final String owner) {
@@ -129,8 +132,7 @@ public final class Walker {
 
     /** @return the status the site ends a request with: its exception's mapper's, and 400 for an error-list site */
     public int statusOf(final Site site) {
-        final String type = site.exception();
-        return type == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(type);
+        return site.exception() == null ? StatusNumbers.BAD_REQUEST : mappers.statusOf(site.exception());
     }
 
     Term constantField(final String owner, final String constant, final String field) {

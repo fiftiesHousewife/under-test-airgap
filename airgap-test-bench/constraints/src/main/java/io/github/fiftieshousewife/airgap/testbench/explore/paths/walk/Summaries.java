@@ -6,14 +6,15 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Me
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Bounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.KeptSummaries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.MethodSummary;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Walking;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.WalkingStack;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.MethodGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import java.util.stream.IntStream;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
 
@@ -24,11 +25,12 @@ import org.objectweb.asm.tree.analysis.AnalyzerException;
 // kept. A method with no code is opaque. A field's value is kept where nothing was cut while it was followed
 final class Summaries {
 
+    boolean readingPaths = true;
     private final Map<FieldRead, Term> fieldValues = new HashMap<>();
     private final Walker walker;
     private final Map<MethodRef, CallGraph> graphs = new HashMap<>();
     private final KeptSummaries done = new KeptSummaries();
-    private final List<Walking> stack = new ArrayList<>();
+    private final WalkingStack stack = new WalkingStack();
     private Bounds reached = new Bounds();
     private int walks;
 
@@ -55,6 +57,28 @@ final class Summaries {
         return reached.keptWhereNoneReached(fieldValues, read, resolve);
     }
 
+    // The handler's graph, each method it reaches read once, for its graph and what it returns and stores alone, by
+    // the handler's call graph
+    HandlerGraph graph(final MethodRef handler) {
+        clear();
+        readingPaths = false;
+        try {
+            return HandlerGraph.ofCalls(handler, (caller, m) -> graphOf(caller == null ? ofRoot(handler, 0)
+                    : forGraph(handler, caller, m)));
+        } finally {
+            readingPaths = true;
+        }
+    }
+
+    private MethodSummary forGraph(final MethodRef root, final MethodRef caller, final MethodRef method) {
+        final CallGraph graph = graphs.get(root);
+        return graph.isCut(caller, method) ? MethodSummary.EMPTY : of(graph, method, 1);
+    }
+
+    private static MethodGraph graphOf(final MethodSummary s) {
+        return s == MethodSummary.EMPTY ? null : s.getGraph();
+    }
+
     MethodSummary read(final MethodRef method) {
         return done.of(method);
     }
@@ -65,7 +89,7 @@ final class Summaries {
     }
 
     MethodSummary calledFrom(final MethodRef caller, final MethodRef method, final int depth) {
-        final CallGraph graph = stack.isEmpty() ? null : stack.get(stack.size() - 1).graph;
+        final CallGraph graph = stack.graph();
         if (graph == null || graph.isCut(caller, method)) {
             reached.reached();
             return MethodSummary.EMPTY;
@@ -79,7 +103,11 @@ final class Summaries {
         if (known != null) {
             return known;
         }
-        return callsBack(key) ? MethodSummary.EMPTY : walked(new Walking(key, graph), ref, depth);
+        if (stack.callsBack(key)) {
+            reached.reached();
+            return MethodSummary.EMPTY;
+        }
+        return walked(new Walking(key, graph), ref, depth);
     }
 
     private CallGraph graphOf(final MethodRef root) {
@@ -90,57 +118,23 @@ final class Summaries {
         return graph;
     }
 
-    private boolean callsBack(final String key) {
-        final int caller = IntStream.range(0, stack.size())
-                .filter(i -> stack.get(i).key.equals(key))
-                .findFirst()
-                .orElse(-1);
-        if (caller < 0) {
-            return false;
-        }
-        reached.reached();
-        final Walking top = stack.get(stack.size() - 1);
-        top.callsBackTo = Math.min(top.callsBackTo, caller);
-        return true;
-    }
-
     private MethodSummary walked(final Walking walking, final MethodRef ref, final int depth) {
         final MethodNode m = walker.method(ref.getOwner(), ref.getName(), ref.getDesc());
         if (ClassIndex.isOpaque(m)) {
             return MethodSummary.EMPTY;
         }
-        stack.add(walking);
+        stack.push(walking);
         walks++;
         try {
             final MethodSummary s = new MethodWalk(walker, new MethodWalk.Walked(ref.getOwner(), m), depth).run();
-            if (walking.callsBackTo >= stack.size() - 1) {
-                done.put(walking.key, ref, s);
+            if (stack.isWhole(walking)) {
+                done.put(walking.getKey(), ref, s);
             }
             return s;
         } catch (AnalyzerException e) {
             return MethodSummary.EMPTY;
         } finally {
-            stack.remove(stack.size() - 1);
-            passUp(walking);
-        }
-    }
-
-    private void passUp(final Walking walking) {
-        if (!stack.isEmpty()) {
-            final Walking caller = stack.get(stack.size() - 1);
-            caller.callsBackTo = Math.min(caller.callsBackTo, walking.callsBackTo);
-        }
-    }
-
-    // A method being walked, the root's call graph it is walked by, and the shallowest caller it calls back into
-    private static final class Walking {
-        final String key;
-        final CallGraph graph;
-        int callsBackTo = Integer.MAX_VALUE;
-
-        Walking(final String key, final CallGraph graph) {
-            this.key = key;
-            this.graph = graph;
+            stack.pop();
         }
     }
 }

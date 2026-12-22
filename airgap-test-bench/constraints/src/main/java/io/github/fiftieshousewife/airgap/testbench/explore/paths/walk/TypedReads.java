@@ -27,7 +27,9 @@ final class TypedReads {
     }
 
     void addSites() {
-        reads.forEach(this::addSite);
+        if (w.g.summaries.readingPaths) {
+            reads.forEach(this::addSite);
+        }
     }
 
     private void addSite(final int at, final Map.Entry<String, Term> typed) {

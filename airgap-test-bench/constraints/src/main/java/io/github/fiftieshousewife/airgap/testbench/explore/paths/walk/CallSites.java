@@ -127,7 +127,7 @@ final class CallSites {
         return Constants.madeBy(recv) != null && (w.catching.caughtHere(i, mi.owner) || thrownSite(i, mi));
     }
 
-    private boolean isSuperCall(final Term recv, final MethodInsnNode mi) {
+    boolean isSuperCall(final Term recv, final MethodInsnNode mi) {
         return recv.equals(MethodWalk.THIS) && "<init>".equals(w.m.name)
                 && mi.owner.equals(w.g.classes.superOf(w.owner));
     }

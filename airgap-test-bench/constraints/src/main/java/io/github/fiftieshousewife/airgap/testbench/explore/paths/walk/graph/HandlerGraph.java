@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -31,11 +32,22 @@ public final class HandlerGraph {
      * @return the handler's graph and each method's it reaches
      */
     public static HandlerGraph of(final MethodRef handler, final Function<MethodRef, MethodGraph> graphOf) {
+        return ofCalls(handler, (ignored, m) -> graphOf.apply(m));
+    }
+
+    /**
+     * @param graphOf each method's graph, given the method whose call reached it first, null for the handler; or null
+     *     for a method with none
+     * @return the handler's graph and each method's it reaches
+     */
+    public static HandlerGraph ofCalls(final MethodRef handler,
+            final BiFunction<MethodRef, MethodRef, MethodGraph> graphOf) {
         final HandlerGraph out = new HandlerGraph(handler);
         final Deque<MethodRef> todo = new ArrayDeque<>(Collections.singleton(handler));
         while (!todo.isEmpty()) {
             final MethodRef m = todo.poll();
-            final MethodGraph g = graphOf.apply(m);
+            final CallStep by = out.reachedBy.get(m);
+            final MethodGraph g = graphOf.apply(by == null ? null : by.getCaller(), m);
             if (g != null && out.graphs.putIfAbsent(m, g) == null) {
                 g.of(NodeKind.CALL).forEach(c -> out.follow(m, c, todo));
             }
