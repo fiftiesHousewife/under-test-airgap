@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Site;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading.Failure;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.reading.TextParses;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
@@ -29,19 +31,30 @@ final class TypedReads {
     }
 
     // A read of a body's member as a JSON type, failing where the member is of another: a number's with a number
-    // format exception, an object's or an array's with an illegal state exception, as Gson's do
+    // format exception, an object's or an array's with an illegal state exception, as Gson's do. Or a parse of a text
+    // the body may give, below the handler a parameter, failing as the JDK's parse does where the text isn't the kind
     Failure failure(final int i, final MethodInsnNode mi) {
+        final String parsed = TextParses.kindOf(mi.owner, mi.name, mi.desc);
+        if (parsed != null) {
+            return parse(i, mi, parsed);
+        }
         final String type = CallValues.TYPED.get(mi.name);
         if (type == null) {
             return null;
         }
         final Invocation c = new Invocation(w.values, i, mi);
-        if (!isTypedRead(c)) {
-            return null;
-        }
-        return new Failure(new Condition("not " + type, c.receiver, null),
-                new Condition("is " + type, c.receiver, null),
-                "number".equals(type) ? "java/lang/NumberFormatException" : "java/lang/IllegalStateException");
+        return isTypedRead(c) ? failing(type, c.receiver,
+                "number".equals(type) ? "java/lang/NumberFormatException" : "java/lang/IllegalStateException") : null;
+    }
+
+    private Failure parse(final int i, final MethodInsnNode mi, final String kind) {
+        final Term text = w.values.args(i, mi.desc).get(0);
+        final boolean fromBody = BodyPaths.mentionsBody(text) || w.sites.mayBeAbsent(text);
+        return fromBody ? failing(kind, text, TextParses.thrownBy(kind)) : null;
+    }
+
+    private static Failure failing(final String kind, final Term value, final String thrown) {
+        return new Failure(new Condition("not " + kind, value, null), new Condition("is " + kind, value, null), thrown);
     }
 
     private static boolean isTypedRead(final Invocation c) {

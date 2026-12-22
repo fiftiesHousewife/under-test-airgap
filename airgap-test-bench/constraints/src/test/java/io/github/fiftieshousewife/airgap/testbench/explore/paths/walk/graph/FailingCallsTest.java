@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.graph.Applying;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.graph.Parsing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Saves;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
@@ -31,8 +32,8 @@ class FailingCallsTest {
                 && c.getRight() != null && c.getRight().toString().equals("null")
                 ? Boolean.valueOf("!=".equals(c.getOperator())) : c;
         assertAll(
-                () -> assertThat(lacking).hasValueSatisfying(r -> assertThat(r.getGates().get(r.getGates().size() - 1)
-                        .getInHandler().toString()).contains("body[", "== null")),
+                () -> assertThat(lacking.map(FailingCallsTest::lastGate)).hasValueSatisfying(
+                        t -> assertThat(t).contains("body[", "== null")),
                 () -> assertThat(lacking.map(r -> w.outcomes().statusOf(r.getEnd().thrownType()))).contains(500),
                 () -> assertThat(nullUse(w, g, everyMember)).isEmpty());
     }
@@ -40,11 +41,7 @@ class FailingCallsTest {
     @Test
     @DisplayName("A member read as a number fails with a number format exception where it isn't one, past a gate on it")
     void throwsANumberFormatExceptionWhereAMemberIsNoNumber() {
-        final Walker w = WalkFixtures.walker();
-        final Optional<Route> notNumber = ending(GraphFixtures.run(w, GraphFixtures.graphRead(w, CREATE), c -> c),
-                "java/lang/NumberFormatException");
-        assertThat(notNumber).hasValueSatisfying(r -> assertThat(r.getGates().get(r.getGates().size() - 1)
-                .getInHandler().toString()).contains("not number", "body["));
+        assertThat(gateBefore(CREATE, "java/lang/NumberFormatException")).contains("not number", "body[");
     }
 
     @Test
@@ -56,13 +53,33 @@ class FailingCallsTest {
         final Optional<Route> tooLong = ending(GraphFixtures.run(w, GraphFixtures.graphRead(w, create),
                 c -> c.toString().contains("length()") ? Boolean.valueOf(c.toString().contains("> 100")) : c),
                 "org/springframework/dao/DataIntegrityViolationException");
-        assertThat(tooLong).hasValueSatisfying(r -> assertThat(r.getGates().get(r.getGates().size() - 1)
-                .getInHandler().toString()).contains("body[name]", "length() > 100"));
+        assertThat(tooLong.map(FailingCallsTest::lastGate).orElse("")).contains("body[name]", "length() > 100");
+    }
+
+    @Test
+    @DisplayName("A helper parsing a member's text as a number fails with a number format exception where it isn't one")
+    void throwsANumberFormatExceptionWhereAHelperParsesNoNumber() {
+        final MethodRef create = new MethodRef(Type.getInternalName(Parsing.class), "create", "(Ljava/lang/String;)V");
+        assertThat(gateBefore(create, "java/lang/NumberFormatException")).contains("not number", "body[count]");
     }
 
     private static Optional<Route> nullUse(final Walker w, final HandlerGraph g,
             final Function<Condition, Object> holds) {
         return ending(GraphFixtures.run(w, g, holds), NULL_POINTER);
+    }
+
+    private static String gateBefore(final MethodRef handler, final String thrown) {
+        final Walker w = WalkFixtures.walker();
+        return ending(GraphFixtures.run(w, GraphFixtures.graphRead(w, handler), c -> c), thrown)
+                .map(FailingCallsTest::lastGate)
+                .orElse("no route to " + thrown);
+    }
+
+    private static String lastGate(final Route r) {
+        return r.getGates()
+                .get(r.getGates().size() - 1)
+                .getInHandler()
+                .toString();
     }
 
     private static Optional<Route> ending(final GraphRun run, final String thrown) {
