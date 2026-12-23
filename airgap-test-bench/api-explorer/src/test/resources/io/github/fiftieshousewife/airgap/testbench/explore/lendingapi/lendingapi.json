@@ -1,0 +1,149 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Lending API",
+    "version": "1"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "paths": {
+    "/offices": {
+      "post": {
+        "summary": "Create an office",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Office"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The id of the row it made"
+          }
+        }
+      }
+    },
+    "/clients": {
+      "post": {
+        "summary": "Create a client",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Client"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The id of the row it made"
+          }
+        }
+      }
+    },
+    "/loanproducts": {
+      "post": {
+        "summary": "Create a loan product",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanProduct"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The id of the row it made"
+          }
+        }
+      }
+    },
+    "/loans": {
+      "post": {
+        "summary": "Create a loan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Loan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The id of the row it made"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Office": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Head office"
+          }
+        }
+      },
+      "Client": {
+        "type": "object",
+        "properties": {
+          "officeId": {
+            "type": "integer",
+            "example": 1,
+            "format": "int64"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ann Smith"
+          }
+        }
+      },
+      "LoanProduct": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Personal loan"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "PL01"
+          }
+        }
+      },
+      "Loan": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "integer",
+            "example": 1,
+            "format": "int64"
+          },
+          "productId": {
+            "type": "integer",
+            "example": 1,
+            "format": "int64"
+          },
+          "principal": {
+            "type": "number",
+            "example": 0
+          }
+        }
+      }
+    }
+  }
+}

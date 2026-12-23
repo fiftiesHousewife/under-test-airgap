@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.lending.shared;
 
 import com.sun.net.httpserver.HttpExchange;
-import io.github.fiftieshousewife.airgap.testbench.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.IOException;
@@ -24,7 +23,7 @@ public final class BodyValues {
     // The request's body read as a JSON object; empty if it is none, as for text that isn't JSON, such as a single
     // value sent where the document gives the body as a string
     public static Map<?, ?> of(final HttpExchange exchange) throws IOException {
-        final String text = new String(TestApplications.readAll(exchange.getRequestBody()), StandardCharsets.UTF_8);
+        final String text = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         try {
             final Object parsed = text.isEmpty() ? null : JsonText.parse(text);
             return parsed instanceof Map ? (Map<?, ?>) parsed : Collections.emptyMap();

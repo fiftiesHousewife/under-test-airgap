@@ -47,8 +47,8 @@ final class SmallApi implements TestApplications.Application {
         if (!"POST /api/clients".equals(request)) {
             return STATEMENTS.getOrDefault(request, "");
         }
-        final Object name = ((Map<?, ?>) JsonText.parse(new String(TestApplications.readAll(
-                exchange.getRequestBody()), StandardCharsets.UTF_8))).get("name");
+        final Object name = ((Map<?, ?>) JsonText.parse(new String(
+                exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8))).get("name");
         return name instanceof String && !((String) name).isEmpty() ? "client-created" : "";
     }
 

@@ -24,6 +24,7 @@ dependencies {
     testImplementation(project(":airgap-test-bench:constraints", "fixtureClasses"))
     testImplementation(testFixtures(project(":airgap-mail-stand-in")))
     testImplementation(testFixtures(project(":airgap-test-bench:base")))
+    testImplementation(libs.gson)
     testImplementation(libs.h2)
     testImplementation(libs.jakarta.persistence.api)
     testImplementation(libs.jakarta.validation.api)

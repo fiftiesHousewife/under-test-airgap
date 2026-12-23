@@ -53,7 +53,7 @@ public final class GraphRun {
 
     /**
      * @param asked the creates to run, by their routes, each with the rows it needs made first
-     * @return how each ended, by its route, those made for it included
+     * @return how each ended, by its route; the creates run first for its rows are in its chain, logged
      * @throws IOException if the application's classes, its document or its records can't be read
      */
     public Map<String, Next> run(final List<String> asked) throws IOException {

@@ -16,8 +16,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
-// The small lending API's tables, in an H2 database in memory made from lending.sql, with the foreign keys a real
-// application's schema has, so rows the explorer makes with SQL are rows the API finds
+// A test API's tables, in an H2 database in memory made from a script, lending.sql unless another is named, with the
+// foreign keys a real application's schema has, so rows the explorer makes with SQL are rows the API finds
 @SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD",
     "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING", "SQL_INJECTION_JDBC"},
         justification = "An H2 database in memory, made for the test; statements built with Sql from the API's names")
@@ -28,10 +28,15 @@ public final class LendingTables {
     private final Connection connection;
 
     public LendingTables() throws SQLException {
+        this("lending/lending.sql");
+    }
+
+    // Made from the script under the explorer's test resources, as lendingapi/lendingapi.sql
+    public LendingTables(final String script) throws SQLException {
         this.name = String.format(Locale.ROOT, "lending%d", MADE.incrementAndGet());
         this.connection = DriverManager.getConnection(String.format(Locale.ROOT, "jdbc:h2:mem:%s;MODE=PostgreSQL;"
                 + "DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/"
-                + "airgap/testbench/explore/lending/lending.sql'", name), "sa", "");
+                + "airgap/testbench/explore/%s'", name, script), "sa", "");
     }
 
     // The database's name in memory, by which an H2 server serves it
@@ -44,9 +49,16 @@ public final class LendingTables {
         final Sql sql = Sql.of("INSERT INTO {} ({}) VALUES ({})", Sql.name(table), Sql.joined(", ", names.stream()
                 .map(Sql::name).collect(Collectors.toList())), Sql.joined(", ", names.stream()
                 .map(ignored -> Sql.of("?")).collect(Collectors.toList())));
-        try (PreparedStatement insert = connection.prepareStatement(sql.toString(), Statement.RETURN_GENERATED_KEYS)) {
-            for (int at = 0; at < names.size(); at++) {
-                insert.setObject(at + 1, columns.get(names.get(at)));
+        return insert(sql.toString(), names.stream()
+                .map(columns::get)
+                .collect(Collectors.toList()));
+    }
+
+    // The key an INSERT of the values, bound in order, generated
+    public long insert(final String sql, final List<?> values) throws SQLException {
+        try (PreparedStatement insert = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            for (int at = 0; at < values.size(); at++) {
+                insert.setObject(at + 1, values.get(at));
             }
             insert.executeUpdate();
             try (ResultSet keys = insert.getGeneratedKeys()) {

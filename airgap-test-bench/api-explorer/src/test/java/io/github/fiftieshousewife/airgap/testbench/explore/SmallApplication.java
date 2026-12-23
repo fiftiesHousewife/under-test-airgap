@@ -26,7 +26,7 @@ final class SmallApplication implements TestApplications.Application {
 
     private static void reply(final HttpExchange exchange, final Path record) throws IOException {
         final String path = exchange.getRequestURI().getPath();
-        final String form = new String(TestApplications.readAll(exchange.getRequestBody()), StandardCharsets.UTF_8);
+        final String form = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         final boolean in = String.valueOf(exchange.getRequestHeaders().getFirst("Cookie")).contains("session=in");
         if (isLogin(path, form)) {
             loggedIn(exchange, record);

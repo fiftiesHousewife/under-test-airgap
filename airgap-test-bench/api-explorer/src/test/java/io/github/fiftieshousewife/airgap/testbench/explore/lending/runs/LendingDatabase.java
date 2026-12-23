@@ -33,10 +33,15 @@ public final class LendingDatabase {
     }
 
     public static LendingDatabase served(final SmallLending lending, final Path folder) throws IOException {
+        return served(lending.databaseName(), folder);
+    }
+
+    // The database in memory of the name served, as LendingTables names its databases
+    public static LendingDatabase served(final String database, final Path folder) throws IOException {
         try {
             final Server server = Server.createTcpServer("-tcpPort", "0", "-tcpDaemon", "-ifExists", "-key",
-                    "airgapkey", "mem:" + lending.databaseName()).start();
-            listed(folder, lending.databaseName(), server.getPort());
+                    "airgapkey", "mem:" + database).start();
+            listed(folder, database, server.getPort());
             return new LendingDatabase(server, LendingMail.servedIn(folder));
         } catch (SQLException unserved) {
             throw new IOException(unserved);

@@ -421,6 +421,16 @@ Where step 2 stands:
   agent writes them. The small lending cases that matter are carried over one by one. The small lending API, built for
   the old engine (its creates take a map, its comparisons are written by hand, and it registers no routes), goes with
   `CreatesRun` in step 2(c).
+- The new small API is built, in the explorer's tests as `lendingapi`: an office, a client in an office, a loan product,
+  and a loan to a client on a product. Its rows are entities with their tables named, read and saved through
+  repositories over H2, and it records its SQL, exceptions and routes as the agent does. Its ids start at 100, so an
+  example in the document can't pass for a key by chance. Through `GraphRun`, a loan succeeds with its client, the
+  client's office and its product made first through their creates, and its principal's rule (above nothing) is read
+  from the code where the document's example breaks it. A loan product whose short name's example is the wrong length
+  fails: the graph doesn't read a check of a text's length yet, the trial's fixed-length gap of step 3. Its handlers'
+  comparisons aren't recorded, as the agent's rewriting of classes isn't run in a test.
+- Next: the frame tests move to the new API, so the switch can go in: it needs reads, a delete, a create under a row's
+  id and a server error added to the API. The switch and an explorer-level test on the new API are saved meanwhile.
 
 ## Words
 

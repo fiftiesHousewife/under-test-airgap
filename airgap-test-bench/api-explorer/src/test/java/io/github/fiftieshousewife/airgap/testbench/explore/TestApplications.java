@@ -6,7 +6,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSetting
 import io.github.fiftieshousewife.airgap.testbench.servers.Login;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -57,6 +56,11 @@ public final class TestApplications {
             return Collections.emptyList();
         }
 
+        /** @return the folder of its own code, which the explorer reads each create's handler from; null if none */
+        default File project() {
+            return null;
+        }
+
         /** @return whether the explorer runs only the API document's creates */
         default boolean createsOnly() {
             return false;
@@ -80,25 +84,11 @@ public final class TestApplications {
                     server.getAddress().getPort())))).record(record.toFile())
                     .routes(folder.resolve("calls-routes.jsonl").toFile())
                     .log(folder.resolve("explore.jsonl").toFile()).approved(approved).start(application.start())
-                    .createsOnly(application.createsOnly())
+                    .createsOnly(application.createsOnly()).project(application.project())
                     .login(new Login(Collections.emptyMap(), Login.SUBJECT)).build().run();
         } finally {
             server.stop(0);
         }
-    }
-
-    /**
-     * @param in what a request sent
-     * @return all of it
-     * @throws IOException if it can't be read
-     */
-    public static byte[] readAll(final InputStream in) throws IOException {
-        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        final byte[] buffer = new byte[1024];
-        for (int read = in.read(buffer); read >= 0; read = in.read(buffer)) {
-            bytes.write(buffer, 0, read);
-        }
-        return bytes.toByteArray();
     }
 
     /**
@@ -144,7 +134,7 @@ public final class TestApplications {
      */
     public static String resource(final Class<?> near, final String name) throws IOException {
         try (InputStream in = near.getResourceAsStream(name)) {
-            return new String(readAll(in), StandardCharsets.UTF_8);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 }
