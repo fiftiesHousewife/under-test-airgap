@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 class SchemaRowsTest {
 
     private static final String DATABASE = "jdbc:h2:mem:rows;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;"
-            + "INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/airgap/testbench/explore/tables/catalog.sql'";
+            + "INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/airgap/testbench/explore/catalog/catalog.sql'";
 
     @Test
     void showsEachServedDatabasesTablesKeysAndLevels(@TempDir final Path folder) throws SQLException, IOException {

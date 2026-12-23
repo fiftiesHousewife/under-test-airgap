@@ -72,6 +72,11 @@ final class AnsweredCreates {
         }
     }
 
+    // Any request ended, a create or not: its comparisons completed, as the agent completes each request's
+    void ended(final HttpExchange exchange) throws IOException {
+        compared.ended(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER));
+    }
+
     List<String> served() {
         return new ArrayList<>(answers);
     }

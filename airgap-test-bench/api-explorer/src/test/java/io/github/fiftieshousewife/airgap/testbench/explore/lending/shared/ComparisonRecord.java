@@ -27,6 +27,14 @@ public final class ComparisonRecord {
         this.request = request;
     }
 
+    // A request ended, sent with the id or with none: its file of comparisons completed, empty where it made none
+    public void ended(final String id) throws IOException {
+        if (id != null) {
+            agent.ended(id);
+        }
+        request = null;
+    }
+
     // Whether the value read by the getter is among the items, as a list's contains is, recorded
     public boolean among(final String read, final Object value, final List<String> items) throws IOException {
         final String text = String.valueOf(value);

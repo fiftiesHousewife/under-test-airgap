@@ -60,9 +60,9 @@ public final class CreatesOnLending {
             final List<Operation> posts = posts(api.getAddress().getPort());
             return login.after(posts.stream().filter(operation -> !operation.key().contains("{"))
                     .collect(Collectors.toList()), creates -> ran(CreatesRun.builder().creates(creates).others(posts)
-                    .record(record.toFile()).today(TODAY).salt("test" + RUNS.incrementAndGet())
-                    .sender(login.watching((ignoredRoute, ignoredBody, sent) -> send(sent, kept)))
-                    .start(lending.start()).user(Login.SUBJECT).faults(new ServerFaults(folder.toFile()))
+                    .record(record.toFile()).today(TODAY).salt("test" + RUNS.incrementAndGet()).start(lending.start())
+                    .sender(login.watching((ignoredRoute, ignoredBody, sent) -> send(sent, kept))).user(Login.SUBJECT)
+                    .faults(new ServerFaults(folder.toFile(), "test" + RUNS.incrementAndGet()))
                     .endsTheSurvey(login::endsTheSurvey).build()),
                     ignoredCreates -> { });
         } finally {

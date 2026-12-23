@@ -85,6 +85,7 @@ public final class SmallLending implements TestApplications.Application {
         final Optional<Response> stopped = twoFactor == null ? Optional.empty() : twoFactor.answer(path, exchange);
         final Response response = stopped.isPresent() ? stopped.get() : handled(exchange.getRequestMethod(), path,
                 exchange);
+        answered.ended(exchange);
         TestApplications.respond(exchange, response.getStatus(), response.getBody());
     }
 

@@ -52,6 +52,17 @@ public final class AgentComparisons {
         append(requests.resolve(id + ".jsonl"), JsonWriting.of(line));
     }
 
+    /**
+     * The request ended: its file is there, empty where it kept no comparison, as the agent completes each request's.
+     *
+     * @param id the request's id
+     * @throws IOException if the file can't be written
+     */
+    public synchronized void ended(final String id) throws IOException {
+        final Path requests = Files.createDirectories(folder.resolve("calls-comparisons"));
+        Files.write(requests.resolve(id + ".jsonl"), new byte[0], StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
     private int place(final Map<String, Object> comparison) throws IOException {
         final List<Object> key = new ArrayList<>();
         PLACE_KEYS.forEach(k -> key.add(k.equals("comparison") ? comparison.getOrDefault(k, 0) : comparison.get(k)));

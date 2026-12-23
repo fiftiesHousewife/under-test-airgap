@@ -39,4 +39,7 @@ artifacts {
     add(fixtureClasses.name, sourceSets.test.map { it.output.classesDirs.singleFile }) {
         builtBy(tasks.named("testClasses"))
     }
+    add(fixtureClasses.name, sourceSets.test.map { it.output.resourcesDir!! }) {
+        builtBy(tasks.named("processTestResources"))
+    }
 }
