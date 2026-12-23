@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.graph;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -23,5 +24,17 @@ class ThrowOrderTest {
                 () -> assertThat(ThrowOrder.compare(AT_PARSE, AT_LENGTH)).isNegative(),
                 () -> assertThat(ThrowOrder.compare(CUT_DEEPER, AT_LENGTH)).isPositive(),
                 () -> assertThat(ThrowOrder.compare(AT_LENGTH, Arrays.asList("a.W.other:1", "a.R.post:5"))).isZero());
+    }
+
+    @Test
+    @DisplayName("Stacks cut where a framework's frames repeat line up by the frames they share")
+    void linesUpStacksCutInRepeatedFrames() {
+        final List<String> framework = Arrays.asList("a.R.create:12", "f.P.proceed:9", "f.I.invoke:4", "f.P.proceed:9",
+                "f.I.invoke:4", "f.P.proceed:9");
+        final List<String> earlier = new ArrayList<>(Arrays.asList("a.M.accounts:9", "a.V.one:20", "a.V.create:30"));
+        earlier.addAll(framework.subList(0, 4));
+        final List<String> later = new ArrayList<>(Arrays.asList("a.V.two:40", "a.V.create:31"));
+        later.addAll(framework.subList(0, 5));
+        assertThat(ThrowOrder.compare(later, earlier)).isPositive();
     }
 }

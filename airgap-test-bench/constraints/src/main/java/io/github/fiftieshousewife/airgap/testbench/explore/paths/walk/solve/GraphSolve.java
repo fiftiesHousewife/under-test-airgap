@@ -112,7 +112,7 @@ public final class GraphSolve implements AutoCloseable {
         return judging(body).holds(c, Rounds.NONE);
     }
 
-    /** @return the side the request took of each gate, from the comparisons the agent kept for it */
+    /** @return the side the request took of each gate, from what the agent kept, for a run over its own body */
     public RecordedSides sides(final List<Comparison> kept) {
         return new RecordedSides(lasting.walker, kept);
     }

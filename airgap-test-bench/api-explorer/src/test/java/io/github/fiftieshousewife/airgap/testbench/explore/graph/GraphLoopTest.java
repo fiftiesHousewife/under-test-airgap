@@ -8,7 +8,9 @@ import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
@@ -40,6 +42,44 @@ class GraphLoopTest {
                         ? Arrays.asList(edit("dead", body, "dead"), edit("good", body, "good"))
                         : Collections.singletonList(edit("deeper", body, "more")));
         assertThat(sent).containsExactly("first 400", "dead 400", "deeper 400", "good 201");
+    }
+
+    @Test
+    @DisplayName("Where no edit gets further, it goes on from one that moved a problem to another field")
+    void goesOnFromAnEditThatMovedAProblem() throws IOException {
+        final List<Map<String, Object>> logged = new ArrayList<>();
+        final Map<String, Object> start = new LinkedHashMap<>();
+        start.put("firstDay", 1L);
+        start.put("secondDay", 2L);
+        GraphLoop.builder()
+                .sending(GraphLoopTest::days)
+                .near((body, ignoredSent) -> body.keySet()
+                        .stream()
+                        .map(k -> leftOut(body, k))
+                        .collect(Collectors.toList()))
+                .log(logged::add)
+                .build()
+                .run(start);
+        assertThat(logged.stream().map(line -> line.get("edit") + " " + line.get("status")))
+                .containsExactly("first 400", "leave out firstDay 400", "leave out secondDay 400",
+                        "leave out secondDay 201");
+    }
+
+    private static GraphSent days(final Map<String, Object> body) {
+        if (body.isEmpty()) {
+            return new GraphSent("r", 201, "{}", null, 0);
+        }
+        final String errors = body.containsKey("firstDay") ? "{\"field\":\"firstDay\",\"m\":\"weekly\"}"
+                : "{\"field\":\"firstDay\",\"m\":\"mandatory\"},"
+                        + "{\"field\":\"secondDay\",\"m\":\"weekly\"}";
+        return new GraphSent("r", 400, String.format(Locale.ROOT, "{\"errors\":[%s]}", errors),
+                new Fault("", "Refused", "a.B.c:1"), 0);
+    }
+
+    private static Map.Entry<String, Map<String, Object>> leftOut(final Map<String, Object> body, final String field) {
+        final Map<String, Object> edited = new LinkedHashMap<>(body);
+        edited.remove(field);
+        return new AbstractMap.SimpleEntry<>("leave out " + field, edited);
     }
 
     private static List<String> sentEdits(final GraphLoop.Sender sending, final GraphLoop.Edits near)

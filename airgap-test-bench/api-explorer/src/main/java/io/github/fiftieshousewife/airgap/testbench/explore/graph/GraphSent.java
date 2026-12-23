@@ -45,6 +45,13 @@ class GraphSent {
                 : compared > earlier.compared;
     }
 
+    // Whether the request threw where the earlier one did, listing problems, but not the same ones: an edit that moved
+    // a problem to another field, as leaving out one of two fields that must be sent together does
+    boolean isSidewaysFrom(final GraphSent earlier) {
+        return isComparableWith(earlier) && thrownAt().equals(earlier.thrownAt()) && ListedProblems.in(response) > 0
+                && !ListedProblems.listed(response).equals(ListedProblems.listed(earlier.response));
+    }
+
     private boolean brokeTheShape(final GraphSent earlier) {
         return status / 100 == 5 && earlier.status / 100 == 4;
     }

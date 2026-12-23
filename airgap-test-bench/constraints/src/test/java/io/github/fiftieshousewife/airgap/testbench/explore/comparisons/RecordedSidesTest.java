@@ -31,6 +31,8 @@ class RecordedSidesTest {
             "(Ljava/lang/String;)V");
     private static final MethodRef REVIEWED = new MethodRef(Type.getInternalName(Approvals.class), "reviewed",
             "(Ljava/lang/String;)V");
+    private static final MethodRef KEEP = new MethodRef(Type.getInternalName(Approvals.class), "keep",
+            "(Ljava/lang/String;)V");
     private static final String OPEN = Approvals.class.getName() + ".open:55#0";
     private static final String SWITCH = Approvals.class.getName() + ".create:21#0";
     private static final String DUPLICATE = Approvals.class.getName() + ".submit:33#0";
@@ -65,6 +67,14 @@ class RecordedSidesTest {
                 .stream()
                 .filter(p -> p.getGate().getLine() == 33)
                 .map(Passed::isDecided)).containsExactly(true);
+    }
+
+    @Test
+    @DisplayName("A gate on the request's own text takes the side the request took there")
+    void takesTheSideOfAGateOnTheRequest() {
+        final String approved = Approvals.class.getName() + ".keep:40#0";
+        assertThat(toReturn(KEEP, Collections.singletonList(at(approved, "true"))).getGates().get(0).isDecided())
+                .isTrue();
     }
 
     @Test

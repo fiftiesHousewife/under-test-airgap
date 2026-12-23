@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 // The fields a lending application's failures are about, and the fields they name
@@ -102,5 +103,22 @@ class FailureTextTest {
                         .containsExactly("glAccountId"),
                 () -> assertThat(FailureText.notTaken("The parameter id is not supported.", names))
                         .containsExactly("definitions[0].id"));
+    }
+
+    @Test
+    @DisplayName("A response listing each error with the parameter it is for names every field it lists")
+    void readsEachFieldAResponseListsAsAnErrorsParameter() {
+        final String response = "{\"errors\":[{\"field\":\"itemCount\",\"text\":\"The"
+                + " parameter `itemCount` must be between 1 and 1.\"},{\"field\":\"firstDayOfMonth\","
+                + "\"text\":\"only.weekly\"}]}";
+        assertThat(FailureText.named(response, Arrays.asList("itemCount", "firstDayOfMonth", "secondDayOfMonth")))
+                .containsExactlyInAnyOrder("itemCount", "firstDayOfMonth");
+    }
+
+    @Test
+    @DisplayName("A key of the response's JSON names no field, though a field has its name")
+    void readsNoFieldFromAKey() {
+        assertThat(FailureText.named("{\"status\":400,\"error\":\"Bad Request\"}", Arrays.asList("status", "error")))
+                .isEmpty();
     }
 }

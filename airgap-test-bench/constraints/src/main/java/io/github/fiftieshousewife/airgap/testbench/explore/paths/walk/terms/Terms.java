@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 public final class Terms {
 
     private static final int DEEPEST = 30;
+    private static final int DEEPEST_TEXT = 12;
     private static final Map<Object, WeakReference<Object>> MADE_ONCE = new WeakHashMap<>();
 
     private Terms() {
@@ -112,5 +113,22 @@ public final class Terms {
             out.add(e);
             parts(e).forEach(x -> visit(x, depth + 1));
         }
+    }
+
+    /** @return the text constants the term holds, to twelve calls deep */
+    public static List<String> texts(final Term e) {
+        return textsIn(e, 0).collect(Collectors.toList());
+    }
+
+    private static Stream<String> textsIn(final Term e, final int d) {
+        if (e == null || d > DEEPEST_TEXT) {
+            return Stream.empty();
+        }
+        if (e instanceof Const) {
+            final Object v = ((Const) e).getValue();
+            return v instanceof String ? Stream.of((String) v) : Stream.empty();
+        }
+        return parts(e).stream()
+                .flatMap(x -> textsIn(x, d + 1));
     }
 }

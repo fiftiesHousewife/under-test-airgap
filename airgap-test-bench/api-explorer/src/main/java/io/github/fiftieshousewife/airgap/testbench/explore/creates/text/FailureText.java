@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.openapi.errors.Mentions;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 // What a failure's text, its response and the exceptions its request met, points at: the fields whose markers it
 // quotes, as a 400 quoting a value it can't read does, and the field each of its sentences is about, as one saying a
@@ -85,9 +87,10 @@ public final class FailureText {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    // Every field the sentences of the text name, wherever in a sentence
+    // Every field the sentences of the text name, wherever in a sentence, and every field a quoted value of its own
+    // holds whole, as a response listing each error with the parameter it is for does
     public static Set<String> named(final String text, final Collection<String> names) {
-        final Set<String> named = new LinkedHashSet<>();
+        final Set<String> named = new LinkedHashSet<>(quotedWhole(text, names));
         for (final String sentence : SENTENCE.split(text)) {
             final SentenceWords words = new SentenceWords(sentence);
             for (int at = 0; words.all().size() > 1 && at < words.all().size(); at++) {
@@ -95,6 +98,23 @@ public final class FailureText {
             }
         }
         return named;
+    }
+
+    private static Set<String> quotedWhole(final String text, final Collection<String> names) {
+        final Set<String> quoted = quotedValues(text);
+        return names.stream()
+                .filter(quoted::contains)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    // The texts the text quotes, as a JSON response's string values, its keys, a quote followed by a colon, left out
+    public static Set<String> quotedValues(final String text) {
+        final String[] parts = text.split("\"", -1);
+        return IntStream.range(0, parts.length / 2)
+                .map(i -> 2 * i + 1)
+                .filter(i -> i + 1 >= parts.length || !parts[i + 1].trim().startsWith(":"))
+                .mapToObj(i -> parts[i])
+                .collect(Collectors.toCollection(HashSet::new));
     }
 
     public static Set<String> firstNamed(final String sentence, final Collection<String> names) {

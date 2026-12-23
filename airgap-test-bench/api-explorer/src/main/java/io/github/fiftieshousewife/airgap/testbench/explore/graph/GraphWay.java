@@ -4,12 +4,12 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
 
-// The requests that each got further than the one before, the newest first, and the furthest any reached
+// The requests each gone on from, the newest first, and the furthest any reached: the latest that got further than
+// the furthest before it, so a request gone on from with no progress, sideways or round a throw, is not it
 final class GraphWay {
 
     private final Deque<GraphLoop.Ended> steps = new ArrayDeque<>();
     private GraphLoop.Ended furthest;
-    private int deepest = 1;
 
     GraphWay(final GraphLoop.Ended first) {
         steps.push(first);
@@ -31,8 +31,7 @@ final class GraphWay {
             return;
         }
         steps.push(on.get());
-        if (steps.size() > deepest) {
-            deepest = steps.size();
+        if (on.get().getSent().isFurtherThan(furthest.getSent())) {
             furthest = on.get();
         }
     }

@@ -41,6 +41,17 @@ public final class SwitchCases {
         return (isDefault ? NOT_IN : IN) + leading;
     }
 
+    /**
+     * @return the operator for the cases a switch's operator leaves, "switch not in 1,2" for "switch in 1,2" and the
+     *     other way round; none for an operator not of their form
+     */
+    public static Optional<String> negated(final String operator) {
+        if (operator.startsWith(IN)) {
+            return Optional.of(NOT_IN + operator.substring(IN.length()));
+        }
+        return operator.startsWith(NOT_IN) ? Optional.of(IN + operator.substring(NOT_IN.length())) : Optional.empty();
+    }
+
     /** @return whether the value takes the cases the operator holds, or nothing if either is not of their form */
     public static Optional<Boolean> takes(final String operator, final Object value) {
         final boolean isDefault = operator.startsWith(NOT_IN);

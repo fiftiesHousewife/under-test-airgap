@@ -12,6 +12,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -29,8 +30,23 @@ class NearEditsTest {
                 .gates(Stream.of("itemCount", "a", "b", "c", "d").map(NearEditsTest::onField)
                         .collect(Collectors.toList()))
                 .build();
-        assertThat(NearEdits.nearest(r, "The parameter `itemCount` must be between 1 and 3.").get(0).get(0))
-                .isEqualTo(onField("itemCount").getInHandler());
+        assertThat(NearEdits.nearest(r, "The parameter `itemCount` must be between 1 and 3.", Collections.emptyList())
+                .get(0)
+                .get(0)).isEqualTo(onField("itemCount").getInHandler());
+    }
+
+    @Test
+    @DisplayName("Past the last few gates, a gate in a method of the throw's frames is offered, as it led to the throw")
+    void offersAGateInAMethodOfTheThrowsFrames() {
+        final Passed rule = onField("rule").toBuilder()
+                .method(new MethodRef("a/b/Mappings", "create", "()V"))
+                .build();
+        final Route r = Route.builder()
+                .gates(Stream.concat(Stream.of(rule), Stream.of("a", "b", "c", "d").map(NearEditsTest::onField))
+                        .collect(Collectors.toList()))
+                .build();
+        assertThat(NearEdits.nearest(r, "Account 4 does not exist", Arrays.asList("a.b.Accounts.find:3",
+                "a.b.Mappings.create:20")).get(2)).containsExactly(rule.getInHandler());
     }
 
     private static Passed onField(final String field) {
@@ -64,19 +80,26 @@ class NearEditsTest {
     @Test
     @DisplayName("A route ends at the frame the agent kept a throw at when its class, method and line are the frame's")
     void endsAtTheFrameOfItsClassMethodAndLine() {
-        assertThat(NearEdits.isThrowAt(route(NodeKind.THROW, 12), "a.b.Loans$Check.validate:12")).isTrue();
+        assertThat(ThrowRoutes.isThrowAt(route(NodeKind.THROW, 12), "a.b.Loans$Check.validate:12")).isTrue();
+    }
+
+    @Test
+    @DisplayName("A throw may be thrown from any of its innermost four frames, as one a factory made for a lambda is")
+    void aThrowIsFromOneOfItsInnermostFrames() {
+        assertThat(ThrowRoutes.thrownFrom(Arrays.asList("a.b.E.notFound:3", "a.b.Loans.lambda$fund$0:9",
+                "a.b.Loans.fund:9", "a.b.Loans.create:30", "f.P.proceed:1"))).hasSize(4);
     }
 
     @Test
     @DisplayName("A route ending at a return on the frame's line doesn't end at the throw")
     void aReturnIsNoThrow() {
-        assertThat(NearEdits.isThrowAt(route(NodeKind.RETURN, 12), "a.b.Loans$Check.validate:12")).isFalse();
+        assertThat(ThrowRoutes.isThrowAt(route(NodeKind.RETURN, 12), "a.b.Loans$Check.validate:12")).isFalse();
     }
 
     @Test
     @DisplayName("A throw on another line of the method isn't the one the agent kept")
     void anotherLineIsAnotherThrow() {
-        assertThat(NearEdits.isThrowAt(route(NodeKind.THROW, 13), "a.b.Loans$Check.validate:12")).isFalse();
+        assertThat(ThrowRoutes.isThrowAt(route(NodeKind.THROW, 13), "a.b.Loans$Check.validate:12")).isFalse();
     }
 
     private static Route route(final NodeKind kind, final int line) {

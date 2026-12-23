@@ -59,4 +59,13 @@ class SwitchCasesTest {
                 () -> assertThat(SwitchCases.takes("switch in 1", "1")).isEqualTo(Optional.empty()),
                 () -> assertThat(SwitchCases.takes("switch->4", 1)).isEqualTo(Optional.empty()));
     }
+
+    @Test
+    @DisplayName("The cases a switch leaves are the default for those it takes, and the other way round")
+    void negatesTheCasesTaken() {
+        assertAll(
+                () -> assertThat(SwitchCases.negated("switch in 1,2")).contains("switch not in 1,2"),
+                () -> assertThat(SwitchCases.negated("switch not in 0")).contains("switch in 0"),
+                () -> assertThat(SwitchCases.negated("==")).isEmpty());
+    }
 }

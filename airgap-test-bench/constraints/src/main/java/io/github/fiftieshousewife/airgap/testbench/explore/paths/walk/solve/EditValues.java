@@ -16,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -27,8 +26,7 @@ import java.util.stream.Stream;
 final class EditValues {
 
     private static final Pattern DATE_NAME = Pattern.compile("date", Pattern.CASE_INSENSITIVE);
-    private static final Pattern QUOTED = Pattern.compile("\"([^\"]{2,})\"");
-    private static final int DEEPEST_DATE = 12;
+    private static final int DEEPEST = 12;
     private static final long SMALL_NUMBERS = 4;
     private final Solve s;
 
@@ -57,12 +55,9 @@ final class EditValues {
     }
 
     private static void addQuoted(final Condition c, final String name, final Set<Object> vs) {
-        final Matcher quoted = QUOTED.matcher(String.valueOf(c));
-        while (quoted.find()) {
-            if (!quoted.group(1).equals(name)) {
-                vs.add(quoted.group(1));
-            }
-        }
+        Stream.concat(Terms.texts(c.getLeft()).stream(), Terms.texts(c.getRight()).stream())
+                .filter(text -> text.length() > 1 && !text.equals(name))
+                .forEach(vs::add);
     }
 
     // A value the condition compares with, and those either side of it, where that side doesn't read the field
@@ -137,7 +132,7 @@ final class EditValues {
 
     // The dates a term compares a field with: each part of it that does not read the field, evaluated
     private Stream<LocalDate> datesIn(final Term e, final String field, final int d) {
-        if (e == null || d > DEEPEST_DATE) {
+        if (e == null || d > DEEPEST) {
             return Stream.empty();
         }
         if (!PathFields.fieldsIn(e).contains(field)) {

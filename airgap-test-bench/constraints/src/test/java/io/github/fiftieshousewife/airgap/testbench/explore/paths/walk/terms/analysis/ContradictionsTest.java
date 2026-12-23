@@ -24,4 +24,11 @@ class ContradictionsTest {
                         new Condition("==", new Unknown("big"), new Const(5)),
                         new Condition("!=", new Unknown("big"), new Const(5))))).isFalse());
     }
+
+    @Test
+    @DisplayName("A switch's condition is negated to the cases it leaves")
+    void negatesASwitchToTheCasesItLeaves() {
+        assertThat(Contradictions.negated(new Condition("switch in 2,3", new Param(1), null)).getOperator())
+                .isEqualTo("switch not in 2,3");
+    }
 }

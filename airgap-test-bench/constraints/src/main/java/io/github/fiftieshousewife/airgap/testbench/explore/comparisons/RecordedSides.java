@@ -4,8 +4,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.CalledFrom;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -24,8 +22,8 @@ import org.objectweb.asm.tree.MethodNode;
  * out the same, of those kept in the call that led into the gate's method, as the agent tells calls apart: by the
  * calling method and which of its calls it is. The side whose condition tests the relation the jump tests is taken
  * when it held, the other when it didn't; for a call returning a boolean, the side testing it with {@code != 0} when it
- * returned true. A gate whose condition reads the request, the body or any parameter of the handler, is left to the
- * judge, as another request may take another side.
+ * returned true. A gate whose condition reads the request is taken as the request took it too, so the sides are
+ * for a run over the body that request sent, not one edited from it.
  */
 public final class RecordedSides implements Function<Passed, Optional<Boolean>> {
 
@@ -50,7 +48,7 @@ public final class RecordedSides implements Function<Passed, Optional<Boolean>> 
         final Integer number = numbers.computeIfAbsent(side.getMethod(), this::numbered).get(side.getGate().getAt());
         final List<Outcome> here = number == null ? Collections.emptyList()
                 : inCall(byPlace.getOrDefault(placeOf(side, number), Collections.emptyList()), side);
-        if (here.isEmpty() || !readsNoRequest(side.getInHandler()) || !allAgree(here)) {
+        if (here.isEmpty() || !allAgree(here)) {
             return Optional.empty();
         }
         return SideTests.taken(here.get(0), side.getTaken().getWhen());
@@ -92,10 +90,6 @@ public final class RecordedSides implements Function<Passed, Optional<Boolean>> 
     private static String placeOf(final Passed side, final int number) {
         return String.format(Locale.ROOT, "%s.%s:%d#%d", side.getMethod().getOwner().replace('/', '.'),
                 side.getMethod().getName(), side.getGate().getLine(), number);
-    }
-
-    private static boolean readsNoRequest(final Condition c) {
-        return c != null && !Offline.readsRequest(c);
     }
 
     private static boolean allAgree(final List<Outcome> here) {

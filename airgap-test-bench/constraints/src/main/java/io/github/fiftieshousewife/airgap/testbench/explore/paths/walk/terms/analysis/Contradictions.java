@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.SwitchCases;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,13 +47,17 @@ public final class Contradictions {
     /** @return the condition that holds where this one doesn't, or null for an operator with no opposite here */
     public static Condition negated(final Condition c) {
         final String not = OPPOSITE.containsKey(c.getOperator()) ? OPPOSITE.get(c.getOperator())
-                : OPPOSITE.entrySet()
-                        .stream()
-                        .filter(e -> e.getValue().equals(c.getOperator()))
-                        .map(Map.Entry::getKey)
-                        .findFirst()
-                        .orElse(null);
+                : SwitchCases.negated(c.getOperator()).orElseGet(() -> opposedBy(c.getOperator()));
         return not == null ? null : new Condition(not, c.getLeft(), c.getRight());
+    }
+
+    private static String opposedBy(final String operator) {
+        return OPPOSITE.entrySet()
+                .stream()
+                .filter(e -> e.getValue().equals(operator))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(null);
     }
 
     /**
