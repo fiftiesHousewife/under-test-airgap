@@ -61,15 +61,18 @@ val sqlSchema = rootProject.layout.projectDirectory.file("schema/airgap-sql.sche
 val routesSchema = rootProject.layout.projectDirectory.file("schema/airgap-routes.schema.json")
 val comparisonsSchema = rootProject.layout.projectDirectory.file("schema/airgap-comparisons.schema.json")
 val comparisonPlacesSchema = rootProject.layout.projectDirectory.file("schema/airgap-comparison-places.schema.json")
+val schemaProperties = mapOf(
+    "airgap.schema" to reportSchema,
+    "airgap.summarySchema" to summarySchema,
+    "airgap.settingsSchema" to settingsSchema,
+    "airgap.sqlSchema" to sqlSchema,
+    "airgap.routesSchema" to routesSchema,
+    "airgap.comparisonsSchema" to comparisonsSchema,
+    "airgap.comparisonPlacesSchema" to comparisonPlacesSchema,
+).mapValues { it.value.asFile.absolutePath }
 val agentJarFile = tasks.shadowJar.flatMap { it.archiveFile }
 tasks.test {
-    systemProperty("airgap.schema", reportSchema.asFile.absolutePath)
-    systemProperty("airgap.summarySchema", summarySchema.asFile.absolutePath)
-    systemProperty("airgap.settingsSchema", settingsSchema.asFile.absolutePath)
-    systemProperty("airgap.sqlSchema", sqlSchema.asFile.absolutePath)
-    systemProperty("airgap.routesSchema", routesSchema.asFile.absolutePath)
-    systemProperty("airgap.comparisonsSchema", comparisonsSchema.asFile.absolutePath)
-    systemProperty("airgap.comparisonPlacesSchema", comparisonPlacesSchema.asFile.absolutePath)
+    schemaProperties.forEach { (name, path) -> systemProperty(name, path) }
     jvmArgumentProviders.add(io.github.fiftieshousewife.airgap.build.FileProperty("airgap.agentJar", agentJarFile))
     filter {
         excludeTestsMatching("*AgentTestReportsMatchSchemaTest")
@@ -440,15 +443,11 @@ tasks.named<JavaExec>("pitest") {
         "probes.*", "tibco.RendezvousGate*", "jdbc.JdbcRedirects*", "jdbc.SqlRecord*", "jdbc.SqlResults*",
         "jdbc.StandInListener*", "jdbc.StandInServers*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
-    val schemas = listOf(reportSchema, summarySchema, settingsSchema, sqlSchema, routesSchema)
-        .map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(
             "--excludedClasses", excludedClasses,
             "--excludedTestClasses", "*AgentTestReportsMatchSchemaTest,*OsTraceMatchesReportsTest,*AgentJarTest",
-            "--jvmArgs", "-Dairgap.schema=${schemas[0]},-Dairgap.summarySchema=${schemas[1]}," +
-                "-Dairgap.settingsSchema=${schemas[2]},-Dairgap.sqlSchema=${schemas[3]}," +
-                "-Dairgap.routesSchema=${schemas[4]}",
+            "--jvmArgs", schemaProperties.map { (name, path) -> "-D$name=$path" }.joinToString(","),
         )
     })
 }
