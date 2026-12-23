@@ -108,7 +108,7 @@ final class LoginSteps {
                 .body(sent.getBody() == null ? null : sent.getBody().replace(code, fresh)).build();
     }
 
-    private static boolean pause() {
+    static boolean pause() {
         try {
             Thread.sleep(WAIT_MILLIS);
             return true;

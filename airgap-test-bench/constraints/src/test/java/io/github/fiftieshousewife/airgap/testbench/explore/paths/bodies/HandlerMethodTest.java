@@ -26,4 +26,12 @@ class HandlerMethodTest {
                 () -> assertThat(HandlerMethod.of(CLASSES, Overloaded.class.getName() + ".missing")).isEmpty(),
                 () -> assertThat(HandlerMethod.of(CLASSES, "create")).isEmpty());
     }
+
+    @Test
+    @DisplayName("A handler named with a descriptor is that overload")
+    void findsTheOverloadNamed() {
+        final String one = "(Ljava/lang/String;)Ljava/lang/String;";
+        assertThat(HandlerMethod.of(CLASSES, Overloaded.class.getName() + ".create" + one)
+                .map(HandlerMethod::getDescriptor)).contains(one);
+    }
 }

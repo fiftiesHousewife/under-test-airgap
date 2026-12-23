@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.graph;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Comparison;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparisonRecords;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.GraphRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
@@ -14,17 +15,19 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.AllArgsConstructor;
 
-// What the agent recorded of the last request sent, laid on the handler's graph: the side it took of each gate, from
-// its comparisons, and the rows its repository calls found, from the queries the SQL record gained while it ran, run
-// again on the stand-in database. As the run starts, the statements the SQL record holds are kept, line by line, so a
-// query of the request names a statement an earlier request ran first. Its other threads' statements are read too,
-// each query matched to a repository call by the code that ran it
+// What the agent recorded of each request sent, kept by its id and laid on the handler's graph: the side it took of
+// each gate, from its comparisons, and the rows its repository calls found, from the queries the SQL record gained
+// while it ran, run again on the stand-in database. As the run starts, the statements the SQL record holds are kept,
+// line by line, so a query of the request names a statement an earlier request ran first. Its other threads'
+// statements are read too, each query matched to a repository call by the code that ran it
 final class RequestEvidence {
 
     private final GraphSolve solve;
@@ -32,8 +35,7 @@ final class RequestEvidence {
     private final GrowingFile sql;
     private final Connection database;
     private final RecordReader reader = new RecordReader();
-    private Function<Passed, Optional<Boolean>> sides = ignoredSide -> Optional.empty();
-    private RowsFound rows = RowsFound.NONE_RECORDED;
+    private final Map<String, Laid> byRequest = new HashMap<>();
 
     // The record is the SQL record, beside the agent's report and the comparisons
     RequestEvidence(final GraphSolve solve, final File record, final Connection database) throws IOException {
@@ -48,15 +50,27 @@ final class RequestEvidence {
         return records;
     }
 
-    // Reads what the agent recorded of the request sent with the id, waiting for its comparisons to be written
-    void read(final String id) throws IOException {
-        sides = solve.sides(records.of(id));
-        rows = solve.rows(queries(reader.read(sql.gained())), database);
+    // Reads what the agent recorded of the request sent with the id, waiting for its comparisons to be written; how
+    // many comparisons it kept
+    int read(final String id) throws IOException {
+        final List<Comparison> kept = records.of(id);
+        byRequest.put(id, new Laid(solve.sides(kept), solve.rows(queries(reader.read(sql.gained())), database)));
+        return kept.size();
     }
 
-    // A run over the graph for the body, each gate the judge leaves undecided taken as the request took it
-    GraphRun.GraphRunBuilder run(final Map<String, Object> body) {
-        return solve.run(body).rowsFound(rows).sidesTaken(sides);
+    // A run over the graph for the body, each gate the judge leaves undecided taken as the request with the id took
+    // it, and each repository call finding what it found; as the judge alone decides, where none was read
+    GraphRun.GraphRunBuilder run(final Map<String, Object> body, final String id) {
+        final Laid laid = byRequest.getOrDefault(id, Laid.NONE);
+        return solve.run(body).rowsFound(laid.rows).sidesTaken(laid.sides);
+    }
+
+    // One request's sides taken and rows found
+    @AllArgsConstructor
+    private static final class Laid {
+        static final Laid NONE = new Laid(ignoredSide -> Optional.empty(), RowsFound.NONE_RECORDED);
+        private final Function<Passed, Optional<Boolean>> sides;
+        private final RowsFound rows;
     }
 
     private static List<RecordedQuery> queries(final List<RecordReader.Recorded> recorded) {

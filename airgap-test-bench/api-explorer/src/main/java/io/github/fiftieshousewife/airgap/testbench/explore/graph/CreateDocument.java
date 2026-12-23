@@ -64,6 +64,11 @@ final class CreateDocument {
         return body;
     }
 
+    // The fields at the top of the body the document declares a list or an object, each with "array" or "object"
+    Map<String, String> shapes() throws IOException {
+        return Examples.shapes(JsonText.parseKeepingWholeNumbers(text), path());
+    }
+
     // The values given that the operation's path holds, as text
     Map<String, String> pathValues(final Map<String, Object> given) {
         return given.entrySet()

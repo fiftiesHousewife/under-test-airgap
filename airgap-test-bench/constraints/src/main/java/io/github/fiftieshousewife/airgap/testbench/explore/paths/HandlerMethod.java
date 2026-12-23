@@ -26,22 +26,27 @@ public class HandlerMethod {
 
     /**
      * @param classes the application's classes
-     * @param handler the handler as the routes file holds it, the class's name with dots then the method's
-     * @return the method, if the class is on the class path and holds one of that name
+     * @param handler the handler as the routes file holds it, the class's name with dots then the method's, and its
+     *     descriptor where one overload is meant, as {@code a.b.C.create(Ljava/lang/String;)V}
+     * @return the method, if the class is on the class path and holds one of that name: the overload with the
+     *     descriptor given, else the one with the most parameters
      */
     public static Optional<HandlerMethod> of(final ClassFiles classes, final String handler) {
-        final int dot = handler.lastIndexOf('.');
+        final int open = handler.indexOf('(');
+        final String named = open < 0 ? handler : handler.substring(0, open);
+        final String descriptor = open < 0 ? null : handler.substring(open);
+        final int dot = named.lastIndexOf('.');
         if (dot < 1) {
             return Optional.empty();
         }
-        final String name = handler.substring(dot + 1);
-        return classes.named(handler.substring(0, dot).replace('.', '/'))
-                .flatMap(found -> named(found, name));
+        return classes.named(named.substring(0, dot).replace('.', '/'))
+                .flatMap(found -> named(found, named.substring(dot + 1), descriptor));
     }
 
-    private static Optional<HandlerMethod> named(final ClassNode type, final String name) {
+    private static Optional<HandlerMethod> named(final ClassNode type, final String name, final String descriptor) {
         return type.methods.stream()
                 .filter(method -> method.name.equals(name) && (method.access & NOT_WRITTEN) == 0)
+                .filter(method -> descriptor == null || descriptor.equals(method.desc))
                 .min(Comparator.comparingInt(HandlerMethod::parameters)
                         .reversed()
                         .thenComparing(method -> method.desc))

@@ -38,10 +38,11 @@ public final class GraphCreate {
      */
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folders the person running it names")
     public static void main(final String... arguments) throws IOException, SQLException {
+        final File project = new File(arguments[0]);
         final File loop = new File(arguments[1]);
         StaleAgent.refuseIfBuiltSince(loop);
-        final ExploreSettings settings = TestBenchSettings.read(new File(arguments[0])).getExplore();
-        final KeptApplication app = KeptApplication.in(loop);
+        final ExploreSettings settings = TestBenchSettings.read(project).getExplore();
+        final KeptApplication app = KeptApplication.in(loop, project);
         GraphCreateRun.builder()
                 .settings(settings)
                 .loop(loop)

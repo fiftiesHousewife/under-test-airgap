@@ -72,11 +72,16 @@ public final class RecordedSides implements Function<Passed, Optional<Boolean>> 
     private String siteOf(final CalledFrom from) {
         final MethodRef caller = from.getCaller();
         final MethodNode node = walker.method(caller.getOwner(), caller.getName(), caller.getDesc());
-        final long call = node == null ? -1 : IntStream.range(0, from.getAt())
+        return String.format(Locale.ROOT, "%s.%s%s#%d", caller.getOwner().replace('/', '.'), caller.getName(),
+                caller.getDesc(), node == null ? -1 : callsBefore(node, from.getAt()));
+    }
+
+    // The calls the method makes before the instruction at the place, a node's place past the method's instructions
+    // being one of its instruction's further nodes, as a call that may fail has
+    static long callsBefore(final MethodNode node, final int place) {
+        return IntStream.range(0, place % node.instructions.size())
                 .filter(i -> node.instructions.get(i) instanceof MethodInsnNode)
                 .count();
-        return String.format(Locale.ROOT, "%s.%s%s#%d", caller.getOwner().replace('/', '.'), caller.getName(),
-                caller.getDesc(), call);
     }
 
     private Map<Integer, Integer> numbered(final MethodRef method) {

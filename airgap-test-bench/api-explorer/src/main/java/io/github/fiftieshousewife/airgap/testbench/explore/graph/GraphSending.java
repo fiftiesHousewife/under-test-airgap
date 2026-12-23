@@ -38,9 +38,9 @@ final class GraphSending implements GraphLoop.Sender {
         }
         final ReplaySending.Response response = ReplaySending.send(sent.toBuilder().body(JsonWriting.of(body)).build(),
                 login, id);
-        evidence.read(id);
+        final int compared = evidence.read(id);
         final boolean success = response.getStatus() / 100 == 2;
         return new GraphSent(id, response.getStatus(), response.getBody(),
-                success ? null : faults.lastThrown().orElse(null));
+                success ? null : faults.lastThrown().orElse(null), compared);
     }
 }

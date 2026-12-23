@@ -11,6 +11,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.fiftieshousewife.airgap.testbench.explore.declared.ResourceMethods;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.HandlerMethod;
@@ -18,35 +19,48 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Handl
 import io.github.fiftieshousewife.airgap.testbench.web.RegisteredRoute;
 import io.github.fiftieshousewife.airgap.testbench.web.RouteHandlers;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 
 // The application the test bench keeps running, as the loop's running.json holds it: the SQL record, beside which
 // the agent writes its other records, the API document the loop saved, and the class path the application started
-// with, its folders being the application's own classes
+// with, its own code being each folder and jar in the project's folder, as its build made them
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 final class KeptApplication {
 
     private final File sqlRecord;
     private final File apiDocument;
     private final List<File> entries;
-
-    private KeptApplication(final File sqlRecord, final File apiDocument, final List<File> entries) {
-        this.sqlRecord = sqlRecord;
-        this.apiDocument = apiDocument;
-        this.entries = entries;
-    }
+    private final List<File> own;
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The files running.json in the loop names")
-    static KeptApplication in(final File loop) throws IOException {
+    static KeptApplication in(final File loop, final File project) throws IOException {
         final Object running = JsonText.parse(new String(Files.readAllBytes(new File(loop, "running.json").toPath()),
                 StandardCharsets.UTF_8));
         final Map<?, ?> read = Values.object(running, "running.json");
+        final List<File> entries = ProgramCommand.classPath(Values.texts(read, "start"));
+        final Path inside = real(project);
         return new KeptApplication(new File(Values.text(read, "record", "")),
-                new File(Values.text(read, "api_document", "")),
-                ProgramCommand.classPath(Values.texts(read, "start")));
+                new File(Values.text(read, "api_document", "")), entries, entries.stream()
+                        .filter(entry -> real(entry).startsWith(inside))
+                        .collect(Collectors.toList()));
+    }
+
+    // The file's path with links followed, as the project may be reached through one; as written where it is missing
+    private static Path real(final File file) {
+        final Path path = file.getAbsoluteFile().toPath().normalize();
+        try {
+            return path.toRealPath();
+        } catch (final IOException e) {
+            return path;
+        }
     }
 
     File record() {
@@ -62,14 +76,9 @@ final class KeptApplication {
         return apiDocument;
     }
 
-    List<File> classPath() {
-        return entries;
-    }
-
-    // The folders of the class path, separated by spaces, as path reading takes them
+    // The application's own folders and jars, separated by spaces, as path reading takes them
     String folders() {
-        return entries.stream()
-                .filter(File::isDirectory)
+        return own.stream()
                 .map(File::getAbsolutePath)
                 .collect(Collectors.joining(" "));
     }
@@ -84,14 +93,11 @@ final class KeptApplication {
         return new URLClassLoader(urls.toArray(new URL[0]), ClassLoader.getSystemClassLoader().getParent());
     }
 
-    // The handler the routes file holds for the create, its routes read under the application's base address, as path
-    // reading reads it, in the class loader given
+    // The create's handler, as path reading reads it, in the class loader given
     HandlerCall call(final CreateDocument create, final URL base, final ClassLoader loader) throws IOException {
-        final String route = create.operation().key();
-        final String handler = RouteHandlers.of(RegisteredRoute.read(new File(folder(), "calls-routes.jsonl"),
-                Urls.root(base))).of(route)
-                .orElseThrow(() -> new IOException(String.format(Locale.ROOT, "no handler is recorded for %s", route)));
-        final HandlerMethod method = HandlerMethod.of(new ClassFiles(new ClassPathFiles(entries)), handler)
+        final ClassFiles classes = new ClassFiles(new ClassPathFiles(entries));
+        final String handler = handler(create.operation().key(), base, classes);
+        final HandlerMethod method = HandlerMethod.of(classes, handler)
                 .orElseThrow(() -> new IOException(String.format(Locale.ROOT, "%s isn't on the class path", handler)));
         return HandlerCall.builder()
                 .app(loader)
@@ -101,5 +107,17 @@ final class KeptApplication {
                 .method(method.getName())
                 .descriptor(method.getDescriptor())
                 .build();
+    }
+
+    // The handler the routes file holds for the route, its routes read under the application's base address; else
+    // the JAX-RS resource method in the application's own classes that serves it, as the agent lists no such route
+    private String handler(final String route, final URL base, final ClassFiles classes) throws IOException {
+        final File routes = new File(folder(), "calls-routes.jsonl");
+        final Optional<String> recorded = RouteHandlers.of(RegisteredRoute.read(routes, Urls.root(base))).of(route);
+        if (recorded.isPresent()) {
+            return recorded.get();
+        }
+        return ResourceMethods.handler(new ClassPathFiles(own), classes, route)
+                .orElseThrow(() -> new IOException(String.format(Locale.ROOT, "no handler is found for %s", route)));
     }
 }

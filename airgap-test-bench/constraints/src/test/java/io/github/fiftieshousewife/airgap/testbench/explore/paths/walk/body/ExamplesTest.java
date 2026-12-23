@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
@@ -22,6 +23,13 @@ class ExamplesTest {
     void leavesOutAListOfAnItemWithNoExamples() {
         assertThat(JsonWriting.of(Examples.example(loan("{\"id\":{\"type\":\"integer\"}}"), "/loans")))
                 .isEqualTo("{\"amount\":100}");
+    }
+
+    @Test
+    @DisplayName("The body's fields the document declares a list or an object are found with their shape")
+    void findsTheShapeOfEachListAndObject() {
+        assertThat(Examples.shapes(loan("{\"id\":{\"type\":\"integer\"}}"), "/loans"))
+                .containsExactly(entry("lines", "array"));
     }
 
     private static Object loan(final String lineProperties) {

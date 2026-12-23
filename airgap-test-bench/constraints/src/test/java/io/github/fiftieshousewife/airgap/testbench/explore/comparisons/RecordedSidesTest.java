@@ -17,7 +17,11 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 
 class RecordedSidesTest {
 
@@ -87,6 +91,16 @@ class RecordedSidesTest {
                 .stream()
                 .filter(p -> "open".equals(p.getMethod().getName()))
                 .map(Passed::isDecided)).containsExactly(true, true);
+    }
+
+    @Test
+    @DisplayName("A call's further node, as a call that may fail has, is numbered as the call's own instruction is")
+    void numbersAFurtherNodeAsItsInstruction() {
+        final MethodNode node = new MethodNode(Opcodes.ACC_STATIC, "twice", "()V", null, null);
+        node.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "a/B", "one", "()V", false));
+        node.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "a/B", "two", "()V", false));
+        node.instructions.add(new InsnNode(Opcodes.RETURN));
+        assertThat(RecordedSides.callsBefore(node, 5 * node.instructions.size() + 1)).isEqualTo(1L);
     }
 
     private static Comparison inCall(final String place, final String result, final String site) {

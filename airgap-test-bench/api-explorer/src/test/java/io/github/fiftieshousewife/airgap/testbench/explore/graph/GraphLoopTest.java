@@ -17,40 +17,56 @@ import org.junit.jupiter.api.Test;
 class GraphLoopTest {
 
     @Test
-    @DisplayName("Goes on from each edit whose request passes the throw, until one gets a 2xx")
+    @DisplayName("Goes on from each edit that gets further until one gets a 2xx, an edit that got no further last")
     void goesOnFromEachEditThatPassesTheThrow() throws IOException {
-        final List<Map<String, Object>> logged = new ArrayList<>();
-        GraphLoop.builder()
-                .sending(GraphLoopTest::sent)
-                .near((body, ignoredFault) -> Arrays.asList(edit("same", body, "stays"), edit("next", body, "x")))
-                .log(logged::add)
-                .build()
-                .run(Collections.singletonMap("step", ""));
-        assertThat(logged.stream()
-                        .map(line -> line.get("edit") + " " + line.get("status"))
-                        .collect(Collectors.toList()))
-                .containsExactly("first 400", "same 400", "next 400", "same 400", "next 201");
+        final List<String> sent = sentEdits(GraphLoopTest::sent,
+                (body, ignoredSent) -> Arrays.asList(edit("same", body, "stays"), edit("next", body, "x")));
+        assertThat(sent).containsExactly("first 400", "same 400", "next 400", "next 201");
     }
 
     @Test
     @DisplayName("Stops where no edit's request passes the throw, each edit at that throw sent once")
     void stopsWhereNoEditPasses() throws IOException {
+        final List<String> sent = sentEdits(
+                ignoredBody -> new GraphSent("r", 400, "", new Fault("", "Refused", "a.B.c:1"), 0),
+                (body, ignoredSent) -> Arrays.asList(edit("one", body, "a"), edit("two", body, "b")));
+        assertThat(sent).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Where no edit gets further, the edits left at the request before are tried")
+    void goesBackWhereNoEditGetsFurther() throws IOException {
+        final List<String> sent = sentEdits(GraphLoopTest::deadEnd, (body, ignoredSent) -> "".equals(body.get("step"))
+                        ? Arrays.asList(edit("dead", body, "dead"), edit("good", body, "good"))
+                        : Collections.singletonList(edit("deeper", body, "more")));
+        assertThat(sent).containsExactly("first 400", "dead 400", "deeper 400", "good 201");
+    }
+
+    private static List<String> sentEdits(final GraphLoop.Sender sending, final GraphLoop.Edits near)
+            throws IOException {
         final List<Map<String, Object>> logged = new ArrayList<>();
         GraphLoop.builder()
-                .sending(ignoredBody -> new GraphSent("r", 400, "", new Fault("", "Refused", "a.B.c:1")))
-                .near((body, ignoredFault) -> Arrays.asList(edit("one", body, "a"), edit("two", body, "b")))
+                .sending(sending)
+                .near(near)
                 .log(logged::add)
                 .build()
                 .run(Collections.singletonMap("step", ""));
-        assertThat(logged).hasSize(3);
+        return logged.stream()
+                .map(line -> line.get("edit") + " " + line.get("status"))
+                .collect(Collectors.toList());
     }
 
-    // The body's step is how many edits that pass it holds: a 2xx at two, else a throw at a line of that number
+    private static GraphSent deadEnd(final Map<String, Object> body) {
+        final String step = String.valueOf(body.get("step"));
+        return "good".equals(step) ? new GraphSent("r", 201, "{}", null, 0)
+                : new GraphSent("r", 400, "", new Fault("", "Refused", "a.B.c:" + (step.isEmpty() ? 0 : 1)), 0);
+    }
+
     private static GraphSent sent(final Map<String, Object> body) {
         final String step = String.valueOf(body.get("step"));
         final int passed = step.replace("stays", "").length();
-        return passed >= 2 ? new GraphSent("r", 201, "{}", null)
-                : new GraphSent("r", 400, "", new Fault("", "Refused", "a.B.c:" + passed));
+        return passed >= 2 ? new GraphSent("r", 201, "{}", null, 0)
+                : new GraphSent("r", 400, "", new Fault("", "Refused", "a.B.c:" + passed), 0);
     }
 
     private static Map.Entry<String, Map<String, Object>> edit(final String name, final Map<String, Object> body,
