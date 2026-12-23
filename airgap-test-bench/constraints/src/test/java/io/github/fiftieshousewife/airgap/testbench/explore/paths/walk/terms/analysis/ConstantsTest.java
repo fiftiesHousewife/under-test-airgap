@@ -22,6 +22,8 @@ class ConstantsTest {
                 () -> assertThat(Constants.constant(new Condition("!=", new Const("a"), new Const("a")))).isFalse(),
                 () -> assertThat(Constants.constant(new Condition("<", new Const(1L), new Const(2)))).isTrue(),
                 () -> assertThat(Constants.constant(new Condition(">=", new Const(1L), new Const(2)))).isFalse(),
+                () -> assertThat(Constants.constant(new Condition("<=", new Const(2L), new Const(2)))).isTrue(),
+                () -> assertThat(Constants.constant(new Condition(">", new Const(2L), new Const(2)))).isFalse(),
                 () -> assertThat(Constants.constant(new Condition("<", new Const("a"), new Const("b")))).isNull(),
                 () -> assertThat(Constants.constant(new Condition("==", field("a"), new Const(1L)))).isNull(),
                 () -> assertThat(Constants.constant(new Condition("==", new Const("float-const"), new Const(1L))))
