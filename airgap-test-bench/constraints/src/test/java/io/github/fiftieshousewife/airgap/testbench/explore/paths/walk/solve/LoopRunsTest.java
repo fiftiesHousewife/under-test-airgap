@@ -6,7 +6,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.command
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Exits;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Iterated;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Passes;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.Judging.State;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -97,20 +96,5 @@ class LoopRunsTest {
     void decidesNoEndTheHandlerDoesNotReach(final Object handler, final String name, final String body) {
         final String real = GraphEnds.realEnd(new Asked(handler, name, body));
         assertThat(GraphEnds.decidedEnds(new Asked(handler, name, body), true)).allMatch(real::equals);
-    }
-
-    static Stream<Arguments> throwsJudged() {
-        return Stream.of(
-                Arguments.of("message", "{\"text\":\"false\"}", "flag.not.boolean"),
-                Arguments.of("last", "{\"text\":\"a\"}", "ended.on.a"),
-                Arguments.of("checked", "{\"text\":\",main\"}", "code.main"),
-                Arguments.of("grouped", "{\"text\":\";main\"}", "code.found"),
-                Arguments.of("numbered", "{\"text\":\"x,7\"}", "code.seven"));
-    }
-
-    @ParameterizedTest(name = "{0} {1} {2}")
-    @MethodSource("throwsJudged")
-    void judgesNoPathTakenThatTheHandlerDoesNotTake(final String name, final String body, final String message) {
-        assertThat(GraphEnds.pathStates(new Asked(new Passes(), name, body), message)).doesNotContain(State.FIRES);
     }
 }

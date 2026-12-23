@@ -14,7 +14,7 @@ Packages under `io.github.fiftieshousewife.airgap.testbench`:
 | `explore` | `Explorer` and `Browser` |
 | `explore.routes` | The routes it finds, and `SentRoutes`, which decides which it may send |
 | `explore.creates` | Sends each create, choosing each field's value from the evidence |
-| `explore.replay` | `ReplayTry`, which sends one logged try again, with values changed, to the application kept running |
+| `explore.graph` | `GraphCreate`, which sends one create through the handler's graph to the application kept running, choosing its body from the graph and editing it at the gates nearest each throw |
 | `explore.servererrors` | Server errors and their causes |
 
 ## Build and test

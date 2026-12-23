@@ -33,7 +33,7 @@ class GraphSolvesTest {
     @Test
     @DisplayName("A field compared with a row's value is set to that value, the row's id taken from the repository")
     void setsAFieldToTheValueOfTheRowItIsComparedWith() throws ReflectiveOperationException {
-        assertThat(GraphSolves.bodies(GraphSolves.chosen(InAppSolves.loans(), "create",
+        assertThat(GraphSolves.bodies(GraphSolves.chosen(SolveFixtures.loans(), "create",
                 "{\"clientId\":9,\"submittedOn\":1}"))).containsExactly("{\"clientId\":3,\"submittedOn\":5}");
     }
 
@@ -71,7 +71,7 @@ class GraphSolvesTest {
     @Test
     @DisplayName("A date parsed with the format the body gives is judged by parsing it in that format")
     void judgesADateByTheFormatTheBodyGives() throws ReflectiveOperationException {
-        assertThat(GraphSolves.bodies(GraphSolves.chosen(InAppSolves.dated(), "create",
+        assertThat(GraphSolves.bodies(GraphSolves.chosen(SolveFixtures.dated(), "create",
                 "{\"clientId\":2,\"submittedOnDate\":\"01 January 2024\",\"dateFormat\":\"dd MMMM yyyy\"}")))
                 .containsExactly(
                         "{\"clientId\":2,\"submittedOnDate\":\"10 March 2024\",\"dateFormat\":\"dd MMMM yyyy\"}");
@@ -122,7 +122,7 @@ class GraphSolvesTest {
     }
 
     static Stream<Arguments> handlers() throws ReflectiveOperationException {
-        return Stream.concat(InAppSolves.cases()
+        return Stream.concat(SolveFixtures.cases()
                 .stream()
                 .map(Arguments::of), Stream.of(Arguments.of(new Ruled(), "create",
                 "{\"accountingRule\":2,\"fundMappings\":[{\"reasonId\":1}]}")));

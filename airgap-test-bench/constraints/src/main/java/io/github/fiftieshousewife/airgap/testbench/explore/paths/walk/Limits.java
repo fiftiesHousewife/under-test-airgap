@@ -9,7 +9,7 @@ import lombok.Builder;
 import lombok.Value;
 
 /**
- * How far path reading goes. Each limit reached is listed in the rules file, by its setting, so a person can raise it.
+ * How far path reading goes. Each limit reached is kept, by its setting, with what was lost there.
  *
  * <p>Past these, paths may be missing:
  * <ul>

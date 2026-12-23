@@ -1,29 +1,23 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
-import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
-import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Dated;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Supported;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import org.objectweb.asm.Type;
 
-final class InAppSolves {
+// The fixture handlers the solve's tests share, with the bodies each starts from
+final class SolveFixtures {
 
     static final String TEXT_HANDLER = "(Ljava/lang/String;)V";
 
-    private InAppSolves() {
+    private SolveFixtures() {
     }
 
     static List<Object[]> cases() throws ReflectiveOperationException {
@@ -35,27 +29,6 @@ final class InAppSolves {
                     "{\"name\":\"x\",\"address\":{\"city\":\"\"},\"lines\":[{\"amount\":500}]}"},
                 new Object[] {dated(), "create",
                     "{\"clientId\":2,\"submittedOnDate\":\"01 January 2024\",\"dateFormat\":\"dd MMMM yyyy\"}"});
-    }
-
-    @SuppressWarnings("unchecked")
-    static synchronized String solved(final Object handler, final String name, final String start) {
-        final String owner = Type.getInternalName(handler.getClass());
-        final HandlerCall call = HandlerCall.builder()
-                .app(InAppSolves.class.getClassLoader())
-                .self(handler)
-                .realArgs(Collections.singletonMap(1, start))
-                .build();
-        final Solve solve = new Solve(new InAppSolver(WalkFixtures.walker()), call, Sessions.DISCARDED);
-        solve.forgetEarlierSolves();
-        solve.bodyAt = solve.bodySlot(owner, name, TEXT_HANDLER);
-        solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(start);
-        solve.solving.solve(solve.walker.paths(owner, name, TEXT_HANDLER));
-        final StringBuilder out = new StringBuilder("== ").append(handler.getClass().getSimpleName())
-                .append(" -> ")
-                .append(JsonWriting.of(solve.body))
-                .append('\n');
-        solve.log.forEach(line -> out.append("   ").append(line).append('\n'));
-        return out.toString();
     }
 
     static Loans loans() throws ReflectiveOperationException {

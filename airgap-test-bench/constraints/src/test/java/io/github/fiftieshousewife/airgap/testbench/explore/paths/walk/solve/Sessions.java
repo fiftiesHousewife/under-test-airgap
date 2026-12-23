@@ -9,17 +9,11 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.io.UncheckedIOException;
-import java.io.UnsupportedEncodingException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 
 final class Sessions {
-
-    static final PrintStream DISCARDED = quietStream();
 
     private Sessions() {
     }
@@ -31,7 +25,7 @@ final class Sessions {
                 .self(null)
                 .realArgs(Collections.emptyMap())
                 .build();
-        final Solve solve = new Solve(new InAppSolver(WalkFixtures.walker()), call, DISCARDED);
+        final Solve solve = new Solve(new InAppSolver(WalkFixtures.walker()), call);
         solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(body);
         solve.exampleBody = solve.body;
         return solve;
@@ -52,13 +46,5 @@ final class Sessions {
                 .code(new Const("error.invalid"))
                 .arguments(Collections.emptyList())
                 .build());
-    }
-
-    private static PrintStream quietStream() {
-        try {
-            return new PrintStream(new ByteArrayOutputStream(), true, "UTF-8");
-        } catch (UnsupportedEncodingException unknown) {
-            throw new UncheckedIOException(unknown);
-        }
     }
 }

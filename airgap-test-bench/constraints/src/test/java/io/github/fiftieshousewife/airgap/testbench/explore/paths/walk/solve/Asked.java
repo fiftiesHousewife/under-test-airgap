@@ -7,6 +7,6 @@ import org.objectweb.asm.Type;
 record Asked(Object handler, String name, String start) {
 
     MethodRef ref() {
-        return new MethodRef(Type.getInternalName(handler.getClass()), name, InAppSolves.TEXT_HANDLER);
+        return new MethodRef(Type.getInternalName(handler.getClass()), name, SolveFixtures.TEXT_HANDLER);
     }
 }

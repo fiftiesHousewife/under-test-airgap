@@ -11,10 +11,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Cond
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.JvmState;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.PrintStream;
 import java.net.URISyntaxException;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -34,7 +32,7 @@ class GraphSolveTest {
                 .owner("io/github/fiftieshousewife/airgap/testbench/explore/graph/GraphSolveTest$Noting")
                 .method("create")
                 .descriptor("(Ljava/lang/String;)V")
-                .build(), classes(), new PrintStream(new ByteArrayOutputStream(), true, "UTF-8"))) {
+                .build(), classes())) {
             solve.judgeWith(new JvmState(Collections.singletonMap("locale", "fr-FR"), Collections.emptyMap(),
                     Collections.emptySet()));
             assertThat(solve.judge(Collections.emptyMap()).holds(new Condition("==", language(), new Const("fr")),

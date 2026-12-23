@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
@@ -68,9 +69,10 @@ final class GraphSolves {
                 .app(GraphSolves.class.getClassLoader())
                 .self(self)
                 .realArgs(Collections.singletonMap(1, asked.start()))
-                .build(), Sessions.DISCARDED);
+                .build());
         solve.forgetEarlierSolves();
-        solve.bodyAt = solve.bodySlot(asked.ref().getOwner(), asked.name(), InAppSolves.TEXT_HANDLER);
+        solve.bodyAt = BodySlots.of(w.method(asked.ref().getOwner(), asked.name(), SolveFixtures.TEXT_HANDLER),
+                SolveFixtures.TEXT_HANDLER);
         solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(asked.start());
         solve.exampleBody = solve.body;
         return solve;

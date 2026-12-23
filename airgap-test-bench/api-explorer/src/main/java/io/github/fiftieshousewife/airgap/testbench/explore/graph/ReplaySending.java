@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.replay;
+package io.github.fiftieshousewife.airgap.testbench.explore.graph;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;

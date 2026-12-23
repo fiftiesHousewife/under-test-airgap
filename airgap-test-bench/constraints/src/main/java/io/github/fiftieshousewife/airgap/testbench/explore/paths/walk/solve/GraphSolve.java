@@ -18,7 +18,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Cond
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.JvmState;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
 import java.io.IOException;
-import java.io.PrintStream;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collections;
@@ -48,14 +47,13 @@ public final class GraphSolve implements AutoCloseable {
      * @return the solver of the handler the call names, its graph read, writing what it found to the report
      * @throws IOException if a class folder can't be read, or holds no such handler
      */
-    public static GraphSolve of(final HandlerCall call, final String folders, final PrintStream report)
-            throws IOException {
+    public static GraphSolve of(final HandlerCall call, final String folders) throws IOException {
         final InAppSolver lasting = new InAppSolver();
         lasting.load(folders, call.getApp());
         final int slot = BodySlots.of(lasting.handler(call), call.getDescriptor());
         final Solve solve = new Solve(lasting, call.toBuilder()
                 .realArgs(Collections.singletonMap(slot, "{}"))
-                .build(), report);
+                .build());
         solve.forgetEarlierSolves();
         solve.bodyAt = slot;
         return new GraphSolve(lasting, solve);

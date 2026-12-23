@@ -7,7 +7,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Hand
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Route;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.Judging.State;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -47,17 +46,6 @@ final class GraphEnds {
                 .filter(p -> !p.isDecided())
                 .map(p -> p.getGate().getLine() + ": " + p.getInHandler())
                 .distinct()
-                .collect(Collectors.toList());
-    }
-
-    // How the judge stands on each path to a throw of the message given, for the body
-    static List<State> pathStates(final Asked asked, final String message) {
-        final Walker w = WalkFixtures.walker();
-        final Solve solve = GraphSolves.solve(w, asked, asked.handler());
-        return w.paths(asked.ref().getOwner(), asked.name(), InAppSolves.TEXT_HANDLER)
-                .stream()
-                .filter(p -> String.valueOf(p.getSite()).contains("\"" + message + "\""))
-                .map(solve.judging::judge)
                 .collect(Collectors.toList());
     }
 

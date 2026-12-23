@@ -125,7 +125,7 @@ final class MethodWalk {
         return new MethodRef(owner, m.name, m.desc);
     }
 
-    // Lists the limit reached in this method, in the rules file, with what was lost there
+    // Keeps the limit reached in this method, with what was lost there
     void reached(final String setting, final int value, final String lost) {
         g.summaries.bounds().reached(ref(), Limits.reached(setting, value, lost));
     }

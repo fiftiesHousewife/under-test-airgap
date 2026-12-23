@@ -8,15 +8,12 @@ import io.github.fiftieshousewife.airgap.testbench.explore.login.RecordedLogin;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.GraphSolve;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
-import io.github.fiftieshousewife.airgap.testbench.explore.replay.ReplaySending;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.DriveStamp;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
@@ -47,9 +44,7 @@ final class GraphCreateRun {
     void run() throws IOException, SQLException {
         try (URLClassLoader loader = app.loader();
                 Connection database = StandInDatabases.largest(BesideRecord.standIns(app.record()));
-                PrintStream report = new PrintStream(new FileOutputStream(new File(loop, "graph-solve.log")), true,
-                        StandardCharsets.UTF_8.name());
-                GraphSolve solve = GraphSolve.of(app.call(create, settings.getBase(), loader), app.folders(), report)) {
+                GraphSolve solve = GraphSolve.of(app.call(create, settings.getBase(), loader), app.folders())) {
             solve.judgeWith(JvmSettingsRecord.latest(app.folder()));
             solve.readRowsFrom(database);
             final Map<String, Object> example = create.example(given);

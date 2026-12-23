@@ -1,6 +1,6 @@
 ---
 name: test-the-explorer-interactively
-description: Find why the test bench explorer gets no 2xx from a route, by sending its creates and replaying its tries against the application kept running on its stand-ins, and recreating the failure on the small lending API in test-bench's tests, then fixing it there before a full run. Use when a trial run leaves routes with no 2xx, when a change to the explorer needs measuring on a real application, or when the explorer seems to ignore what the prerequisite map found.
+description: Find why the test bench explorer gets no 2xx from a route, by sending its creates, and each one through the handler's graph, against the application kept running on its stand-ins, and recreating the failure on the small lending API in test-bench's tests, then fixing it there before a full run. Use when a trial run leaves routes with no 2xx, when a change to the explorer needs measuring on a real application, or when the explorer seems to ignore what the prerequisite map found.
 ---
 
 # Testing the explorer interactively
@@ -13,13 +13,13 @@ found in minutes instead, against the application kept running, and fixed agains
 | To | Do | Takes |
 |---|---|---|
 | Count how many creates get a 2xx, before and after a change | [Send every create](#sending-every-create) | A minute or two |
-| See why one try failed, and whether a value clears it | [Replay it by its id](#replaying-one-try) | Seconds |
+| See why one try failed, and whether a value clears it | [Read it, then send the create through the graph](#finding-why-one-try-failed) | Seconds |
 | Fix the explorer | [Recreate the failure on the small lending API](#recreating-a-failure-on-the-small-lending-api) | Minutes |
 
 Work in this order:
 
 1. Send every create and keep the log as the count before the change.
-2. Pick a create that got no 2xx. Replay its tries until the cause is clear.
+2. Pick a create that got no 2xx. Read its tries and send it through the graph until the cause is clear.
 3. Recreate that failure on the small lending API, with a test that fails as the application did.
 4. Fix the explorer in its general code until the test passes.
 5. Restart the application on a fresh database and send every create again. Compare the two logs create by
@@ -70,7 +70,7 @@ The loop runs the creates alone, in the order of the tables, and keeps the appli
 
 (`-Dairgap.createsOnly=true` with the Maven goal.) See the test bench guide's "Measuring the creates". No program
 of your own and no start script: the loop starts the application, logs in as its explore settings say, and writes
-`running.json` once the creates have ended, for replays.
+`running.json` once the creates have ended, for sending creates through the graph.
 
 Each drive, in this order:
 
@@ -82,36 +82,10 @@ Each drive, in this order:
    the tries sent by each, and each create whose ending changed. Look at those creates' tries in `explore.jsonl`.
 5. Read `value-mismatches.jsonl`, the rework the value source needs: a `broken` line is a value that broke a rule its
    create's model held, a bug in how the value was chosen; an `unexplained` line is the last try of a create that ended
-   failed with every rule met, so the model lacks a rule. Replay an unexplained try by its id to find that rule, and fix
+   failed with every rule met, so the model lacks a rule. Send an unexplained try's create through the graph to find that rule, and fix
    the commonest first.
 6. Delete `running.json` to stop the application before the next drive. Its database keeps every row this drive made,
    and a create sent again meets its own earlier row ("already exists"), so every drive starts the application afresh.
-
-## Sending some creates again, live
-
-To see what a change to the explorer does to a few creates, run them again against the application the drive kept
-running, in seconds, with no new drive:
-
-```
-java -cp <airgap-gradle-plugin jar> io.github.fiftieshousewife.airgap.testbench.explore.replay.CreatesLive \
-    <project folder> <loop folder> POST /loans [<method> <path ending> ...]
-```
-
-Each create named runs as a creates-only run runs it, from its first try, logged in with the token the drive's login
-got, together with each create whose path its own is under (`POST /loans` for `POST /loans/{loanId}/charges`), which
-makes its parent rows. A path ending matches every create that ends with it: name more of the path to pick one.
-
-- It writes where a drive writes, beside the agent's report, so its server faults are read. Once it ends, what it
-  wrote (`explore.jsonl`, `explore-sources.jsonl`, `explore-results.jsonl` and the maps) goes to `live/` in the loop's
-  folder, with the console's lines in `console.txt`, and the drive's own files are put back. They are copied to
-  `live/drive/` first, so a run stopped part way loses none: a run won't start while that folder is there, and putting
-  them back is moving them to the loop's folder and removing it. Replay a live try with
-  `live/` as the loop folder's log by copying it back, or read it there.
-- Its stage copies in `stages/`, its tries in `endpoints/` and its server faults, numbered from `run1`, are written
-  over the drive's.
-- The application's database keeps the rows each run makes, so a create run twice may meet its own earlier row.
-- Creates that weren't named don't run, so one whose rows are put in a state through another create's API may fail
-  live and succeed in a drive.
 
 ## Sending one create through the graph
 
@@ -127,8 +101,7 @@ java -Xss64m -XX:StartFlightRecording=duration=120s,filename=graph.jfr \
 - It reads the routes file for the create's handler, the application's class path from `running.json`, and the
   stand-in database through the largest H2 server.
 - Each request is a line of `graph-creates.jsonl` in the loop's folder: the edit that made its body, the body, its
-  status and the frame it threw at; the last line is how the create ended, with the response. The solve writes what
-  it found to `graph-solve.log`.
+  status and the frame it threw at; the last line is how the create ended, with the response.
 - A value given is sent whatever the document's example holds, as the id of a row an earlier create made
   (`productId=1`); `null` leaves the field out. A value the path holds (`loanId=7` for `POST /loans/{loanId}/notes`)
   goes in the path.
@@ -136,7 +109,7 @@ java -Xss64m -XX:StartFlightRecording=duration=120s,filename=graph.jfr \
   give its id.
 - Give the JVM a time limit and a recording, as for every trial run.
 
-## Replaying one try
+## Finding why one try failed
 
 1. **List the routes that never got a 2xx** from the last run's `explore.jsonl`, with the status and error each try
    got. Group them by reason:
@@ -155,23 +128,11 @@ java -Xss64m -XX:StartFlightRecording=duration=120s,filename=graph.jfr \
 3. **Read the explorer's tries in order.** `path` holds the address sent, `ended_at` where it ended after redirects,
    and `values` the values by field. A value from your settings shows as `~withheld`. Look for a route tried before
    its rows existed, a value taken from the wrong column, and a delete that removed rows other routes needed.
-4. **Send the try again by its id**, with any value changed, with `ReplayTry`, which the published Gradle plugin's
-   jar carries. It builds the request as the explorer does, from the loop's `api-document.json`, logs in with the
-   explore settings' headers, and sends it only to the application's own address:
-
-   ```
-   java -cp <airgap-gradle-plugin jar> io.github.fiftieshousewife.airgap.testbench.explore.replay.ReplayTry \
-       <project folder> <loop folder> <request id> [<field path>=<value> | -<field path> ...]
-   ```
-
-   Each replay is a line of `replays.jsonl` in the loop's folder: its status, its response, and `compared`, the
-   values the code compared each field with in that request, by the field's whole path and by keyword (`enum`,
-   `examples` or `pattern`), as the explorer reads them (from `calls-comparisons/<id>.jsonl`, kept when the settings list
-   the application's packages). A replay that gets the same response shows the application behaves as the run
-   showed, so the cause is in what the explorer chose to send; one with a value changed shows whether that value
-   clears the rule, without a drive. `-<field path>` leaves the field out, to see whether an optional field the
-   explorer sent is what breaks a rule. Don't write a script of your own to replay: a replay the command can't send is
-   a gap in the command. Read the stand-in databases' rows through the H2 servers in `calls-h2-servers.jsonl`.
+4. **Send the create through the graph** with `GraphCreate` ([above](#sending-one-create-through-the-graph)),
+   giving any value to change as `<field>=<JSON value>`. Each request it sends, with the edit that made its body and
+   the frame it threw at, shows whether the graph reaches the rule the try broke. Don't write a script of your own to
+   send a request: a request the command can't send is a gap in the command. Read the stand-in databases' rows
+   through the H2 servers in `calls-h2-servers.jsonl`.
 
 ## Recreating a failure on the small lending API
 
@@ -201,19 +162,6 @@ nothing says so:
 | `ran` | `request: true`, for a statement run while a request was served |
 | `values` | The values bound, by position, with `thread`; `updated` for an insert, update or delete |
 | `rows` | The rows a query read, each column named `table.column`, with `thread`; `getGeneratedKeys` for an insert's key |
-
-## Timing a change to path reading
-
-Time path reading with the code before a change and after it, back to back, on mains power, with nothing else heavy
-running; a time from another day or another run of the machine is not a fair comparison.
-
-```
-JAVA_HOME=<JDK 25 home> GRADLE_ARGS="-Psandbox -Dorg.gradle.java.installations.paths=<the four JDKs' homes>" \
-    maintainer-tools/trials/compare-path-reading.sh <commit before> <class folders file> <owner> <method> <descriptor>
-```
-
-It builds the earlier commit from a git archive copy, runs each version in turn under JFR and a time limit, and
-prints each run's time; the recordings are kept beside the paths files it writes.
 
 ## Pitfalls
 

@@ -40,19 +40,3 @@ artifacts {
         builtBy(tasks.named("testClasses"))
     }
 }
-
-tasks.register("pathReadingClasspath") {
-    val classpath = sourceSets.main.get().runtimeClasspath
-    val written = layout.buildDirectory.file("path-reading-classpath.txt")
-    inputs.files(classpath)
-    outputs.file(written)
-    doLast { written.get().asFile.writeText(classpath.asPath) }
-}
-
-tasks.withType<Test>().configureEach {
-    providers.gradleProperty("airgap.rulesTrial").orNull?.let { systemProperty("airgap.rulesTrial", it) }
-    systemProperty("airgap.approveRules", providers.gradleProperty("approveRules").isPresent)
-    if (providers.gradleProperty("airgap.rulesTrial").isPresent) {
-        outputs.upToDateWhen { false }
-    }
-}

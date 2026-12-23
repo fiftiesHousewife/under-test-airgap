@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.replay;
+package io.github.fiftieshousewife.airgap.testbench.explore.graph;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

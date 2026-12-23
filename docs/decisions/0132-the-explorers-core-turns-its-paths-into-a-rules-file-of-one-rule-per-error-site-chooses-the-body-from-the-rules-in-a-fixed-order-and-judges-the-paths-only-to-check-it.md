@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "superseded by [The explorer's core chooses a create's body and its prerequisites from the handler's graph, and path reading, its rules file and the old choice of values go](0133-the-explorers-core-chooses-a-creates-body-and-its-prerequisites-from-the-handlers-graph-and-path-reading-its-rules-file-and-the-old-choice-of-values-go.md)"
 decision-makers: Airgap maintainers
 group: How it works
 ---
