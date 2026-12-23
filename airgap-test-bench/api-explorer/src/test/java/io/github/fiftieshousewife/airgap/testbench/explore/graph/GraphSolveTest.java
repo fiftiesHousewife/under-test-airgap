@@ -1,20 +1,24 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
+package io.github.fiftieshousewife.airgap.testbench.explore.graph;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Dated;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.GraphSolve;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.JvmState;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.net.URISyntaxException;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,10 +30,10 @@ class GraphSolveTest {
             SQLException {
         try (GraphSolve solve = GraphSolve.of(HandlerCall.builder()
                 .app(GraphSolveTest.class.getClassLoader())
-                .owner("io/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/Dated")
+                .owner("io/github/fiftieshousewife/airgap/testbench/explore/graph/GraphSolveTest$Noting")
                 .method("create")
-                .descriptor(InAppSolves.TEXT_HANDLER)
-                .build(), classes(), Sessions.DISCARDED)) {
+                .descriptor("(Ljava/lang/String;)V")
+                .build(), classes(), new PrintStream(new ByteArrayOutputStream(), true, "UTF-8"))) {
             solve.judgeWith(new JvmState(Collections.singletonMap("locale", "fr-FR"), Collections.emptyMap(),
                     Collections.emptySet()));
             assertThat(solve.judged(Collections.emptyMap(), new Condition("==", language(), new Const("fr"))))
@@ -54,6 +58,15 @@ class GraphSolveTest {
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test classes' own folder")
     private static String classes() throws URISyntaxException {
-        return new File(Dated.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getAbsolutePath();
+        return new File(Noting.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getAbsolutePath();
+    }
+
+    static final class Noting {
+
+        private final List<String> notes = new ArrayList<>();
+
+        void create(final String note) {
+            notes.add(note);
+        }
     }
 }

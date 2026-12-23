@@ -113,6 +113,29 @@ makes its parent rows. A path ending matches every create that ends with it: nam
 - Creates that weren't named don't run, so one whose rows are put in a state through another create's API may fail
   live and succeed in a drive.
 
+## Sending one create through the graph
+
+To try the explorer's new core on one create, its body chosen from the handler's graph and edited at each throw the
+agent recorded, against the application the drive kept running:
+
+```
+java -Xss64m -XX:StartFlightRecording=duration=120s,filename=graph.jfr \
+    -cp <airgap-gradle-plugin jar> io.github.fiftieshousewife.airgap.testbench.explore.graph.GraphCreate \
+    <project folder> <loop folder> POST /loans [<field>=<JSON value> ...]
+```
+
+- It reads the routes file for the create's handler, the application's class path from `running.json`, and the
+  stand-in database through the largest H2 server.
+- Each request is a line of `graph-creates.jsonl` in the loop's folder: the edit that made its body, the body, its
+  status and the frame it threw at; the last line is how the create ended, with the response. The solve writes what
+  it found to `graph-solve.log`.
+- A value given is sent whatever the document's example holds, as the id of a row an earlier create made
+  (`productId=1`); `null` leaves the field out. A value the path holds (`loanId=7` for `POST /loans/{loanId}/notes`)
+  goes in the path.
+- It won't run if the agent was built again after the application started, as its records would be the old agent's. Chains of prerequisites aren't made yet: create each one first and
+  give its id.
+- Give the JVM a time limit and a recording, as for every trial run.
+
 ## Replaying one try
 
 1. **List the routes that never got a 2xx** from the last run's `explore.jsonl`, with the status and error each try

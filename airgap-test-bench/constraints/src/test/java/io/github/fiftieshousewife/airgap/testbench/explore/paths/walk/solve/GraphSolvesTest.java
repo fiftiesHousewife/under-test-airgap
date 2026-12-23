@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBod
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Variations;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Counts;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Flags;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Products;
@@ -86,6 +87,13 @@ class GraphSolvesTest {
     void judgesAMatchOnAnyItemOfALoop() {
         assertThat(GraphSolves.bodies(GraphSolves.chosen(new Flags(), "create", "{\"flag\":\"false\"}")))
                 .contains("{\"flag\":\"false\"}");
+    }
+
+    @Test
+    @DisplayName("A body is chosen for each side of a gate on the body whose sides meet again before the return")
+    void choosesABodyForEachSideOfAGateWhoseSidesMeetAgain() {
+        assertThat(GraphSolves.bodies(GraphSolves.offline(new Variations(), "create", "{\"name\":\"a\"}")))
+                .containsExactlyInAnyOrder("{\"name\":\"a\"}", "{\"name\":\"a\",\"note\":0}");
     }
 
     @ParameterizedTest

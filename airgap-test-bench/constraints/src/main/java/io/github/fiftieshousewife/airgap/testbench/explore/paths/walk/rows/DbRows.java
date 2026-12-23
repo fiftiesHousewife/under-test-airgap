@@ -70,6 +70,12 @@ public final class DbRows {
         }
     }
 
+    /** @param connection a connection to the stand-in database, the rows are read through, closed with them */
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The connection is shared on purpose, to be read")
+    public void use(final Connection connection) {
+        db = connection;
+    }
+
     private boolean isOpenOn(final String url) throws SQLException {
         return url.equals(openUrl) && db != null && !db.isClosed();
     }

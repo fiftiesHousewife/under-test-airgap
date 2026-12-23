@@ -65,9 +65,9 @@ public final class GraphSolve implements AutoCloseable {
         return new GraphSolve(lasting, solve);
     }
 
-    /** @param database the stand-in database's URL, which the rows a condition reads come from */
-    public void readRowsFrom(final String database) throws SQLException {
-        lasting.rows.open(database);
+    /** @param database a connection to the stand-in database, the rows a condition reads, closed with the solve */
+    public void readRowsFrom(final Connection database) {
+        lasting.rows.use(database);
     }
 
     /** @param settings the application's JVM settings, which conditions on its locale and properties are judged with */

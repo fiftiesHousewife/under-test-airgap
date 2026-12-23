@@ -11,16 +11,22 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 
-// Whether the application kept running started on an older agent than the one built: the agent's jar, which it names
-// in calls-run.json as it starts, written again since. A run then measures the old agent's records, so it is refused
-final class StaleAgent {
+/**
+ * Whether the application kept running started on an older agent than the one built: the agent's jar, which it names
+ * in calls-run.json as it starts, written again since. A run then measures the old agent's records, so it is refused.
+ */
+public final class StaleAgent {
 
     static final String RUN_FILE = "calls-run.json";
 
     private StaleAgent() {
     }
 
-    static void refuseIfBuiltSince(final File loop) throws IOException {
+    /**
+     * @param loop the loop's folder, where the agent's run file is
+     * @throws IOException if the run file can't be read
+     */
+    public static void refuseIfBuiltSince(final File loop) throws IOException {
         final File run = new File(loop, RUN_FILE);
         if (!run.isFile()) {
             return;
