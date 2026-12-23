@@ -26,6 +26,10 @@ public final class LendRows {
     public interface ProductRepository extends Repository<Product, Long> {
 
         Optional<Product> findByExternalId(String externalId);
+
+        boolean existsByName(String name);
+
+        Optional<Product> findByIdAndName(Long id, String name);
     }
 
     public interface ClientRepository extends Repository<Client, Long> {

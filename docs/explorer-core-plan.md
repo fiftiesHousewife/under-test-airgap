@@ -401,6 +401,18 @@ The others, to close after them:
 | 3. The static gaps left | Each in the graph, as the table above says: the deciding gate from the post-dominators, the date parse's arguments, library calls on a route, values across methods, calls past 40 deep, values chosen from a gate's condition once, a field's shape as a rule, seen states by shared call chains, a check on each key inside another call, and key loops named by their place | Each has a fixture test, and the trial's three creates still reach their 2xx |
 | 4. The dynamic gaps | Discussed separately before any is built: rows, settings held in rows, lambda bodies, gates a request never reached | Agreed in that discussion |
 
+Where step 2 stands:
+
+- What the graph doesn't use is deleted.
+- Prerequisites from the graph are built, and the hand tool `GraphCreate` runs through them. A table's maker is the
+  create whose code saves rows in it (`Makers`), so no request is needed to know it. A row is found needed in two
+  places: on the route chosen before the first request, and on the route to the throw a request met, where the last
+  gate is a lookup that found no row. The chain logic is `GraphCreates`, and its real implementation is
+  `GraphThrough`.
+- On the trial application's loan, the loan threw at its product's lookup, and the run went on to make the loan product
+  through its own create. The loan product got no 2xx in the time limit: its checks are the static gaps of step 3.
+- Next: `CreatesFirst` builds its run on `GraphCreates`, sending through the frame's sender.
+
 ## Words
 
 | Word | Meaning |

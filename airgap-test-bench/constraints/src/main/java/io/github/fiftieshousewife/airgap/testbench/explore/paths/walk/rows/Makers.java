@@ -51,6 +51,17 @@ public final class Makers {
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 
+    /**
+     * @param handler the method a route runs
+     * @return the tables of the entities it makes
+     */
+    public Set<String> tables(final MethodRef handler) {
+        return saves(handler).stream()
+                .map(rows.entities::table)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
     private void reached(final Reach reach) {
         while (!reach.next.isEmpty() && reach.seen.size() < MOST_METHODS) {
             final MethodRef at = reach.next.poll();

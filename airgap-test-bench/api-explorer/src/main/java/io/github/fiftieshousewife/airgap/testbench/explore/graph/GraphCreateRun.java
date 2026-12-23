@@ -5,8 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.catalog.StandInDataba
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.JvmSettingsRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.LoginAgain;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.RecordedLogin;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.GraphSolve;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.InAppSolver;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.BesideRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.DriveStamp;
@@ -22,77 +21,63 @@ import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.Builder;
 
-// One create run by GraphCreate: the solve over the handler's graph, with the application's classes, its JVM's
-// settings and the stand-in database; the first body chosen from the graph; then the loop of requests, logged
+// One create run by GraphCreate, through GraphCreates, so the rows it needs are made first through the API: the
+// application's classes, indexed once, its JVM's settings and the stand-in database; the requests logged, then each
+// create's chain. Each create is sent logged in before its evidence starts reading the SQL record, so the login's
+// queries aren't the first request's
 @Builder
 final class GraphCreateRun {
 
     static final String FILE = "graph-creates.jsonl";
-    private static final int MOST_ROUTES = 8;
     private final ExploreSettings settings;
     private final File loop;
     private final KeptApplication app;
-    private final CreateDocument create;
+    private final String document;
+    private final String create;
     private final Map<String, Object> given;
 
     void run() throws IOException, SQLException {
         try (URLClassLoader loader = app.loader();
                 Connection database = StandInDatabases.largest(BesideRecord.standIns(app.record()));
-                GraphSolve solve = GraphSolve.of(app.call(create, settings.getBase(), loader), app.folders())) {
-            solve.judgeWith(JvmSettingsRecord.latest(app.folder()));
-            solve.readRowsFrom(database);
-            final Map<String, Object> example = create.example(given);
-            solve.startFrom(example);
-            final List<Choice> chosen = solve.chosen(example, MOST_ROUTES);
-            sent(solve, database, chosen.isEmpty() ? example : chosen.get(0).getBody());
+                InAppSolver classes = InAppSolver.loaded(app.folders(), loader)) {
+            final String asked = CreateDocument.of(document, settings.getBase(), create).operation().key();
+            final GraphCreates creates = GraphCreates.builder()
+                    .through(through(loader, database, classes)
+                            .given(Collections.singletonMap(asked, given))
+                            .build())
+                    .creates(CreateDocument.creates(document, settings.getBase()))
+                    .build();
+            creates.run(Collections.singletonList(asked));
+            logged(Collections.singletonMap("chains", creates.chains()));
         }
     }
 
-    private void sent(final GraphSolve solve, final Connection database, final Map<String, Object> first)
-            throws IOException {
+    private GraphThrough.GraphThroughBuilder through(final ClassLoader loader, final Connection database,
+            final InAppSolver classes) throws IOException {
         final ServerFaults faults = new ServerFaults(app.folder(), "graph-" + DriveStamp.of(Clock.systemUTC()));
-        final Map<String, String> login = login(faults);
-        final RequestEvidence evidence = new RequestEvidence(solve, app.record(), database);
-        final GraphLoop.Ended ended = GraphLoop.builder()
-                .sending(sending(evidence, faults, login))
-                .near(NearEdits.builder()
-                        .solve(solve)
-                        .evidence(evidence)
-                        .shapes(create.shapes())
-                        .log(this::logged)
-                        .build())
-                .log(this::logged)
-                .build()
-                .run(first);
-        loggedEnd(ended);
-    }
-
-    private void loggedEnd(final GraphLoop.Ended ended) {
-        final Map<String, Object> line = new LinkedHashMap<>();
-        line.put("ended", ended.getSent().getStatus());
-        line.put("body", ended.getBody());
-        line.put("response", ended.getSent().getResponse());
-        logged(line);
-    }
-
-    // The sending, logged in before the evidence starts reading the SQL record, so the login's queries aren't the
-    // first request's
-    private GraphSending sending(final RequestEvidence evidence, final ServerFaults faults,
-            final Map<String, String> login) {
-        return GraphSending.builder()
-                .operation(create.operation())
+        final GraphSending.GraphSendingBuilder sending = GraphSending.builder()
                 .settings(settings)
-                .login(login)
-                .path(create.pathValues(given))
-                .faults(faults)
-                .evidence(evidence)
-                .build();
+                .login(login(faults))
+                .faults(faults);
+        return GraphThrough.builder()
+                .app(app)
+                .base(settings.getBase())
+                .document(document)
+                .loader(loader)
+                .classes(classes)
+                .database(database)
+                .jvm(JvmSettingsRecord.latest(app.folder()))
+                .sending((each, path, evidence) -> sending.operation(each.operation())
+                        .path(path)
+                        .evidence(evidence)
+                        .build())
+                .log(this::logged);
     }
 
     // The settings' headers and the recorded login's token, the login done again, as the application may have started

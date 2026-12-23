@@ -16,13 +16,14 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Sends one create to the application the test bench keeps running, its body chosen from the handler's graph before the
- * first request, then edited, a request at a time, at the gates nearest where the agent's records show each request
- * threw, each gate's side read from the request's comparisons and the rows its queries found, until one gets a 2xx.
- * Each request is a line of {@code graph-creates.jsonl} in the loop's folder, the last line how the create ended. Run
- * as {@code GraphCreate <project folder> <loop folder> <method>
- * <path ending> [<field>=<JSON value> ...]}, a value given being sent whatever the document's example holds, such as
- * the id of a row the create needs; a null leaves the field out.
+ * Sends one create to the application the test bench keeps running, each row it needs made first through the API by
+ * the create whose code saves rows in its table, those creates' own rows first (see GraphCreates). Each body is chosen
+ * from the handler's graph before the first request, then edited, a request at a time, at the gates nearest where the
+ * agent's records show each request threw, each gate's side read from the request's comparisons and the rows its
+ * queries found, until one gets a 2xx. Each request is a line of {@code graph-creates.jsonl} in the loop's folder, then
+ * how each create ended, then each chain. Run as {@code GraphCreate <project folder> <loop folder> <method> <path
+ * ending> [<field>=<JSON value> ...]}, a value given being sent whatever the document's example or the chain holds; a
+ * null leaves the field out.
  */
 public final class GraphCreate {
 
@@ -46,8 +47,8 @@ public final class GraphCreate {
                 .settings(settings)
                 .loop(loop)
                 .app(app)
-                .create(CreateDocument.of(new String(Files.readAllBytes(app.document().toPath()),
-                        StandardCharsets.UTF_8), settings.getBase(), arguments[2] + " " + arguments[3]))
+                .document(new String(Files.readAllBytes(app.document().toPath()), StandardCharsets.UTF_8))
+                .create(arguments[2] + " " + arguments[3])
                 .given(given(Arrays.asList(arguments).subList(4, arguments.length)))
                 .build()
                 .run();

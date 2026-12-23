@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.graph;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesByDepth;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Examples;
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
@@ -34,6 +35,15 @@ final class CreateDocument {
                 .filter(o -> o.key().startsWith(parts[0] + " ") && o.key().endsWith(parts[1]))
                 .min(Comparator.comparingInt(o -> o.key().length()))
                 .orElseThrow(() -> new IOException(String.format(Locale.ROOT, "the API document has no %s", route))));
+    }
+
+    // The document's creates, by their operations' keys (see CreatesByDepth#isCreate)
+    static List<String> creates(final String text, final URL base) throws IOException {
+        return ApiDocument.operations(text, base)
+                .stream()
+                .filter(CreatesByDepth::isCreate)
+                .map(Operation::key)
+                .collect(Collectors.toList());
     }
 
     Operation operation() {

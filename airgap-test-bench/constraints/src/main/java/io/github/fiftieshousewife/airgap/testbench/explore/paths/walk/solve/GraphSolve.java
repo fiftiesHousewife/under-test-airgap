@@ -3,60 +3,42 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.Comparison;
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.RecordedSides;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Translating;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Exits;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.BodyChoice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.GraphRun;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.RoundJudge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.Makers;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.QueriedRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.RecordedQuery;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.RowsNeeded;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.JvmState;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
-import java.io.IOException;
 import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The solver outside the application, for a create sent to it over HTTP: the handler's graph, and a judge of its
  * conditions on a body, computed with the application's classes and JVM settings. A condition reading the handler's
  * own state is left undecided, as only the request decides it.
  */
-public final class GraphSolve implements AutoCloseable {
+public final class GraphSolve {
 
     private final InAppSolver lasting;
     private final Solve solve;
     private final HandlerGraph graph;
     private JvmState jvm = JvmState.unknown();
 
-    private GraphSolve(final InAppSolver lasting, final Solve solve) {
+    GraphSolve(final InAppSolver lasting, final Solve solve) {
         this.lasting = lasting;
         this.solve = solve;
         this.graph = lasting.walker.graph(solve.call.handler());
-    }
-
-    /**
-     * @param folders the application's class folders, separated by white space
-     * @return the solver of the handler the call names, its graph read, writing what it found to the report
-     * @throws IOException if a class folder can't be read, or holds no such handler
-     */
-    public static GraphSolve of(final HandlerCall call, final String folders) throws IOException {
-        final InAppSolver lasting = new InAppSolver();
-        lasting.load(folders, call.getApp());
-        final int slot = BodySlots.of(lasting.handler(call), call.getDescriptor());
-        final Solve solve = new Solve(lasting, call.toBuilder()
-                .realArgs(Collections.singletonMap(slot, "{}"))
-                .build());
-        solve.forgetEarlierSolves();
-        solve.bodyAt = slot;
-        return new GraphSolve(lasting, solve);
     }
 
     /** @param database a connection to the stand-in database, the rows a condition reads, closed with the solve */
@@ -112,9 +94,19 @@ public final class GraphSolve implements AutoCloseable {
         return new QueriedRows(lasting.walker, ran, database);
     }
 
-    @Override
-    public void close() throws SQLException {
-        lasting.close();
+    /** @return each field the route needs a row for before it is sent, with the row's table (see RowsNeeded) */
+    public Map<String, String> rowsNeeded(final Route route) {
+        return new RowsNeeded(lasting.rows).of(route);
+    }
+
+    /** @return the field whose missing row the route's throw is, with the row's table (see RowsNeeded) */
+    public Map<String, String> rowMissingAtTheThrow(final Route route) {
+        return new RowsNeeded(lasting.rows).missingAtTheThrow(route);
+    }
+
+    /** @return the tables the handler's code saves the rows it makes in (see Makers) */
+    public Set<String> tablesMade() {
+        return new Makers(lasting.rows).tables(solve.call.handler());
     }
 
     /** @return the judge of conditions and loops on the body: TRUE or FALSE where it decides one, else the condition */

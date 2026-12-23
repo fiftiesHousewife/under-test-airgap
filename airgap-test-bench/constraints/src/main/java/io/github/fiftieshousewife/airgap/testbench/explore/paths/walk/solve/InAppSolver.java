@@ -1,12 +1,14 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Reflections;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.Collections;
 import java.util.Locale;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -27,6 +29,32 @@ public final class InAppSolver implements AutoCloseable {
 
     InAppSolver(final Walker walker) {
         this.walker = walker;
+    }
+
+    /**
+     * @param folders the application's class folders, separated by white space
+     * @param app the application's class loader, which holds the libraries it runs with
+     * @return a solver of the classes in the folders, indexed once for every handler solved with it
+     * @throws IOException if a class folder can't be read
+     */
+    public static InAppSolver loaded(final String folders, final ClassLoader app) throws IOException {
+        final InAppSolver lasting = new InAppSolver();
+        lasting.load(folders, app);
+        return lasting;
+    }
+
+    /**
+     * @return the solver of the handler the call names, its graph read, these classes left open when it closes
+     * @throws IOException if the classes hold no such handler
+     */
+    public GraphSolve solve(final HandlerCall call) throws IOException {
+        final int slot = BodySlots.of(handler(call), call.getDescriptor());
+        final Solve solve = new Solve(this, call.toBuilder()
+                .realArgs(Collections.singletonMap(slot, "{}"))
+                .build());
+        solve.forgetEarlierSolves();
+        solve.bodyAt = slot;
+        return new GraphSolve(this, solve);
     }
 
     @Override

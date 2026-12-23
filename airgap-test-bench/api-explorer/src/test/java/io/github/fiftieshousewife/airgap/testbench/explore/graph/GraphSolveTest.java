@@ -6,6 +6,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.GraphSolve;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.InAppSolver;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
@@ -27,12 +28,13 @@ class GraphSolveTest {
     @DisplayName("A condition on the JVM's locale alone is judged with the application's settings")
     void judgesAConditionOnTheLocaleWithTheApplicationsSettings() throws IOException, URISyntaxException,
             SQLException {
-        try (GraphSolve solve = GraphSolve.of(HandlerCall.builder()
-                .app(GraphSolveTest.class.getClassLoader())
-                .owner("io/github/fiftieshousewife/airgap/testbench/explore/graph/GraphSolveTest$Noting")
-                .method("create")
-                .descriptor("(Ljava/lang/String;)V")
-                .build(), classes())) {
+        try (InAppSolver classes = InAppSolver.loaded(classes(), GraphSolveTest.class.getClassLoader())) {
+            final GraphSolve solve = classes.solve(HandlerCall.builder()
+                    .app(GraphSolveTest.class.getClassLoader())
+                    .owner("io/github/fiftieshousewife/airgap/testbench/explore/graph/GraphSolveTest$Noting")
+                    .method("create")
+                    .descriptor("(Ljava/lang/String;)V")
+                    .build());
             solve.judgeWith(new JvmState(Collections.singletonMap("locale", "fr-FR"), Collections.emptyMap(),
                     Collections.emptySet()));
             assertThat(solve.judge(Collections.emptyMap()).holds(new Condition("==", language(), new Const("fr")),

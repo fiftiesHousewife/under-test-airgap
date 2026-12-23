@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyPaths;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,7 +27,9 @@ final class RouteConditions {
 
     // Whether a loop over the body's items goes round again, which the body decides: an edit sends more or fewer
     static boolean isLoop(final Condition c) {
-        return String.valueOf(c.getLeft()).endsWith(".hasNext()");
+        return c.getLeft() instanceof CallTo
+                && "hasNext".equals(((CallTo) c.getLeft()).getName())
+                && ((CallTo) c.getLeft()).getArguments().isEmpty();
     }
 
     static boolean onBody(final Condition c) {

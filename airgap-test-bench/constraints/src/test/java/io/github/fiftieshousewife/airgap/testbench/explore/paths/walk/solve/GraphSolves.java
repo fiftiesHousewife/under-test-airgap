@@ -6,10 +6,13 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtur
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.BodyChoice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.RowsFound;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.RoundJudge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -22,6 +25,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 final class GraphSolves {
+
+    private static final int MOST_THROW_ROUTES = 8;
 
     private GraphSolves() {
     }
@@ -55,6 +60,19 @@ final class GraphSolves {
                 .chosen(solve.body);
     }
 
+    // The routes to throws the run on the body takes, offline, whose throw's text holds the text given
+    static synchronized List<Route> throwsOf(final Object handler, final String start, final String thrown) {
+        final Walker w = WalkFixtures.walker();
+        final Asked asked = new Asked(handler, "create", start);
+        final Solve solve = solve(w, asked, null);
+        return GraphFixtures.runOver(w, GraphFixtures.graphRead(w, asked.ref()))
+                .judge(judging(w, solve, false).apply(solve.body))
+                .rowsFound(RowsFound.NONE_RECORDED)
+                .build()
+                .all(r -> r.getEnd().getKind() == NodeKind.THROW && String.valueOf(r.getEnd().getValue())
+                        .contains(thrown), MOST_THROW_ROUTES);
+    }
+
     static Function<Map<String, Object>, RoundJudge> judging(final Walker w, final Solve solve, final boolean online) {
         return body -> new BodyJudge(solve, body, c -> online || isOffline(w, c) ? c : null);
     }
@@ -71,8 +89,8 @@ final class GraphSolves {
                 .realArgs(Collections.singletonMap(1, asked.start()))
                 .build());
         solve.forgetEarlierSolves();
-        solve.bodyAt = BodySlots.of(w.method(asked.ref().getOwner(), asked.name(), SolveFixtures.TEXT_HANDLER),
-                SolveFixtures.TEXT_HANDLER);
+        final MethodRef ref = asked.ref();
+        solve.bodyAt = BodySlots.of(w.method(ref.getOwner(), ref.getName(), ref.getDesc()), ref.getDesc());
         solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(asked.start());
         solve.exampleBody = solve.body;
         return solve;
