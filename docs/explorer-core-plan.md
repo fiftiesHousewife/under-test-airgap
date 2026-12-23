@@ -426,11 +426,38 @@ Where step 2 stands:
   repositories over H2, and it records its SQL, exceptions and routes as the agent does. Its ids start at 100, so an
   example in the document can't pass for a key by chance. Through `GraphRun`, a loan succeeds with its client, the
   client's office and its product made first through their creates, and its principal's rule (above nothing) is read
-  from the code where the document's example breaks it. A loan product whose short name's example is the wrong length
-  fails: the graph doesn't read a check of a text's length yet, the trial's fixed-length gap of step 3. Its handlers'
-  comparisons aren't recorded, as the agent's rewriting of classes isn't run in a test.
-- Next: the frame tests move to the new API, so the switch can go in: it needs reads, a delete, a create under a row's
-  id and a server error added to the API. The switch and an explorer-level test on the new API are saved meanwhile.
+  from the code where the document's example breaks it. A loan product's short name has a fixed length, and the
+  document's example has it, as the graph doesn't read a check of a text's length yet: that is the trial's
+  fixed-length gap of step 3, and the example is to break it once the graph reads it. Its handlers' comparisons aren't recorded, as the agent's rewriting of classes isn't run in a test.
+- `CreatesFirst` runs its creates through `GraphRun`, and `StagedCreates` is deleted. The frame tests the switch broke
+  moved to the new API, which gained a loan's read and delete and a charge created under a loan's id: every route
+  gets a 2xx, a charge is made on a loan made for it before any loan is read, a delete removes a loan made for it and
+  is sent no more after its 2xx, a creates-only run sends only creates, each with an id of its own, and a targeted run
+  sends only its target after the creates. The small lending tests they replace are deleted.
+- A create under a row's id gets its row from the graph, as a body field does: a handler's parameter bound to a path's
+  variable (`PathSlots`, by `@PathVariable` or `@PathParam`) passed to a repository's find needs a row of that
+  repository's table, made through its create, its key put in the path.
+- A field of the document's own example is reported as one the code doesn't take only where the graph shows it:
+  sent beside the body that succeeded, with its value undecided, it leaves the handler no route to its return, where
+  the body without it has one (`GraphSolve.isNotTaken`). An undecided value is kept out of the body's text, so code
+  that parses the text, as a reader of the body into a class, sees the field absent. Being left out of the body is no evidence, as the graph tries leaving a field out first,
+  and a field whose example fails a check may take another value.
+- The graph's classes are read once for the explorer's run: `GraphRun.open` gives a session that runs creates as often
+  as asked, for each fresh row too, and the explorer closes it at its end.
+- A path's variable is found on the handler or on a method it implements, as a controller implementing an interface
+  made from an API document keeps its annotations there; boxed for a find, as a `long` is; and named by the names the
+  compiler kept, else by the local variables. The body's parameter is found the same way.
+- The isolated runs from a stage's starting rows are deleted with the depth order (`CreatesByDepth`): nothing ran them
+  once `StagedCreates` went. Their schema goes too. The glossary's stage, isolated run, starting rows and write
+  sequence stay while [the explorer plan](explorer-plan.md) uses them, and go when it is marked superseded.
+- Lost with the switch, each still to be built in the graph:
+  - a rejection of a field beside another, as a fixed length beside a percentage, which only the old engine found;
+  - a command a create sends to put a row in the state another create needs, as a savings account activated;
+  - a fresh row's create run again from the same values may break a unique key, as a name already taken, which the
+    old engine's salt avoided;
+  - a fresh row's create makes its whole chain again, each maker's row too, where a row made earlier would do.
+- Next: step 2's remainder: `ParentRows` and `FreshRowsByCreates`' guesses go, and the chains are recorded for the
+  generated tests.
 
 ## Words
 

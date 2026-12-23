@@ -23,7 +23,8 @@ import java.util.function.Function;
 // The lending API, its handlers run in the test's JVM over its tables in H2, each request's SQL and exceptions recorded
 // as the agent records an application's, and its comparisons completed empty, as its handlers' classes aren't
 // rewritten to record them; its routes listed beside the SQL record as it starts. Its own code is its package's
-// classes alone, copied into a folder of the run's, and its start command's class path that folder and Gson's
+// classes alone, copied into a folder of the run's, and its start command's class path that folder and Gson's jar.
+// The JDK's server, given no executor, serves one request at a time, so its handlers need no locks.
 @SuppressForbidden("The JDK's own HTTP server's exchange, which the application answers")
 public final class LendingApi implements TestApplications.Application {
 
@@ -31,11 +32,21 @@ public final class LendingApi implements TestApplications.Application {
     private static final String SERVES_DOCUMENT = "GET /v3/api-docs";
     private final LendingTables tables;
     private final File classes;
+    private final List<String> targets;
+    private final boolean onlyCreates;
     private LendingRecord record;
     private ThrownRecord thrown;
     private LendingRoutes routes;
 
     public LendingApi(final Path folder) throws IOException {
+        this(folder, List.of(), false);
+    }
+
+    // Only the routes targeted explored after the creates, as the explore settings name them, GET /loans/{loanId};
+    // with only creates, only the creates explored, to measure them
+    public LendingApi(final Path folder, final List<String> targets, final boolean onlyCreates) throws IOException {
+        this.targets = List.copyOf(targets);
+        this.onlyCreates = onlyCreates;
         try {
             this.tables = new LendingTables("lendingapi/lendingapi.sql");
         } catch (SQLException unmade) {
@@ -45,12 +56,17 @@ public final class LendingApi implements TestApplications.Application {
                 LendingApi.class.getPackage(), folder.resolve("lendingapi-classes")).toFile();
     }
 
+    @Override
+    public boolean createsOnly() {
+        return onlyCreates;
+    }
+
     public String databaseName() {
         return tables.databaseName();
     }
 
     @Override
-    public synchronized void answer(final HttpExchange exchange, final Path sql) throws IOException {
+    public void answer(final HttpExchange exchange, final Path sql) throws IOException {
         startedIn(sql);
         final String id = exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER);
         final String route = String.format(Locale.ROOT, "%s %s", exchange.getRequestMethod(),
@@ -78,7 +94,7 @@ public final class LendingApi implements TestApplications.Application {
     @Override
     public String settings(final int port) {
         return JsonWriting.of(Map.of("base", String.format(Locale.ROOT, "http://127.0.0.1:%d", port),
-                "start", List.of(DOCUMENT_PATH)));
+                "start", List.of(DOCUMENT_PATH), "routes", targets));
     }
 
     @Override
@@ -97,7 +113,7 @@ public final class LendingApi implements TestApplications.Application {
     }
 
     // Its records begun beside the SQL record, once, as the agent begins an application's as it starts
-    synchronized void startedIn(final Path sql) throws IOException {
+    void startedIn(final Path sql) throws IOException {
         if (routes != null) {
             return;
         }
@@ -116,7 +132,7 @@ public final class LendingApi implements TestApplications.Application {
         }
     }
 
-    private synchronized void written(final String id, final RuntimeException failed) {
+    private void written(final String id, final RuntimeException failed) {
         try {
             thrown.write(id, failed);
         } catch (IOException unwritten) {

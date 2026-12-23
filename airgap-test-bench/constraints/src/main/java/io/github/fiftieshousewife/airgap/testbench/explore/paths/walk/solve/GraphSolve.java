@@ -19,6 +19,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Cond
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.JvmState;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
 import java.sql.Connection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,12 +34,15 @@ public final class GraphSolve {
     private final InAppSolver lasting;
     private final Solve solve;
     private final HandlerGraph graph;
+    private final Map<Integer, String> paths;
     private JvmState jvm = JvmState.unknown();
 
-    GraphSolve(final InAppSolver lasting, final Solve solve) {
+    // The paths are the handler's slots a path's variables are bound to, by the variables' names (see PathSlots)
+    GraphSolve(final InAppSolver lasting, final Solve solve, final Map<Integer, String> paths) {
         this.lasting = lasting;
         this.solve = solve;
         this.graph = lasting.walker.graph(solve.call.handler());
+        this.paths = paths;
     }
 
     /** @param database a connection to the stand-in database, the rows a condition reads, closed with the solve */
@@ -78,6 +82,20 @@ public final class GraphSolve {
                 .chosen(start);
     }
 
+    /**
+     * @return whether the field, sent beside a body that has a route to the handler's return with a value left
+     *     undecided, leaves it none: its presence alone is rejected, whatever its value, so the code doesn't take it
+     */
+    public boolean isNotTaken(final Map<String, Object> body, final String field) {
+        final Map<String, Object> with = new LinkedHashMap<>(body);
+        with.put(field, Solve.UNKNOWN);
+        return returns(body) && !returns(with);
+    }
+
+    private boolean returns(final Map<String, Object> body) {
+        return run(body).build().first(BodyChoice::isReturn).isPresent();
+    }
+
     /** @return each edit of the body that may make the condition hold in the loops' passes, by what it changes */
     public Map<String, Map<String, Object>> edits(final Map<String, Object> body, final Condition c,
             final Rounds rounds) {
@@ -96,12 +114,12 @@ public final class GraphSolve {
 
     /** @return each field the route needs a row for before it is sent, with the row's table (see RowsNeeded) */
     public Map<String, String> rowsNeeded(final Route route) {
-        return new RowsNeeded(lasting.rows).of(route);
+        return new RowsNeeded(lasting.rows, paths).of(route);
     }
 
     /** @return the field whose missing row the route's throw is, with the row's table (see RowsNeeded) */
     public Map<String, String> rowMissingAtTheThrow(final Route route) {
-        return new RowsNeeded(lasting.rows).missingAtTheThrow(route);
+        return new RowsNeeded(lasting.rows, paths).missingAtTheThrow(route);
     }
 
     /** @return the tables the handler's code saves the rows it makes in (see Makers) */

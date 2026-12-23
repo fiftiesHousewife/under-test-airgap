@@ -21,7 +21,8 @@ import java.util.stream.Collectors;
 import lombok.Builder;
 
 // A repository of the lending API served over its H2 tables, as a framework serves an interface it is given: findById
-// a query of the row by its id, save an INSERT whose generated key is the row's id, then the row found by it. Each
+// a query of the row by its id, save an INSERT whose generated key is the row's id, then the row found by it,
+// deleteById a DELETE of the row by its id. Each
 // statement is run as written to the SQL record, as the agent records what an application sends, its names plain as
 // the application writes them; a statement the database rejects is recorded as failed, and thrown as a DataFailure
 @Builder
@@ -52,6 +53,7 @@ final class TableRepositories implements InvocationHandler {
         return switch (method) {
             case "findById" -> found(argument);
             case "save" -> saved((Row) argument);
+            case "deleteById" -> deleted(argument);
             default -> throw new UnsupportedOperationException(method);
         };
     }
@@ -80,6 +82,17 @@ final class TableRepositories implements InvocationHandler {
             return found(id).orElseThrow();
         } catch (SQLException rejected) {
             record.failed(insert, values, rejected.getErrorCode());
+            throw new DataFailure(rejected);
+        }
+    }
+
+    private Object deleted(final Object id) throws IOException {
+        final String delete = Sql.of("DELETE FROM {} WHERE ID = ?", plain(table)).toString();
+        try {
+            record.update(delete, List.of(id), tables.update(delete, List.of(id)));
+            return null;
+        } catch (SQLException rejected) {
+            record.failed(delete, List.of(id), rejected.getErrorCode());
             throw new DataFailure(rejected);
         }
     }

@@ -1,1 +1,0 @@
-{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/standinginstructions","stage":0,"ended":"succeeded","table":"m_standing_instruction","tries":3}

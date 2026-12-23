@@ -4,7 +4,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.NotTaken;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import java.io.IOException;
-import java.util.AbstractMap;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Locale;
@@ -52,8 +51,7 @@ public final class CreatedRoutes {
     }
 
     private static void rejected(final Route route, final NotTaken field) {
-        route.getCheck().rejected(new AbstractMap.SimpleImmutableEntry<>(Collections.singletonList(field.getField()),
-                Collections.<String>emptyList()), field.getValue() == null ? Collections.<String, String>emptyMap()
+        route.getCheck().notTaken(field.getField(), field.getValue() == null ? Collections.<String, String>emptyMap()
                 : Collections.singletonMap(field.getField(), field.getValue()), field.getMessage());
     }
 }

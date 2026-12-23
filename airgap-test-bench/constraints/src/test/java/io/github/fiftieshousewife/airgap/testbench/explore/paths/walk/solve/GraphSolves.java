@@ -5,6 +5,8 @@ import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Declarations;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathSlots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.GraphFixtures;
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.objectweb.asm.tree.MethodNode;
 
 final class GraphSolves {
 
@@ -83,17 +86,28 @@ final class GraphSolves {
 
     @SuppressWarnings("unchecked")
     static Solve solve(final Walker w, final Asked asked, final Object self) {
+        final MethodRef ref = asked.ref();
+        final int bodyAt = BodySlots.of(declared(w, ref), ref.getDesc());
         final Solve solve = new Solve(new InAppSolver(w), HandlerCall.builder()
                 .app(GraphSolves.class.getClassLoader())
                 .self(self)
-                .realArgs(Collections.singletonMap(1, asked.start()))
+                .realArgs(Collections.singletonMap(bodyAt, asked.start()))
                 .build());
         solve.forgetEarlierSolves();
-        final MethodRef ref = asked.ref();
-        solve.bodyAt = BodySlots.of(w.method(ref.getOwner(), ref.getName(), ref.getDesc()), ref.getDesc());
+        solve.bodyAt = bodyAt;
         solve.body = (Map<String, Object>) JsonText.parseKeepingWholeNumbers(asked.start());
         solve.exampleBody = solve.body;
         return solve;
+    }
+
+    // The handler's slots a path's variables are bound to, by the variables' names
+    static Map<Integer, String> paths(final Object handler, final String name) {
+        final MethodRef ref = new Asked(handler, name, "{}").ref();
+        return PathSlots.of(declared(WalkFixtures.walker(), ref), ref.getDesc());
+    }
+
+    private static List<MethodNode> declared(final Walker w, final MethodRef ref) {
+        return Declarations.of(w::node, ref.getOwner(), w.method(ref.getOwner(), ref.getName(), ref.getDesc()));
     }
 
     // Each body the walk says returns, sent to the handler: what it threw, or "returned"

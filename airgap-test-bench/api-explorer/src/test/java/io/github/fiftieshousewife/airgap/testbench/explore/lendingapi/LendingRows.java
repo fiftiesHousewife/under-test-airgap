@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.lendingapi;
 
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +18,8 @@ public final class LendingRows {
         Optional<T> findById(I id);
 
         T save(T row);
+
+        void deleteById(I id);
     }
 
     public interface OfficeRepository extends Repository<Office, Long> {
@@ -29,6 +32,9 @@ public final class LendingRows {
     }
 
     public interface LoanRepository extends Repository<Loan, Long> {
+    }
+
+    public interface ChargeRepository extends Repository<Charge, Long> {
     }
 
     // A row's columns as it is saved, its id left out
@@ -77,6 +83,18 @@ public final class LendingRows {
             final Map<String, Object> columns = new LinkedHashMap<>();
             columns.put("client_id", clientId);
             columns.put("product_id", productId);
+            return columns;
+        }
+    }
+
+    @Table(name = "m_loan_charge")
+    public record Charge(Long id, long loanId, BigDecimal amount) implements Row {
+
+        @Override
+        public Map<String, Object> columns() {
+            final Map<String, Object> columns = new LinkedHashMap<>();
+            columns.put("loan_id", loanId);
+            columns.put("amount", amount);
             return columns;
         }
     }

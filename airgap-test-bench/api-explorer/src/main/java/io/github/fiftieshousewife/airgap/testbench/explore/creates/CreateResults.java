@@ -93,7 +93,7 @@ public final class CreateResults {
      *     a fresh row for a route, a POST to a path that ends in a parameter, is shown but not counted
      */
     public void expecting(final Collection<Operation> operations) {
-        operations.stream().filter(CreatesByDepth::isCreate).map(Operation::key).forEach(expected::add);
+        operations.stream().filter(NamedCreates::isCreate).map(Operation::key).forEach(expected::add);
     }
 
     // The ends the bar counts: those of the creates expected, or every end if none were

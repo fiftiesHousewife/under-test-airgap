@@ -2,13 +2,16 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Declarations;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathSlots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect.Reflections;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -48,13 +51,14 @@ public final class InAppSolver implements AutoCloseable {
      * @throws IOException if the classes hold no such handler
      */
     public GraphSolve solve(final HandlerCall call) throws IOException {
-        final int slot = BodySlots.of(handler(call), call.getDescriptor());
+        final List<MethodNode> declared = Declarations.of(walker::node, call.getOwner(), handler(call));
+        final int slot = BodySlots.of(declared, call.getDescriptor());
         final Solve solve = new Solve(this, call.toBuilder()
                 .realArgs(Collections.singletonMap(slot, "{}"))
                 .build());
         solve.forgetEarlierSolves();
         solve.bodyAt = slot;
-        return new GraphSolve(this, solve);
+        return new GraphSolve(this, solve, PathSlots.of(declared, call.getDescriptor()));
     }
 
     @Override

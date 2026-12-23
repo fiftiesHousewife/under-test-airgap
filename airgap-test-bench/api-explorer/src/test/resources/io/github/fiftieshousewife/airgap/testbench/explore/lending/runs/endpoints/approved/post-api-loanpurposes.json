@@ -1,1 +1,0 @@
-{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/loanpurposes","stage":0,"ended":"succeeded","table":"m_loan_purpose","tries":3}

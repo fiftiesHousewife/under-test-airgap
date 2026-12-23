@@ -81,14 +81,19 @@ final class GraphThrough implements CreateThrough {
         final Map<String, Object> values = new LinkedHashMap<>(rows);
         values.putAll(given.getOrDefault(create, Collections.emptyMap()));
         final RequestEvidence evidence = new RequestEvidence(solve, app.record(), database);
+        final Map<String, Object> example = document.example(values);
         final GraphLoop.Ended ended = GraphLoop.builder()
                 .sending(sending.of(document, document.pathValues(values), evidence))
                 .near(near(document, solve, evidence).rows(more).build())
                 .log(log)
                 .build()
-                .run(chosen(solve, document.example(values)).getBody());
+                .run(chosen(solve, example).getBody());
         log.accept(CreateEnds.line(create, ended));
-        return CreateEnds.of(ended, evidence.keysMadeBy(ended.getSent().getId()), makes(create));
+        final CreateThrough.Made made = CreateEnds.of(ended, evidence.keysMadeBy(ended.getSent().getId()),
+                makes(create));
+        final Map<String, Object> sent = ended.getBody();
+        return CreateEnds.withNotTaken(made, document.example(Collections.emptyMap()), field ->
+                !sent.containsKey(field) && !values.containsKey(field) && solve.isNotTaken(sent, field));
     }
 
     private NearEdits.NearEditsBuilder near(final CreateDocument document, final GraphSolve solve,

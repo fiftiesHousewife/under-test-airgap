@@ -3,18 +3,13 @@ package io.github.fiftieshousewife.airgap.testbench.explore.lending.runs;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.SmallLending;
-import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -49,18 +44,6 @@ class SmallLendingExploredTest {
                 .mapToInt(List::size).sum()));
     }
 
-    // The creates run first, in the order of the tables (see SmallLendingCreatesTest), so the working-capital product,
-    // whose bucket comes back as an example two fields share, is made too; and the delete removes a loan made for it,
-    // so the charge's actions still find theirs
-    @Test
-    void everyRouteServedGetsA2xx() {
-        final List<String> without = new ArrayList<>(List.of(UNSERVED));
-        without.addAll(CreatesOnLending.SERVED_WITH_TWO_FACTOR);
-        assertThat(TRIES.entrySet().stream().filter(route -> route.getValue().stream().noneMatch(Tries::isSuccess))
-                .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES)
-                .containsExactlyInAnyOrderElementsOf(without);
-    }
-
     // The search, once made, is sent with only its required fields, none: its report divides by zero on the loans the
     // run made, and the log keeps the exception with its cause, a calculation that should have succeeded
     @Test
@@ -88,46 +71,6 @@ class SmallLendingExploredTest {
                 .isLessThan(10);
     }
 
-    // The creates run before every other try, those under an id once the rows their paths name are made: a loan's
-    // charge is made on a loan the loan's create made, before any loan is read
-    @Test
-    void makesACreateUnderAnIdOnARowItsParentMadeBeforeAnyRead() {
-        final List<String> charges = TRIES.get("POST /api/loans/{loanId}/charges");
-        assertThat(SENT_AT.get("POST /api/loans/{loanId}/charges").get(charges.indexOf(charges.stream()
-                .filter(Tries::isSuccess).findFirst().orElse("")))).as("tries: %s", charges)
-                .isLessThan(SENT_AT.get("GET /api/loans/{loanId}").get(0));
-    }
-
-    // A delete removes a row made for it by its collection's create, not the first loan, which other routes use
-    @Test
-    void deletesARowMadeForIt() {
-        assertThat(TRIES.get("DELETE /api/loans/{loanId}")).isNotEmpty().noneMatch(tried -> tried.endsWith("/1"));
-    }
-
-    // A delete removes a row other routes may need, so once it has its 2xx it isn't sent again
-    @Test
-    void sendsADeleteNoMoreOnceItHasA2xx() {
-        assertThat(Tries.afterTheFirstSuccess(TRIES.get("DELETE /api/loans/{loanId}"))).isEmpty();
-    }
-
-    // The loan create's document lists fields the application doesn't take: one at all, one beside another. The
-    // creates leave out an optional field until a failure asks for it, so a third the application rejects, the
-    // buy-down fee's type, is never sent
-    @Test
-    void listsTheFieldsTheDocumentHasThatTheApplicationRejects() throws IOException {
-        final List<?> rejected = (List<?>) ((Map<?, ?>) summary().get("document_rejections")).get("POST /api/loans");
-        assertThat(rejected.stream().map(each -> String.format(Locale.ROOT, "%s beside %s",
-                ((Map<?, ?>) ((Map<?, ?>) each).get("fields")).keySet(),
-                ((Map<?, ?>) ((Map<?, ?>) each).get("beside")).keySet()))).containsExactlyInAnyOrder(
-                "[groupId] beside []", "[fixedLength] beside [fixedPrincipalPercentage]");
-    }
-
-    private static Map<?, ?> summary() throws IOException {
-        return Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8).stream()
-                .filter(line -> line.startsWith("{\"summary\"")).map(line -> (Map<?, ?>) ((Map<?, ?>)
-                        JsonText.parse(line)).get("summary")).findFirst().orElseThrow(IllegalStateException::new);
-    }
-
     // Each try as its status and address, such as "404 /api/loans/1"
     private static final class Tries {
 
@@ -136,11 +79,6 @@ class SmallLendingExploredTest {
 
         static boolean isSuccess(final String tried) {
             return tried.startsWith("2");
-        }
-
-        static List<String> afterTheFirstSuccess(final List<String> tries) {
-            final int first = tries.stream().filter(Tries::isSuccess).findFirst().map(tries::indexOf).orElse(-1);
-            return first < 0 ? Collections.emptyList() : tries.subList(first + 1, tries.size());
         }
     }
 }

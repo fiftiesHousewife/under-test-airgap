@@ -123,7 +123,8 @@ public final class BodyChoice {
         return Boolean.TRUE.equals(judged(before, p)) ? Boolean.TRUE.equals(now) : !Boolean.FALSE.equals(now);
     }
 
-    private static boolean isReturn(final Route r) {
+    /** @return whether the route ends at the handler's own return, not a return of a method it called */
+    public static boolean isReturn(final Route r) {
         return r.getEnd().getKind() == NodeKind.RETURN && r.getDepth() == 0;
     }
 

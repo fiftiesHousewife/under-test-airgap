@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Join;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Named;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Priced;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.PricedByNumber;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.PricedFromApi;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Route;
@@ -24,6 +27,24 @@ class RowsNeededTest {
     void findsTheRowsTheRouteNeeds() {
         assertThat(needed(new Lend(null, null, null), "{\"productId\":1,\"clientId\":2,\"day\":\"2024-05-01\"}"))
                 .containsExactly("productId -> m_product", "clientId -> m_client");
+    }
+
+    @Test
+    @DisplayName("A path's variable passed to a repository's find needs a row of that repository's table")
+    void findsTheRowsAPathsVariableNeeds() {
+        assertThat(needed(new Priced(), "{\"price\":5}")).containsExactly("productId -> m_product");
+    }
+
+    @Test
+    @DisplayName("A path's variable of a primitive type, boxed for the find, needs a row of the repository's table")
+    void findsTheRowsABoxedPathsVariableNeeds() {
+        assertThat(needed(new PricedByNumber(), "{}")).containsExactly("productId -> m_product");
+    }
+
+    @Test
+    @DisplayName("A path's variable bound only on the interface the handler implements needs a row too")
+    void findsTheRowsAPathsVariableBoundOnAnInterfaceNeeds() {
+        assertThat(needed(new PricedFromApi(), "{}")).containsExactly("productId -> m_product");
     }
 
     @Test
@@ -73,6 +94,7 @@ class RowsNeededTest {
                 .filter(c -> c.getRoute() != null)
                 .findFirst()
                 .orElseThrow(IllegalStateException::new);
-        return texts(new RowsNeeded(new DbRows(WalkFixtures::walker)).of(chosen.getRoute()));
+        return texts(new RowsNeeded(new DbRows(WalkFixtures::walker), GraphSolves.paths(handler, "create"))
+                .of(chosen.getRoute()));
     }
 }

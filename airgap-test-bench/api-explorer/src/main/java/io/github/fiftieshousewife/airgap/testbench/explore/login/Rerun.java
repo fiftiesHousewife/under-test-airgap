@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.login;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesByDepth;
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.NamedCreates;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.io.IOException;
@@ -36,7 +36,7 @@ public final class Rerun {
         final List<Operation> again = creates.stream().filter(create -> denied.contains(create.key())
                 || isUnfinished(ended.get(create.key()))).collect(Collectors.toList());
         forget.accept(again.stream().map(Operation::key).collect(Collectors.toList()));
-        final String shared = LoginTexts.sharedPath(creates.stream().filter(CreatesByDepth::isCreate)
+        final String shared = LoginTexts.sharedPath(creates.stream().filter(NamedCreates::isCreate)
                 .map(Operation::key).collect(Collectors.toList()));
         final Map<String, Next> both = new LinkedHashMap<>(ended);
         both.keySet().removeAll(again.stream().map(Operation::key).collect(Collectors.toList()));
@@ -56,7 +56,7 @@ public final class Rerun {
     // it, as /api, which is no login's own
     static Optional<String> ownPath(final String loginRoute, final List<Operation> creates) {
         final String under = loginRoute.substring(0, Math.max(0, loginRoute.lastIndexOf('/')));
-        final String shared = LoginTexts.sharedPath(creates.stream().filter(CreatesByDepth::isCreate)
+        final String shared = LoginTexts.sharedPath(creates.stream().filter(NamedCreates::isCreate)
                 .map(Operation::key).collect(Collectors.toList()));
         return under.length() > shared.length() ? Optional.of(under.substring(under.indexOf(' ') + 1))
                 : Optional.empty();

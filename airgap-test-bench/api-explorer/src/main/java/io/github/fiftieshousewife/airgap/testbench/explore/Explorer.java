@@ -36,12 +36,11 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.ValueTokens.gi
  * Explores a running application from outside, as a person clicking everything would, to make it send the SQL it sends
  * only when used. It starts from the start pages, the application's own pages (from its war, class path or a web app in
  * the project, each also requested at its own address) and each address its descriptors map; reads every form, button,
- * link and address in a script; and tries each route with values chosen to differ (see Candidates), in the order its
- * budget spends its requests (see Budget): only to its host and port, skipping each address holding a word to avoid.
- * Each request is logged in {@code explore.jsonl} and kept as a behaviour in {@code behaviours.json} (see
- * {@link Behaviour}, RelativeDates); once approved (see {@link #approvedIn}), each start replays them. With
- * {@code createsOnly}, it runs the API document's creates (see CreatesFirst) and sends nothing else, to measure them:
- * in order, then each at the top level that failed, in isolation from a stage's starting rows (see StagedCreates).
+ * link and address in a script; and tries each route with values chosen to differ (see Candidates), as its budget
+ * spends its requests (see Budget): only to its host and port, skipping each address holding a word to avoid. Each
+ * request is logged in {@code explore.jsonl} and kept as a behaviour in {@code behaviours.json} (see {@link Behaviour},
+ * RelativeDates); once approved (see {@link #approvedIn}), each start replays them. With {@code createsOnly}, it runs
+ * only the API document's creates (see CreatesFirst), to measure them.
  */
 @Builder
 public final class Explorer implements Exerciser {
@@ -105,25 +104,26 @@ public final class Explorer implements Exerciser {
         return operations;
     }
 
-    // Sends and logs requests within the limits (see isWithinLimits, Tries); each behaviour is made before it is
-    // corrected
+    // Sends and logs requests within the limits (see isWithinLimits, Tries), the creates first (see CreatesFirst)
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
         final Statements statements = Statements.fromNow(record).meetingData().mapping();
-        final CreatesFirst creates = CreatesFirst.builder().record(record).routes(routes).browser(browser).clock(clock)
-                .start(start).staged(createsOnly).progress(progress).sends(settings::sends).build();
-        final Tries tries = Tries.builder().fresh(creates).browser(browser).out(out).routes(routes)
-                .statements(statements)
-                .candidates(new Candidates(settings.getValues(), browser::cookie, statements.facts()))
-                .subjects(Subjects.of(this.routes, Urls.root(settings.getBase()))).progress(progress)
-                .tokens(given(settings.getValues())).build();
-        final List<Behaviour> sent = signedIn(tries);
-        creates.run(tries, sent);
-        while (!createsOnly && isWithinLimits(sent.size(), routes, out)) {
-            tries.next().ifPresent(sent::add);
+        try (CreatesFirst creates = CreatesFirst.builder().record(record).routes(routes).browser(browser)
+                .start(start).createsOnly(createsOnly).progress(progress).sends(settings::sends).settings(settings)
+                .project(project).document(new File(folder(), "api-document.json")).build()) {
+            final Tries tries = Tries.builder().fresh(creates).browser(browser).out(out).routes(routes)
+                    .statements(statements)
+                    .candidates(new Candidates(settings.getValues(), browser::cookie, statements.facts()))
+                    .subjects(Subjects.of(this.routes, Urls.root(settings.getBase()))).progress(progress)
+                    .tokens(given(settings.getValues())).build();
+            final List<Behaviour> sent = signedIn(tries);
+            creates.run(tries, sent);
+            while (!createsOnly && isWithinLimits(sent.size(), routes, out)) {
+                tries.next().ifPresent(sent::add);
+            }
+            ended(out, routes, statements);
+            return sent;
         }
-        ended(out, routes, statements);
-        return sent;
     }
 
     // The sign-in the settings hold, the first behaviour, so a test of any later one signs in first too (see Setups)

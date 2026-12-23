@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.optionalcheck;
 
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.Rejections;
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -14,13 +15,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * One route's check of the fields it was found to need that its API document marks optional: those a 400 named as
- * missing, and those a binary chop found. Once the route has a 2xx, a field its first 2xx didn't send isn't needed;
- * the others are checked when one joins them, all together, as the generated test of the document's fault leaves
- * them out: the next try sends the first 2xx's values without them. A 2xx to it shows the application doesn't need
- * them; a 400 naming one of them shows the document is at fault. Any other response settles nothing, as a 400 naming
- * another field, since the data may have changed since the first 2xx. An application may need one field only with
- * another, as a last name with a first, so checking each alone would find a fault the test doesn't.
+ * One route's check of the fields it needs that its API document marks optional. Once the route has a 2xx, a field
+ * its first 2xx didn't send isn't needed; the others are checked together, as the generated test of the document's
+ * fault leaves them out: the next try sends the first 2xx's values without them. A 2xx shows the application doesn't
+ * need them; a 400 naming one shows the document is at fault; any other response settles nothing. Checking each alone
+ * would find a fault the test doesn't, as an application may need a last name only with a first.
  */
 public final class OptionalCheck {
 
@@ -108,11 +107,7 @@ public final class OptionalCheck {
         return firstSuccess.containsKey(field) && !checked.contains(field) && !notNeeded.contains(field);
     }
 
-    /**
-     * @param field a field a 400 named as missing
-     * @return whether the application still needs it: true unless a 2xx was got without it, by the first 2xx or by
-     *     the check, or the check got neither a 2xx nor a 400 naming it or another field it left out
-     */
+    /** @return whether the application still needs the field: no 2xx got without it, and no check left it unsettled */
     public boolean isNeeded(final String field) {
         return !notNeeded.contains(field) && !unsettled.contains(field)
                 && (firstSuccess == null || firstSuccess.containsKey(field));
@@ -120,9 +115,8 @@ public final class OptionalCheck {
 
     /**
      * Keeps a field the document lists that the application rejected, alone or beside another, if the error is about
-     * them: it names one of them, or names no field. An error naming another field, such as a name already taken,
-     * comes from the data the try met, and a try sent again later may get a 2xx; so does one whose request broke a
-     * unique key. It is kept once, and only if the try kept sent one of the fields.
+     * them: it names one of them, or no field. An error naming another field comes from the data the try met, as does
+     * one of a broken unique key. It is kept once, and only if the try kept sent one of the fields.
      *
      * @param found the fields of the item rejected, and those of the item it was rejected beside, if any
      * @param sent the values the try that settled it sent, if no try has failed: else the last failed try's are kept
@@ -132,15 +126,20 @@ public final class OptionalCheck {
             final String message) {
         final String error = lastFailed.messageOr(message);
         if (Rejection.isAbout(found, error) && !lastFailed.isUniqueKeyBroken()) {
-            final Rejection rejection = Rejection.of(found, lastFailed.sentOr(sent), error);
-            if (isNew(rejection)) {
-                rejections.add(rejection);
-            }
+            keep(Rejection.of(found, lastFailed.sentOr(sent), error));
         }
     }
 
-    private boolean isNew(final Rejection rejection) {
-        return !rejection.getFields().isEmpty() && rejections.stream().noneMatch(rejection::isOfTheSameFields);
+    /** Keeps a field the document lists that the code doesn't take, as the handler's graph read it, once. */
+    public void notTaken(final String field, final Map<String, String> sent, final String message) {
+        keep(Rejection.of(new SimpleImmutableEntry<>(Collections.singletonList(field), Collections.emptyList()), sent,
+                message));
+    }
+
+    private void keep(final Rejection rejection) {
+        if (!rejection.getFields().isEmpty() && rejections.stream().noneMatch(rejection::isOfTheSameFields)) {
+            rejections.add(rejection);
+        }
     }
 
     public List<Rejection> getRejections() {

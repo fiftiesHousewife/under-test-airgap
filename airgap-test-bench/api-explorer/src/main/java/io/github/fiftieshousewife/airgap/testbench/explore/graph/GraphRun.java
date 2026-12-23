@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -57,17 +58,43 @@ public final class GraphRun {
      * @throws IOException if the application's classes, its document or its records can't be read
      */
     public Map<String, Next> run(final List<String> asked) throws IOException {
-        try (URLClassLoader loader = app.loader();
-                Connection database = StandInDatabases.largest(BesideRecord.standIns(app.record()));
-                InAppSolver classes = InAppSolver.loaded(app.folders(), loader)) {
+        try (GraphSession session = open()) {
+            return session.run(asked);
+        }
+    }
+
+    /**
+     * @return a session that runs creates as often as asked, the classes indexed and the database opened once, each
+     *     create's rows made first kept for the next
+     * @throws IOException if the application's classes, its document or its stand-in database can't be read
+     */
+    public GraphSession open() throws IOException {
+        final List<AutoCloseable> held = new ArrayList<>();
+        GraphSession opened = null;
+        try {
+            opened = opening(held);
+            return opened;
+        } finally {
+            if (opened == null) {
+                GraphSession.failures(held);
+            }
+        }
+    }
+
+    // The session, each thing it opens put first in the list as it opens, so a failure closes the last opened first
+    private GraphSession opening(final List<AutoCloseable> held) throws IOException {
+        try {
+            final URLClassLoader loader = app.loader();
+            held.add(0, loader);
+            final Connection database = StandInDatabases.largest(BesideRecord.standIns(app.record()));
+            held.add(0, database);
+            final InAppSolver classes = InAppSolver.loaded(app.folders(), loader);
+            held.add(0, classes);
             final String document = new String(Files.readAllBytes(app.document().toPath()), StandardCharsets.UTF_8);
-            final GraphCreates creates = GraphCreates.builder()
+            return new GraphSession(held, GraphCreates.builder()
                     .through(through(document, loader, database).classes(classes).build())
                     .creates(CreateDocument.creates(document, settings.getBase()))
-                    .build();
-            final Map<String, Next> ended = creates.run(asked);
-            logged(Collections.singletonMap("chains", creates.chains()));
-            return ended;
+                    .build(), this::logged);
         } catch (SQLException unread) {
             throw new IOException(unread);
         }

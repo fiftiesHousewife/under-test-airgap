@@ -92,10 +92,14 @@ final class BodyVersions {
         return value;
     }
 
+    // The body as the handler's code reads it, a field whose value is left undecided out of it: as text it would be
+    // a value of its own, which a reader of the text may reject though the field takes others
     String bodyText() {
         final Version v = version();
         if (v.text == null) {
-            v.text = JsonWriting.of(s.body);
+            final Map<String, Object> decided = new LinkedHashMap<>(s.body);
+            decided.values().removeIf(value -> value == Solve.UNKNOWN);
+            v.text = JsonWriting.of(decided);
         }
         return v.text;
     }

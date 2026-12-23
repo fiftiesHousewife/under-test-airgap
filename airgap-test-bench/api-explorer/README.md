@@ -23,10 +23,6 @@ Packages under `io.github.fiftieshousewife.airgap.testbench`:
 ./gradlew :airgap-test-bench:api-explorer:check
 ```
 
-`SmallLendingEndpointsTest` compares each POST endpoint of the small lending API with the approved outcomes in
-`approved/`, beside the test in its resources. A run writes its outcomes to `build/endpoints/`; after reading them,
-`-PapproveEndpoints` approves them.
-
 ## In this repo
 
 - Depends on: [constraints](../constraints/README.md), [dialects](../../airgap-h2/rules/README.md),
