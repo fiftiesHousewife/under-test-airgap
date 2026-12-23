@@ -4,7 +4,6 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Exit
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.HandlerGraph;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.InCaller;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.RoundJudge;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,11 +22,12 @@ import lombok.Builder;
  * Runs a body over a handler's graph: each gate takes the edge whose condition, in the handler's terms, holds; a call
  * goes into the method it runs and back. A gate left undecided goes either way, the side that can reach a return, or
  * the exception {@code toward} names, first. The first run that stops where the goal says is the route. Each place is
- * visited once with the same calls on the way and the same loops' passes, so loops end; a loop over a list's items is
- * gone round once for each item, the item bound for the pass. {@code judge} decides a condition, after a check against
- * null its terms decide alone; {@code rowsFound} answers the repository calls it leaves undecided, and
- * {@code sidesTaken} whether a request took a side of a gate it leaves undecided. A throw goes on from the catch block
- * that catches it, as {@code catches} says whether a block for the first type catches the second.
+ * visited once with the same calls on the way and the same loops' passes, so loops end; a loop over a list's items or
+ * the body's keys is gone round once for each, the item or key bound for the pass. {@code judge} decides a condition,
+ * after a check against null its terms decide alone, and counts each loop's items; {@code rowsFound} answers the
+ * repository calls it leaves undecided, and {@code sidesTaken} whether a request took a side of a gate it leaves
+ * undecided. A throw goes on from the catch block that catches it, as {@code catches} says whether a block for the
+ * first type catches the second.
  */
 @Builder
 public final class GraphRun {
@@ -109,15 +109,5 @@ public final class GraphRun {
                         .flatMap(t -> s.into(graph, t).stream())
                         .collect(Collectors.toList());
         return into.isEmpty() ? s.after(graph, s.getNode()) : into;
-    }
-
-    /** Builds a run. */
-    public static final class GraphRunBuilder {
-
-        /** @return the builder, judging each condition alone, with no list's items counted */
-        public GraphRunBuilder holds(final Function<Condition, Object> holds) {
-            this.judge = RoundJudge.of(holds);
-            return this;
-        }
     }
 }

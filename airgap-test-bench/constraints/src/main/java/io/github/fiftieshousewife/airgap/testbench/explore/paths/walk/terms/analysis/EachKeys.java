@@ -91,10 +91,16 @@ public final class EachKeys {
     }
 
     private static boolean readsBodyKey(final Condition c) {
+        return bodyKeys(c).findAny().isPresent();
+    }
+
+    /** @return each term for the body's keys a loop over them takes that the condition reads, once each */
+    public static Stream<Term> bodyKeys(final Condition c) {
         return Stream.of(c.getLeft(), c.getRight())
                 .filter(Objects::nonNull)
                 .flatMap(Terms::within)
-                .anyMatch(Each::isBodyKey);
+                .filter(Each::isBodyKey)
+                .distinct();
     }
 
     /**

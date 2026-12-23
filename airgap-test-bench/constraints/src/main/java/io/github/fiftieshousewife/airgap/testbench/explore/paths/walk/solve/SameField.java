@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.Judging.State;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

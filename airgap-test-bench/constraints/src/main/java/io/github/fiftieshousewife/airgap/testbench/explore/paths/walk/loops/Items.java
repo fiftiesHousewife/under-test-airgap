@@ -3,29 +3,28 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntBiFunction;
-import java.util.stream.StreamSupport;
 
 /**
- * The item each loop over a list holds while conditions are judged: the item of the pass the run is in, or of a pass
- * of a loop the run left while its passes are judged. Each list is worked out by the judge's evaluation; a list it
- * can't work out, or a pass past its last item, is undecided, given as the judge's own mark for it.
+ * The item each loop holds while conditions are judged: the item of the pass the run is in, or of a pass of a loop the
+ * run left while its passes are judged; a loop over a map's keys holds each key. Each list is worked out by the judge's
+ * evaluation; a list it can't work out, or a pass past its last item, is undecided, given as the judge's mark for it.
  */
 public final class Items implements LastPasses.Judged {
 
-    private static final Object NO_ITEM = new Object();
-    private final Function<Term, Object> evaluated;
+    private final LoopLists lists;
     private final Object undecided;
     private final ToIntBiFunction<Merge, Predicate<List<Condition>>> takes;
     private final Map<Each, Object> itemOf = new HashMap<>();
@@ -33,12 +32,12 @@ public final class Items implements LastPasses.Judged {
     private Rounds in = Rounds.NONE;
 
     /**
-     * @param evaluated a term's value, worked out with the items held
+     * @param lists the items a loop goes over, worked out with the items held: a list, or a map whose keys they are
      * @param takes the branch of a merge taken, judged on the ways that pass the test, as {@link #taken} gives it
      */
-    public Items(final Function<Term, Object> evaluated, final Object undecided,
+    public Items(final Function<Each, Object> lists, final Object undecided,
             final ToIntBiFunction<Merge, Predicate<List<Condition>>> takes) {
-        this.evaluated = evaluated;
+        this.lists = new LoopLists(lists);
         this.undecided = undecided;
         this.takes = takes;
     }
@@ -54,11 +53,10 @@ public final class Items implements LastPasses.Judged {
         }
     }
 
-    /** @return how many items the list has */
-    public Object count(final Term list) {
-        final Object items = evaluated.apply(list);
-        return items instanceof Iterable ? (int) StreamSupport.stream(((Iterable<?>) items).spliterator(), false)
-                .count() : undecided;
+    /** @return how many items the loop goes over */
+    public Object count(final Each loop) {
+        final List<?> items = lists.of(loop);
+        return items == null ? undecided : items.size();
     }
 
     /** @return the item the loop holds now */
@@ -66,10 +64,7 @@ public final class Items implements LastPasses.Judged {
         return itemOf.getOrDefault(e, undecided);
     }
 
-    /**
-     * @return the position of each item held and the passes of the loops the run left, which tell a value worked out
-     *     for one item from another's; empty where none
-     */
+    /** @return each item's position held and the passes of loops left, telling one item's values from another's */
     public Map<Object, Object> positions() {
         if (positionOf.isEmpty() && in == Rounds.NONE) {
             return Collections.emptyMap();
@@ -86,8 +81,8 @@ public final class Items implements LastPasses.Judged {
 
     @Override
     public int heldFor(final Each loop, final int pass, final IntSupplier judged) {
-        final Object item = itemAt(loop, pass);
-        return item == NO_ITEM ? LastPasses.UNDECIDED
+        final Object item = lists.itemAt(loop, pass, null);
+        return item == LoopLists.NO_ITEM ? LastPasses.UNDECIDED
                 : heldFor(loop, new SimpleImmutableEntry<>(pass, item), judged::getAsInt);
     }
 
@@ -96,9 +91,16 @@ public final class Items implements LastPasses.Judged {
         return new HashMap<>(positionOf);
     }
 
+    // A loop over a map's keys is judged by the key it held last, at that key's place among the keys now, so a key left
+    // out before it doesn't shift the passes; where the key is gone, its last pass is undecided
     @Override
-    public Rounds rounds() {
-        return in;
+    public OptionalInt lastPass(final Each loop) {
+        final Optional<Object> key = in.lastHeld(loop, held());
+        if (!key.isPresent()) {
+            return in.lastPass(loop, held());
+        }
+        final List<?> now = lists.of(loop);
+        return now != null && now.contains(key.get()) ? OptionalInt.of(now.indexOf(key.get())) : OptionalInt.empty();
     }
 
     private Object bound(final List<Map.Entry<Each, Integer>> loops, final int k, final Supplier<Object> judged) {
@@ -106,19 +108,10 @@ public final class Items implements LastPasses.Judged {
             return judged.get();
         }
         final Map.Entry<Each, Integer> e = loops.get(k);
-        final Object item = itemAt(e.getKey(), e.getValue());
-        return item == NO_ITEM ? undecided
+        final Object item = lists.itemAt(e.getKey(), e.getValue(), in.held().get(e.getKey()));
+        return item == LoopLists.NO_ITEM ? undecided
                 : heldFor(e.getKey(), new SimpleImmutableEntry<>(e.getValue(), item),
                         () -> bound(loops, k + 1, judged));
-    }
-
-    private Object itemAt(final Each loop, final int pass) {
-        final Object items = evaluated.apply(loop.getOf());
-        return items instanceof Iterable ? StreamSupport.stream(((Iterable<?>) items).spliterator(), false)
-                .skip(pass)
-                .findFirst()
-                .<Object>map(x -> x)
-                .orElse(NO_ITEM) : NO_ITEM;
     }
 
     // What is judged while the loop holds the item at its position, the item it held before held again after

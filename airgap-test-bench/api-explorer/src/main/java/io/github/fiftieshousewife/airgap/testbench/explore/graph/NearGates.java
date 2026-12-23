@@ -28,26 +28,28 @@ final class NearGates {
     private NearGates() {
     }
 
-    // The conditions of the route's gates that read the body, the nearest the throw first, in three groups: those
-    // reading a field the response names; the last few of the others; then a few more in the methods of the throw's
-    // frames, each reading a field none before it reads, as the branches there led it to the throw
-    static List<List<Condition>> nearest(final Route route, final String response, final List<String> frames) {
+    // The route's gates that read the body, the nearest the throw first, one for each condition, in three groups:
+    // those reading a field the response names; the last few of the others; then a few more in the methods of the
+    // throw's frames, each reading a field none before it reads, as the branches there led it to the throw
+    static List<List<Passed>> nearest(final Route route, final String response, final List<String> frames) {
         final List<Passed> onBody = new ArrayList<>(route.getGates());
         Collections.reverse(onBody);
         onBody.removeIf(p -> !readsTheBody(p.getInHandler()));
         final Set<String> named = FailureText.named(response, onBody.stream()
                 .flatMap(p -> PathFields.fields(p.getInHandler()).stream())
                 .collect(Collectors.toSet()));
-        final List<Condition> onNamed = conditions(Stream.concat(onBody.stream()
+        final List<Passed> onNamed = distinct(Stream.concat(onBody.stream()
                 .filter(p -> isOn(p, named)), guards(onBody, named)), onBody.size());
-        final List<Condition> last = conditions(onBody.stream()
-                .filter(p -> !onNamed.contains(p.getInHandler())), MOST_GATES);
+        final Set<Condition> offered = onNamed.stream()
+                .map(Passed::getInHandler)
+                .collect(Collectors.toSet());
+        final List<Passed> last = distinct(onBody.stream()
+                .filter(p -> !offered.contains(p.getInHandler())), MOST_GATES);
         final Set<String> inFrames = frames.stream()
                 .map(f -> f.substring(0, Math.max(0, f.lastIndexOf(':'))))
                 .collect(Collectors.toSet());
         return Arrays.asList(onNamed, last, newFields(onBody.stream()
-                .filter(p -> inFrames.contains(methodOf(p)))
-                .map(Passed::getInHandler), Stream.concat(onNamed.stream(), last.stream())));
+                .filter(p -> inFrames.contains(methodOf(p))), Stream.concat(onNamed.stream(), last.stream())));
     }
 
     // For each run of gates on a named field, the gate on the body passed just before it that reads none: the check
@@ -62,19 +64,20 @@ final class NearGates {
         return PathFields.fields(p.getInHandler()).stream().anyMatch(named::contains);
     }
 
-    // The first few conditions each reading a field none before it, offered already or taken here, reads
-    private static List<Condition> newFields(final Stream<Condition> gates, final Stream<Condition> offered) {
-        final Set<String> read = offered.flatMap(c -> PathFields.fields(c).stream())
+    // The first few gates each reading a field none before it, offered already or taken here, reads
+    private static List<Passed> newFields(final Stream<Passed> gates, final Stream<Passed> offered) {
+        final Set<String> read = offered.flatMap(p -> PathFields.fields(p.getInHandler()).stream())
                 .collect(Collectors.toCollection(HashSet::new));
-        return gates.filter(c -> PathFields.fields(c).stream().anyMatch(f -> !read.contains(f)))
-                .peek(c -> read.addAll(PathFields.fields(c)))
+        return gates.filter(p -> PathFields.fields(p.getInHandler()).stream().anyMatch(f -> !read.contains(f)))
+                .peek(p -> read.addAll(PathFields.fields(p.getInHandler())))
                 .limit(MOST_GATES)
                 .collect(Collectors.toList());
     }
 
-    private static List<Condition> conditions(final Stream<Passed> gates, final int most) {
-        return gates.map(Passed::getInHandler)
-                .distinct()
+    // The first gate passed with each condition, up to the most given
+    private static List<Passed> distinct(final Stream<Passed> gates, final int most) {
+        final Set<Condition> seen = new HashSet<>();
+        return gates.filter(p -> seen.add(p.getInHandler()))
                 .limit(most)
                 .collect(Collectors.toList());
     }

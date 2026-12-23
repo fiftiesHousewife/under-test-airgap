@@ -48,7 +48,7 @@ class RecordedSidesTest {
         final Walker w = WalkFixtures.walker();
         final HandlerGraph g = GraphFixtures.graphRead(w, handler);
         return GraphFixtures.runOver(w, g)
-                .holds(c -> c)
+                .judge((c, ignoredRounds) -> c)
                 .sidesTaken(new RecordedSides(w, recorded))
                 .build()
                 .first(x -> x.getEnd().getKind() == NodeKind.RETURN && handler.equals(x.getMethod()))

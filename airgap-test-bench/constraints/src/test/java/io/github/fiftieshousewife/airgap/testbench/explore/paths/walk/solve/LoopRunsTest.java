@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.command
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Exits;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Iterated;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Passes;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.Judging.State;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

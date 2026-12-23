@@ -37,7 +37,7 @@ final class Fields {
         if (!(recv instanceof StaticRead)) {
             return null;
         }
-        return w.g.constantField(((StaticRead) recv).getOwner(), ((StaticRead) recv).getField(), field);
+        return w.g.constants().of(((StaticRead) recv).getOwner(), ((StaticRead) recv).getField(), field);
     }
 
     Term ownField(final String f, final Term recv) {

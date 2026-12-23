@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.GraphSolve;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
@@ -36,8 +37,8 @@ class GraphSolveTest {
                 .build(), classes(), new PrintStream(new ByteArrayOutputStream(), true, "UTF-8"))) {
             solve.judgeWith(new JvmState(Collections.singletonMap("locale", "fr-FR"), Collections.emptyMap(),
                     Collections.emptySet()));
-            assertThat(solve.judged(Collections.emptyMap(), new Condition("==", language(), new Const("fr"))))
-                    .isEqualTo(Boolean.TRUE);
+            assertThat(solve.judge(Collections.emptyMap()).holds(new Condition("==", language(), new Const("fr")),
+                    Rounds.NONE)).isEqualTo(Boolean.TRUE);
         }
     }
 

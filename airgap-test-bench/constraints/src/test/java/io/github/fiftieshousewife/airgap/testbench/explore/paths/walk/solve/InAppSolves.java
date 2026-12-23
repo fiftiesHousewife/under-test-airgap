@@ -6,7 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Dated;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;

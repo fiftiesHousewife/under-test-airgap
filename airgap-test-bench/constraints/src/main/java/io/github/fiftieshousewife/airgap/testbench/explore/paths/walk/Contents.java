@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.Path
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Constants;
@@ -109,7 +110,7 @@ final class Contents {
         final int k = elements.indexOf(value);
         if (k >= 0) {
             where.get(k).add(at);
-        } else if (elements.size() >= w.g.limits.getElementsHeld()) {
+        } else if (!(value instanceof Const) && elements.size() >= w.g.limits.getElementsHeld()) {
             w.reached("elementsHeld", w.g.limits.getElementsHeld(), "a list's or map's elements are unknown");
             overfull.add(made);
             held.remove(made);

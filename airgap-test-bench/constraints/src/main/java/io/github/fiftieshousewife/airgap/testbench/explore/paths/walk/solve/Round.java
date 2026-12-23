@@ -37,7 +37,7 @@ final class Round {
         this.p = p;
         this.tries = new Tries(solving);
         this.earlierClear = IntStream.range(0, solving.paths.indexOf(p))
-                .filter(k -> s.judging.state(solving.paths.get(k)) == State.CLEAR)
+                .filter(k -> s.judging.state(solving.paths.get(k)) == Judging.State.CLEAR)
                 .boxed()
                 .collect(Collectors.toList());
     }
@@ -107,7 +107,7 @@ final class Round {
 
     private Optional<Integer> firstBroken() {
         return earlierClear.stream()
-                .filter(k -> s.judging.state(solving.paths.get(k)) == State.FIRES)
+                .filter(k -> s.judging.state(solving.paths.get(k)) == Judging.State.FIRES)
                 .findFirst();
     }
 
@@ -128,15 +128,15 @@ final class Round {
     }
 
     private void score(final Change change) {
-        final State now = s.judging.state(p);
+        final Judging.State now = s.judging.state(p);
         final int firingNow = s.reports.firingCount(solving.paths);
-        final int count = firingNow + (now == State.MAYBE ? UNDECIDED : 0)
+        final int count = firingNow + (now == Judging.State.MAYBE ? UNDECIDED : 0)
                 + LEFT_UNDECIDED * s.sameField.madeUndecided(change);
         final String why = change.getEdit().getKey();
         tries.scored(why, now + " " + count, change.after());
-        if (now != State.FIRES && count < bestCount) {
+        if (now != Judging.State.FIRES && count < bestCount) {
             best = change.after();
-            bestWhy = why + (now == State.MAYBE ? " (undecided)" : "");
+            bestWhy = why + (now == Judging.State.MAYBE ? " (undecided)" : "");
             bestCount = count;
             bestFiring = firingNow;
         }

@@ -9,10 +9,11 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Body
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -45,22 +46,21 @@ final class Evaluating {
         }
     }
 
-    // For the run: a condition on the body given, key by key where it reads each key, in the loops the run is in
+    // For the run: a condition on the body given, in the loops the run is in, each holding its item or key
     Object judgedOn(final Map<String, Object> body, final Condition c, final Rounds rounds) {
-        return on(body, () -> s.merges.members.items.within(rounds, () -> onKeys(c)));
+        return on(body, () -> s.merges.members.items.within(rounds, () -> eval(c)));
     }
 
-    private Object onKeys(final Condition c) {
-        if (!EachKeys.readsKeys(c)) {
-            return eval(c);
-        }
-        return isKeyWise(c) ? s.edits.keysHolding(c).size() == s.body.size()
-                : compared(c, s.body.isEmpty() ? 0 : 1, eval(c.getRight()));
+    // For the run: how many items the loop goes over on the body given, in the loops the run is in
+    Object counted(final Map<String, Object> body, final Each loop, final Rounds rounds) {
+        return on(body, () -> s.merges.members.items.within(rounds, () -> s.merges.members.items.count(loop)));
     }
 
-    // Not the loop's own test of whether a key is left
-    static boolean isKeyWise(final Condition c) {
-        return EachKeys.readsKeys(c) && !EachKeys.isLoopTest(c);
+    // For the run: the item the loop holds on the body given, in the rounds with its own pass; none if undecided
+    Optional<Object> heldBy(final Map<String, Object> body, final Each loop, final Rounds rounds) {
+        final Object item = on(body, () -> s.merges.members.items.within(rounds,
+                () -> s.merges.members.items.item(loop)));
+        return item == Solve.UNKNOWN ? Optional.empty() : Optional.of(item);
     }
 
     <T> T on(final Map<String, Object> body, final Supplier<T> f) {

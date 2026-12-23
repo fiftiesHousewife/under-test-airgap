@@ -6,7 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.calls.Analysed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Supported;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;

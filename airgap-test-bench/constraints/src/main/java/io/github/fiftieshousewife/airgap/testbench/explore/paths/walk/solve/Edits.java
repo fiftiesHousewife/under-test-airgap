@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.PathFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.SentFields;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.EachKeys;
@@ -64,38 +65,35 @@ final class Edits {
         return out;
     }
 
-    // For the walk to a return: each edit to the body that may make a gate's condition hold, by what it does
-    Map<String, Map<String, Object>> toHold(final Map<String, Object> on, final Condition c) {
-        return s.evaluating.on(on, () -> {
-            final Map<String, Map<String, Object>> out = new LinkedHashMap<>();
-            if (Evaluating.isKeyWise(c)) {
-                out.put("leave out the keys it fails", keysHolding(c));
-                return out;
-            }
-            PathFields.fields(c)
-                    .stream()
-                    .filter(field -> !field.contains("?"))
-                    .forEach(field -> {
-                        forField(c, field, out);
-                        listEdits(field, out);
-                    });
-            return out;
-        });
+    // For the walk to a return: each edit to the body that may make a gate's condition hold, by what it does, the gate
+    // judged in the loops' passes given
+    @SuppressWarnings("unchecked")
+    Map<String, Map<String, Object>> toHold(final Map<String, Object> on, final Condition c, final Rounds rounds) {
+        return s.evaluating.on(on, () -> (Map<String, Map<String, Object>>) s.merges.members.items.within(rounds,
+                () -> toHold(c)));
     }
 
-    Map<String, Object> keysHolding(final Condition c) {
-        final Map<String, Object> kept = new LinkedHashMap<>();
-        try {
-            s.body.forEach((k, v) -> {
-                s.key = k;
-                if (Boolean.TRUE.equals(s.evaluating.eval(c))) {
-                    kept.put(k, v);
-                }
-            });
-        } finally {
-            s.key = null;
-        }
-        return kept;
+    private Map<String, Map<String, Object>> toHold(final Condition c) {
+        final Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+        keysHeld(c).forEach(key -> out.put("leave out " + key, s.bodyEdits.with(key, null, true)));
+        PathFields.fields(c)
+                .stream()
+                .filter(field -> !field.contains("?"))
+                .forEach(field -> {
+                    forField(c, field, out);
+                    listEdits(field, out);
+                });
+        return out;
+    }
+
+    // The body's keys the condition reads that the loops over them hold on their passes
+    private List<String> keysHeld(final Condition c) {
+        return EachKeys.bodyKeys(c)
+                .map(s.evaluating::eval)
+                .filter(String.class::isInstance)
+                .map(String.class::cast)
+                .filter(s.body::containsKey)
+                .collect(Collectors.toList());
     }
 
     // A member left out of a list's item, and the list emptied

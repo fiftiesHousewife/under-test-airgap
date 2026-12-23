@@ -9,5 +9,4 @@ public final class Reflections {
 
     final Map<Class<?>, Method[]> publicMethods = new HashMap<>();
     final Map<Class<?>, Method[]> declared = new HashMap<>();
-    final Map<String, Object> staticSets = new HashMap<>();
 }

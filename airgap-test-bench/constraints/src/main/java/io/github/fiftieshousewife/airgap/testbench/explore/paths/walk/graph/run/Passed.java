@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Me
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.InCaller;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -31,6 +32,11 @@ public class Passed {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     Object round;
+
+    /** @return the loops' passes it was passed in */
+    public Rounds rounds() {
+        return round instanceof Rounds ? (Rounds) round : Rounds.NONE;
+    }
 
     /** @return each call that led into the gate's method, the nearest first; none in the handler */
     @SuppressWarnings("unchecked")

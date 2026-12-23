@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.Judging.State;
 // The verdict of a path's conditions evaluated in turn: clear at the first that is false, may fire where one is
 // unknown before any throws, and fires otherwise
 final class Tally {

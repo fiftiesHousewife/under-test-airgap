@@ -360,6 +360,47 @@ What was learnt on the way, on the trial application kept running:
 - **A false failure left.** The solver judges the loan's `loanType` range check to fail on every body the application
   accepts: it reads the range's bound as the first enum constant's value through an array it can't evaluate.
 
+### The graph's gaps
+
+On the trial application, `GraphCreate` takes a loan product to a 2xx in 181 requests, a client in 6, and a loan
+past its lookups and validation errors in 600 without a 2xx. Each request past the first is a gate the graph left
+undecided before the first request. Agreed: each gap is closed by making the graph complete, not by a workaround in
+the search, and the search is the fallback only for what the graph can't decide.
+
+The first two to close, in this order:
+
+| Gap | What happens now | The complete graph |
+|---|---|---|
+| The rows a create needs | A repository's find on a body field is answered only from the queries a request ran, so each lookup costs a request | Each find on a body field is a prerequisite in the graph, seen before the first request. It is decided as "Agreed, how" above says, with no framework named: by the query recorded at its call, run on the stand-in H2 with the body's values bound in place of those the request sent, so a query is learnt from the first request that reaches the find and every later body is judged before it is sent. Where no row fits, the row is made by the endpoint that makes it, through the API, and by SQL only where none does |
+| Static initializers | A static field is read as itself, so a check against a static set the application fills, such as the keys it supports, waits for a request | A static field's value is read from its class's static initializer in the bytecode, as an enum constant's fields are (`ConstantFields`): a collection built from constants becomes a constant collection, and nothing of the application is run |
+
+The others, to close after them:
+
+| Gap | What happens now | The complete graph |
+|---|---|---|
+| Library calls on a route | A value read or converted through a library, such as a member of a parsed JSON object or a number parsed from text, is opaque, so a rule on the body is found by a failed request | A library method a route calls is read into the graph as the application's are, on demand |
+| Lambda bodies | The agent doesn't rewrite a synthetic method, so a comparison in a method a lambda calls is kept with the call that ran the lambda, and `RecordedSides` matches it there | The agent rewrites lambda bodies, and `RecordedSides` matches each comparison by its own call |
+| Fields of a row a find returned | A setting stored in a row, such as a product's options or the tables a create must fill, is opaque | Each field is linked to the query column it was read from, as "Agreed, how" above says: traced in the bytecode to the column getter where the application calls it, else found with marker values; then read from the row the query finds, as a prerequisite's state |
+| Values worked out across many methods | A number an assembler works out from the body, such as a count of repayments, isn't followed back to the body | Term expansion carries the value back through each method to the body fields it reads |
+| Gates the request never reached | The route search explores branches the request's records show it didn't take, and can't cross a large method | A gate with no recorded comparison, in a call the request returned from, is a branch the request didn't take |
+| Seen states keyed by call-chain text | 2,000,000 steps run out of memory | Each call chain is a shared value, compared by identity |
+| Calls deeper than 40 | A call past that depth is passed over | No depth bound beyond the graph's own cycles |
+| Loops over a body's keys | Done: a key loop is a loop over a collection like any other, its items the map's keys, gone round once per key with the key bound, each gate judged on that key at run time; nothing about loops is worked out in the graph. The map the application parses from the request's text is the body itself, so a loop over its keys goes round the keys of the body sent, whatever parser the application uses, and the parser is not run. The body choice and the edits near a throw judge each gate in the passes it was passed in, and a gate on a key offers leaving that key out. Still to do: a second loop over the same keys in a method shares the first's key; a key removed by the iterator isn't seen | The two still to do: name a key loop by the place it takes its key, as an item loop is named |
+| A check on each key inside another call | Not recognised as a check on each key | The check is read wherever the key is |
+| A gate deciding whether a field is checked, reading no body field | The body gate before it is offered instead | Agreed: this moves into the graph. The deciding gate is the one the field's check is control dependent on, found from the post-dominators the walk already works out, whatever it reads; `NearGates`' choice of the gate just before goes |
+| Values tried as a range | Each candidate, such as -1 to 4, is a request | The value is chosen from the gate's condition, once |
+| Fixed locale, date format and date | `EditValues` holds them | Agreed: this moves into the graph. Each is the argument the date parse reads it from: the body's own locale and format fields, and the business date where the code reads one; the fixed values in `EditValues` go |
+| A server error after an edit | May be counted as progress where the edit broke a field's shape | The shape is a rule in the graph, judged before sending |
+
+### Next, as agreed
+
+| Order | What | Done when |
+|---|---|---|
+| 1. Push what is built | The key loops, the static initializer values and the fixes the review of them found, committed; mutation testing, then the full check, then a push | The weekly mutation testing workflow's thresholds pass on the agent and the dialects, `./gradlew check` passes, and main is pushed |
+| 2. Remove the old explorer and path reading | The graph core is the only core. The old explorer's search and value choice (halving, the ledgers, the tries and their states) and the path-based solution (paths to error sites, the rules file, the census, the agreement test of the graph against path reading) are deleted, with their tests, fixtures, schemas and docs. Whatever the graph still uses from them is moved to the graph's packages first, and the loop's drive runs `GraphCreate` | No class of the old explorer or of path reading is left; each module's tests pass; the loop's drive sends each create through the graph |
+| 3. The static gaps left | Each in the graph, as the table above says: the deciding gate from the post-dominators, the date parse's arguments, library calls on a route, values across methods, calls past 40 deep, values chosen from a gate's condition once, a field's shape as a rule, seen states by shared call chains, a check on each key inside another call, and key loops named by their place | Each has a fixture test, and the trial's three creates still reach their 2xx |
+| 4. The dynamic gaps | Discussed separately before any is built: rows, settings held in rows, lambda bodies, gates a request never reached | Agreed in that discussion |
+
 ## Words
 
 | Word | Meaning |

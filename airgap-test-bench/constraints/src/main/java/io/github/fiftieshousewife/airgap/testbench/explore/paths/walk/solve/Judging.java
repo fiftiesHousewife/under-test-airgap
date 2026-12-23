@@ -135,4 +135,7 @@ final class Judging {
             }
         };
     }
+
+    // How a path to an error site stands on the body held: taken, perhaps taken, or not taken
+    enum State { FIRES, MAYBE, CLEAR }
 }

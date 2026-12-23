@@ -3,11 +3,13 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ana
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Branches;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FieldRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.FirstItem;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Joined;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
@@ -24,9 +26,10 @@ import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
 /**
- * Terms computed from known parameters, constants and the body's values by calls outside the application: the JDK's
- * and libraries', with the JDK's statics. Such a term needs none of the application's objects, so a caller can take it
- * in place of the call that returned it, and it can be judged with no application running.
+ * Terms computed from known parameters, constants and the body's values and keys by calls outside the application:
+ * the JDK's and libraries', with the JDK's statics and the objects of their types the code makes. Such a term needs
+ * none of the application's objects, so a caller can take it in place of the call that returned it, and it can be
+ * judged with no application running.
  */
 public final class LibraryTerms {
 
@@ -62,6 +65,9 @@ public final class LibraryTerms {
         if (t instanceof Shared) {
             return outside(((Shared) t).whole(), depth + 1);
         }
+        if (Each.isBodyKey(t)) {
+            return null;
+        }
         return isPlain(t, depth) ? firstInParts(t, depth) : t;
     }
 
@@ -70,7 +76,11 @@ public final class LibraryTerms {
     }
 
     private boolean isPlainKind(final Term t) {
-        return PLAIN.contains(t.getClass()) || isLibraryCall(t) || isLibraryStatic(t) || isOnBody(t);
+        return PLAIN.contains(t.getClass()) || isOnBody(t) || isLibrarys(t);
+    }
+
+    private boolean isLibrarys(final Term t) {
+        return isLibraryCall(t) || isLibraryStatic(t) || isLibraryMade(t);
     }
 
     private Term firstInParts(final Term t, final int depth) {
@@ -89,6 +99,22 @@ public final class LibraryTerms {
     // the application set
     private static boolean isLibraryStatic(final Term t) {
         return t instanceof StaticRead && ((StaticRead) t).getOwner().startsWith("java/");
+    }
+
+    // An object or array of a type outside the application made in the code, or a collection of what was added to it
+    private boolean isLibraryMade(final Term t) {
+        final Made collected = t instanceof Collected ? ((Collected) t).getMade() : null;
+        final Made made = t instanceof Made ? (Made) t : collected;
+        return made != null && !isApplication.test(elementType(made.getType()));
+    }
+
+    // A type's internal name, an array's elements' for an array
+    private static String elementType(final String type) {
+        int start = 0;
+        while (start < type.length() && type.charAt(start) == '[') {
+            start++;
+        }
+        return type.substring(start);
     }
 
     private boolean isLibraryCall(final Term t) {

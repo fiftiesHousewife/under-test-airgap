@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture;
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;

@@ -5,13 +5,13 @@ import static io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.ter
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.OpcodeNames;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Pushed;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.objects.StackCopies;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Joined;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.LambdaOf;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Made;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import org.objectweb.asm.Handle;
@@ -50,14 +50,10 @@ final class Built {
         if (in instanceof VarInsnNode) {
             return variable((VarInsnNode) in, i);
         }
-        if (passesTop(in.getOpcode())) {
+        if (StackCopies.isCopy(in)) {
             return w.values.top(i, 0);
         }
         return in instanceof FieldInsnNode ? field(i, (FieldInsnNode) in) : invoked(in, i);
-    }
-
-    private static boolean passesTop(final int op) {
-        return op == Opcodes.DUP || op == Opcodes.CHECKCAST;
     }
 
     private Term variable(final VarInsnNode in, final int i) {
@@ -75,7 +71,7 @@ final class Built {
             return known != null ? known : w.fields.ownField(fi.name, recv);
         }
         final Object v = w.g.classes.constantValue(fi.owner, fi.name);
-        return v != null ? new Const(v) : new StaticRead(fi.owner, fi.name);
+        return v != null ? new Const(v) : w.g.constants().staticValue(fi.owner, fi.name);
     }
 
     private Term invoked(final AbstractInsnNode in, final int i) {

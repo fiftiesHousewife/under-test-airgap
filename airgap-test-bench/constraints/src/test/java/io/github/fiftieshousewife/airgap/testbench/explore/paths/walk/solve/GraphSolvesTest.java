@@ -2,17 +2,17 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.CollectedUnsupported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Variations;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Counts;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Flags;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Products;
-import org.junit.jupiter.api.DisplayName;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.CollectedUnsupported;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Ruled;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Supported;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -42,6 +42,14 @@ class GraphSolvesTest {
     void leavesOutOnlyTheKeysTheCheckFails() {
         assertThat(GraphSolves.bodies(GraphSolves.chosen(new Supported(), "create", "{\"name\":\"x\",\"other\":1}")))
                 .containsExactly("{\"name\":\"x\"}");
+    }
+
+    @Test
+    @DisplayName("Two keys in a row a check on each key fails are both left out, each pass named by its key")
+    void leavesOutKeysTheCheckFailsInARow() {
+        assertThat(GraphSolves.bodies(GraphSolves.chosen(new Supported(), "create",
+                "{\"name\":\"x\",\"b\":1,\"c\":2,\"amount\":3}")))
+                .containsExactly("{\"name\":\"x\",\"amount\":3}");
     }
 
     @Test

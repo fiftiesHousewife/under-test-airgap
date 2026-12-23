@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Ruled;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;

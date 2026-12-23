@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.graph;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.GraphSolve;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Contradictions;
@@ -41,7 +42,7 @@ final class NearEdits implements GraphLoop.Edits {
                 .map(route -> NearGates.nearest(route, sent.getResponse(),
                         ThrowRoutes.thrownFrom(sent.getFault().getFrames())))
                 .ifPresent(groups -> groups.forEach(group -> edits.addAll(leftOutFirst(body, group.stream()
-                        .flatMap(c -> logs.gate(sent.getId(), c, at(body, c)).stream())
+                        .flatMap(p -> logs.gate(sent.getId(), p.getInHandler(), at(body, p)).stream())
                         .collect(Collectors.toList())))));
         return edits;
     }
@@ -53,15 +54,15 @@ final class NearEdits implements GraphLoop.Edits {
         return edits;
     }
 
-    // The edits to the body that may make the gate's condition fail, each keeping the body's shapes; none where the
-    // condition has no negation the solve can read
-    private List<Map.Entry<String, Map<String, Object>>> at(final Map<String, Object> body, final Condition c) {
-        final Condition negated = Contradictions.negated(c);
-        return negated == null ? Collections.emptyList() : solve.edits(body, negated)
+    // The edits to the body that may make the gate's condition fail, in the loops' passes it was passed in, each
+    // keeping the body's shapes; none where the condition has no negation the solve can read
+    private List<Map.Entry<String, Map<String, Object>>> at(final Map<String, Object> body, final Passed p) {
+        final Condition negated = Contradictions.negated(p.getInHandler());
+        return negated == null ? Collections.emptyList() : solve.edits(body, negated, p.rounds())
                 .entrySet()
                 .stream()
                 .filter(e -> keepsTheShapes(body, e.getValue()))
-                .filter(e -> !Boolean.TRUE.equals(solve.judged(e.getValue(), c)))
+                .filter(e -> !Boolean.TRUE.equals(solve.judge(e.getValue()).holds(p.getInHandler(), p.rounds())))
                 .collect(Collectors.toList());
     }
 

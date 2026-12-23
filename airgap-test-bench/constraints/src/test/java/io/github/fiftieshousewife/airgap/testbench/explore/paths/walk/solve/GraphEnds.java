@@ -7,11 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Hand
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Route;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.RoundJudge;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.Judging.State;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -27,7 +23,7 @@ final class GraphEnds {
         final Solve solve = GraphSolves.solve(w, asked, online ? asked.handler() : null);
         final HandlerGraph g = GraphFixtures.graphRead(w, asked.ref());
         return GraphFixtures.runOver(w, g)
-                .judge(judge(w, solve, online))
+                .judge(GraphSolves.judging(w, solve, online).apply(solve.body))
                 .build()
                 .all(GraphEnds::ends, 50)
                 .stream()
@@ -43,7 +39,7 @@ final class GraphEnds {
         final Solve solve = GraphSolves.solve(w, asked, asked.handler());
         final HandlerGraph g = GraphFixtures.graphRead(w, asked.ref());
         return GraphFixtures.runOver(w, g)
-                .judge(judge(w, solve, true))
+                .judge(GraphSolves.judging(w, solve, true).apply(solve.body))
                 .build()
                 .all(GraphEnds::ends, 50)
                 .stream()
@@ -63,25 +59,6 @@ final class GraphEnds {
                 .filter(p -> String.valueOf(p.getSite()).contains("\"" + message + "\""))
                 .map(solve.judging::judge)
                 .collect(Collectors.toList());
-    }
-
-    // The solve's judge of the body, offline judging only what needs none of the handler's state
-    private static RoundJudge judge(final Walker w, final Solve solve, final boolean online) {
-        return new RoundJudge() {
-            @Override
-            public Object holds(final Condition c, final Rounds rounds) {
-                return online || GraphSolves.isOffline(w, c) ? solve.evaluating.judgedOn(solve.body, c, rounds)
-                        : Solve.UNKNOWN;
-            }
-
-            @Override
-            public Object items(final Term list, final Rounds rounds) {
-                return online || GraphSolves.isOffline(w, new Condition("==", list, new Const(null)))
-                        ? solve.evaluating.on(solve.body, () -> solve.merges.members.items.within(rounds,
-                                () -> solve.merges.members.items.count(list)))
-                        : Solve.UNKNOWN;
-            }
-        };
     }
 
     private static boolean ends(final Route r) {

@@ -76,8 +76,10 @@ final class KindValues {
         return s.reflecting.instances.loaded(c.getClassName()).<Object>map(k -> k).orElse(Solve.UNKNOWN);
     }
 
+    // The key a collection's evaluation over the keys steps through, else the item or key the loop holds on the run's
+    // pass
     private Object each(final Each e) {
-        return Each.isItem(e) ? s.merges.members.items.item(e) : key(e);
+        return Each.isKey(e) && s.key != null ? key(e) : s.merges.members.items.item(e);
     }
 
     private Object key(final Each e) {

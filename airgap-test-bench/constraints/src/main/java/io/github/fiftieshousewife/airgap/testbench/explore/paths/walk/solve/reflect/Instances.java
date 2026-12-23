@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.reflect;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
@@ -19,13 +18,9 @@ import org.objectweb.asm.Type;
 public final class Instances {
 
     private final Reflecting reflecting;
-    private final Walker walker;
-    private final Reflections lasting;
 
-    Instances(final Reflecting reflecting, final Walker walker, final Reflections lasting) {
+    Instances(final Reflecting reflecting) {
         this.reflecting = reflecting;
-        this.walker = walker;
-        this.lasting = lasting;
     }
 
     /** @return the class as the application loads it, or empty when it can't */
@@ -83,8 +78,7 @@ public final class Instances {
             f.setAccessible(true);
             return f.get(null);
         } catch (Throwable t) {
-            return lasting.staticSets.computeIfAbsent(read.getOwner() + "." + read.getField(),
-                    ignoredKey -> StaticTexts.of(walker, read));
+            return Outcomes.UNKNOWN;
         }
     }
 

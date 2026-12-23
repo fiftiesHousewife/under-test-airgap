@@ -69,7 +69,7 @@
    new IllegalArgumentException at Parsed.create:14 code=* ["name.blank"]  IF body[name].isEmpty() != 0
 == Parsed.toWhole(Ljava/lang/String;)I
 == Supported.create(Ljava/lang/String;)V
-   new IllegalArgumentException at Supported.create:17 code=* ["parameter.unsupported"]  IF eachKey(body).hasNext() != 0 & Supported.SUPPORTED.contains(eachKey(body)) == 0
+   new IllegalArgumentException at Supported.create:17 code=* ["parameter.unsupported"]  IF eachKey(body).hasNext() != 0 & new HashSet.<init>(Arrays.asList(collection{either["name", "amount"]})).contains(eachKey(body)) == 0
 == Ordered.create(Ljava/lang/String;)V
    null use at Ordered.create:14 code=java/lang/NullPointerException [body[a]]  IF body[a] == null
    new IllegalArgumentException at Ordered.create:15 code=* ["a.one"]  IF body[a] == 1

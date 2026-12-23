@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -11,10 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
-import org.objectweb.asm.AnnotationVisitor;
+import java.util.stream.IntStream;
 import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassVisitor;
-import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -72,6 +71,19 @@ public final class ClassIndex {
         return found;
     }
 
+    /** @return whether the class's file holds the text, as it holds each name it uses; false for one it can't read */
+    public boolean mentions(final String owner, final String text) {
+        final byte[] wanted = text.getBytes(StandardCharsets.UTF_8);
+        return nodes.containsKey(owner) || bytes.apply(owner + ".class")
+                .filter(b -> holds(b, wanted))
+                .isPresent();
+    }
+
+    private static boolean holds(final byte[] in, final byte[] wanted) {
+        return IntStream.rangeClosed(0, in.length - wanted.length)
+                .anyMatch(i -> IntStream.range(0, wanted.length).allMatch(k -> in[i + k] == wanted[k]));
+    }
+
     /** @return whether path reading can't see into the method: it has no code, or code a persistence library added */
     public static boolean isOpaque(final MethodNode m) {
         return m == null || m.instructions.size() == 0 || m.name.startsWith("_persistence_")
@@ -119,25 +131,9 @@ public final class ClassIndex {
             subtypes.computeIfAbsent(i, ignoredK -> new ArrayList<>()).add(name);
         }
         final Set<String> values = new TreeSet<>();
-        r.accept(annotationTexts(values), ClassReader.SKIP_CODE);
+        r.accept(new AnnotationTexts(values), ClassReader.SKIP_CODE);
         if (!values.isEmpty()) {
             annotationValues.put(name, values);
         }
-    }
-
-    private static ClassVisitor annotationTexts(final Set<String> values) {
-        return new ClassVisitor(Opcodes.ASM9) {
-            @Override
-            public AnnotationVisitor visitAnnotation(final String descriptor, final boolean visible) {
-                return new AnnotationVisitor(Opcodes.ASM9) {
-                    @Override
-                    public void visit(final String name, final Object value) {
-                        if (value instanceof String) {
-                            values.add((String) value);
-                        }
-                    }
-                };
-            }
-        };
     }
 }

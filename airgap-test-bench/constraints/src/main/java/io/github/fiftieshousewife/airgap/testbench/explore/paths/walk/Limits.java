@@ -29,7 +29,8 @@ import lombok.Value;
  * <li>{@code valueDepth}: the values a value is built from, one inside another, before it is unknown.</li>
  * <li>{@code fieldHops}: the calls followed to find what a field holds, and {@code factoriesFollowed} the factory
  * methods among them before the hops count as used up.</li>
- * <li>{@code elementsHeld}: the elements of a list or map kept before it is unknown.</li>
+ * <li>{@code elementsHeld}: the elements of a list or map kept before it is unknown, a constant added past it
+ * kept whatever their number.</li>
  * <li>{@code exceptionHops}: the constructors followed to find an exception's code.</li>
  * <li>{@code evaluationDepth}: the calls followed to work out a condition on constants, past which it is left
  * undecided.</li>

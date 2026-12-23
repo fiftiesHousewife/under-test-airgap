@@ -32,7 +32,7 @@ class NearGatesTest {
                 .build();
         assertThat(NearGates.nearest(r, "The parameter `itemCount` must be between 1 and 3.", Collections.emptyList())
                 .get(0)
-                .get(0)).isEqualTo(onField("itemCount").getInHandler());
+                .get(0)).isEqualTo(onField("itemCount"));
     }
 
     @Test
@@ -46,7 +46,7 @@ class NearGatesTest {
                         .collect(Collectors.toList()))
                 .build();
         assertThat(NearGates.nearest(r, "Account 4 does not exist", Arrays.asList("a.b.Accounts.find:3",
-                "a.b.Mappings.create:20")).get(2)).containsExactly(rule.getInHandler());
+                "a.b.Mappings.create:20")).get(2)).containsExactly(rule);
     }
 
     @Test
@@ -61,7 +61,7 @@ class NearGatesTest {
                         null), new Const(0)))
                 .build();
         assertThat(NearGates.nearest(Route.builder().gates(Arrays.asList(check, collected)).build(), "",
-                Collections.emptyList()).get(1)).containsExactly(check.getInHandler());
+                Collections.emptyList()).get(1)).containsExactly(check);
     }
 
     private static CallTo call(final String name, final Term receiver, final Term argument) {
@@ -82,7 +82,7 @@ class NearGatesTest {
                         .collect(Collectors.toList()))
                 .build();
         assertThat(NearGates.nearest(r, "The parameter `link` is mandatory.", Collections.emptyList()).get(0))
-                .containsExactly(onField("link").getInHandler(), onField("standing").getInHandler());
+                .containsExactly(onField("link"), onField("standing"));
     }
 
     private static Passed onField(final String field) {

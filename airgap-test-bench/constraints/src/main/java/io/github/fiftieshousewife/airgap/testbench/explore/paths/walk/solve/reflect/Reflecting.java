@@ -36,7 +36,7 @@ public final class Reflecting {
     public Reflecting(final ClassLoader app, final Walker walker, final Reflections lasting) {
         this.app = app;
         this.lasting = lasting;
-        this.instances = new Instances(this, walker, lasting);
+        this.instances = new Instances(this);
     }
 
     // An instance method the receiver's class or a class it extends declares, found by its descriptor

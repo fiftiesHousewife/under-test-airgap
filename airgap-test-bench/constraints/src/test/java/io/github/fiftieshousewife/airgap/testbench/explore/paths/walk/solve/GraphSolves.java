@@ -10,13 +10,14 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Hand
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.BodyChoice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.RowsFound;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Rounds;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.RoundJudge;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 final class GraphSolves {
@@ -43,16 +44,18 @@ final class GraphSolves {
         final Solve solve = solve(w, asked, self);
         final HandlerGraph g = GraphFixtures.graphRead(w, asked.ref());
         return BodyChoice.builder()
-                .runs(holds -> GraphFixtures.runOver(w, g)
-                        .holds(holds)
+                .runs(judge -> GraphFixtures.runOver(w, g)
+                        .judge(judge)
                         .rowsFound(found)
                         .build())
-                .judge(self == null
-                        ? (b, c) -> isOffline(w, c) ? solve.evaluating.judgedOn(b, c, Rounds.NONE) : c
-                        : (b, c) -> solve.evaluating.judgedOn(b, c, Rounds.NONE))
+                .judging(judging(w, solve, self != null))
                 .edits(solve.edits::toHold)
                 .build()
                 .chosen(solve.body);
+    }
+
+    static Function<Map<String, Object>, RoundJudge> judging(final Walker w, final Solve solve, final boolean online) {
+        return body -> new BodyJudge(solve, body, c -> online || isOffline(w, c) ? c : null);
     }
 
     static boolean isOffline(final Walker w, final Condition c) {

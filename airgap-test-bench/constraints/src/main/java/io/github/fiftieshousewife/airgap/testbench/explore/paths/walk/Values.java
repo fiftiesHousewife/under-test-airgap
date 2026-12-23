@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.objects.StackCopies;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
@@ -78,7 +79,8 @@ final class Values {
         return -1;
     }
 
-    Term value(final SourceValue v) {
+    Term value(final SourceValue copied) {
+        final SourceValue v = StackCopies.original(w.flow, copied);
         if (v.insns.isEmpty()) {
             return new Unknown("entry");
         }

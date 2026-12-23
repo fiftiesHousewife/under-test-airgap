@@ -11,17 +11,16 @@ final class RouteConditions {
     private RouteConditions() {
     }
 
-    static List<Condition> bodyConditions(final Route r) {
+    static List<Passed> bodyGates(final Route r) {
         return r.getGates()
                 .stream()
-                .map(Passed::getInHandler)
-                .filter(c -> onBody(c) && !isLoop(c))
+                .filter(p -> onBody(p.getInHandler()) && !isLoop(p.getInHandler()))
                 .collect(Collectors.toList());
     }
 
-    static List<String> texts(final List<Condition> conditions) {
-        return conditions.stream()
-                .map(Condition::toString)
+    static List<String> texts(final List<Passed> gates) {
+        return gates.stream()
+                .map(p -> String.valueOf(p.getInHandler()))
                 .collect(Collectors.toList());
     }
 

@@ -13,10 +13,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-// A loop over a list's items, at its test: into the loop for the next pass, its item bound, while the list has an item
-// at that pass, else out of it, its last pass kept. A list the judge can't count leaves the test to be judged as any
-// gate is. A loop over the body's keys is gone round once, its key left unbound, so the gates in it are on the route
-// and each is judged key by key, as a check of each key the body sends is
+// A loop over a list's items or the body's keys, at its test: into the loop for the next pass, its item bound, while
+// the list has an item at that pass, else out of it, its last pass kept. A list the judge can't count leaves the test
+// to be judged as any gate is
 final class Rounding {
 
     private final HandlerGraph graph;
@@ -36,14 +35,17 @@ final class Rounding {
             return Optional.empty();
         }
         final Rounds outside = s.getRounds().outside(s.getNode(), s.getCalls());
-        final Object count = passes((Each) item, outside);
+        final Object count = judge.items((Each) item, outside);
         if (!(count instanceof Integer)) {
             return Optional.empty();
         }
         final Round r = round(s, (Each) item, outside);
         final boolean into = r.getPass() < (Integer) count;
         return Optional.of(sides(s.withRounds(into ? outside.round(r)
-                : outside.ended(r.toBuilder().pass(r.getPass() - 1).build())), into));
+                : outside.ended(r.toBuilder()
+                        .pass(r.getPass() - 1)
+                        .held(s.getRounds().held().get(item))
+                        .build())), into));
     }
 
     // Whether the loop is gone round: over a list's items, or the body's own keys
@@ -51,13 +53,9 @@ final class Rounding {
         return Each.isItem(item) || Each.isBodyKey(item);
     }
 
-    // How many times round the loop goes: once for a map's keys, else as many times as the list has items
-    private Object passes(final Each item, final Rounds outside) {
-        return Each.isKey(item) ? 1 : judge.items(item.getOf(), outside);
-    }
-
-    private static Round round(final RunState s, final Each item, final Rounds outside) {
-        return Round.builder()
+    // The pass, holding its key where the loop goes over a map's keys
+    private Round round(final RunState s, final Each item, final Rounds outside) {
+        final Round r = Round.builder()
                 .test(s.getNode())
                 .call(s.getCalls())
                 .head(s.getNode().getLoop())
@@ -65,6 +63,7 @@ final class Rounding {
                 .pass(s.getRounds().passAt(s.getNode(), s.getCalls()))
                 .outer(outside.active())
                 .build();
+        return Each.isKey(item) ? r.toBuilder().held(judge.item(item, outside.round(r)).orElse(null)).build() : r;
     }
 
     private List<RunState> sides(final RunState s, final boolean into) {

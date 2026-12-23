@@ -3,11 +3,16 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.loops.Items;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Collected;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Each;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merge;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
+import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.IntStream;
 
 // The elements a loop collected, each the value of the branch it was reached by, for each key of the body where the
 // loop runs over them; and the items loops over a list hold
@@ -21,7 +26,18 @@ final class LoopMembers {
     LoopMembers(final Solve s, final Evaluating evaluating) {
         this.s = s;
         this.evaluating = evaluating;
-        this.items = new Items(evaluating::eval, Solve.UNKNOWN, (p, ways) -> s.merges.taken(p, ways));
+        this.items = new Items(this::listOf, Solve.UNKNOWN, (p, ways) -> s.merges.taken(p, ways));
+    }
+
+    // What a loop goes over: the body's own keys, as the map the application parses from the request's text is the
+    // body, else the value of the list or the map
+    private Object listOf(final Each loop) {
+        return isOverTheBody(loop) ? new ArrayList<>(s.body.keySet()) : evaluating.eval(loop.getOf());
+    }
+
+    private boolean isOverTheBody(final Each loop) {
+        return Each.isBodyKey(loop) && (loop.getOf() == null || Terms.within(loop.getOf())
+                .anyMatch(t -> t instanceof Param && ((Param) t).getSlot() == s.bodyAt));
     }
 
     @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
@@ -45,7 +61,26 @@ final class LoopMembers {
         } finally {
             s.key = outer;
         }
-        return out;
+        return asMade(c.getMade().getType(), out);
+    }
+
+    // An array's members as an array of its element type, where that is the JDK's, else of objects; a collection's as
+    // a list
+    private static Object asMade(final String type, final List<Object> members) {
+        if (!type.startsWith("[")) {
+            return members;
+        }
+        final Object array = Array.newInstance(elementClass(type.substring(1)), members.size());
+        IntStream.range(0, members.size()).forEach(i -> Array.set(array, i, members.get(i)));
+        return array;
+    }
+
+    private static Class<?> elementClass(final String type) {
+        try {
+            return type.startsWith("java/") ? Class.forName(type.replace('/', '.'), false, null) : Object.class;
+        } catch (ClassNotFoundException notTheJdks) {
+            return Object.class;
+        }
     }
 
     // Each key of the body where the loop runs over them and no key is held already, else the key held

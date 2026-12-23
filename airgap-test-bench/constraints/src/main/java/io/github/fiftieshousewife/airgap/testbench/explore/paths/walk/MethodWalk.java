@@ -71,13 +71,13 @@ final class MethodWalk {
     }
 
     void prepare() throws AnalyzerException {
-        flow.analyse(owner, false);
-    }
-
-    MethodSummary run() throws AnalyzerException {
         flow.analyse(owner, true);
         flow.postDominators();
         contents.read();
+    }
+
+    MethodSummary run() throws AnalyzerException {
+        prepare();
         final MethodGraph read = graph(); // before the paths, whose caches change the values cut at a limit
         final Steps steps = new Steps(this).walked();
         contents.accumulators();

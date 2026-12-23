@@ -8,16 +8,16 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Dated;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Handler;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Kinds;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Lambdas;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mapped;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsing;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsed;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Parsing;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Lambdas;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.calls.Thrown;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Ruled;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import java.io.IOException;
 import java.io.InputStream;
@@ -55,7 +55,7 @@ class WalkerTest {
     @Test
     @DisplayName("A key read from an enum constant's getter is the text its constructor was given")
     void readsAKeyFromAnEnumConstantsGetter() {
-        assertThat(WalkFixtures.walker().constantField(Type.getInternalName(Ruled.Param.class), "FUND_MAPPINGS",
+        assertThat(WalkFixtures.walker().constants().of(Type.getInternalName(Ruled.Param.class), "FUND_MAPPINGS",
                         "value"))
                 .hasToString("\"fundMappings\"");
     }

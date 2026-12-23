@@ -134,8 +134,8 @@ public final class Walker {
         return new Outcomes(mappers, types);
     }
 
-    Term constantField(final String owner, final String constant, final String field) {
-        return constantFields.of(owner, constant, field);
+    ConstantFields.Cache constants() {
+        return constantFields;
     }
 
     Term canon(final Term e) {

@@ -25,7 +25,7 @@ public final class GraphFixtures {
     }
 
     public static GraphRun run(final Walker w, final HandlerGraph g, final Function<Condition, Object> holds) {
-        return runOver(w, g).holds(holds).build();
+        return runOver(w, g).judge((c, ignoredRounds) -> holds.apply(c)).build();
     }
 
     public static GraphRun.GraphRunBuilder runOver(final Walker w, final HandlerGraph g) {
@@ -53,7 +53,7 @@ public final class GraphFixtures {
                 .getInHandler();
     }
 
-    static Optional<Route> ending(final GraphRun run, final String thrown) {
+    public static Optional<Route> ending(final GraphRun run, final String thrown) {
         return run.first(r -> r.getEnd().getKind() == NodeKind.THROW && thrown.equals(r.getEnd().thrownType()));
     }
 }

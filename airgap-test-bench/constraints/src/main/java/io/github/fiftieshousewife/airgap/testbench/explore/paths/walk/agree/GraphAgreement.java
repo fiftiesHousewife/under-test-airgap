@@ -55,7 +55,7 @@ public final class GraphAgreement {
                 .exits(exits)
                 .inCaller(inCaller)
                 .catches(catches)
-                .holds(oracle)
+                .judge((c, ignoredRounds) -> oracle.apply(c))
                 .build()
                 .first(new SiteGoal(p))
                 .isPresent();

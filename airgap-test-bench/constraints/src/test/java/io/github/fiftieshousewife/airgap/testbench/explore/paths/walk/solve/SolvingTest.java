@@ -6,8 +6,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.DaysOfM
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Mappings;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Repaying;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ruled;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Ruled;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.statics.Supported;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

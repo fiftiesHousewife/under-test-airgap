@@ -42,8 +42,8 @@ public final class LastPasses {
         /** @return the pass each loop holds an item at now */
         Map<Each, Integer> held();
 
-        /** @return the loops the run is in and has left */
-        Rounds rounds();
+        /** @return the last pass of a loop the run left, while the loops around it hold their passes now */
+        OptionalInt lastPass(Each loop);
     }
 
     private LastPasses(final Merge p, final Judged j) {
@@ -70,7 +70,7 @@ public final class LastPasses {
         if (at != null) {
             return inPass(split, e, at);
         }
-        final OptionalInt last = j.rounds().lastPass(e, j.held());
+        final OptionalInt last = j.lastPass(e);
         return last.isPresent() ? lastPass(split, e, last.getAsInt()) : UNDECIDED;
     }
 
