@@ -60,7 +60,7 @@ final class Evaluating {
 
     // Not the loop's own test of whether a key is left
     static boolean isKeyWise(final Condition c) {
-        return EachKeys.readsKeys(c) && !String.valueOf(c.getLeft()).endsWith(".hasNext()");
+        return EachKeys.readsKeys(c) && !EachKeys.isLoopTest(c);
     }
 
     <T> T on(final Map<String, Object> body, final Supplier<T> f) {

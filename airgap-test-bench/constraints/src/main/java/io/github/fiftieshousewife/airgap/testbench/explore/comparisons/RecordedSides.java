@@ -10,9 +10,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -54,17 +57,27 @@ public final class RecordedSides implements Function<Passed, Optional<Boolean>> 
         return SideTests.taken(here.get(0), side.getTaken().getWhen());
     }
 
-    // The outcomes kept in the call the run went into the gate's method by; all of them in the handler, as the call
-    // that led to it is the framework's
+    // The outcomes kept in the call the run went into the gate's method by: the call its caller made, or where that
+    // caller is synthetic, as a lambda's body is, the call the nearest caller that isn't made, as an agent that leaves
+    // such methods as they are keeps it; all of them in the handler, as the call that led to it is the framework's
     private List<Outcome> inCall(final List<Outcome> outcomes, final Passed side) {
-        final CalledFrom from = side.getCalledFrom();
-        if (from == null) {
+        final List<CalledFrom> calls = side.leadingCalls();
+        if (calls.isEmpty()) {
             return outcomes;
         }
-        final String site = siteOf(from);
+        final Set<String> sites = Stream.concat(Stream.of(calls.get(0)), calls.stream()
+                        .filter(c -> !isSynthetic(c.getCaller()))
+                        .limit(1))
+                .map(this::siteOf)
+                .collect(Collectors.toSet());
         return outcomes.stream()
-                .filter(o -> site.equals(o.getSite()))
+                .filter(o -> sites.contains(o.getSite()))
                 .collect(Collectors.toList());
+    }
+
+    private boolean isSynthetic(final MethodRef m) {
+        final MethodNode node = walker.method(m.getOwner(), m.getName(), m.getDesc());
+        return node != null && (node.access & Opcodes.ACC_SYNTHETIC) != 0;
     }
 
     private String siteOf(final CalledFrom from) {

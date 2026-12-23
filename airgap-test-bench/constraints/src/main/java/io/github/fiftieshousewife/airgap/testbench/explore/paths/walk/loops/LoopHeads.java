@@ -26,9 +26,9 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
 /**
- * Finds the loops over a list's items in a method's bytecode: a branch on an iterator's {@code hasNext}, whose one
- * side goes straight to the same iterator's {@code next}, the item read there being the loop's; only where each pass
- * takes the list's next item as its term holds them, the method changing neither the list nor the iterator.
+ * Finds the loops over a list's items, or a map's keys, in a method's bytecode: a branch on an iterator's
+ * {@code hasNext}, one side going straight to its {@code next}, the item read there the loop's; only where each pass
+ * takes the next item as the list's term holds them, the method changing neither the list nor the iterator.
  */
 public final class LoopHeads {
 
@@ -54,7 +54,7 @@ public final class LoopHeads {
         this.uses = new IteratorUses(flow, stack);
     }
 
-    /** @return the loop whose test is the branch, if it is a loop's over a list's items */
+    /** @return the loop whose test is the branch, if it is a loop's over a list's items or a map's keys */
     public Optional<LoopHead> at(final int branch) {
         final OptionalInt test = before(branch);
         if (!test.isPresent()) {
@@ -75,7 +75,7 @@ public final class LoopHeads {
             return Optional.empty();
         }
         final Term item = stack.apply(next.getAsInt() + 1, 0);
-        return Each.isItem(item) ? Optional.of(new LoopHead(item, side.apply(branch, into), body(branch, into)))
+        return item instanceof Each ? Optional.of(new LoopHead(item, side.apply(branch, into), body(branch, into)))
                 : Optional.empty();
     }
 

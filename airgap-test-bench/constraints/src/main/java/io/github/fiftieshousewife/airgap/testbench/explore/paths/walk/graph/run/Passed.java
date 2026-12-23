@@ -5,6 +5,8 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Edge
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.InCaller;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -13,7 +15,7 @@ import lombok.Value;
 /**
  * A gate a run passed: where it is, the edge taken, that edge's condition in the handler's terms, whether the body
  * decided it or the run chose it, the call of its method it was passed in, which two calls of the method don't
- * share, the call that led into its method, null in the handler, and the loops' passes it was passed in.
+ * share, and the loops' passes it was passed in.
  */
 @Value
 @Builder(toBuilder = true)
@@ -28,10 +30,16 @@ public class Passed {
     Object call;
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    CalledFrom calledFrom;
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
     Object round;
+
+    /** @return each call that led into the gate's method, the nearest first; none in the handler */
+    @SuppressWarnings("unchecked")
+    public List<CalledFrom> leadingCalls() {
+        return Link.toList((Link<Return>) call)
+                .stream()
+                .map(r -> new CalledFrom(r.getCaller(), r.getCall().getAt()))
+                .collect(Collectors.toList());
+    }
 
     static Passed side(final RunState s, final Edge e, final InCaller inCaller) {
         return builder().method(s.getMethod())
@@ -39,8 +47,6 @@ public class Passed {
                 .taken(e)
                 .inHandler(s.inHandler(e.getWhen(), inCaller))
                 .call(s.getCalls())
-                .calledFrom(s.getCalls() == null ? null
-                        : new CalledFrom(s.getCalls().head.getCaller(), s.getCalls().head.getCall().getAt()))
                 .round(s.getRounds())
                 .build();
     }

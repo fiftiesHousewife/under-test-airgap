@@ -22,21 +22,17 @@ class GraphSent {
     // later line of the method they part in, as the same check reached for the next list is; where they don't, a throw
     // at the same frame whose response lists fewer problems, as where the code collects its errors and throws them
     // together, or one at another frame after more comparisons. More comparisons at the same frame mean nothing, as
-    // the count varies a little between requests alike. A server error where the other was rejected is no further:
-    // the edit broke the body's shape, past what the code checks
+    // the count varies a little between requests alike. A server error where the other was rejected is further only
+    // where the stacks show it came later: one at another place may be the edit breaking the body's shape
     boolean isFurtherThan(final GraphSent earlier) {
         if (isSuccess()) {
             return true;
         }
-        if (!isComparableWith(earlier)) {
+        if (!bothThrew(earlier)) {
             return false;
         }
         final int order = ThrowOrder.compare(fault.getFrames(), earlier.fault.getFrames());
-        return order == 0 ? isFurtherUnordered(earlier) : order > 0;
-    }
-
-    private boolean isComparableWith(final GraphSent earlier) {
-        return fault != null && earlier.fault != null && !brokeTheShape(earlier);
+        return order == 0 && !isServerErrorAfterRejected(earlier) ? isFurtherUnordered(earlier) : order > 0;
     }
 
     private boolean isFurtherUnordered(final GraphSent earlier) {
@@ -48,11 +44,20 @@ class GraphSent {
     // Whether the request threw where the earlier one did, listing problems, but not the same ones: an edit that moved
     // a problem to another field, as leaving out one of two fields that must be sent together does
     boolean isSidewaysFrom(final GraphSent earlier) {
-        return isComparableWith(earlier) && thrownAt().equals(earlier.thrownAt()) && ListedProblems.in(response) > 0
+        return threwWhere(earlier) && ListedProblems.in(response) > 0
                 && !ListedProblems.listed(response).equals(ListedProblems.listed(earlier.response));
     }
 
-    private boolean brokeTheShape(final GraphSent earlier) {
+    // Whether both threw at the same frame, neither a server error where the other was rejected
+    private boolean threwWhere(final GraphSent earlier) {
+        return bothThrew(earlier) && !isServerErrorAfterRejected(earlier) && thrownAt().equals(earlier.thrownAt());
+    }
+
+    private boolean bothThrew(final GraphSent earlier) {
+        return fault != null && earlier.fault != null;
+    }
+
+    private boolean isServerErrorAfterRejected(final GraphSent earlier) {
         return status / 100 == 5 && earlier.status / 100 == 4;
     }
 

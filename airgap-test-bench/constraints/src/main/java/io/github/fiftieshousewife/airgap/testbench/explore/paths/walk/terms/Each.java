@@ -56,6 +56,20 @@ public final class Each extends Term {
         return t instanceof Each && ((Each) t).takenAt == null;
     }
 
+    /** @return whether it is each key of the body itself, made from the request, not of a map in it or another */
+    public static boolean isBodyKey(final Term t) {
+        if (!(t instanceof Each)) {
+            return false;
+        }
+        final Each e = (Each) t;
+        return e.takenAt == null && (e.of == null || !BodyPaths.mentionsBody(e.of) && readsTheRequest(e.of));
+    }
+
+    // Whether the map is made from a parameter of the handler after its own object, as the body parsed from its text is
+    private static boolean readsTheRequest(final Term of) {
+        return Terms.within(of).anyMatch(x -> x instanceof Param && ((Param) x).getSlot() > 0);
+    }
+
     /** @return whether it is each item of a list */
     public static boolean isItem(final Term t) {
         return t instanceof Each && ((Each) t).takenAt != null;

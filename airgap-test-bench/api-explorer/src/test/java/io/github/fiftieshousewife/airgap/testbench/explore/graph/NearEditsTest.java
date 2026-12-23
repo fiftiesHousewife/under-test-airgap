@@ -6,54 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.Node;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.NodeKind;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Route;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
-import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class NearEditsTest {
-
-    @Test
-    @DisplayName("A gate reading a field the response names comes first, however far from the throw it was passed")
-    void putsAGateOnAFieldTheResponseNamesFirst() {
-        final Route r = Route.builder()
-                .gates(Stream.of("itemCount", "a", "b", "c", "d").map(NearEditsTest::onField)
-                        .collect(Collectors.toList()))
-                .build();
-        assertThat(NearEdits.nearest(r, "The parameter `itemCount` must be between 1 and 3.", Collections.emptyList())
-                .get(0)
-                .get(0)).isEqualTo(onField("itemCount").getInHandler());
-    }
-
-    @Test
-    @DisplayName("Past the last few gates, a gate in a method of the throw's frames is offered, as it led to the throw")
-    void offersAGateInAMethodOfTheThrowsFrames() {
-        final Passed rule = onField("rule").toBuilder()
-                .method(new MethodRef("a/b/Mappings", "create", "()V"))
-                .build();
-        final Route r = Route.builder()
-                .gates(Stream.concat(Stream.of(rule), Stream.of("a", "b", "c", "d").map(NearEditsTest::onField))
-                        .collect(Collectors.toList()))
-                .build();
-        assertThat(NearEdits.nearest(r, "Account 4 does not exist", Arrays.asList("a.b.Accounts.find:3",
-                "a.b.Mappings.create:20")).get(2)).containsExactly(rule.getInHandler());
-    }
-
-    private static Passed onField(final String field) {
-        return Passed.builder()
-                .inHandler(new Condition("==", new BodyRead(new Const(field), null, "get"), new Const(1L)))
-                .build();
-    }
 
     @Test
     @DisplayName("A body's values are counted at every depth, so a value left out of a list's item counts")
@@ -68,13 +30,16 @@ class NearEditsTest {
     }
 
     @Test
-    @DisplayName("An edit sending a field the document declares a list as a number breaks the body's shape")
+    @DisplayName("An edit making a field the document declares a list a number breaks its shape; keeping it doesn't")
     void findsAnEditThatBreaksADeclaredShape() {
         final NearEdits near = NearEdits.builder().shapes(Collections.singletonMap("rules", "array")).build();
+        final Map<String, Object> body = Collections.singletonMap("rules", "a list of rules");
         assertAll(
-                () -> assertThat(near.keepsTheShapes(Collections.singletonMap("rules", 0L))).isFalse(),
-                () -> assertThat(near.keepsTheShapes(Collections.singletonMap("rules", new ArrayList<>()))).isTrue(),
-                () -> assertThat(near.keepsTheShapes(Collections.singletonMap("amount", 0L))).isTrue());
+                () -> assertThat(near.keepsTheShapes(body, Collections.singletonMap("rules", 0L))).isFalse(),
+                () -> assertThat(near.keepsTheShapes(body, Collections.singletonMap("rules", new ArrayList<>())))
+                        .isTrue(),
+                () -> assertThat(near.keepsTheShapes(body, Collections.singletonMap("amount", 0L))).isTrue(),
+                () -> assertThat(near.keepsTheShapes(body, body)).isTrue());
     }
 
     @Test

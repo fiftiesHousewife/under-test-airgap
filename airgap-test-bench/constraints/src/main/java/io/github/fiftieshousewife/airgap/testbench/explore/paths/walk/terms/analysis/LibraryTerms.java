@@ -12,6 +12,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Merg
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Operation;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Param;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Shared;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,8 +25,8 @@ import java.util.function.Predicate;
 
 /**
  * Terms computed from known parameters, constants and the body's values by calls outside the application: the JDK's
- * and libraries'. Such a term needs none of the application's objects, so a caller can take it in place of the call
- * that returned it, and it can be judged with no application running.
+ * and libraries', with the JDK's statics. Such a term needs none of the application's objects, so a caller can take it
+ * in place of the call that returned it, and it can be judged with no application running.
  */
 public final class LibraryTerms {
 
@@ -69,7 +70,7 @@ public final class LibraryTerms {
     }
 
     private boolean isPlainKind(final Term t) {
-        return PLAIN.contains(t.getClass()) || isLibraryCall(t) || isOnBody(t);
+        return PLAIN.contains(t.getClass()) || isLibraryCall(t) || isLibraryStatic(t) || isOnBody(t);
     }
 
     private Term firstInParts(final Term t, final int depth) {
@@ -82,6 +83,12 @@ public final class LibraryTerms {
 
     private boolean isInput(final Term t) {
         return t instanceof Param && isKnownSlot.test(((Param) t).getSlot());
+    }
+
+    // A static of the JDK's own classes, such as Boolean.TRUE: a constant, where another library's static may be state
+    // the application set
+    private static boolean isLibraryStatic(final Term t) {
+        return t instanceof StaticRead && ((StaticRead) t).getOwner().startsWith("java/");
     }
 
     private boolean isLibraryCall(final Term t) {

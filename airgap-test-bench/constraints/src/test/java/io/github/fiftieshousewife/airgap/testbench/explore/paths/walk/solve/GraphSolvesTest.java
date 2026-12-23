@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.CollectedUnsupported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.JsonBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
@@ -40,6 +41,14 @@ class GraphSolvesTest {
     @DisplayName("Only the keys a check on each key fails are left out")
     void leavesOutOnlyTheKeysTheCheckFails() {
         assertThat(GraphSolves.bodies(GraphSolves.chosen(new Supported(), "create", "{\"name\":\"x\",\"other\":1}")))
+                .containsExactly("{\"name\":\"x\"}");
+    }
+
+    @Test
+    @DisplayName("The keys a check on each key collects, to throw for after the loop, are left out")
+    void leavesOutTheKeysACheckCollects() {
+        assertThat(GraphSolves.bodies(GraphSolves.chosen(new CollectedUnsupported(), "create",
+                "{\"name\":\"x\",\"other\":1}")))
                 .containsExactly("{\"name\":\"x\"}");
     }
 

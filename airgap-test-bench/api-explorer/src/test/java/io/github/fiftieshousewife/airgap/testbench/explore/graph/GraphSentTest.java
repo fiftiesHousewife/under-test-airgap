@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
+import java.util.Arrays;
+import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +14,7 @@ class GraphSentTest {
     private static final GraphSent REJECTED = sent(400, "a.B.check:10", 50);
 
     @Test
-    @DisplayName("A request is further on at a later line, not at the same frame after more comparisons, nor as a 5xx")
+    @DisplayName("Further on: a later line, not the same frame after more comparisons, nor a 5xx not thrown later")
     void isFurtherAtAnotherFrameOrAfterMoreComparisons() {
         assertAll(
                 () -> assertThat(sent(400, "a.B.check:20", 10).isFurtherThan(REJECTED)).isTrue(),
@@ -20,6 +22,10 @@ class GraphSentTest {
                 () -> assertThat(sent(400, "a.B.check:10", 40).isFurtherThan(REJECTED)).isFalse(),
                 () -> assertThat(sent(400, "a.B.check:5", 90).isFurtherThan(REJECTED)).isFalse(),
                 () -> assertThat(sent(500, "c.D.parse:5", 90).isFurtherThan(REJECTED)).isFalse(),
+                () -> assertThat(new GraphSent("r", 500, "", new Fault("", "Refused", "x.Y.read:1")
+                        .withFrames(Arrays.asList("x.Y.read:1", "a.B.check:30")), 0)
+                        .isFurtherThan(new GraphSent("r", 400, "", new Fault("", "Refused", "a.B.check:10")
+                                .withFrames(Collections.singletonList("a.B.check:10")), 0))).isTrue(),
                 () -> assertThat(new GraphSent("r", 201, "{}", null, 0).isFurtherThan(REJECTED)).isTrue());
     }
 

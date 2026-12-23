@@ -3,11 +3,14 @@ package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.ana
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.BodyRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
 import java.util.Collections;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,5 +38,21 @@ class OfflineTest {
         assertAll(
                 () -> assertThat(decides(call("java/util/Optional", "isPresent").receiver(found).build(), 0)).isTrue(),
                 () -> assertThat(decides(call("x/Context", "getUser").receiver(user).build(), null)).isFalse());
+    }
+
+    @Test
+    @DisplayName("A library's static is judged offline, the application's own not")
+    void judgesALibrarysStaticButNotTheApplications() {
+        final Term sent = new BodyRead(new Const("enabled"), null, "get");
+        final Predicate<String> application = "a/Validator"::equals;
+        assertAll(
+                () -> assertThat(Offline.decides(new Condition("!=", call("java/lang/Boolean", "equals")
+                        .receiver(new StaticRead("java/lang/Boolean", "TRUE"))
+                        .arguments(Collections.singletonList(sent))
+                        .build(), new Const(0)), application)).isTrue(),
+                () -> assertThat(Offline.decides(new Condition("!=", call("java/util/Set", "contains")
+                        .receiver(new StaticRead("a/Validator", "SUPPORTED"))
+                        .arguments(Collections.singletonList(sent))
+                        .build(), new Const(0)), application)).isFalse());
     }
 }

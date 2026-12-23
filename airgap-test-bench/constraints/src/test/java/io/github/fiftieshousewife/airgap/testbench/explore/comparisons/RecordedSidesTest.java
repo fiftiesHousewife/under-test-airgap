@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.Approvals;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.commanded.ReviewedEach;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
@@ -15,6 +16,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
@@ -111,6 +113,31 @@ class RecordedSidesTest {
         node.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "a/B", "two", "()V", false));
         node.instructions.add(new InsnNode(Opcodes.RETURN));
         assertThat(RecordedSides.callsBefore(node, 5 * node.instructions.size() + 1)).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("A gate in a method a lambda called takes the side kept with its call, or the lambda's caller's only")
+    void takesTheSideKeptWithTheCallThatRanALambda() {
+        final String owner = ReviewedEach.class.getName();
+        final MethodRef reviewed = new MethodRef(Type.getInternalName(ReviewedEach.class), "reviewed",
+                "(Ljava/lang/String;)V");
+        final String ran = owner + ".each(Ljava/util/function/Consumer;Ljava/lang/String;)V#0";
+        final String inLambda = owner + ".lambda$reviewed$0(Ljava/lang/String;)V#0";
+        assertAll(
+                () -> assertThat(openDecided(reviewed, inCall(owner + ".open:30#0", "true", ran)))
+                        .containsExactly(true),
+                () -> assertThat(openDecided(reviewed, inCall(owner + ".open:30#0", "true", inLambda)))
+                        .containsExactly(true),
+                () -> assertThat(openDecided(reviewed, inCall(owner + ".open:30#0", "true",
+                        owner + ".reviewed(Ljava/lang/String;)V#0"))).containsExactly(false));
+    }
+
+    private static List<Boolean> openDecided(final MethodRef handler, final Comparison kept) {
+        return toReturn(handler, Collections.singletonList(kept)).getGates()
+                .stream()
+                .filter(p -> "open".equals(p.getMethod().getName()))
+                .map(Passed::isDecided)
+                .collect(Collectors.toList());
     }
 
     private static Comparison inCall(final String place, final String result, final String site) {

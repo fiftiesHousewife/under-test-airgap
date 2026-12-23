@@ -18,14 +18,17 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Para
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Shared;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.StaticRead;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Terms;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Unknown;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.stream.Stream;
 
 /**
  * Whether a condition or term reads each of the body's keys in turn, as a check for unsupported members does. What
@@ -71,6 +74,27 @@ public final class EachKeys {
             return readsKeys(((Condition) o).getLeft()) || readsKeys(((Condition) o).getRight());
         }
         return o instanceof Term && readsKeys((Term) o, 0);
+    }
+
+    /** @return whether it is the test of a loop over the keys, whether a key is left */
+    public static boolean isLoopTest(final Condition c) {
+        return String.valueOf(c.getLeft()).endsWith(".hasNext()");
+    }
+
+    /**
+     * @return whether it checks each key in turn: it reads each key, and is neither the loop's test nor a check on
+     *     a collection the loop builds from them
+     */
+    public static boolean checksEachKey(final Condition c) {
+        return readsBodyKey(c) && !isLoopTest(c) && !(c.getLeft() instanceof CallTo
+                && ((CallTo) c.getLeft()).getReceiver() instanceof Collected);
+    }
+
+    private static boolean readsBodyKey(final Condition c) {
+        return Stream.of(c.getLeft(), c.getRight())
+                .filter(Objects::nonNull)
+                .flatMap(Terms::within)
+                .anyMatch(Each::isBodyKey);
     }
 
     /**
