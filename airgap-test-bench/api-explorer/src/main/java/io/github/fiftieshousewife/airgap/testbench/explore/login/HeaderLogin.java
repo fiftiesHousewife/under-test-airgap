@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.login.LoginSteps.Step;
+import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
 import java.io.File;
 import java.io.IOException;
@@ -71,7 +72,7 @@ public final class HeaderLogin {
         if (!denials.isLogins(first) || deniedLoggedIn.contains(step.getRoute()) || !loggedInAgain(sender)) {
             return first;
         }
-        final TrySent again = sender.send(step.getRoute(), step.getBody(), step.getRequest());
+        final TrySent again = sender.send(step.getRoute(), step.getBody(), ServerFaults.withoutId(step.getRequest()));
         if (LoginDenials.isDenial(again.getStatus())) {
             deniedLoggedIn.add(step.getRoute());
         }

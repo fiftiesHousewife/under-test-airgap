@@ -24,7 +24,7 @@ public final class ReplaySending {
      * @param sent the request, sent only once the caller has checked it is to the application's own address
      * @param login the login's headers
      * @param id the id the agent keeps the request's records by
-     * @return the request's status and the response's body
+     * @return the request's status, the response's body and the id
      * @throws IOException if the application can't be reached
      */
     public static Response send(final Sent sent, final Map<String, String> login, final String id) throws IOException {
@@ -37,14 +37,15 @@ public final class ReplaySending {
         connection.setRequestProperty(ServerFaults.ID_HEADER, id);
         HttpBodies.write(connection, sent.getContentType(), sent.getBody());
         final int status = connection.getResponseCode();
-        return new Response(status, HttpBodies.read(connection, status));
+        return new Response(status, HttpBodies.read(connection, status), id);
     }
 
-    /** A response: its status and its body. */
+    /** A response: its status, its body, and the id its request was sent with. */
     @Value
     public static class Response {
         int status;
         String body;
+        String id;
 
         // The status and the response's text, at most the longest
         Map<String, Object> shown(final int longest) {

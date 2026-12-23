@@ -5,23 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class GraphCreatesTest {
 
-    private static final String LOANS = "POST /loans";
-    private static final String CLIENTS = "POST /clients";
-    private static final String OFFICES = "POST /offices";
+    private static final String LOANS = Lending.LOANS;
+    private static final String CLIENTS = Lending.CLIENTS;
+    private static final String OFFICES = Lending.OFFICES;
 
     @Test
     @DisplayName("A row a create needs is made first by the create that makes its table, and its key is sent")
@@ -92,54 +86,15 @@ class GraphCreatesTest {
                 "POST /clients {officeId=1}");
     }
 
-    private static final class Lending implements GraphCreates.Through {
-
-        private final Map<String, Map<String, String>> needed = new HashMap<>();
-        private final Map<String, String> tables = new HashMap<>();
-        private final List<String> requests = new ArrayList<>();
-        private String failing = "";
-        private boolean asking;
-        private int keys;
-
-        Lending() {
-            needed.put(LOANS, Collections.singletonMap("clientId", "m_client"));
-            needed.put(CLIENTS, Collections.singletonMap("officeId", "m_office"));
-            tables.put(LOANS, "m_loan");
-            tables.put(CLIENTS, "m_client");
-            tables.put(OFFICES, "m_office");
-        }
-
-        GraphCreates creates() {
-            return GraphCreates.builder().through(this).creates(Arrays.asList(LOANS, CLIENTS, OFFICES)).build();
-        }
-
-        Map<String, Next> run(final List<String> asked) throws IOException {
-            return creates().run(asked);
-        }
-
-        @Override
-        public Map<String, String> needs(final String create) {
-            return needed.getOrDefault(create, Collections.emptyMap());
-        }
-
-        @Override
-        public Set<String> makes(final String create) {
-            return new TreeSet<>(Collections.singleton(tables.get(create)));
-        }
-
-        @Override
-        public GraphCreates.Made sent(final String create, final Map<String, Object> given,
-                final GraphCreates.Rows rows) throws IOException {
-            requests.add(create + " " + new LinkedHashMap<>(given));
-            if (asking && LOANS.equals(create)) {
-                rows.made("clientId", "m_client");
-                rows.made("clientId", "m_client");
-            }
-            if (failing.equals(create)) {
-                return new GraphCreates.Made(Next.stopped("400"), Collections.emptyMap());
-            }
-            final String table = tables.get(create);
-            return new GraphCreates.Made(Next.made(table), Collections.singletonMap(table, Integer.toString(++keys)));
-        }
+    @Test
+    @DisplayName("A create whose handler can't be read stops alone, and the creates after it still run")
+    void stopsOnlyTheCreateWhoseHandlerCantBeRead() throws IOException {
+        final Lending lending = new Lending();
+        lending.unread = OFFICES;
+        final Map<String, Next> ended = lending.run(Arrays.asList(OFFICES, CLIENTS));
+        assertAll(
+                () -> assertThat(ended.get(OFFICES).getStep()).isEqualTo(Next.Step.FAILED),
+                () -> assertThat(ended.get(CLIENTS).getStep()).isEqualTo(Next.Step.NOT_SENT),
+                () -> assertThat(lending.requests).isEmpty());
     }
 }

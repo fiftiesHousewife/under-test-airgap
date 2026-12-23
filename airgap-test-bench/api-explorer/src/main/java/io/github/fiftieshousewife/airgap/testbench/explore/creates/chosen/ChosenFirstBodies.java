@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.chosen;
 
+import io.github.fiftieshousewife.airgap.testbench.explore.creates.text.BodyTexts;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.FirstBody;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.bodies.ChosenBodies;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.choose.Choice;
@@ -38,14 +39,14 @@ public final class ChosenFirstBodies {
      */
     public FirstBody into(final String route, final FirstBody first) {
         handlers.of(route).flatMap(handler -> chosen(handler, first.values())).map(Choice::getBody)
-                .map(ChosenTexts::texts).ifPresent(first::chose);
+                .map(BodyTexts::texts).ifPresent(first::chose);
         return first;
     }
 
     // A method the handler calls that can't be read leaves the body the tries chose: the core is no worse than before
     private Optional<Choice> chosen(final String handler, final Map<String, String> first) {
         try {
-            return bodies.of(handler, ChosenTexts.nested(first), ChainRows.NONE);
+            return bodies.of(handler, BodyTexts.nested(first), ChainRows.NONE);
         } catch (AnalyzerException unread) {
             return Optional.empty();
         }

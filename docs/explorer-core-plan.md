@@ -411,7 +411,16 @@ Where step 2 stands:
   `GraphThrough`.
 - On the trial application's loan, the loan threw at its product's lookup, and the run went on to make the loan product
   through its own create. The loan product got no 2xx in the time limit: its checks are the static gaps of step 3.
-- Next: `CreatesFirst` builds its run on `GraphCreates`, sending through the frame's sender.
+- `GraphRun` runs creates through the graph over a wire its caller gives. The hand tool uses it, and `CreatesFirst` can
+  send through the explorer's own sender, so each request is still logged and kept as a behaviour. The switch of
+  `CreatesFirst` to it is built but waits for the new small API below. Switched, six small lending tests of the
+  explorer's frame fail, as the graph can't read that API. `StagedCreates`, which runs a failed create again from a
+  stage's starting rows, goes with the switch: each create makes its own rows.
+- Agreed: the graph run is tested on a new small API built for the graph, not on the small lending API. Its handlers
+  are methods that read a JSON body, as a real application's do; its SQL runs on H2, and its routes are written as the
+  agent writes them. The small lending cases that matter are carried over one by one. The small lending API, built for
+  the old engine (its creates take a map, its comparisons are written by hand, and it registers no routes), goes with
+  `CreatesRun` in step 2(c).
 
 ## Words
 

@@ -15,7 +15,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.Builder;
-import lombok.Value;
 
 /**
  * Sends creates through their handlers' graphs, each row a create needs made first through the API, its key put in the
@@ -28,45 +27,16 @@ public final class GraphCreates {
 
     private static final Pattern WHOLE = Pattern.compile("-?\\d{1,18}");
     private static final Pattern TOP = Pattern.compile("[^.\\[]+");
-    private final Through through;
+    private final CreateThrough through;
     private final List<String> creates;
     private final Map<String, List<String>> kept = new LinkedHashMap<>();
     private final List<String> chain = new ArrayList<>();
 
-    /** A create sent through its handler's graph. */
-    public interface Through {
-        /** @return each field the route its graph chose needs a row for, with the row's table */
-        Map<String, String> needs(String create) throws IOException;
-
-        /** @return the tables its code saves the rows it makes in */
-        Set<String> makes(String create) throws IOException;
-
-        /** @return how it ended, sent with the values given put in its body or its path, and more rows made as asked */
-        Made sent(String create, Map<String, Object> given, Rows rows) throws IOException;
-    }
-
-    /** Makes a row a create turns out to need while it is sent, through the table's maker. */
-    public interface Rows {
-        /**
-         * @return the key of the row made for the field, as the body sends it; none where the field isn't at the
-         *     body's top, no create makes the table, its maker got no 2xx, or a row was asked for the field already
-         */
-        Optional<Object> made(String field, String table) throws IOException;
-    }
-
-    /** How a create ended, and the key of each row it made, by table. */
-    @Value
-    public static class Made {
-        Next end;
-        Map<String, String> keys;
-    }
-
     /**
      * @param asked the creates to send, by their routes, as {@code POST /clients}
-     * @return how each ended
-     * @throws IOException if a request couldn't be sent
+     * @return how each ended, stopped where its handler couldn't be read or a request couldn't be sent
      */
-    public Map<String, Next> run(final List<String> asked) throws IOException {
+    public Map<String, Next> run(final List<String> asked) {
         final Map<String, Next> ended = new LinkedHashMap<>();
         for (final String create : asked) {
             ended.put(create, ran(create, Collections.emptySet()).getEnd());
@@ -81,20 +51,30 @@ public final class GraphCreates {
         return Collections.unmodifiableMap(kept);
     }
 
+    // The create stopped where its handler can't be read or a request can't be sent, so the other creates still run
+    private CreateThrough.Made ran(final String create, final Set<String> waiting) {
+        try {
+            return withRows(create, waiting);
+        } catch (IOException unsent) {
+            return new CreateThrough.Made(Next.stopped(String.format(Locale.ROOT, "not sent: %s", unsent.getMessage())),
+                    Collections.emptyMap());
+        }
+    }
+
     // The create sent once each row it needs is made, its makers' own rows first; blocked by the first maker that
     // made no row of the table
-    private Made ran(final String create, final Set<String> waiting) throws IOException {
+    private CreateThrough.Made withRows(final String create, final Set<String> waiting) throws IOException {
         final Asking asking = new Asking(create, waiting);
         for (final Map.Entry<String, String> need : through.needs(create).entrySet()) {
             asking.made(need.getKey(), need.getValue());
             if (asking.blocking != null) {
-                return new Made(Next.blocked(asking.blocking), Collections.emptyMap());
+                return new CreateThrough.Made(Next.blocked(asking.blocking), Collections.emptyMap());
             }
         }
         return through.sent(create, asking.given, asking);
     }
 
-    private static Optional<String> key(final Made made, final String table) {
+    private static Optional<String> key(final CreateThrough.Made made, final String table) {
         return made.getEnd().isMade() ? Optional.ofNullable(made.getKeys().get(table)) : Optional.empty();
     }
 
@@ -116,7 +96,7 @@ public final class GraphCreates {
 
     // One create asking for its rows: the creates waiting above it, itself last, the keys of the rows made for it, and
     // the maker that made none
-    private final class Asking implements Rows {
+    private final class Asking implements CreateThrough.Rows {
 
         private final String create;
         private final Set<String> above;

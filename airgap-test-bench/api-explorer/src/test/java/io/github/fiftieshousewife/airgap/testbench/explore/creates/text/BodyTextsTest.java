@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.testbench.explore.creates.chosen;
+package io.github.fiftieshousewife.airgap.testbench.explore.creates.text;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -7,7 +7,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class ChosenTextsTest {
+class BodyTextsTest {
 
     @Test
     @DisplayName("A body's texts by path become JSON for the core and come back as the same texts")
@@ -19,6 +19,6 @@ class ChosenTextsTest {
         texts.put("charges[0].amount", "12");
         texts.put("address.city", "Leeds");
         texts.put("active", "true");
-        assertThat(ChosenTexts.texts(ChosenTexts.nested(texts))).isEqualTo(texts);
+        assertThat(BodyTexts.texts(BodyTexts.nested(texts))).isEqualTo(texts);
     }
 }

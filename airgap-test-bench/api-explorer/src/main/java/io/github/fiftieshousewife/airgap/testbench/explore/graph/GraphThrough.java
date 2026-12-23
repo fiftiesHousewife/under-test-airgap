@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.graph;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Choice;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.GraphSolve;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve.InAppSolver;
@@ -23,7 +22,7 @@ import lombok.Builder;
 // person gave for the create over those; the rows that body's route needs; and the loop of requests, each edited at the
 // gates nearest where the one before threw, until one gets a 2xx
 @Builder
-final class GraphThrough implements GraphCreates.Through {
+final class GraphThrough implements CreateThrough {
 
     private static final int MOST_ROUTES = 8;
     private final KeptApplication app;
@@ -75,7 +74,7 @@ final class GraphThrough implements GraphCreates.Through {
     }
 
     @Override
-    public GraphCreates.Made sent(final String create, final Map<String, Object> rows, final GraphCreates.Rows more)
+    public CreateThrough.Made sent(final String create, final Map<String, Object> rows, final CreateThrough.Rows more)
             throws IOException {
         final CreateDocument document = documented(create);
         final GraphSolve solve = solve(create, document);
@@ -88,8 +87,8 @@ final class GraphThrough implements GraphCreates.Through {
                 .log(log)
                 .build()
                 .run(chosen(solve, document.example(values)).getBody());
-        logged(create, ended);
-        return made(create, ended, evidence);
+        log.accept(CreateEnds.line(create, ended));
+        return CreateEnds.of(ended, evidence.keysMadeBy(ended.getSent().getId()), makes(create));
     }
 
     private NearEdits.NearEditsBuilder near(final CreateDocument document, final GraphSolve solve,
@@ -99,15 +98,6 @@ final class GraphThrough implements GraphCreates.Through {
                 .evidence(evidence)
                 .shapes(document.shapes())
                 .log(log);
-    }
-
-    private GraphCreates.Made made(final String create, final GraphLoop.Ended ended, final RequestEvidence evidence)
-            throws IOException {
-        final GraphSent last = ended.getSent();
-        return last.isSuccess()
-                ? new GraphCreates.Made(Next.made(String.join(" ", makes(create))), evidence.keysMadeBy(last.getId()))
-                : new GraphCreates.Made(Next.stopped(String.format(Locale.ROOT, "%d at %s", last.getStatus(),
-                        last.thrownAt())), Collections.emptyMap());
     }
 
     private CreateDocument documented(final String create) throws IOException {
@@ -137,14 +127,5 @@ final class GraphThrough implements GraphCreates.Through {
         solve.startFrom(example);
         final List<Choice> chosen = solve.chosen(example, MOST_ROUTES);
         return chosen.isEmpty() ? new Choice(example, null, Collections.emptyList()) : chosen.get(0);
-    }
-
-    private void logged(final String create, final GraphLoop.Ended ended) {
-        final Map<String, Object> line = new LinkedHashMap<>();
-        line.put("create", create);
-        line.put("ended", ended.getSent().getStatus());
-        line.put("body", ended.getBody());
-        line.put("response", ended.getSent().getResponse());
-        log.accept(line);
     }
 }

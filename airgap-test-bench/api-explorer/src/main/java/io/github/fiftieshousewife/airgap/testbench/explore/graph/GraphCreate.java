@@ -8,7 +8,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,10 +33,9 @@ public final class GraphCreate {
      * @param arguments the project's folder, the loop's folder, the create's method and the end of its path, then
      *     each value given
      * @throws IOException if a file can't be read or written, or the application can't be reached
-     * @throws SQLException if the stand-in database can't be read
      */
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folders the person running it names")
-    public static void main(final String... arguments) throws IOException, SQLException {
+    public static void main(final String... arguments) throws IOException {
         final File project = new File(arguments[0]);
         final File loop = new File(arguments[1]);
         StaleAgent.refuseIfBuiltSince(loop);

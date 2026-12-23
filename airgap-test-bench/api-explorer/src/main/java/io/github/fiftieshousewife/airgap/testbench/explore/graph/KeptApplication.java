@@ -4,13 +4,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import io.github.fiftieshousewife.airgap.testbench.classpath.ProgramCommand;
-import java.io.File;
-import java.io.IOException;
-import java.net.MalformedURLException;
-import java.net.URL;
-import java.net.URLClassLoader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import io.github.fiftieshousewife.airgap.testbench.explore.declared.ResourceMethods;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.testbench.explore.guards.ClassPathFiles;
@@ -19,6 +12,13 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Handl
 import io.github.fiftieshousewife.airgap.testbench.web.RegisteredRoute;
 import io.github.fiftieshousewife.airgap.testbench.web.RouteHandlers;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
+import java.io.File;
+import java.io.IOException;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,29 +28,56 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Value;
 
-// The application the test bench keeps running, as the loop's running.json holds it: the SQL record, beside which
-// the agent writes its other records, the API document the loop saved, and the class path the application started
-// with, its own code being each folder and jar in the project's folder, as its build made them
+/**
+ * The application the test bench keeps running: the SQL record, beside which the agent writes its other records, the
+ * API document the loop saved, and the class path the application started with, its own code being each folder and
+ * jar in the project's folder, as its build made them.
+ */
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-final class KeptApplication {
+public final class KeptApplication {
 
     private final File sqlRecord;
     private final File apiDocument;
     private final List<File> entries;
     private final List<File> own;
 
+    // As the loop's running.json holds it
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The files running.json in the loop names")
     static KeptApplication in(final File loop, final File project) throws IOException {
         final Object running = JsonText.parse(new String(Files.readAllBytes(new File(loop, "running.json").toPath()),
                 StandardCharsets.UTF_8));
         final Map<?, ?> read = Values.object(running, "running.json");
-        final List<File> entries = ProgramCommand.classPath(Values.texts(read, "start"));
-        final Path inside = real(project);
-        return new KeptApplication(new File(Values.text(read, "record", "")),
-                new File(Values.text(read, "api_document", "")), entries, entries.stream()
-                        .filter(entry -> real(entry).startsWith(inside))
-                        .collect(Collectors.toList()));
+        return of(Running.builder()
+                .record(new File(Values.text(read, "record", "")))
+                .document(new File(Values.text(read, "api_document", "")))
+                .start(Values.texts(read, "start"))
+                .project(project)
+                .build());
+    }
+
+    /**
+     * @param running the application as it was started
+     * @return the application, its own code its class path's entries inside the project; none with no project
+     */
+    public static KeptApplication of(final Running running) {
+        final List<File> entries = ProgramCommand.classPath(running.getStart());
+        final Optional<Path> inside = Optional.ofNullable(running.getProject()).map(KeptApplication::real);
+        return new KeptApplication(running.getRecord(), running.getDocument(), entries, entries.stream()
+                .filter(entry -> inside.filter(real(entry)::startsWith).isPresent())
+                .collect(Collectors.toList()));
+    }
+
+    /** The application as it was started: its SQL record, its saved API document, its command and its project. */
+    @Value
+    @Builder
+    public static class Running {
+        File record;
+        File document;
+        List<String> start;
+        File project;
     }
 
     // The file's path with links followed, as the project may be reached through one; as written where it is missing

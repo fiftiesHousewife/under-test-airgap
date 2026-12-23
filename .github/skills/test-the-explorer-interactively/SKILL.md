@@ -100,7 +100,7 @@ java -Xss64m -XX:StartFlightRecording=duration=120s,filename=graph.jfr \
 
 - It reads the routes file for the create's handler, the application's class path from `running.json`, and the
   stand-in database through the largest H2 server.
-- Each request is a line of `graph-creates.jsonl` in the loop's folder: the edit that made its body, the body, its
+- Each request is a line of `graph-creates.jsonl` beside the SQL record: the edit that made its body, the body, its
   status and the frame it threw at; the last line is how the create ended, with the response.
 - A value given is sent whatever the document's example holds, as the id of a row an earlier create made
   (`productId=1`); `null` leaves the field out. A value the path holds (`loanId=7` for `POST /loans/{loanId}/notes`)

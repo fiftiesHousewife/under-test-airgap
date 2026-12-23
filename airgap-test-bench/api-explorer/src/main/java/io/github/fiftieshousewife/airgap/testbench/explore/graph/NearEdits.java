@@ -38,7 +38,7 @@ final class NearEdits implements GraphLoop.Edits {
     private final RequestEvidence evidence;
     private final Map<String, String> shapes;
     @Builder.Default
-    private final GraphCreates.Rows rows = (ignoredField, ignoredTable) -> Optional.empty();
+    private final CreateThrough.Rows rows = (ignoredField, ignoredTable) -> Optional.empty();
     @Builder.Default
     private final Consumer<Map<String, Object>> log = ignoredLine -> { };
 
