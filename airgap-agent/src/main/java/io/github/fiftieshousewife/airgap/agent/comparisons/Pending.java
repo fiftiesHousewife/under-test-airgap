@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.agent.comparisons;
 
-import io.github.fiftieshousewife.airgap.agent.Json;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,7 +14,7 @@ final class Pending {
     private static final String THREW = "threw";
     private final Deque<Open> open = new ArrayDeque<>();
 
-    void opened(final int place, final Json line) {
+    void opened(final int place, final OutcomeLine line) {
         open.push(new Open(place, line));
     }
 
@@ -28,17 +27,17 @@ final class Pending {
         final List<String> lines = new ArrayList<>();
         Open last = open.pop();
         while (last.place != place) {
-            lines.add(last.line.field("outcome", THREW).toString());
+            lines.add(last.line.with(THREW));
             last = open.pop();
         }
-        lines.add(last.line.field("outcome", outcome).toString());
+        lines.add(last.line.with(outcome));
         return lines;
     }
 
     // The lines of every call still open as the request ends, each of which threw
     List<String> ended() {
         final List<String> lines = new ArrayList<>();
-        open.forEach(each -> lines.add(each.line.field("outcome", THREW).toString()));
+        open.forEach(each -> lines.add(each.line.with(THREW)));
         open.clear();
         return lines;
     }
@@ -46,9 +45,9 @@ final class Pending {
     private static final class Open {
 
         private final int place;
-        private final Json line;
+        private final OutcomeLine line;
 
-        Open(final int place, final Json line) {
+        Open(final int place, final OutcomeLine line) {
             this.place = place;
             this.line = line;
         }

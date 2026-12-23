@@ -11,14 +11,16 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// An earlier start's report, parsed requests, H2 servers and request exceptions are gone before the next start; its
-// other files stay
+// An earlier start's report, parsed requests, H2 servers, request exceptions, comparison places and each request's
+// comparisons are gone before the next start; its other files stay
 class EarlierStartFilesTest {
 
     @Test
     void deletesTheReportAndTheLogsTheAgentAppendsToButNoOther(@TempDir final Path folder) throws IOException {
+        Files.createDirectories(folder.resolve("calls-comparisons"));
         for (final String name : Arrays.asList("calls.jsonl", "calls-parsed.jsonl", "calls-h2-servers.jsonl",
-                "calls-requests.jsonl", "calls-sql.jsonl")) {
+                "calls-requests.jsonl", "calls-comparison-places.jsonl", "calls-comparisons/r1.jsonl",
+                "calls-sql.jsonl")) {
             Files.write(folder.resolve(name), "{}\n".getBytes(StandardCharsets.UTF_8));
         }
         EarlierStartFiles.delete(folder.resolve("calls.jsonl").toFile());
@@ -29,6 +31,7 @@ class EarlierStartFilesTest {
     @Test
     void namesEachLogAfterTheReport() {
         assertThat(EarlierStartFiles.besideOf(new File("run/calls.jsonl"))).extracting(File::getName)
-                .containsExactly("calls-parsed.jsonl", "calls-h2-servers.jsonl", "calls-requests.jsonl");
+                .containsExactly("calls-parsed.jsonl", "calls-h2-servers.jsonl", "calls-requests.jsonl",
+                        "calls-comparison-places.jsonl");
     }
 }

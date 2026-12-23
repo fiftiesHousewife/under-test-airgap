@@ -25,6 +25,9 @@ class RecordedSidesTest {
             "(Ljava/lang/String;)V");
     private static final MethodRef SUBMIT = new MethodRef(Type.getInternalName(Approvals.class), "submit",
             "(Ljava/lang/String;)V");
+    private static final MethodRef REVIEWED = new MethodRef(Type.getInternalName(Approvals.class), "reviewed",
+            "(Ljava/lang/String;)V");
+    private static final String OPEN = Approvals.class.getName() + ".open:55#0";
     private static final String SWITCH = Approvals.class.getName() + ".create:21#0";
     private static final String DUPLICATE = Approvals.class.getName() + ".submit:33#0";
 
@@ -72,5 +75,22 @@ class RecordedSidesTest {
                         .getOperator()).isEqualTo("!="),
                 () -> assertThat(firstGate(Arrays.asList(at(SWITCH, off), at(SWITCH, "true"))).isDecided())
                         .isFalse());
+    }
+
+    @Test
+    @DisplayName("A gate in a helper called twice takes, in each call, the side the request took in that call")
+    void takesTheSideOfEachCall() {
+        final String reviewed = Approvals.class.getName() + ".reviewed(Ljava/lang/String;)V";
+        final Route r = toReturn(REVIEWED, Arrays.asList(inCall(OPEN, "true", reviewed + "#0"),
+                inCall(OPEN, "false", reviewed + "#2")));
+        assertThat(r.getGates()
+                .stream()
+                .filter(p -> "open".equals(p.getMethod().getName()))
+                .map(Passed::isDecided)).containsExactly(true, true);
+    }
+
+    private static Comparison inCall(final String place, final String result, final String site) {
+        final Comparison c = at(place, result);
+        return new Comparison(c.getKind(), c.getRead(), c.getValues(), c.getAmong(), c.getOutcome().withSite(site));
     }
 }

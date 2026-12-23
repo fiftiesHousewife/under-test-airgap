@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Loans;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Ordered;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Supported;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
 import java.lang.reflect.Field;
 import java.time.LocalDate;

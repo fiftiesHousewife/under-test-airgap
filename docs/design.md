@@ -215,9 +215,19 @@ can show why a request got a server error (see [the explorer's plan](explorer-pl
 In a test bench run whose settings list the application's packages, the agent also rewrites the application's own
 classes as they load, so each comparison they make (`equals`, `contains`, `Enum.valueOf`, two whole numbers, one
 whole number against zero, a null check, a branch on a boolean a getter returned, an array read at a place) calls a
-probe. In a request the explorer sent, the probe keeps the comparison in `<report>-comparisons.jsonl`, with the
-relation a jump tests and the outcome: whether the jump was taken, or what a comparing call returned, probed after the
-call; a call that threw is kept as such once the call around it returns or the request ends. So the explorer reads
+probe. Each comparison and each method in those classes is written once, as its class is rewritten, to a table,
+`<report>-comparison-places.jsonl`: for a comparison, where it is, what it compares and the relation a jump tests; for
+a method, its name and the line of each call it makes. A class with no class file, as a proxy a framework makes while
+the application runs, is left as it is, and so is a bridge method. In a request the explorer sent, the probe keeps the
+comparison as a line of the request's own file, `<report>-comparisons/<id>.jsonl`, which appears whole once the
+request ends: the comparison's number in the table, the method and the call in it that led to the comparison's
+method, and the outcome: whether the jump was taken,
+or what a comparing call returned, probed after the call; a call that threw is kept as such once the call around it
+returns or the request ends. Each rewritten method takes a place on its thread's call chain as it starts and gives it
+up as it returns or throws, and marks each call it makes, so a helper called from several places has the outcomes of
+each call apart; the chain is emptied as each request ends. The values compared are kept only at the places the explorer lists for the request in
+`<id>.wanted` beside its file, or at every place where it lists none. Every comparison of a request is kept, up to
+200,000. So the explorer reads
 the values the code wanted for each field, and which way each check went, from what the code did, not from its
 messages (see
 [the code-only plan](code-only-validations-plan.md#the-approach-record-the-comparisons-as-the-code-makes-them)). The

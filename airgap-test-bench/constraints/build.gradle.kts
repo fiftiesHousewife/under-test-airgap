@@ -21,6 +21,7 @@ dependencies {
     implementation(project(":airgap-h2:rules"))
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)
+    testImplementation(testFixtures(project(":airgap-test-bench:base")))
     testImplementation(libs.jakarta.persistence.api)
     testImplementation(libs.jakarta.validation.api)
     testImplementation(libs.jakarta.ws.rs.api)

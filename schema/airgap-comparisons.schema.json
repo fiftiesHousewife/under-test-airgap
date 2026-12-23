@@ -1,54 +1,56 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-comparisons.schema.json",
-  "title": "A comparison the application's code made in a request (<report>-comparisons.jsonl)",
-  "description": "One JSON line for each comparison the application's own classes, those in the packages its settings list, made while they served a request the explorer sent, written by the agent beside its report in a start by the test bench. The agent rewrites those classes as they load so each comparison first calls a probe. A request keeps at most 500, and at most 3 from one place. Values are shown only for the JDK's own types: text, numbers, booleans, characters and an enum's name; anything else is null. Words follow GLOSSARY.md.",
-  "type": "object",
-  "required": ["id", "at", "kind"],
-  "additionalProperties": false,
-  "properties": {
-    "id": {
-      "type": "string",
-      "minLength": 1,
-      "description": "The id the explorer sent the request with, in its X-Airgap-Request header."
-    },
-    "at": {
-      "type": "string",
-      "description": "Where the comparison is, as class.method:line."
-    },
-    "comparison": {
+  "title": "A comparison the application's code made in a request (<report>-comparisons/<id>.jsonl)",
+  "description": "One JSON array on each line of a request's file, for each comparison the application's own classes, those in the packages its settings list, made while they served a request the explorer sent, in the order made. The file is named by the id the explorer sent the request with, in its X-Airgap-Request header; a request whose id isn't a plain name of letters, digits, dots, dashes and underscores has none. Written by the agent in a start by the test bench, at most 200,000 a request, and completed as the request ends: the file appears under its name then, empty for a request that compared nothing. The place and the method are numbers in the table of <report>-comparison-places.jsonl (see airgap-comparison-places.schema.json), which holds where each is and what it compares. The values are kept only at the places the explorer listed in <id>.wanted beside the file, one a line as class.method:line#comparison, or at every place where it wrote no such file; they are shown only for the JDK's own types: text, numbers, booleans, characters, an enum's name and a date as ISO text; anything else is null. Words follow GLOSSARY.md.",
+  "type": "array",
+  "minItems": 4,
+  "maxItems": 6,
+  "prefixItems": [
+    {
       "type": "integer",
       "minimum": 0,
-      "description": "Which comparison of its method it is, counted from 0 in the order the method's code holds them. One line can hold several comparisons, such as a check of a flag and a check of a value; at and comparison together tell each apart, and stay the same from run to run while the class does."
+      "description": "The comparison's place, its number in the table."
     },
-    "kind": {
-      "type": "string",
-      "minLength": 1,
-      "description": "What compared: the method called (equals, equalsIgnoreCase, startsWith, endsWith, matches, contains, containsKey, valueOf for Enum.valueOf, compareTo or compareToIgnoreCase of any two values, or a date's comparison with another: isBefore, isAfter and isEqual of java.time, before and after of Date, each date written as ISO text), ints for two whole numbers found equal or not, intOrder for two whole numbers ordered, zero for one whole number against zero (as a remainder or a sign), null for a null check, branch for a branch on a boolean a getter or field returned, index for an array read at a place."
+    {
+      "type": "integer",
+      "minimum": -1,
+      "description": "The method whose call led to the comparison's method, its number in the table: the method in the application's own code that called it, through the JDK or a library where they lie between. -1 where none of the application's code made the call, as for the method the request entered first."
     },
-    "read": {
-      "type": "string",
-      "description": "The getter, method or field the value compared was last read by, such as isActive or strategyCode. Left out when it came from elsewhere, such as a parameter or a constant."
+    {
+      "type": "integer",
+      "minimum": -1,
+      "description": "Which call of that method it was, counted from 0 in the order its code holds them, as the table's lines list them; -1 with no method."
     },
-    "values": {
+    {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What the comparison came to: for a jump, true or false, whether its relation held; for a call returning a boolean, as equals and isAfter do, its result, true or false; for compareTo and compareToIgnoreCase, the sign of the result, -1, 0 or 1; for Enum.valueOf, found, or false when the name is no constant's; threw for any comparing call that ended in an exception; for an array's read, whether the place was inside the array, true or false."
+    },
+    {
       "type": "array",
-      "items": {"type": ["string", "null"]},
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "maxItems": 2,
       "description": "The values compared, in order: the object called on and the argument; two whole numbers; one whole number and 0; the object checked for null; the boolean branched on; the place read and the array's length. It may hold a value the request sent."
     },
-    "among": {
+    {
       "type": "array",
-      "items": {"type": ["string", "null"]},
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "maxItems": 50,
-      "description": "The items of a JDK collection, the keys of a JDK map, or an enum's constants, the value was looked for among. Left out when there are none."
-    },
-    "relation": {
-      "enum": ["eq", "ne", "lt", "ge", "gt", "le", "null", "nonnull"],
-      "description": "For a jump, the relation it tests: of two whole numbers, or of one against zero, or of a boolean against false, eq, ne, lt, ge, gt or le; of an object, null or nonnull. The jump is taken when the relation holds. Left out for a call and an array's read."
-    },
-    "outcome": {
-      "type": "string",
-      "description": "What the comparison came to: for a jump, true or false, whether its relation held; for a call returning a boolean, as equals and isAfter do, its result, true or false; for compareTo and compareToIgnoreCase, the sign of the result, -1, 0 or 1; for Enum.valueOf, found, or threw when the name is no constant's; threw for any comparing call that ended in an exception; for an array's read, whether the place was inside the array, true or false."
+      "description": "The items of a JDK collection, the keys of a JDK map, or an enum's constants, the value was looked for among; empty where there are none."
     }
-  }
+  ],
+  "items": false
 }

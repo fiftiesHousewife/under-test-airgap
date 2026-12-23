@@ -143,7 +143,7 @@ makes its parent rows. A path ending matches every create that ends with it: nam
 
    Each replay is a line of `replays.jsonl` in the loop's folder: its status, its response, and `compared`, the
    values the code compared each field with in that request, by the field's whole path and by keyword (`enum`,
-   `examples` or `pattern`), as the explorer reads them (from `calls-comparisons.jsonl`, kept when the settings list
+   `examples` or `pattern`), as the explorer reads them (from `calls-comparisons/<id>.jsonl`, kept when the settings list
    the application's packages). A replay that gets the same response shows the application behaves as the run
    showed, so the cause is in what the explorer chose to send; one with a value changed shows whether that value
    clears the rule, without a drive. `-<field path>` leaves the field out, to see whether an optional field the

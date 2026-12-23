@@ -1,12 +1,9 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.lending.shared;
 
-import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.AgentComparisons;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,11 +15,11 @@ import java.util.Map;
 // the getter the value was read by, the value, the items it was looked for among and the outcome
 public final class ComparisonRecord {
 
-    private final Path file;
+    private final AgentComparisons agent;
     private String request;
 
     ComparisonRecord(final Path record) {
-        this.file = record.resolveSibling("calls-comparisons.jsonl");
+        this.agent = new AgentComparisons(record.getParent());
     }
 
     // The id of the request being served, or null when it was sent with none
@@ -78,13 +75,11 @@ public final class ComparisonRecord {
         if (request != null) {
             final StackTraceElement caller = new Throwable().getStackTrace()[2];
             final Map<String, Object> line = new LinkedHashMap<>();
-            line.put("id", request);
             line.put("at", String.format(Locale.ROOT, "%s.%s:%d", caller.getClassName(), caller.getMethodName(),
                     caller.getLineNumber()));
             line.putAll(compared);
             line.put("outcome", String.valueOf(outcome));
-            Files.write(file, (JsonWriting.of(line) + "\n").getBytes(StandardCharsets.UTF_8),
-                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            agent.kept(request, line);
         }
         return outcome;
     }

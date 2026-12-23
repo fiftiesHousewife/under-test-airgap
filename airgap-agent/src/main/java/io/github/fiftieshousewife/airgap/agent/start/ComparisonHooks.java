@@ -16,8 +16,9 @@ import net.bytebuddy.matcher.ElementMatcher;
 import net.bytebuddy.matcher.ElementMatchers;
 
 // In a test bench run, rewrites the application's own classes, those in the project's packages, as each loads, so each
-// comparison they make is kept for the explorer. A builder of its own, with no retransformation and no listener, so a
-// class it can't rewrite loads as it is and the self-check, which is about the hooks, never hears of it
+// comparison they make is kept for the explorer; one with no class file is left as it is. A builder of its own, with
+// no retransformation and no listener, so a class it can't rewrite loads as it is and the self-check, which is about
+// the hooks, never hears of it
 final class ComparisonHooks {
 
     private ComparisonHooks() {
@@ -32,7 +33,7 @@ final class ComparisonHooks {
                 .disableClassFormatChanges()
                 .with(new TypeCaches())
                 .ignore(nameStartsWith("io.github.fiftieshousewife.airgap."))
-                .type(own.and(not(isInterface())))
+                .type(new WithClassFiles(own.and(not(isInterface()))))
                 .transform(Visits.of(new AsmVisitorWrapper.ForDeclaredMethods()
                         .invokable(ElementMatchers.any(), new ComparisonProbes())))
                 .installOn(instrumentation);

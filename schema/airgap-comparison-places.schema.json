@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-comparison-places.schema.json",
+  "title": "A comparison or a method in the application's code (<report>-comparison-places.jsonl)",
+  "description": "One JSON line for each comparison and each method in the application's own classes, those in the packages its settings list, written once a run by the agent as it rewrites each class while it loads, in a start by the test bench. Classes with no class file, as a proxy a framework makes while the application runs, and bridge methods are left out. The lines are written before the file of any request that names them appears. Each line of a request's comparisons (see airgap-comparisons.schema.json) names a comparison and a method by their numbers here. Words follow GLOSSARY.md.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "place",
+        "at",
+        "comparison",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "place": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The comparison's number."
+        },
+        "at": {
+          "type": "string",
+          "description": "Where the comparison is, as class.method:line."
+        },
+        "comparison": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Which comparison of its method it is, counted from 0 in the order the method's code holds them. One line can hold several comparisons; at and comparison together tell each apart, and stay the same from run to run while the class does."
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What compares: the method called (equals, equalsIgnoreCase, startsWith, endsWith, matches, contains, containsKey, valueOf for Enum.valueOf, compareTo or compareToIgnoreCase of any two values, or a date's comparison with another: isBefore, isAfter and isEqual of java.time, before and after of Date), ints for two whole numbers found equal or not, intOrder for two whole numbers ordered, zero for one whole number against zero, null for a null check, branch for a branch on a boolean a getter or field returned, index for an array read at a place."
+        },
+        "read": {
+          "type": "string",
+          "description": "The getter, method or field the value compared was last read by, such as isActive. Left out when it came from elsewhere, such as a parameter or a constant."
+        },
+        "relation": {
+          "enum": [
+            "eq",
+            "ne",
+            "lt",
+            "ge",
+            "gt",
+            "le",
+            "null",
+            "nonnull"
+          ],
+          "description": "For a jump, the relation it tests; the jump is taken when it holds. Left out for a call and an array's read."
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "method",
+        "name",
+        "descriptor",
+        "lines"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The method's number."
+        },
+        "name": {
+          "type": "string",
+          "description": "The method, as class.method."
+        },
+        "descriptor": {
+          "type": "string",
+          "description": "Its descriptor, as the JVM writes it."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "The line of each method call its code holds, in order, 0 where the class holds no lines: a call's place in the list is its number in a request's file. A lambda's creation is no call."
+        }
+      }
+    }
+  ]
+}

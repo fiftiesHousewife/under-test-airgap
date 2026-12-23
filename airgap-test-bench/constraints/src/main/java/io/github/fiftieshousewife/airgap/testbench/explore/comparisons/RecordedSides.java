@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.MethodRef;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.CalledFrom;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.graph.run.Passed;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.Offline;
@@ -13,15 +14,18 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /**
  * Whether a request took a side of a gate, from the comparisons the agent kept for it: the comparison at the gate's
  * place, its line and the number {@link GateNumbers} gives it, as the agent numbers it, where every one kept there came
- * out the same. The side whose condition tests the relation the jump tests is taken when it held, the other when it
- * didn't; for a call returning a boolean, the side testing it with {@code != 0} when it returned true. A gate whose
- * condition reads the request, the body or any parameter of the handler, is left to the judge, as another request
- * may take another side.
+ * out the same, of those kept in the call that led into the gate's method, as the agent tells calls apart: by the
+ * calling method and which of its calls it is. The side whose condition tests the relation the jump tests is taken
+ * when it held, the other when it didn't; for a call returning a boolean, the side testing it with {@code != 0} when it
+ * returned true. A gate whose condition reads the request, the body or any parameter of the handler, is left to the
+ * judge, as another request may take another side.
  */
 public final class RecordedSides implements Function<Passed, Optional<Boolean>> {
 
@@ -44,11 +48,35 @@ public final class RecordedSides implements Function<Passed, Optional<Boolean>> 
     @Override
     public Optional<Boolean> apply(final Passed side) {
         final Integer number = numbers.computeIfAbsent(side.getMethod(), this::numbered).get(side.getGate().getAt());
-        final List<Outcome> here = number == null ? null : byPlace.get(placeOf(side, number));
-        if (here == null || !readsNoRequest(side.getInHandler()) || !allAgree(here)) {
+        final List<Outcome> here = number == null ? Collections.emptyList()
+                : inCall(byPlace.getOrDefault(placeOf(side, number), Collections.emptyList()), side);
+        if (here.isEmpty() || !readsNoRequest(side.getInHandler()) || !allAgree(here)) {
             return Optional.empty();
         }
         return SideTests.taken(here.get(0), side.getTaken().getWhen());
+    }
+
+    // The outcomes kept in the call the run went into the gate's method by; all of them in the handler, as the call
+    // that led to it is the framework's
+    private List<Outcome> inCall(final List<Outcome> outcomes, final Passed side) {
+        final CalledFrom from = side.getCalledFrom();
+        if (from == null) {
+            return outcomes;
+        }
+        final String site = siteOf(from);
+        return outcomes.stream()
+                .filter(o -> site.equals(o.getSite()))
+                .collect(Collectors.toList());
+    }
+
+    private String siteOf(final CalledFrom from) {
+        final MethodRef caller = from.getCaller();
+        final MethodNode node = walker.method(caller.getOwner(), caller.getName(), caller.getDesc());
+        final long call = node == null ? -1 : IntStream.range(0, from.getAt())
+                .filter(i -> node.instructions.get(i) instanceof MethodInsnNode)
+                .count();
+        return String.format(Locale.ROOT, "%s.%s%s#%d", caller.getOwner().replace('/', '.'), caller.getName(),
+                caller.getDesc(), call);
     }
 
     private Map<Integer, Integer> numbered(final MethodRef method) {

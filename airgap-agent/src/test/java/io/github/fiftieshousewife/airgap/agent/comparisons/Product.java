@@ -72,6 +72,14 @@ public final class Product {
         return kind(entity);
     }
 
+    public String guarded(final String entity) {
+        try {
+            return strictKind(entity);
+        } catch (IllegalArgumentException unknown) {
+            return kind(entity);
+        }
+    }
+
     public boolean isActive() {
         return active;
     }
@@ -82,6 +90,10 @@ public final class Product {
         } catch (IllegalArgumentException unknown) {
             return "kind";
         }
+    }
+
+    private static String strictKind(final String entity) {
+        return Enum.valueOf(Kind.class, entity).name();
     }
 
     private static String placed(final int place) {

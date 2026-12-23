@@ -10,18 +10,20 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The comparisons the application's own code makes while it serves a request the test bench's explorer sent,
- * so the explorer can read the rules a request's values must meet that only the code holds. The application's classes
- * are rewritten to call these probes at each comparison; each comparison is one JSON line in
- * {@code <report>-comparisons.jsonl}: the request's id, where it was, what compared, the name the value was read by,
- * the values compared, the items or constants a value was looked for among, the relation a jump tests, and the
- * outcome. Kept only in a start by the test bench. Loaded by the bootstrap class loader, like {@link Gate}.
+ * The comparisons the application's own code makes while it serves a request the test bench's explorer sent, so the
+ * explorer can read the rules a request's values must meet that only the code holds. The application's classes are
+ * rewritten to call these probes at each comparison. Each comparison and each call in them is written once, as its
+ * class is rewritten, to {@code <report>-comparison-places.jsonl}; each request's comparisons are lines of {@code
+ * <report>-comparisons/<id>.jsonl}, which appears once the request ends: the comparison's number, the method and the
+ * call in it that led to the comparison's method, the outcome, and the values compared, with the items or constants a
+ * value was looked for among, where the explorer listed the place, or listed none for the request. Kept only in a start
+ * by the test bench. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class Comparisons {
 
-    private static final ThreadLocal<Compared> COMPARED = ThreadLocal.withInitial(Compared::new);
+    private static final ThreadLocal<Kept> KEPT = ThreadLocal.withInitial(Kept::new);
     private static final ThreadLocal<Pending> PENDING = ThreadLocal.withInitial(Pending::new);
-    private static volatile File file;
+    private static volatile boolean keeping;
 
     private Comparisons() {
     }
@@ -33,12 +35,18 @@ public final class Comparisons {
      * @param run the kind of JVM: comparisons are kept only for {@code test-bench}
      */
     public static void open(final Path report, final String run) {
-        file = TestBenchFiles.beside(report, run, "comparisons");
+        final File table = TestBenchFiles.beside(report, run, "comparison-places");
+        if (table != null) {
+            PlaceTable.open(table);
+            final String name = table.getName().replace("comparison-places.jsonl", "comparisons");
+            RequestFiles.open(table.toPath().resolveSibling(name));
+            keeping = true;
+        }
     }
 
     /** @return whether comparisons are kept in this JVM, so the classes are worth rewriting */
     public static boolean isOpen() {
-        return file != null;
+        return keeping;
     }
 
     /**
@@ -50,10 +58,9 @@ public final class Comparisons {
      * @param place the comparison's number, given as its class was rewritten
      */
     public static void objects(final Object left, final Object right, final int place) {
-        if (takes(place)) {
-            final List<String> among = Shown.among(left);
-            PENDING.get().opened(place, Lines.of(place, Arrays.asList(Shown.of(left), Shown.of(right)),
-                    among.isEmpty() ? Shown.among(right) : among));
+        if (takes()) {
+            PENDING.get().opened(place, KEPT.get().keepsValuesAt(place) ? withValues(place, left, right)
+                    : new OutcomeLine(place, null, null));
         }
     }
 
@@ -94,44 +101,46 @@ public final class Comparisons {
 
     /** Before an array's item is read by its place: {@code Entity.values()[entity]}. */
     public static void index(final Object array, final int index, final int place) {
-        if (array instanceof Object[] && takes(place)) {
+        if (array instanceof Object[] && takes()) {
             final int length = ((Object[]) array).length;
-            kept(place, Arrays.asList(String.valueOf(index), String.valueOf(length)), index >= 0 && index < length);
+            noted(place, Arrays.asList(String.valueOf(index), String.valueOf(length)), index >= 0 && index < length);
         }
     }
 
     /** @param id the request that ended on this thread: each comparing call still open in it threw */
     public static void ended(final String id) {
-        if (file != null) {
-            write(PENDING.get().ended());
+        if (keeping) {
+            KEPT.get().ended(id, PENDING.get().ended());
+            CallChain.emptied();
         }
+    }
+
+    private static OutcomeLine withValues(final int place, final Object left, final Object right) {
+        final List<String> among = Shown.among(left);
+        return new OutcomeLine(place, Arrays.asList(Shown.of(left), Shown.of(right)),
+                among.isEmpty() ? Shown.among(right) : among);
     }
 
     private static void jumped(final int place, final List<String> values, final int sign) {
-        if (takes(place)) {
-            kept(place, values, Relations.holds(Places.get(place).getRelation(), sign));
+        if (takes()) {
+            noted(place, values, Relations.holds(Places.get(place).getRelation(), sign));
         }
     }
 
-    private static void kept(final int place, final List<String> values, final boolean outcome) {
-        final String line = Lines.of(place, values, null).field("outcome", String.valueOf(outcome)).toString();
-        write(Collections.singletonList(line));
+    private static void noted(final int place, final List<String> values, final boolean outcome) {
+        final List<String> shown = KEPT.get().keepsValuesAt(place) ? values : null;
+        final String line = new OutcomeLine(place, shown, Collections.emptyList()).with(String.valueOf(outcome));
+        KEPT.get().add(Collections.singletonList(line));
     }
 
     private static void closed(final int place, final String outcome) {
-        if (file != null && !Gate.isDeciding()) {
-            write(PENDING.get().returned(place, outcome));
+        if (keeping && !Gate.isDeciding()) {
+            KEPT.get().add(PENDING.get().returned(place, outcome));
         }
     }
 
-    private static boolean takes(final int place) {
-        final String request = file == null || Gate.isDeciding() ? null : ServedRequests.currentRequest();
-        return request != null && COMPARED.get().takes(request, place);
-    }
-
-    private static void write(final List<String> lines) {
-        if (!lines.isEmpty()) {
-            Lines.append(file, lines);
-        }
+    private static boolean takes() {
+        final String request = !keeping || Gate.isDeciding() ? null : ServedRequests.currentRequest();
+        return request != null && KEPT.get().takes(request);
     }
 }

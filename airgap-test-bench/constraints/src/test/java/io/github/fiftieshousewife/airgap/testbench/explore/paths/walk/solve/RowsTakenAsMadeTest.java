@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.Lend;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.rows.LendRows;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.WalkFixtures;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

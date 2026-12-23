@@ -77,6 +77,18 @@ public final class Json {
     }
 
     /**
+     * Adds an array of whole numbers, written even when empty.
+     *
+     * @param name the field's name
+     * @param values the numbers, in order
+     * @return this object
+     */
+    public Json numbers(final String name, final List<Integer> values) {
+        name(name).append(values.stream().map(String::valueOf).collect(Collectors.joining(",", "[", "]")));
+        return this;
+    }
+
+    /**
      * Adds an array of objects; an empty list, or {@code null}, leaves the field out.
      *
      * @param name the field's name
@@ -94,10 +106,11 @@ public final class Json {
         return out.append(out.length() > 1 ? "," : "").append(quote(name)).append(':');
     }
 
-    // Quotes a text value for JSON.
-    // Takes value, the text. Returns the text in double quotes, with quotes, backslashes and control characters
-    // escaped.
-    static String quote(final String value) {
+    /**
+     * @param value a text
+     * @return the text in double quotes, with quotes, backslashes and control characters escaped
+     */
+    public static String quote(final String value) {
         final StringBuilder quoted = new StringBuilder(value.length() + 2).append('"');
         for (int i = 0; i < value.length(); i++) {
             quoted.append(escape(value.charAt(i)));
@@ -112,6 +125,13 @@ public final class Json {
             return "\\" + "\"\\nrt".charAt(named);
         }
         return c < 0x20 ? String.format(Locale.ROOT, "\\u%04x", (int) c) : String.valueOf(c);
+    }
+
+    /** @return the texts as a JSON array, a null as null */
+    public static String arrayOf(final List<String> values) {
+        final StringBuilder out = new StringBuilder();
+        appendArray(out, values);
+        return out.toString();
     }
 
     @Override

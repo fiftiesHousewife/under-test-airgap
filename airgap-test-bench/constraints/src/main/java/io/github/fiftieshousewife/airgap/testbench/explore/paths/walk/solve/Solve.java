@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.BodySlots;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.Examples;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.SolveOptions;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.found.PathTo;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.rows.DbRows;
@@ -61,7 +62,7 @@ final class Solve {
             justification = "Set by the solve before its first round")
     Map<String, List<PathTo>> byField;
     final InAppSolver lasting;
-    private final HandlerCall call;
+    final HandlerCall call;
 
     Solve(final InAppSolver lasting, final HandlerCall call, final PrintStream out) {
         this.lasting = lasting;

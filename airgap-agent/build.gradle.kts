@@ -59,6 +59,8 @@ val summarySchema = rootProject.layout.projectDirectory.file("schema/airgap-summ
 val settingsSchema = rootProject.layout.projectDirectory.file("schema/airgap-settings.schema.json")
 val sqlSchema = rootProject.layout.projectDirectory.file("schema/airgap-sql.schema.json")
 val routesSchema = rootProject.layout.projectDirectory.file("schema/airgap-routes.schema.json")
+val comparisonsSchema = rootProject.layout.projectDirectory.file("schema/airgap-comparisons.schema.json")
+val comparisonPlacesSchema = rootProject.layout.projectDirectory.file("schema/airgap-comparison-places.schema.json")
 val agentJarFile = tasks.shadowJar.flatMap { it.archiveFile }
 tasks.test {
     systemProperty("airgap.schema", reportSchema.asFile.absolutePath)
@@ -66,6 +68,8 @@ tasks.test {
     systemProperty("airgap.settingsSchema", settingsSchema.asFile.absolutePath)
     systemProperty("airgap.sqlSchema", sqlSchema.asFile.absolutePath)
     systemProperty("airgap.routesSchema", routesSchema.asFile.absolutePath)
+    systemProperty("airgap.comparisonsSchema", comparisonsSchema.asFile.absolutePath)
+    systemProperty("airgap.comparisonPlacesSchema", comparisonPlacesSchema.asFile.absolutePath)
     jvmArgumentProviders.add(io.github.fiftieshousewife.airgap.build.FileProperty("airgap.agentJar", agentJarFile))
     filter {
         excludeTestsMatching("*AgentTestReportsMatchSchemaTest")

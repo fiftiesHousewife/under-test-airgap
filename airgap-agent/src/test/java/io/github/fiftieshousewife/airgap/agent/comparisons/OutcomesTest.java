@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Collections;
@@ -22,11 +20,12 @@ class OutcomesTest {
     Path folder;
 
     private Class<?> rewritten;
+    private int sent;
 
     @BeforeEach
     void rewrite() {
         Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
-        rewritten = ComparisonsTest.rewritten();
+        rewritten = ComparisonsTest.rewritten(Product.class);
     }
 
     @Test
@@ -80,7 +79,7 @@ class OutcomesTest {
 
     private void call(final String method, final Class<?>[] types, final Object... arguments)
             throws ReflectiveOperationException {
-        ComparisonsTest.inRequest("r9", () -> {
+        ComparisonsTest.inRequest("r9-" + ++sent, () -> {
             final Object product = rewritten.getConstructor(String.class, List.class, boolean.class)
                     .newInstance("advanced-strategy", Collections.emptyList(), false);
             rewritten.getMethod(method, types).invoke(product, arguments);
@@ -88,7 +87,6 @@ class OutcomesTest {
     }
 
     private String kept() throws IOException {
-        return String.join("\n",
-                Files.readAllLines(folder.resolve("calls-comparisons.jsonl"), StandardCharsets.UTF_8));
+        return String.join("\n", RecordedLines.ofAll(folder));
     }
 }

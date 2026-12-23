@@ -266,7 +266,13 @@ three calls. Agreed, after the review's findings are fixed: the record is restru
 run, in a table; each request's outcomes are one line, or a file of its own named by its id, each outcome the place's
 number, the call site it was called from, and the side taken; the kind and relation, which the bytecode holds, are
 left out, and the values compared are kept only where they read the request's own data. Keyed by call site, an
-outcome is matched to the gate the graph holds for that call, and the cap per place goes. A recorded comparison is matched to its gate by the place the agent
+outcome is matched to the gate the graph holds for that call, and the cap per place goes. Agreed, how the agent knows the call
+site: the rewrite of each of the application's methods also pushes the method on a chain of its own for the thread
+as it starts and takes it off as it returns or throws, the body wrapped in a try and finally; each call the method
+makes is numbered as its comparisons are, and an outcome is written with the calling method and which of its calls
+led there. No stack is walked. Agreed, which values are kept: before it sends a request, the explorer writes the places
+whose values it wants, those the graph shows reading the request, by the shared numbering, to a file beside the
+report named by the request's id; the agent keeps the values only at those places for that request. A recorded comparison is matched to its gate by the place the agent
 numbers it with, its count among its method's comparisons, not by its line alone, as one line can hold several gates
 (each part of an `&&` is a gate of its own). The agent and the graph count with one shared rule of which instructions
 are comparisons, so the numbers agree by construction. Whether a gate reads the request is told exactly: a call on an object the
@@ -317,7 +323,7 @@ impossible. `Exits`, which finds the returns each node can still reach, is the s
 | 1. The model and a method's graph | Done: `walk.graph`'s `GraphReading`, run in `MethodWalk.run`, tested on a fixture validator |
 | 2. The whole graph and its questions | Done: `HandlerGraph`, `Exits` and `Translating`. On the trial's loan product create, 958 methods and 1,336 tests, the graph and its ways out read in 0.1 s after path reading's 3.9 s; 842 tests read on the body in the handler's terms |
 | 3. Laying a request on the graph | Built, tried outside the explorer only. The agent and the graph number each comparison with one shared rule, and a gate that reads no request takes the side the recorded request took; the judge computes with the application's JVM settings and judges a loop's items one at a time. All of it is so far run only by a program kept outside the repo |
-| 4. The output files restructured | Agreed, next. The comparisons record: each place written once a run, each request's outcomes on one line or in a file of its own, each outcome by its call site, so the cap per place goes |
+| 4. The output files restructured | Built for the comparisons record: each place and method written once a run to a table, each request's outcomes in a file of its own named by its id, each outcome by its place and the call that led to it, values only where the explorer lists them, no cap per place; recorded sides matched by call. The other output files are still to look over |
 | 5. The explorer running what step 3 built | Agreed, after step 4: the recorded sides, the JVM settings and the loop of requests sent and compared, in the explorer itself. Trial runs on the trial application wait until this is done |
 
 What was learnt on the way, on the trial application kept running:

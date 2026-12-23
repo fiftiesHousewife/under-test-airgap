@@ -13,7 +13,7 @@ import lombok.Value;
 /**
  * A gate a run passed: where it is, the edge taken, that edge's condition in the handler's terms, whether the body
  * decided it or the run chose it, the call of its method it was passed in, which two calls of the method don't
- * share, and the loops' passes it was passed in.
+ * share, the call that led into its method, null in the handler, and the loops' passes it was passed in.
  */
 @Value
 @Builder(toBuilder = true)
@@ -28,6 +28,9 @@ public class Passed {
     Object call;
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
+    CalledFrom calledFrom;
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     Object round;
 
     static Passed side(final RunState s, final Edge e, final InCaller inCaller) {
@@ -36,6 +39,8 @@ public class Passed {
                 .taken(e)
                 .inHandler(s.inHandler(e.getWhen(), inCaller))
                 .call(s.getCalls())
+                .calledFrom(s.getCalls() == null ? null
+                        : new CalledFrom(s.getCalls().head.getCaller(), s.getCalls().head.getCall().getAt()))
                 .round(s.getRounds())
                 .build();
     }

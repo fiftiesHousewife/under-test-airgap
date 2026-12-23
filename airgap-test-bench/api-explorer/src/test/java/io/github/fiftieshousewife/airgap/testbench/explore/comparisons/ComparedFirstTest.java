@@ -3,16 +3,15 @@ package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.testbench.explore.record.AgentComparisons;
 import io.github.fiftieshousewife.airgap.testbench.explore.rules.Rule;
+import io.github.fiftieshousewife.airgap.testbench.explore.rules.RuleSource;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
-import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -30,13 +29,14 @@ class ComparedFirstTest {
     @TempDir
     Path folder;
 
+    private AgentComparisons agent;
+
     private ComparedFirst compared() throws IOException {
         final ServerFaults faults = new ServerFaults(folder.toFile());
         final ComparisonRecords records = new ComparisonRecords(folder.toFile());
         final String id = faults.nextId(Map.of("code", "m-1"));
-        Files.write(new File(folder.toFile(), "calls-comparisons.jsonl").toPath(), String.format(Locale.ROOT,
-                "{\"id\": \"%s\", \"at\": \"a.B.c:1\", \"kind\": \"equals\", \"values\": [\"m-1\", \"LOAN\"]}%n", id)
-                .getBytes(StandardCharsets.UTF_8));
+        written(String.format(Locale.ROOT,
+                "{\"id\": \"%s\", \"at\": \"a.B.c:1\", \"kind\": \"equals\", \"values\": [\"m-1\", \"LOAN\"]}", id));
         return new ComparedFirst((ignored, ignoredNames) -> Map.of("code", List.of("CLIENT", "LOAN")), faults, records);
     }
 
@@ -91,8 +91,11 @@ class ComparedFirstTest {
     }
 
     private void written(final String line) throws IOException {
-        Files.write(new File(folder.toFile(), "calls-comparisons.jsonl").toPath(),
-                (line + System.lineSeparator()).getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE,
-                StandardOpenOption.APPEND);
+        if (agent == null) {
+            agent = new AgentComparisons(folder);
+        }
+        final Map<String, Object> compared = new HashMap<>();
+        ((Map<?, ?>) JsonText.parse(line)).forEach((k, v) -> compared.put(String.valueOf(k), v));
+        agent.kept(String.valueOf(compared.remove("id")), compared);
     }
 }

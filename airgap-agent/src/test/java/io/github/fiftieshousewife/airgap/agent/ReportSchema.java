@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 // One of the agent's schemas, for checking what it writes and reads: the report's,
 // schema/airgap-report.schema.json, the summary's, schema/airgap-summary.schema.json, or the settings
 // file's, schema/airgap-settings.schema.json, each named by a system property the build sets.
-final class ReportSchema {
+public final class ReportSchema {
 
     private static final JsonMapper JSON = new JsonMapper();
 
@@ -26,13 +26,13 @@ final class ReportSchema {
     }
 
     /** @param property the system property that names the schema's file */
-    ReportSchema(final String property) throws IOException {
+    public ReportSchema(final String property) throws IOException {
         final String text = Files.readString(Path.of(System.getProperty(property)));
         this.schema = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(text);
     }
 
     // Returns what's wrong with one line of the report, or with a summary; empty if it matches the schema
-    List<Error> problems(final String line) {
+    public List<Error> problems(final String line) {
         return problems(JSON.readTree(line));
     }
 

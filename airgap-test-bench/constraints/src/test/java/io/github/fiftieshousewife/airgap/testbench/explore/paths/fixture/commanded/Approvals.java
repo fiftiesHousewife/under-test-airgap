@@ -41,4 +41,17 @@ public class Approvals {
             saved.add(text);
         }
     }
+
+    public void reviewed(final String text) {
+        if (open()) {
+            saved.add("first");
+        }
+        if (open()) {
+            saved.add(text);
+        }
+    }
+
+    private boolean open() {
+        return !checkerOnly.getAsBoolean();
+    }
 }

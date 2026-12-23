@@ -34,7 +34,7 @@ class EnteredTest {
     @Test
     @DisplayName("A request's methods entered are one line as it ends, each with its class and descriptor")
     void keepsTheMethodsARequestEntered() throws IOException, ReflectiveOperationException {
-        final Class<?> rewritten = ComparisonsTest.rewritten();
+        final Class<?> rewritten = ComparisonsTest.rewritten(Product.class);
         ComparisonsTest.inRequest("e1", () -> rewritten.getConstructor(String.class, List.class, boolean.class)
                 .newInstance("standard", Collections.emptyList(), false));
         assertThat(Files.readAllLines(folder.resolve("calls-entered.jsonl"), StandardCharsets.UTF_8))
@@ -45,7 +45,7 @@ class EnteredTest {
     @Test
     @DisplayName("Methods run outside a request the explorer sent are kept for none")
     void keepsNothingOutsideARequest() throws ReflectiveOperationException {
-        ComparisonsTest.rewritten().getConstructor(String.class, List.class, boolean.class)
+        ComparisonsTest.rewritten(Product.class).getConstructor(String.class, List.class, boolean.class)
                 .newInstance("standard", Collections.emptyList(), false);
         assertThat(folder.resolve("calls-entered.jsonl")).doesNotExist();
     }

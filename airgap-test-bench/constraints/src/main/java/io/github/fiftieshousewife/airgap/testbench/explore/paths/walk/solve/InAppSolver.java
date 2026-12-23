@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.Walker;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.SolveOptions;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.SolveRecording;
 import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.classes.Libraries;
@@ -16,9 +17,11 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import org.objectweb.asm.tree.MethodNode;
 
 /**
  * The solver inside the application: given a request for a handler, the body the handler's rules allow. The hook loads
@@ -98,12 +101,22 @@ public final class InAppSolver implements Function<Map<String, Object>, String>,
 
     // Indexes the class folders once, the application's class loader holding the libraries it runs with; the walker
     // then reads each handler's paths
-    private void load(final String dirsText, final ClassLoader app) throws IOException {
+    void load(final String dirsText, final ClassLoader app) throws IOException {
         if (walker != null) {
             return;
         }
         walker = Walker.ofFolderList(dirsText, app == null ? Libraries.NONE : Libraries.of(app));
         stamp = PathsStamp.ofFolderList(dirsText);
+    }
+
+    // The handler's method in the class folders loaded
+    MethodNode handler(final HandlerCall call) throws IOException {
+        final MethodNode m = walker.method(call.getOwner(), call.getMethod(), call.getDescriptor());
+        if (m == null) {
+            throw new IOException(String.format(Locale.ROOT, "%s.%s isn't in the class folders", call.getOwner(),
+                    call.getMethod()));
+        }
+        return m;
     }
 
     List<PathTo> readPaths(final Path file) throws IOException, ClassNotFoundException {

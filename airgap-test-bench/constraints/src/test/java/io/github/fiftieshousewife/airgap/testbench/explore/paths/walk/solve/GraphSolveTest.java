@@ -1,0 +1,59 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.solve;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.fixture.Dated;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.body.HandlerCall;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.CallTo;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Condition;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Const;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.Term;
+import io.github.fiftieshousewife.airgap.testbench.explore.paths.walk.terms.analysis.JvmState;
+import java.io.File;
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.sql.SQLException;
+import java.util.Collections;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class GraphSolveTest {
+
+    @Test
+    @DisplayName("A condition on the JVM's locale alone is judged with the application's settings")
+    void judgesAConditionOnTheLocaleWithTheApplicationsSettings() throws IOException, URISyntaxException,
+            SQLException {
+        try (GraphSolve solve = GraphSolve.of(HandlerCall.builder()
+                .app(GraphSolveTest.class.getClassLoader())
+                .owner("io/github/fiftieshousewife/airgap/testbench/explore/paths/fixture/Dated")
+                .method("create")
+                .descriptor(InAppSolves.TEXT_HANDLER)
+                .build(), classes(), Sessions.DISCARDED)) {
+            solve.judgeWith(new JvmState(Collections.singletonMap("locale", "fr-FR"), Collections.emptyMap(),
+                    Collections.emptySet()));
+            assertThat(solve.judged(Collections.emptyMap(), new Condition("==", language(), new Const("fr"))))
+                    .isEqualTo(Boolean.TRUE);
+        }
+    }
+
+    private static Term language() {
+        return CallTo.builder()
+                .owner("java/util/Locale")
+                .name("getLanguage")
+                .descriptor("()Ljava/lang/String;")
+                .receiver(CallTo.builder()
+                        .owner("java/util/Locale")
+                        .name("getDefault")
+                        .descriptor("()Ljava/util/Locale;")
+                        .arguments(Collections.emptyList())
+                        .build())
+                .arguments(Collections.emptyList())
+                .build();
+    }
+
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test classes' own folder")
+    private static String classes() throws URISyntaxException {
+        return new File(Dated.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getAbsolutePath();
+    }
+}

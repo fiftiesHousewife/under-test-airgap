@@ -1096,7 +1096,8 @@ All in `build/airgap/test-bench/` (`target/airgap/test-bench/` with Maven). They
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
 | `calls-requests.jsonl` | Each exception an explorer's request met, by the request's id ([schema](../../schema/airgap-requests.schema.json)) |
-| `calls-comparisons.jsonl` | Each comparison the application's own code made in an explorer's request, by the request's id, for the packages its settings list ([schema](../../schema/airgap-comparisons.schema.json)) |
+| `calls-comparison-places.jsonl` | Each comparison and each method in the application's own classes, for the packages its settings list, written once as each class loads ([schema](../../schema/airgap-comparison-places.schema.json)) |
+| `calls-comparisons/<id>.jsonl` | Each comparison the application's own code made in an explorer's request, a file for each request named by its id, which appears once the request ends: the comparison, and the method and call that led to it, by their numbers in the table, and its outcome ([schema](../../schema/airgap-comparisons.schema.json)) |
 | `calls-h2-servers.jsonl` | For each database standing in, the URL of the H2 server the explorer reads and makes rows through. The server accepts connections only from this machine, and only with the key made for the run ([schema](../../schema/airgap-h2-servers.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `explore-results.jsonl` | How each create the explorer ran first ended |

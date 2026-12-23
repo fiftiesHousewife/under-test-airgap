@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.agent.comparisons;
 
 import io.github.fiftieshousewife.airgap.agentapi.comparisons.ComparisonOrder;
+import java.util.ArrayList;
+import java.util.List;
 import net.bytebuddy.jar.asm.Handle;
 import net.bytebuddy.jar.asm.Label;
 import net.bytebuddy.jar.asm.MethodVisitor;
@@ -19,6 +21,7 @@ final class ProbedMethod extends MethodVisitor {
     private final String method;
     private final String descriptor;
     private final ComparisonOrder order = new ComparisonOrder();
+    private final List<String> table = new ArrayList<>();
     private int line;
 
     ProbedMethod(final MethodVisitor next, final String method, final String descriptor) {
@@ -110,8 +113,17 @@ final class ProbedMethod extends MethodVisitor {
         super.visitMaxs(maxStack + PROBE_STACK, maxLocals);
     }
 
+    @Override
+    public void visitEnd() {
+        PlaceTable.written(table);
+        super.visitEnd();
+    }
+
     private int place(final int number, final Compares compares, final String read) {
-        return Places.add(new Place(new Site(method + ":" + line, number), compares, read));
+        final Place place = new Place(new Site(method + ":" + line, number), compares, read);
+        final int at = Places.add(place);
+        table.add(PlaceTable.place(at, place));
+        return at;
     }
 
     private void probe(final int copy, final int place, final Probe probe) {

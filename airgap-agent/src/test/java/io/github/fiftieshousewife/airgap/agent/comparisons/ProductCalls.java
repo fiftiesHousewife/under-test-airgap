@@ -1,8 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent.comparisons;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -16,11 +14,11 @@ final class ProductCalls {
     static List<String> comparisonsOf(final Path folder, final Call call)
             throws IOException, ReflectiveOperationException {
         Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
-        final Class<?> rewritten = ComparisonsTest.rewritten();
+        final Class<?> rewritten = ComparisonsTest.rewritten(Product.class);
         ComparisonsTest.inRequest("r5", () -> call.on(rewritten, rewritten
                 .getConstructor(String.class, List.class, boolean.class)
                 .newInstance("standard", Collections.emptyList(), false)));
-        return Files.readAllLines(folder.resolve("calls-comparisons.jsonl"), StandardCharsets.UTF_8);
+        return RecordedLines.of(folder, "r5");
     }
 
     interface Call {

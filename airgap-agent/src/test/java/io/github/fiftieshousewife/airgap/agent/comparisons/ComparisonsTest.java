@@ -7,8 +7,6 @@ import io.github.fiftieshousewife.airgap.agent.requests.ServedRequests;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -23,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // A class rewritten with the probes keeps each comparison it makes in a request the explorer sent, with the name the
-// value was read by and the values compared; nothing outside a request; and at most three from one place
+// value was read by and the values compared; nothing outside a request; and every one from one place
 class ComparisonsTest {
 
     static {
@@ -36,7 +34,7 @@ class ComparisonsTest {
     @Test
     void keepsEachComparisonAnEntityMakesAsItChecksItself() throws IOException, ReflectiveOperationException {
         Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
-        final Class<?> rewritten = rewritten();
+        final Class<?> rewritten = rewritten(Product.class);
         inRequest("r1", () -> failures(rewritten));
         assertThat(String.join("\n", kept())).contains(
                 "\"id\":\"r1\"",
@@ -51,7 +49,7 @@ class ComparisonsTest {
     @DisplayName("Keeps a date's comparison with another: a date of java.time as its ISO text, a Date as its instant")
     void keepsEachComparisonOfTwoDates() throws IOException, ReflectiveOperationException {
         Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
-        final Class<?> rewritten = rewritten();
+        final Class<?> rewritten = rewritten(Product.class);
         inRequest("r3", () -> {
             final Object product = rewritten.getConstructor(String.class, List.class, boolean.class)
                     .newInstance("standard", Collections.emptyList(), false);
@@ -68,7 +66,7 @@ class ComparisonsTest {
     @DisplayName("Keeps compareTo of two amounts, and compareToIgnoreCase of two texts, with both values")
     void keepsEachOrderingOfTwoValues() throws IOException, ReflectiveOperationException {
         Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
-        final Class<?> rewritten = rewritten();
+        final Class<?> rewritten = rewritten(Product.class);
         inRequest("r4", () -> {
             final Object product = rewritten.getConstructor(String.class, List.class, boolean.class)
                     .newInstance("standard", Collections.emptyList(), false);
@@ -84,28 +82,28 @@ class ComparisonsTest {
     @Test
     void keepsNothingOutsideARequest() throws IOException, ReflectiveOperationException {
         Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
-        failures(rewritten());
-        assertThat(folder.resolve("calls-comparisons.jsonl")).doesNotExist();
+        failures(rewritten(Product.class));
+        assertThat(folder.resolve("calls-comparisons")).doesNotExist();
     }
 
     @Test
-    void keepsAtMostThreeFromOnePlace() throws IOException, ReflectiveOperationException {
+    void keepsEveryComparisonFromOnePlace() throws IOException, ReflectiveOperationException {
         Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
-        final Class<?> rewritten = rewritten();
+        final Class<?> rewritten = rewritten(Product.class);
         inRequest("r2", () -> {
             for (int each = 0; each < 5; each++) {
                 failures(rewritten);
             }
         });
-        assertThat(kept()).filteredOn(line -> line.contains("\"kind\":\"equals\"")).hasSize(3);
+        assertThat(kept()).filteredOn(line -> line.contains("\"kind\":\"equals\"")).hasSize(5);
     }
 
     private List<String> kept() throws IOException {
-        return Files.readAllLines(folder.resolve("calls-comparisons.jsonl"), StandardCharsets.UTF_8);
+        return RecordedLines.ofAll(folder);
     }
 
-    static Class<?> rewritten() {
-        return new ByteBuddy().redefine(Product.class)
+    static Class<?> rewritten(final Class<?> type) {
+        return new ByteBuddy().redefine(type)
                 .visit(new AsmVisitorWrapper.ForDeclaredMethods().invokable(any(), new ComparisonProbes())).make()
                 .load(ComparisonsTest.class.getClassLoader(), ClassLoadingStrategy.Default.CHILD_FIRST)
                 .getLoaded();
@@ -113,7 +111,7 @@ class ComparisonsTest {
 
     // The product sent with the standard strategy, one allocation and not active checked, with an entity of LOAN and
     // a place of 5
-    private static void failures(final Class<?> rewritten) throws ReflectiveOperationException {
+    static void failures(final Class<?> rewritten) throws ReflectiveOperationException {
         final Object product = rewritten.getConstructor(String.class, List.class, boolean.class)
                 .newInstance("standard", Collections.singletonList("rule"), false);
         final Method failures = rewritten.getMethod("failures", String.class, int.class);
